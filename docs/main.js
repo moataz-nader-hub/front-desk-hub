@@ -36269,6 +36269,7 @@ This typically indicates that your device does not have a healthy Internet conne
         const ty = d.payload.type;
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : false;
         if (good) {
+          window.__opGot = true;
           requestAnimationFrame(() => requestAnimationFrame(() => {
             const ms = Math.round(performance.now() - t02);
             window.__opTiming = { type: ty, ms };
@@ -101529,7 +101530,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           setGate(st3);
           if (st3 !== "ok") return;
           const ch = await pullAll();
-          if (ch && !sessionStorage.getItem("hub.reloaded")) {
+          if (ch && !window.__opGot && !sessionStorage.getItem("hub.reloaded")) {
             sessionStorage.setItem("hub.reloaded", "1");
             location.reload();
           }

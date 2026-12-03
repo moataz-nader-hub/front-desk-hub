@@ -193,7 +193,7 @@ export function startOperaReceiver() {
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type;
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : false;
-      if (good) { requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
+      if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };
   window.addEventListener('message', (e: MessageEvent) => handle(e.data, e.origin, e.source, performance.now()));
