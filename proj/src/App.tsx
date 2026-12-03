@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
+import { AiChat } from './chatai';
 import { takePendingList, saveList, lists, mergeFile, inhouseKeys } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
@@ -35,6 +36,7 @@ import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
 import { TranslatePanel } from './translate';
 
 const TAB_INFO = {
+  'Ask': ['Ask', 'Ask about the loaded reports or get a short guest reply. Runs on this device only.'],
   'Sheet': ['Check-in sheet rows', 'Arrivals as rows in the column order of the monthly check-in sheet, ready to copy and paste.'],
   'Overview': ['Overview', 'Today at a glance: what was read, what needs attention.'],
   'Problems': ['Full problems', 'The detailed version: fees, guest counts and names, with the long-stay filters.'],
@@ -64,7 +66,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Overview', 'Now', 'Find room']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -828,6 +830,7 @@ export function HubApp() {
     {tab === 'Returning' && <Group label="Returning guests"><Returning ar={ar} past={past} /></Group>}
     {tab === 'End of shift' && <Group label="End of shift"><EndShift ar={ar} traces={traces} tdList={tdProblems(tdView)} /></Group>}
     {tab === 'Tonight' && <Group label="Tonight"><Tonight ar={ar} /></Group>}
+    {tab === 'Ask' && <Group label="Ask"><AiChat /></Group>}
     {tab === 'Translate' && <TranslatePanel />}
     <div className="hub-foot">Runs in your browser. No guest data is uploaded or saved. <span>{`Hub version ${HUB_VERSION}`}</span></div>
     <Ticker ar={ar} dr={dr} traces={traces} log={actLog} go={setTab} pasted={pasted} />

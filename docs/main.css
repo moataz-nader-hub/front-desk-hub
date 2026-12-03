@@ -4918,3 +4918,44 @@ body,
   align-self: center;
   white-space: nowrap;
 }
+.ai-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+  overflow: auto;
+  padding: 4px;
+}
+.ai-m {
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  max-width: 92%;
+  font-size: 14px;
+}
+.ai-m.me {
+  align-self: flex-end;
+  background: #c9a24a;
+  color: #10203a;
+}
+.ai-m.bot {
+  align-self: flex-start;
+  background: #e8edf5;
+  color: #10203a;
+}
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ai-in {
+  display: flex;
+  gap: 6px;
+}
+.ai-in input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+}
