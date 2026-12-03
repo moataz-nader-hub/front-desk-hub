@@ -36026,6 +36026,9 @@ This typically indicates that your device does not have a healthy Internet conne
       name: sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
+      checkedIn: r.checkedIn === true ? true : void 0,
+      statusHint: sstr(r.statusHint, 40),
+      statusSource: sstr(r.statusSource, 12),
       locked: r.locked === true ? true : void 0,
       adults: Number(r.adults) || 0,
       children: Number(r.children) || 0,
@@ -36067,7 +36070,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const e6 = p.ext;
       const t = typeof e6.readAt === "number" ? e6.readAt : Date.parse(e6.readAt || "");
       const n = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
-      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20), mh: typeof e6.matchedHeaders === "number" ? e6.matchedHeaders : void 0, hc: typeof e6.headerCount === "number" ? e6.headerCount : void 0, ht: Array.isArray(e6.headerTexts) ? e6.headerTexts.slice(0, 60).map((x4) => sstr(x4, 40)) : void 0 };
+      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20), sf: e6.statusFill && typeof e6.statusFill === "object" ? Object.fromEntries(Object.entries(e6.statusFill).slice(0, 8).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 80)])) : null, mh: typeof e6.matchedHeaders === "number" ? e6.matchedHeaders : void 0, hc: typeof e6.headerCount === "number" ? e6.headerCount : void 0, ht: Array.isArray(e6.headerTexts) ? e6.headerTexts.slice(0, 60).map((x4) => sstr(x4, 40)) : void 0 };
     } else if (lt3 !== "unknown") delete listExt[lt3];
     const lrates = cleanRates(p.rates);
     if (lt3 === "unknown") {
@@ -36142,7 +36145,7 @@ This typically indicates that your device does not have a healthy Internet conne
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep }, (k3, v) => k3 === "contact" ? void 0 : v));
+      if (Object.keys(keep).length || guestMem.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()) }));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
@@ -36415,11 +36418,12 @@ This typically indicates that your device does not have a healthy Internet conne
     (H6 && H6.baseRows ? H6.baseRows : []).forEach((r) => {
       if (digits(r.conf)) hc2.add(digits(r.conf));
     });
-    const isCI = (r) => CI_RE.test(r.status || "") || !!digits(r.conf) && hc2.has(digits(r.conf));
+    const isCI = (r) => r.checkedIn === true || CI_RE.test(r.status || "") || !!digits(r.conf) && hc2.has(digits(r.conf));
     const ci = A.baseRows.filter(isCI);
     A.rows = A.baseRows.filter((r) => !isCI(r));
     A.total = A.rawTotal ? Math.max(A.rawTotal - ci.length, A.rows.length) : A.rawTotal;
-    A.movedNote = ci.length ? ci.length + " checked-in guest" + (ci.length === 1 ? "" : "s") + " moved to In house (" + ci.filter((r) => CI_RE.test(r.status || "")).length + " by reservation status, " + ci.filter((r) => !CI_RE.test(r.status || "")).length + " because they are on the In house list)." : "";
+    const byS = (r) => r.checkedIn === true || CI_RE.test(r.status || "");
+    A.movedNote = ci.length ? ci.length + " checked-in guest" + (ci.length === 1 ? "" : "s") + " moved to In house (" + ci.filter(byS).length + " by check-in status, " + ci.filter((r) => !byS(r)).length + " because they are on the In house list)." : "";
     if (!ci.length) return;
     if (!H6) {
       H6 = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true };
@@ -36458,10 +36462,23 @@ This typically indicates that your device does not have a healthy Internet conne
     });
     reconcile();
   }
+  (function loadGuests() {
+    try {
+      const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e6) => {
+        if (Array.isArray(e6) && e6[1] && typeof e6[1] === "object") guestMem.set(String(e6[0]), e6[1]);
+      });
+    } catch (x4) {
+    }
+  })();
   function keepGuest(res) {
     const cf = digits(res && res.confirmation);
     if (!cf) return;
-    guestMem.set(cf, res);
+    const keepF = {};
+    ["confirmation", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
+      if (res[k3]) keepF[k3] = String(res[k3]).slice(0, 120);
+    });
+    guestMem.set(cf, keepF);
     if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value);
     applyGuests();
     persistNames();
@@ -37320,6 +37337,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (e6.room !== void 0) parts.push("rooms " + e6.room + "/" + e6.total);
     }
     if (e6.mh !== void 0 && e6.hc !== void 0) parts.push("headers matched " + e6.mh + " of " + e6.hc);
+    if (e6.sf) parts.push(e6.sf.error ? "check-in status: " + e6.sf.error : "check-in status: " + (e6.sf.checkedIn || 0) + " checked in (from status text " + (e6.sf.statusText || 0) + ", from badge " + (e6.sf.badge || 0) + ")");
     return parts.join(" \xB7 ");
   };
   var diagText = (lt3) => {
