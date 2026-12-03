@@ -3755,3 +3755,7 @@ body {
 .shg-hub {
   padding: 0 12px 8px;
 }
+.op-scroll td.over {
+  color: #f0a23b;
+  font-weight: 700;
+}

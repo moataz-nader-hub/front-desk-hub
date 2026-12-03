@@ -35729,6 +35729,10 @@ This typically indicates that your device does not have a healthy Internet conne
       adults: Number(r.adults) || 0,
       children: Number(r.children) || 0,
       balance: sstr(r.balance, 20),
+      balanceNum: typeof r.balanceNum === "number" ? r.balanceNum : void 0,
+      creditLimit: sstr(r.creditLimit, 20),
+      creditLimitNum: typeof r.creditLimitNum === "number" ? r.creditLimitNum : void 0,
+      overLimit: r.overLimit === true ? true : void 0,
       agent: sstr(r.agent, 60),
       property: sstr(r.property, 20),
       rate: sstr(r.rate, 20),
@@ -35882,7 +35886,8 @@ This typically indicates that your device does not have a healthy Internet conne
     const kv = (a) => (Array.isArray(a) ? a : []).slice(0, 200).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300) }));
     const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300), type: lstr(x4 && x4.type, 10), dateColumn: !!(x4 && x4.dateColumn), repeat: !!(x4 && x4.repeat) })) })) : null;
     const rates = cleanRates(p.rates);
-    pagePending = { rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
+    const cr = p.credit && typeof p.credit === "object" ? { creditLimit: lstr(p.credit.creditLimit, 20), creditLimitNum: typeof p.credit.creditLimitNum === "number" ? p.credit.creditLimitNum : null, balance: lstr(p.credit.balance, 20), balanceNum: typeof p.credit.balanceNum === "number" ? p.credit.balanceNum : null, paymentType: lstr(p.credit.paymentType, 40), overLimit: p.credit.overLimit === true } : null;
+    pagePending = { credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
     const key2 = pagePending.title + "|" + pagePending.breadcrumb;
     const ix2 = pages.findIndex((x4) => x4.key === key2);
     pagePending.key = key2;
@@ -36170,7 +36175,7 @@ This typically indicates that your device does not have a healthy Internet conne
           h || "#",
           sc2 === k3 ? asc ? " \u25B2" : " \u25BC" : ""
         ] }, k3)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: rows.slice(0, 300).map((r, ri2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tr", { children: heads.map((_, k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: r[k3] || "" }, k3)) }, ri2)) })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: rows.slice(0, 300).map((r, ri2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tr", { children: heads.map((_, k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: /over limit/i.test(r[k3] || "") ? "over" : "", children: r[k3] || "" }, k3)) }, ri2)) })
       ] }) }),
       rows.length > 300 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
         "Showing the first 300 rows. Use search, or Copy as TSV for all ",
@@ -36307,6 +36312,22 @@ This typically indicates that your device does not have a healthy Internet conne
       ] }, i)) : null
     ] });
   }
+  function CreditBlock({ c }) {
+    if (!c || !c.creditLimit && c.creditLimitNum === null && !c.paymentType) return null;
+    const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : "";
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Credit" }),
+      c.overLimit ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+        "Balance ",
+        c.balance || money(c.balanceNum || 0),
+        " is over the credit limit ",
+        c.creditLimit || money(c.creditLimitNum || 0),
+        diff ? " by " + diff + " AED" : "",
+        "."
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs: [{ label: "Credit limit", value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : "-"), type: "amount" }, { label: "Balance", value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : "-"), type: "amount" }, ...c.paymentType ? [{ label: "Payment type", value: c.paymentType }] : []] })
+    ] });
+  }
   function PageV2({ p, close }) {
     const seen2 = {};
     const names = p.sections.map((s) => s.title);
@@ -36320,6 +36341,21 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CreditBlock, { c: p.credit }),
+      !p.credit && (() => {
+        const all = p.sections.flatMap((s) => s.pairs);
+        const f = (re) => all.find((x4) => re.test(x4.label || ""));
+        const b = pnum(f(/^balance$/i)?.value), c = pnum(f(/credit limit/i)?.value);
+        return b !== null && c !== null && c > 0 && b > c ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+          "Balance ",
+          money(b),
+          " is over the credit limit ",
+          money(c),
+          " by ",
+          money(b - c),
+          " AED."
+        ] }) : null;
+      })(),
       p.sections.map((s, si) => {
         const skipDates = !!(p.rates && p.rates.byDate && p.rates.byDate.length) || true;
         const pairs = s.pairs.filter((x4) => {
@@ -36354,6 +36390,7 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CreditBlock, { c: p.credit }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
       secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: g }),
@@ -36363,7 +36400,17 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
-  var LH = ["Room", "Balance", "Rate", "ETD", "Company", "Name", "Confirmation", "Adults", "Children", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Arrival", "Departure", "Property"];
+  var pnum = (s) => {
+    const n = parseFloat(String(s ?? "").replace(/[^\d.\-]/g, ""));
+    return isNaN(n) ? null : n;
+  };
+  var isOver = (x4) => {
+    if (x4.overLimit === true) return true;
+    const b = typeof x4.balanceNum === "number" ? x4.balanceNum : pnum(x4.balance);
+    const c = typeof x4.creditLimitNum === "number" ? x4.creditLimitNum : pnum(x4.creditLimit);
+    return b !== null && c !== null && c > 0 && b > c;
+  };
+  var LH = ["Room", "Balance", "Credit Limit", "Rate", "ETD", "Company", "Name", "Confirmation", "Adults", "Children", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Arrival", "Departure", "Property"];
   var LTITLE = { arrivals: "Arrivals", departures: "Departures", inhouse: "In house" };
   function ListView({ lt: lt3, l, close }) {
     const r = l.rows;
@@ -36372,13 +36419,18 @@ This typically indicates that your device does not have a healthy Internet conne
     const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
     const [more, setMore] = (0, import_react3.useState)(false);
     const shown = cols ? cols.filter((c) => more || !c.more) : null;
-    const tbl = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: r.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]))) } : { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.room, x4.balance, x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
+    const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
+    const tbl = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: r.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), leadingExtraCols: 0, rows: r.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-grid", children: [
+        r.some(isOver) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Over credit limit" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.filter(isOver).length })
+        ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms" }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: rooms })
@@ -36440,7 +36492,12 @@ This typically indicates that your device does not have a healthy Internet conne
       bump((n) => n + 1);
     };
     const pg2 = pages[Math.min(pi, pages.length - 1)];
+    const overN = Object.keys(lists).reduce((a, k3) => a + lists[k3].rows.filter(isOver).length, 0);
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+      overN ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-strip", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: overN }),
+        " over credit limit"
+      ] }) }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-chips", children: [
         chip("dash", "Dashboard"),
         chip("arrivals", "Arrivals", lists.arrivals?.rows.length),

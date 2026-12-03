@@ -84,3 +84,4 @@ body{background:#080b12}
 /* layout tidy: no clipped words in the jobs summary, same side padding on the Hub tab as the other tabs */
 .cs .c small{font-size:10.5px!important;letter-spacing:0!important;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}.cs .c{padding-left:4px!important;padding-right:4px!important;min-width:0}
 .shg-hub{padding:0 12px 8px}
+.op-scroll td.over{color:#f0a23b;font-weight:700}

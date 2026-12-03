@@ -59,7 +59,7 @@ function acceptList(p: any): boolean {
   if (lt !== 'unknown') listCols[lt] = cols;
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
-    balance: sstr(r.balance, 20), agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
+    balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
   const lrates = cleanRates(p.rates);
   if (lt === 'unknown') {
@@ -135,7 +135,8 @@ function acceptPage(p: any, noList?: boolean): boolean {
   const kv = (a: any) => (Array.isArray(a) ? a : []).slice(0, 200).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300) }));
   const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s: any) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300), type: lstr(x && x.type, 10), dateColumn: !!(x && x.dateColumn), repeat: !!(x && x.repeat) })) })) : null;
   const rates = cleanRates(p.rates);
-  pagePending = { rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
+  const cr = p.credit && typeof p.credit === 'object' ? { creditLimit: lstr(p.credit.creditLimit, 20), creditLimitNum: typeof p.credit.creditLimitNum === 'number' ? p.credit.creditLimitNum : null, balance: lstr(p.credit.balance, 20), balanceNum: typeof p.credit.balanceNum === 'number' ? p.credit.balanceNum : null, paymentType: lstr(p.credit.paymentType, 40), overLimit: p.credit.overLimit === true } : null;
+  pagePending = { credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
   const key = pagePending.title + '|' + pagePending.breadcrumb; const ix = pages.findIndex((x) => x.key === key); pagePending.key = key;
   if (ix >= 0) { const old = pages[ix]; pagePending.prevDates = dateMap(old); pages.splice(ix, 1); } pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
   window.dispatchEvent(new Event('hub-page'));
@@ -252,7 +253,7 @@ function TableView({ t, i, title }: { t: any; i: number; title?: string }) {
   return <div className="op-tbl"><div className="op-h"><b>{title || 'Table ' + (i + 1)}</b>{q ? <span className="st-m">{rows.length} of {t.rows.length} rows</span> : null}</div>
     <div className="op-tools"><input placeholder="Search this table" value={q} onChange={(e) => setQ(e.target.value)} /><button onClick={copy}>{msg || 'Copy as TSV'}</button></div>
     <div className="op-scroll"><table><thead><tr>{heads.map((h, k) => <th key={k} onClick={() => { if (sc === k) setAsc(!asc); else { setSc(k); setAsc(true); } }}>{h || '#'}{sc === k ? (asc ? ' ▲' : ' ▼') : ''}</th>)}</tr></thead>
-      <tbody>{rows.slice(0, 300).map((r, ri) => <tr key={ri}>{heads.map((_, k) => <td key={k}>{r[k] || ''}</td>)}</tr>)}</tbody></table></div>
+      <tbody>{rows.slice(0, 300).map((r, ri) => <tr key={ri}>{heads.map((_, k) => <td key={k} className={/over limit/i.test(r[k] || '') ? 'over' : ''}>{r[k] || ''}</td>)}</tr>)}</tbody></table></div>
     {rows.length > 300 ? <p className="st-m">Showing the first 300 rows. Use search, or Copy as TSV for all {rows.length}.</p> : null}</div>;
 }
 const GROUPS: [string, RegExp][] = [
@@ -313,6 +314,11 @@ export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
     {!hasTable ? (r.rateCodeSpread || []).map((x: any, i: number) => <p key={i} className="st-m">{x.rateCode}: {x.rates.map((y: any) => money(y.rate) + ' x ' + y.count).join(', ')}</p>) : null}
   </div>;
 }
+function CreditBlock({ c }: { c: any }) {
+  if (!c || (!c.creditLimit && c.creditLimitNum === null && !c.paymentType)) return null;
+  const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : '';
+  return <div className="op-sec"><h4>Credit</h4>{c.overLimit ? <p className="op-warn">Balance {c.balance || money(c.balanceNum || 0)} is over the credit limit {c.creditLimit || money(c.creditLimitNum || 0)}{diff ? ' by ' + diff + ' AED' : ''}.</p> : null}<PairGrid pairs={[{ label: 'Credit limit', value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : '-'), type: 'amount' }, { label: 'Balance', value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : '-'), type: 'amount' }, ...(c.paymentType ? [{ label: 'Payment type', value: c.paymentType }] : [])]} /></div>;
+}
 function PageV2({ p, close }: { p: any; close: () => void }) {
   const seen: any = {};
   const names = p.sections.map((s: any) => s.title);
@@ -322,6 +328,8 @@ function PageV2({ p, close }: { p: any; close: () => void }) {
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    <CreditBlock c={p.credit} />
+    {!p.credit && (() => { const all = p.sections.flatMap((s: any) => s.pairs); const f = (re: RegExp) => all.find((x: any) => re.test(x.label || '')); const b = pnum(f(/^balance$/i)?.value), c = pnum(f(/credit limit/i)?.value); return b !== null && c !== null && c > 0 && b > c ? <p className="op-warn">Balance {money(b)} is over the credit limit {money(c)} by {money(b - c)} AED.</p> : null; })()}
     {p.sections.map((s: any, si: number) => {
       const skipDates = !!(p.rates && p.rates.byDate && p.rates.byDate.length) || true;
       const pairs = s.pairs.filter((x: any) => { if (x.dateColumn || x.repeat) return false; const k = (x.label || '').toLowerCase() + '\u0001' + (x.value || ''); if (seen[k]) return false; seen[k] = 1; return true; });
@@ -341,21 +349,25 @@ function PageView({ p, close }: { p: any; close: () => void }) {
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    <CreditBlock c={p.credit} />
     <RatesCard r={p.rates} cmp={p.rateCmp} />
     {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><PairGrid pairs={its} /></div>)}
     {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }
-const LH = ['Room', 'Balance', 'Rate', 'ETD', 'Company', 'Name', 'Confirmation', 'Adults', 'Children', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Arrival', 'Departure', 'Property'];
+const pnum = (s: any) => { const n = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; };
+const isOver = (x: any) => { if (x.overLimit === true) return true; const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); const c = typeof x.creditLimitNum === 'number' ? x.creditLimitNum : pnum(x.creditLimit); return b !== null && c !== null && c > 0 && b > c; };
+const LH = ['Room', 'Balance', 'Credit Limit', 'Rate', 'ETD', 'Company', 'Name', 'Confirmation', 'Adults', 'Children', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Arrival', 'Departure', 'Property'];
 const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
 function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
   const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
   const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
   const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const [more, setMore] = useState(false);
   const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
-  const tbl = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: r.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key])))) } : { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.room, x.balance, x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
+  const hasCL = r.some((x: any) => x.creditLimit || typeof x.creditLimitNum === 'number');
+  const tbl = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: r.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key]) + (c.key === 'balance' && isOver(x) ? ' · Over limit' : '')))) } : { headers: hasCL ? LH : LH.filter((h) => h !== 'Credit Limit'), leadingExtraCols: 0, rows: r.map((x: any) => [x.room, isOver(x) ? x.balance + ' · Over limit' : x.balance, ...(hasCL ? [x.creditLimit] : []), x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
   return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
-    <div className="op-grid"><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
+    <div className="op-grid">{r.some(isOver) ? <div className="op-t"><small>Over credit limit</small><b>{r.filter(isOver).length}</b></div> : null}<div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
     <RatesCard r={l.rates} />
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <TableView t={tbl} i={0} title="Reservations" />
@@ -373,7 +385,8 @@ export function OperaPanel() {
   const chip = (k: string, name: string, n?: number) => <button key={k} className={'op-chip' + (sel === k ? ' on' : '')} onClick={() => setSel(k)}>{name}{n ? ' ' + n : ''}</button>;
   const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); bump((n) => n + 1); };
   const pg = pages[Math.min(pi, pages.length - 1)];
-  return <div><div className="op-chips">{chip('dash', 'Dashboard')}{chip('arrivals', 'Arrivals', lists.arrivals?.rows.length)}{chip('departures', 'Departures', lists.departures?.rows.length)}{chip('inhouse', 'In house', lists.inhouse?.rows.length)}{chip('pages', 'Pages', pages.length)}</div>
+  const overN = Object.keys(lists).reduce((a, k) => a + lists[k].rows.filter(isOver).length, 0);
+  return <div>{overN ? <div className="op-strip"><span><b>{overN}</b> over credit limit</span></div> : null}<div className="op-chips">{chip('dash', 'Dashboard')}{chip('arrivals', 'Arrivals', lists.arrivals?.rows.length)}{chip('departures', 'Departures', lists.departures?.rows.length)}{chip('inhouse', 'In house', lists.inhouse?.rows.length)}{chip('pages', 'Pages', pages.length)}</div>
     {sel === 'dash' ? <DashCard /> : null}
     {['arrivals', 'departures', 'inhouse'].includes(sel) ? (lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} /> : <section className="op-card"><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>) : null}
     {sel === 'pages' ? (pg ? <div>{pages.length > 1 ? <div className="op-chips">{pages.map((x, i) => <button key={x.key} className={'op-chip' + (i === pi ? ' on' : '')} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}<PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); }} /></div> : <section className="op-card"><p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p></section>) : null}
