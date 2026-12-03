@@ -14247,7 +14247,7 @@ Error generating stack: ` + i.message + `
   var { BarChart, Bullets, Button, ButtonLink, Callout, Caption, ChoiceRow, CloseButton, Closing, CompareColumns, CopyButton, DataTable, DotChart, Drawer, DsButton, DsIconButton, Facts, Figure, FileButton, FileCard, FileGround, FileRouter, Group, Header, Heading, ImageFrame, KeySentence, LineChart, Link, List, LiveRegion, NavLink, NumberedList, Paragraph, PhotoCard, PhotoCards, PhotoViewer, Photos, ProductCard, ProductCarousel, ProductDetail, ProductGrid, ProductImage, ProductModal, ProductTable, ProductTile, RangeChart, RecommendationCard, RecommendationGrid, Reveal, Route, Routes, Row, Rows, Rule, Slider, Sparklines, StackedBar, StripArrows, Table, Text, TextField, TextLink, Wordmark, liveListEdits, liveTarget, productBadge, stripTakeoverEvents, useFileContext, useLiveDetail, useLiveItem, useLiveItems, useLiveValue, useLocalState, useLocation, useNavigate, useWakeAgent } = (init_kit(), __toCommonJS(kit_exports)).Files;
 
   // src/settings.tsx
-  var import_react4 = __toESM(require_react(), 1);
+  var import_react5 = __toESM(require_react(), 1);
 
   // ../node_modules/@firebase/util/dist/postinstall.mjs
   var getDefaultsFromPostinstall = () => void 0;
@@ -35630,16 +35630,219 @@ This typically indicates that your device does not have a healthy Internet conne
     ] });
   }
 
-  // src/opera.tsx
+  // src/desk.tsx
   var import_react3 = __toESM(require_react(), 1);
+  var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+  var nav = (tab, sub, anchor) => window.dispatchEvent(new CustomEvent("hub-nav", { detail: { tab, sub, anchor } }));
+  var KEY2 = "hub.desk.v1";
+  var day = () => {
+    const d = /* @__PURE__ */ new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
+  var load = () => {
+    try {
+      const j6 = JSON.parse(localStorage.getItem(KEY2) || "{}");
+      return { ticks: {}, esc: {}, cases: [], ...j6 };
+    } catch (e6) {
+      return { ticks: {}, esc: {}, cases: [] };
+    }
+  };
+  var save = (s) => {
+    try {
+      localStorage.setItem(KEY2, JSON.stringify(s));
+    } catch (e6) {
+    }
+  };
+  function useDesk() {
+    const [s, setS] = (0, import_react3.useState)(() => {
+      const x4 = load();
+      Object.keys(x4.ticks).forEach((k3) => {
+        if (x4.ticks[k3].d !== day()) x4.ticks[k3] = { d: day(), i: [] };
+      });
+      return x4;
+    });
+    const upd = (fn) => setS((o) => {
+      const n = fn(o);
+      save(n);
+      return n;
+    });
+    return [s, upd];
+  }
+  var LISTS = {
+    ci: ["Check-in", [
+      "Welcome the guest and find the booking",
+      "Check ID the way your hotel requires",
+      "Confirm dates, room type, number of guests and requests",
+      "Check the payment guarantee or deposit",
+      "Check the room is clean and ready",
+      "Check the rate and any notes on the profile",
+      "Ask about ALL membership and add the number if given",
+      "Make the keys and explain how they work",
+      "Say breakfast time, Wi-Fi and where the lift is",
+      "Offer help with luggage"
+    ], "Escalate: room not ready, rate dispute, payment problem, wrong room type, safety concern, unhappy guest."],
+    co: ["Check-out", [
+      "Confirm the room number quietly",
+      "Read the bill and any new charges",
+      "Fix questions about charges before payment",
+      "Take payment or refund the approved way",
+      "Give the invoice or receipt if asked",
+      "Check the room status and tell housekeeping",
+      "Note feedback or problems for handover",
+      "Thank the guest and offer help with transport"
+    ], "Never write card details or ID numbers in notes."],
+    sv: ["Supervisor day", [
+      "Before shift: read handover and open cases",
+      "Before shift: check arrivals, departures, VIPs and groups",
+      "Before shift: check out-of-order rooms and room availability",
+      "Before shift: check staff, duties, printers and key machine",
+      "During shift: hold a short team briefing",
+      "During shift: watch the lobby and waiting time",
+      "During shift: check uniform and service standard",
+      "During shift: help with hard check-ins, bills and room moves",
+      "During shift: follow up with housekeeping, engineering, security, F&B",
+      "End of shift: give every open case an owner",
+      "End of shift: check reports and cash as your hotel requires",
+      "End of shift: write the handover with times",
+      "End of shift: report repeated problems to the manager"
+    ], ""]
+  };
+  var ESC = [
+    ["Guest complaint inside your authority", "Listen, say sorry, ask what they need, act, write it down", "Duty manager if not solved"],
+    ["Bill or rate dispute", "Check the facts and records first", "Supervisor, finance or duty manager"],
+    ["Room not ready or wrong room", "Check live room status and other rooms", "Housekeeping or duty manager"],
+    ["Safety, medical or security concern", "Follow the emergency procedure at once", "Security, duty manager, emergency services"],
+    ["Card or guest data seen by the wrong person", "Stop sharing, keep the facts, follow incident policy", "Manager, IT, data protection contact"]
+  ];
+  function Check({ k: k3, s, upd }) {
+    const [title, items, note] = LISTS[k3];
+    const t = s.ticks[k3] || { d: day(), i: [] };
+    const done = t.i.length;
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h2", { id: "g-" + k3, children: [
+        title,
+        " checklist \xB7 ",
+        done,
+        "/",
+        items.length
+      ] }),
+      items.map((x4, i) => {
+        const on2 = t.i.includes(i);
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((o) => ({ ...o, ticks: { ...o.ticks, [k3]: { d: day(), i: on2 ? t.i.filter((n) => n !== i) : [...t.i, i] } } })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "t", children: x4 })
+        ] }) }, i);
+      }),
+      note ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: note }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => upd((o) => ({ ...o, ticks: { ...o.ticks, [k3]: { d: day(), i: [] } } })), children: "Reset the list" }) })
+    ] });
+  }
+  function DeskGuides() {
+    const [s, upd] = useDesk();
+    const [edit, setEdit] = (0, import_react3.useState)(false);
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "ci", s, upd }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "co", s, upd }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "sv", s, upd }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { id: "g-esc", children: "Who to escalate to" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "Put your hotel's real names or roles in the last column. It is saved on this phone only." }),
+      ESC.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "row", style: { display: "block", padding: "10px 12px" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r[0] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
+          "First: ",
+          r[1]
+        ] }),
+        edit ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { "aria-label": "Escalate to for " + r[0], value: s.esc[i] === void 0 ? r[2] : s.esc[i], onChange: (e6) => upd((o) => ({ ...o, esc: { ...o.esc, [i]: e6.target.value } })) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
+          "Then: ",
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: s.esc[i] === void 0 ? r[2] : s.esc[i] })
+        ] })
+      ] }, i)),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "Do not promise compensation, upgrades, refunds or exceptions outside what you are allowed to give." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => setEdit(!edit), children: edit ? "Done editing" : "Edit names" }),
+        Object.keys(s.esc).length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => upd((o) => ({ ...o, esc: {} })), children: "Back to defaults" }) : null
+      ] })
+    ] });
+  }
+  var CATS = ["Room", "Noise", "Billing", "Service", "Facilities", "Other"];
+  var empty = () => ({ room: "", cat: CATS[0], what: "", act: "", by: "", owner: "", due: "", informed: false });
+  var caseText = (c) => "Guest case - Room " + (c.room || "___") + "\nDate: " + c.date + "\nCategory: " + c.cat + "\nConcern: " + c.what + "\nImmediate action: " + (c.act || "-") + "\nSolution approved by: " + (c.by || "-") + "\nFollow-up owner: " + (c.owner || "-") + (c.due ? " by " + c.due : "") + "\nGuest informed: " + (c.informed ? "yes" : "no") + "\nStatus: " + c.status + (c.learn ? "\nPrevention: " + c.learn : "");
+  function ComplaintCases() {
+    const [s, upd] = useDesk();
+    const [f, setF] = (0, import_react3.useState)(empty());
+    const set = (k3) => (e6) => setF((o) => ({ ...o, [k3]: e6.target.value }));
+    const add = () => {
+      if (!f.what.trim()) return;
+      upd((o) => ({ ...o, cases: [{ ...f, id: Date.now(), date: day(), status: "Open", learn: "" }, ...o.cases].slice(0, 50) }));
+      setF(empty());
+    };
+    const cs2 = s.cases;
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: "New guest case" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "Room number only. Do not write the guest name, ID or card details." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-room", children: "Room" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-room", inputMode: "numeric", value: f.room, onChange: set("room") }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "pills", children: CATS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "p", "aria-pressed": c === f.cat, onClick: () => setF((o) => ({ ...o, cat: c })), children: c }, c)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-what", children: "What the guest said" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { id: "gc-what", value: f.what, onChange: set("what") }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-act", children: "What you did straight away" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("textarea", { id: "gc-act", value: f.act, onChange: set("act") }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-by", children: "Solution approved by" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-by", value: f.by, onChange: set("by"), placeholder: "Role, e.g. duty manager" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-own", children: "Follow-up owner" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-own", value: f.owner, onChange: set("owner"), placeholder: "Role or department" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-due", children: "Follow-up by" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-due", value: f.due, onChange: set("due"), placeholder: "Date or time" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "chk" + (f.informed ? " on" : ""), onClick: () => setF((o) => ({ ...o, informed: !o.informed })), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "box", children: f.informed ? "\u2713" : "" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "t", children: "Guest has been told the result" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b", onClick: add, children: "Save case" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h2", { children: [
+        "Cases \xB7 ",
+        cs2.filter((c) => c.status === "Open").length,
+        " open"
+      ] }),
+      !cs2.length && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "No cases yet. They are kept on this phone only." }),
+      cs2.map((c) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "job", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("strong", { children: [
+            "Room ",
+            c.room || "-",
+            " \xB7 ",
+            c.cat
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "m", dir: "ltr", children: c.date }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "x", "aria-label": "Delete case", onClick: () => upd((o) => ({ ...o, cases: o.cases.filter((x4) => x4.id !== c.id) })), children: "\xD7" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "m", children: c.what }),
+        c.act ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
+          "Done: ",
+          c.act
+        ] }) : null,
+        c.owner || c.due ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
+          "Follow-up: ",
+          c.owner || "-",
+          c.due ? " by " + c.due : ""
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "pills", children: ["Open", "Closed"].map((st3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === c.status, onClick: () => upd((o) => ({ ...o, cases: o.cases.map((x4) => x4.id === c.id ? { ...x4, status: st3 } : x4) })), children: st3 }, st3)) }),
+        c.status === "Closed" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { "aria-label": "What would stop this next time", placeholder: "What would stop this next time?", value: c.learn || "", onChange: (e6) => upd((o) => ({ ...o, cases: o.cases.map((x4) => x4.id === c.id ? { ...x4, learn: e6.target.value } : x4) })) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy case", text: caseText(c) }) })
+      ] }, c.id)),
+      cs2.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => upd((o) => ({ ...o, cases: o.cases.filter((x4) => x4.status === "Open") })), children: "Delete closed cases" }) }) : null
+    ] });
+  }
+
+  // src/opera.tsx
+  var import_react4 = __toESM(require_react(), 1);
 
   // src/opera-bookmarklet.ts
   var BOOKMARKLET = `javascript: function parseDashboard(raw) { raw = String(raw).replace(/Expected%5Cs*%5Cn%5Cs*Arrivals/g,'Expected Arrivals'); var lines = String(raw).split(/%5Cr?%5Cn/).map(function (s) { return s.replace(/%5Cs+/g, ' ').trim(); }).filter(Boolean); var num = function (s) { if (s == null) return null; var m = String(s).replace(/,/g, '').match(/-?%5Cd+(%5C.%5Cd+)?/); return m ? parseFloat(m[0]) : null; }; var isNum = function (s) { return /^-?[%5Cd,]+(%5C.%5Cd+)?%25?$/.test(s) || /^AED%5Cs?[%5Cd,]+(%5C.%5Cd+)?$/.test(s); }; var idx = function (re, from) { for (var i = from || 0; i < lines.length; i++) if (re.test(lines[i])) return i; return -1; }; var after = function (re, from, win) { var i = idx(re, from); if (i < 0) return null; var tail = lines[i].replace(re, '').trim(); if (tail && isNum(tail)) return num(tail); for (var k = 1; k <= (win || 3); k++) { if (lines[i + k] != null && isNum(lines[i + k])) return num(lines[i + k]); } return null; }; var TITLES = /^(Daily Projections|Queue Reservations|Arrivals|In House|VIP Guests|Departures)%5Cb/i; var nextTitle = function (i) { for (var k = i + 1; k < lines.length; k++) if (TITLES.test(lines[k]) && !/^Arrivals$|^Departures$/i.test(lines[k]) || (/^(Arrivals|Departures)$/i.test(lines[k]) && /^HC%5Cw+$/.test(lines[k + 1] || ''))) return k; return lines.length; }; var labelled = function (from, to, keys, labelRe) { var labs = [], ns = []; for (var k = from + 1; k < to; k++) { var l = lines[k]; if (/^(Rooms|Adults|Children)$/i.test(l)) labs.push(l.toLowerCase()); else if (/^%5Cd+$/.test(l)) ns.push(+l); } var o = {}; labs.forEach(function (n, i) { if (ns[i] != null) o[n] = ns[i]; }); return o; }; var out = { type: 'opera-dashboard', v: 1, warnings: [] }; var d = lines.filter(function (l) { return /(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,%5Cs+%5Cw+%5Cs+%5Cd{1,2},%5Cs+%5Cd{4}/.test(l); })[0]; out.date = d || null; var pi = idx(/^Daily Projections/i); var proj = {}; if (pi >= 0) { var cols = ['individuals', 'blocks', 'occupiedTonight']; var heads = [idx(/^Individuals$/i, pi), idx(/^Blocks$/i, pi), idx(/^Occupied Tonight$/i, pi)]; var rows = lines.slice(pi); var seq = [], start = Math.max.apply(null, heads) - pi; for (var i = Math.max(start, 0); i < rows.length && seq.length < 9; i++) { var m = rows[i].match(/^(Rooms|Persons|VIP)%5Cs*(%5Cd+)?$/i); if (m) { var v = m[2] != null ? +m[2] : (isNum(rows[i + 1] || '') ? num(rows[i + 1]) : null); seq.push([m[1].toLowerCase(), v]); } } cols.forEach(function (c, ci) { var o = {}; for (var k = 0; k < 3; k++) { var e = seq[ci * 3 + k]; if (e) o[e[0]] = e[1]; } proj[c] = o; }); proj.blockRoomsNotPickedUp = after(/^Block Rooms not Picked Up/i, pi); proj.percentOccupied = after(/^Percent Rooms Occupied/i, pi); proj.minAvailableRooms = after(/^Minimum Available Rooms/i, pi); proj.roomRevenue = after(/^Room Revenue/i, pi); proj.totalRevenue = after(/^Total Revenue/i, pi); proj.adr = after(/^Average Daily Rate/i, pi); proj.revpar = after(/^RevPAR/i, pi); } else out.warnings.push('Daily Projections tile not found'); out.projections = proj; var qi = idx(/^Queue Reservations/i); if (qi >= 0) { var vac = [], vs = idx(/^Vacant Room Status/i, qi); for (var j = (vs < 0 ? qi : vs) + 1; j < lines.length && vac.length < 4; j++) { if (/^Room Type$/i.test(lines[j])) break; if (/^%5Cd+$/.test(lines[j]) && !/^(Queue)$/i.test(lines[j - 1] || '')) vac.push(+lines[j]); } out.queue = { count: after(/^Queue$/i, qi, 2), avgWait: (lines.filter(function (l) { return /^%5Cd%5Cd:%5Cd%5Cd$/.test(l); })[0]) || null, avgWaitToCheckIn: (lines.filter(function (l) { return /^%5Cd%5Cd:%5Cd%5Cd$/.test(l); })[1]) || null }; out.vacantByStatus = vac; var rt = [], ri = idx(/^Room Type$/i, qi); if (ri >= 0) for (var r = ri + 1; r < lines.length; r++) { var mm = lines[r].match(/^([A-Z0-9]{2,8})%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)$/); if (mm) rt.push({ roomType: mm[1], counts: mm.slice(2).map(Number) }); else if (/^(Arrivals|In House)/i.test(lines[r])) break; } out.byRoomType = rt; out.byRoomTypePartial = true; } else out.warnings.push('Queue Reservations tile not found'); var ai = idx(/^Arrivals/i); if (ai >= 0) { var nums = []; for (var a = ai + 1; a < lines.length && a < ai + 14; a++) { if (/^In House/i.test(lines[a])) break; if (/^%5Cd+$/.test(lines[a])) nums.push(+lines[a]); } var ei = idx(/^Expected%5Cs*Arrivals/i, ai); if (ei < 0 && nums.length >= 4) out.arrivals.expected = nums[3]; out.arrivals = { slider: nums, expected: ei >= 0 ? after(/^Expected%5Cs*Arrivals/i, ai, 2) : null }; if (out.arrivals.expected == null && nums.length >= 4) out.arrivals.expected = nums[3]; if (nums.length >= 3) { out.arrivals.arrived = nums[1]; out.arrivals.total = nums[2]; } if (out.arrivals.arrived != null && out.arrivals.expected != null && out.arrivals.total != null && out.arrivals.arrived + out.arrivals.expected !== out.arrivals.total) out.warnings.push('Arrivals do not add up (arrived + expected != total)'); } else out.warnings.push('Arrivals tile not found'); var hi = idx(/^In House/i); if (hi >= 0) out.inHouse = labelled(hi, nextTitle(hi), ['rooms','adults','children']); else out.warnings.push('In House tile not found'); var vi = idx(/^VIP Guests/i); if (vi >= 0) { var vn = []; for (var q = vi + 1; q < lines.length && q < vi + 12; q++) { if (/^Departures$/i.test(lines[q]) && /^HC/.test(lines[q + 1] || '')) break; if (/^%5Cd+$/.test(lines[q])) vn.push(+lines[q]); } out.vip = { arrivals: vn[0], departures: vn[1], total: vn[2] }; } else out.warnings.push('VIP Guests tile not found'); var di = -1; for (var z = 0; z < lines.length; z++) if (/^Departures$/i.test(lines[z]) && /^HC/.test(lines[z + 1] || '')) di = z; if (di >= 0) { var ce = idx(/^Checked Out$/i, di), ex = idx(/^Expected Departures$/i, di); var rs = []; for (var y = di + 1; y < lines.length; y++) if (/^Rooms$/i.test(lines[y])) rs.push(y); out.departures = { expected: rs[0] != null ? labelled(rs[0] - 1, rs[1] != null ? rs[1] : lines.length, []) : {}, checkedOut: rs[1] != null ? labelled(rs[1] - 1, lines.length, []) : {} }; } else out.warnings.push('Departures tile not found'); if (proj.occupiedTonight && out.inHouse && proj.occupiedTonight.rooms === out.inHouse.rooms) out.crossCheck = 'ok'; return out; } function readResList(doc) { var HEAD = { 'confirmation number': 'conf', 'name': 'name', 'room': 'room', 'adults': 'adults', 'children': 'children', 'balance': 'balance', 'rate': 'rate', 'etd': 'etd', 'travel agent': 'agent', 'nights': 'nights', 'source': 'source', 'rate code': 'rateCode', 'reservation type': 'resType', 'company': 'company', 'arrival': 'arrival', 'departure': 'departure', 'property': 'property' }; var clean = function (s) { return (s || '').replace(/%5Cs+/g, ' ').trim(); }; var out = { type: 'opera-reslist', listType: 'unknown', v: 1, warnings: [], rows: [], rowsRead: 0, totalResults: null }; var m = (doc.body.innerText || '').match(/(%5Cd[%5Cd,]*)%5Cs+results?/i); if (m) out.totalResults = +m[1].replace(/,/g, ''); var heads = Array.prototype.slice.call(doc.querySelectorAll('th, [role=columnheader]')); var best = null; heads.forEach(function (h) { var t = clean(h.textContent).toLowerCase(); if (t === 'confirmation number' || t === 'confirmation' ) best = h; }); if (!best) { out.warnings.push('Arrivals table header not found. Open Front Desk > Arrivals first.'); return out; } var hrow = best.closest('tr, [role=row]'); var hcells = Array.prototype.slice.call(hrow.querySelectorAll('th, td, [role=columnheader], [role=gridcell]')); var cols = hcells.map(function (c) { var t = clean(c.textContent).toLowerCase().replace(/^i want to.*/, ''); return HEAD[t] || (t.indexOf('confirmation') === 0 ? 'conf' : null); }); var table = hrow.closest('table, [role=grid], [role=table], [role=treegrid]') || doc; var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr, [role=row]')).filter(function (r) { return r !== hrow && !r.querySelector('th, [role=columnheader]'); }); rows.forEach(function (r) { var cells = Array.prototype.slice.call(r.querySelectorAll('td, [role=gridcell]')); if (cells.length < 5) return; var o = {}, off = cells.length - cols.length; cells.forEach(function (c, i) { var k = cols[i - off] || null; if (!k) return; var v = clean(c.textContent); if (k === 'room') { o.roomStatus = /dirty|clean|inspected/i.test((c.innerHTML.match(/(aria-label|title)="[^"]*"/i) || [''])[0]) ? (c.innerHTML.match(/(?:aria-label|title)="([^"]*)"/i) || [])[1] : undefined; o.locked = /lock/i.test(c.innerHTML); v = (v.match(/%5Cd{3,4}/) || [''])[0]; } if (/^(adults|children|nights)$/.test(k)) v = +v || 0; if (k === 'balance' || k === 'rate') { var n = parseFloat(v.replace(/[^%5Cd.]/g, '')); o[k + 'Num'] = isNaN(n) ? null : n; } o[k] = v; }); if (o.conf) out.rows.push(o); }); out.rowsRead = out.rows.length; var uniq = function (k) { var s = {}; out.rows.forEach(function (r) { if (r[k]) s[r[k]] = 1; }); return Object.keys(s); }; var head = (doc.body.innerText || '').slice(0, 4000); var bc = head.match(/Dashboard%5Cs*%5C/%5Cs*(Arrivals|Departures|In[- ]?House)/i); if (bc) out.listType = /^dep/i.test(bc[1]) ? 'departures' : /^arr/i.test(bc[1]) ? 'arrivals' : 'inhouse'; else if (out.rows.length > 1 && uniq('arrival').length === 1) out.listType = 'arrivals'; else if (out.rows.length > 1 && uniq('departure').length === 1) out.listType = 'departures'; out.todayGuess = out.listType === 'arrivals' ? uniq('arrival')[0] : out.listType === 'departures' ? uniq('departure')[0] : null; out.dayUse = out.rows.filter(function (r) { return /^9%5Cd{3}$/.test(r.room || '') ; }).length; if (out.totalResults != null && out.rowsRead < out.totalResults) out.warnings.push('Partial: ' + out.rowsRead + ' of ' + out.totalResults + ' rows are loaded. Scroll the list or raise "Show" and run again.'); return out; } function readPage(doc) { var clean = function (s) { return (s || '').replace(/%5Cs+/g, ' ').trim(); }; var cap = function (s, n) { s = clean(s); return s.length > (n || 200) ? s.slice(0, n || 200) : s; }; var vis = function (el) { try { var r = el.getBoundingClientRect(); var st = doc.defaultView.getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && (r.width > 0 || r.height > 0 || !doc.defaultView.getComputedStyle); } catch (e) { return true; } }; var txt = doc.body.innerText || ''; var out = { type: 'opera-page', v: 1, warnings: [], url: String(doc.location && doc.location.pathname || ''), title: '', breadcrumb: '', tables: [], tiles: [], fields: [], truncated: false }; var bc = txt.match(/Dashboard%5Cs*%5C/[^%5Cn]{0,120}/); out.breadcrumb = bc ? clean(bc[0]) : ''; var h = doc.querySelector('h1, [role=heading][aria-level="1"], h2'); out.title = h ? cap(h.textContent, 120) : (out.breadcrumb.split('/').pop() || '').trim(); var seen = []; var grids = Array.prototype.slice.call(doc.querySelectorAll('table, [role=grid], [role=table], [role=treegrid]')); grids.forEach(function (g) { if (out.tables.length >= 8) { out.truncated = true; return; } var hc = Array.prototype.slice.call(g.querySelectorAll('th, [role=columnheader]')).filter(function (x) { return clean(x.textContent); }); if (hc.length < 2) return; var hrow = hc[0].closest('tr, [role=row]'); if (!hrow) return; var heads = Array.prototype.slice.call(hrow.querySelectorAll('th, td, [role=columnheader], [role=gridcell]')).map(function (c) { return cap(c.textContent, 60); }); var rows = Array.prototype.slice.call(g.querySelectorAll('tbody tr, [role=row]')).filter(function (r) { return r !== hrow && !r.querySelector('th, [role=columnheader]'); }); var data = []; rows.forEach(function (r) { if (data.length >= 500) { out.truncated = true; return; } var cells = Array.prototype.slice.call(r.querySelectorAll('td, [role=gridcell]')).map(function (c) { return cap(c.textContent); }); if (cells.length >= 2 && cells.join('').length) data.push(cells); }); if (data.length) { var off = Math.max(0, (data[0].length - heads.length)); out.tables.push({ headers: heads, leadingExtraCols: off, rows: data, rowCount: data.length }); } }); var m = txt.match(/(%5Cd[%5Cd,]*)%5Cs+results?/i); if (m) out.totalResults = +m[1].replace(/,/g, ''); var lines = txt.split(/%5Cr?%5Cn/).map(clean).filter(Boolean), num = /^(AED%5Cs?)?-?[%5Cd,]+(%5C.%5Cd+)?%25?$/; for (var i = 0; i < lines.length - 1 && out.tiles.length < 120; i++) { if (!num.test(lines[i]) && lines[i].length <= 50 && num.test(lines[i + 1]) && !/^%5Cd{1,2}[-%5C/]%5Cd{1,2}[-%5C/]%5Cd{2,4}$/.test(lines[i + 1])) out.tiles.push({ label: lines[i], value: lines[i + 1] }); } var ctrls = Array.prototype.slice.call(doc.querySelectorAll('input, select, textarea')); ctrls.forEach(function (c) { if (out.fields.length >= 100) { out.truncated = true; return; } var type = (c.getAttribute('type') || '').toLowerCase(); if (/^(password|hidden|button|submit|checkbox|radio)$/.test(type)) { if (type !== 'checkbox' && type !== 'radio') return; } var lab = c.getAttribute('aria-label') || ''; if (!lab && c.id) { var l = doc.querySelector('label[for="' + c.id.replace(/"/g, '') + '"]'); if (l) lab = l.textContent; } if (!lab && c.closest('label')) lab = c.closest('label').textContent; var lb = c.getAttribute('aria-labelledby'); if (!lab && lb) { var le = doc.getElementById(lb.split(' ')[0]); if (le) lab = le.textContent; } lab = cap(lab, 60); if (!lab) return; var v = c.tagName === 'SELECT' ? (c.selectedOptions && c.selectedOptions[0] ? c.selectedOptions[0].textContent : '') : (type === 'checkbox' || type === 'radio' ? (c.checked ? 'yes' : 'no') : c.value); out.fields.push({ label: lab, value: cap(v, 120) }); }); Array.prototype.slice.call(doc.querySelectorAll('dt')).forEach(function (dt) { var dd = dt.nextElementSibling; if (dd && dd.tagName === 'DD' && out.fields.length < 100) out.fields.push({ label: cap(dt.textContent, 60), value: cap(dd.textContent, 120) }); }); if (!out.tables.length && !out.tiles.length && !out.fields.length) out.warnings.push('Nothing recognisable on this page. Open a report or list and scroll so it loads.'); if (out.totalResults != null && out.tables[0] && out.tables[0].rowCount < out.totalResults) out.warnings.push('Partial: ' + out.tables[0].rowCount + ' of ' + out.totalResults + ' rows loaded.'); return out; } (function () { var HUB = 'https://moataz-nader-hub.github.io/front-desk-hub/'; var txt = (document.body.innerText || ''); for (var i = 0; i < window.frames.length; i++) { try { txt += '%5Cn' + window.frames[i].document.body.innerText; } catch (e) {} } var data = readResList(document); if (!data.rows.length) { data = /Daily Projections/i.test(txt) ? parseDashboard(txt) : readPage(document); if (data.type === 'opera-page' && !data.tables.length) { for (var f = 0; f < window.frames.length; f++) { try { var fd = readPage(window.frames[f].document); if (fd.tables.length || fd.fields.length) { fd.title = fd.title || data.title; fd.breadcrumb = fd.breadcrumb || data.breadcrumb; fd.fromFrame = true; data = fd; break; } } catch (e) {} } } } else { try { data.page = { title: readPage(document).title }; } catch (e) {} } var w = window.open(HUB, 'frontdeskhub'); if (!w) { alert('Allow pop-ups for this page, then tap again.'); return; } var tries = 0, t = setInterval(function () { tries++; try { w.postMessage({ source: 'opera-bm', payload: data }, HUB.replace(/%5C/front-desk-hub%5C/$/, '')); } catch (e) {} if (tries > 40) clearInterval(t); }, 500); window.addEventListener('message', function h(ev) { if (ev.origin === HUB.replace(/%5C/front-desk-hub%5C/$/, '') && ev.data && ev.data.ack) { clearInterval(t); window.removeEventListener('message', h); } }); })();`;
 
   // src/opera.tsx
-  var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
   var OPERA_ORIGIN = "https://accorce2.oraclehospitality.eu-frankfurt-1.ocs.oraclecloud.com";
-  var KEY2 = "hub.opera.v1";
+  var KEY3 = "hub.opera.v1";
   var EVT = "hub-opera";
   function clean(v, d = 0) {
     if (typeof v === "number") return isFinite(v) ? v : void 0;
@@ -35659,7 +35862,7 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   var loadDash = () => {
     try {
-      return JSON.parse(localStorage.getItem(KEY2) || "null");
+      return JSON.parse(localStorage.getItem(KEY3) || "null");
     } catch (e6) {
       return null;
     }
@@ -35690,7 +35893,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (typeof p.capturedAt !== "string" && typeof p.capturedAt !== "number") p.capturedAt = Date.now();
       p.receivedAt = Date.now();
       try {
-        localStorage.setItem(KEY2, JSON.stringify(p));
+        localStorage.setItem(KEY3, JSON.stringify(p));
       } catch (e6) {
       }
       window.dispatchEvent(new Event(EVT));
@@ -35950,15 +36153,15 @@ This typically indicates that your device does not have a healthy Internet conne
   var pc2 = (n) => typeof n === "number" ? nf(n) + "%" : "-";
   var label = (k3) => k3.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
   function Flat({ o }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-flat", children: Object.keys(o || {}).map((k3) => typeof o[k3] === "object" ? null : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label(k3) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: nf(o[k3]) })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-flat", children: Object.keys(o || {}).map((k3) => typeof o[k3] === "object" ? null : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: label(k3) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: nf(o[k3]) })
     ] }, k3)) });
   }
   function DashCard() {
-    const [d, setD] = (0, import_react3.useState)(loadDash);
-    const [open, setOpen] = (0, import_react3.useState)(false);
-    (0, import_react3.useEffect)(() => {
+    const [d, setD] = (0, import_react4.useState)(loadDash);
+    const [open, setOpen] = (0, import_react4.useState)(false);
+    (0, import_react4.useEffect)(() => {
       const f = () => setD(loadDash());
       window.addEventListener(EVT, f);
       const t = setInterval(f, 6e4);
@@ -35967,9 +36170,9 @@ This typically indicates that your device does not have a healthy Internet conne
         clearInterval(t);
       };
     }, []);
-    if (!d) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Today dashboard" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No OPERA data yet. Use the OPERA button on your OPERA dashboard (Settings, OPERA button)." })
+    if (!d) return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "op-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "Today dashboard" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No OPERA data yet. Use the OPERA button on your OPERA dashboard (Settings, OPERA button)." })
     ] });
     const cap3 = typeof d.capturedAt === "number" ? d.capturedAt : d.capturedAt ? Date.parse(d.capturedAt) : d.receivedAt;
     const age = isFinite(cap3) ? Date.now() - cap3 : Infinity;
@@ -35999,79 +36202,79 @@ This typically indicates that your device does not have a healthy Internet conne
     ];
     const miss = tiles.some((x4) => !has(x4[1]));
     const grp = (o) => o && typeof o === "object" ? Object.keys(o).filter((k3) => has(o[k3])).map((k3) => label(k3) + " " + nf(o[k3])).join(" \xB7 ") : "-";
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Today dashboard" }),
-        stale ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "op-badge stale", children: "Stale" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "op-badge ok", children: "Fresh" })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "op-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "Today dashboard" }),
+        stale ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "op-badge stale", children: "Stale" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "op-badge ok", children: "Fresh" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         d.property ? d.property + " \xB7 " : "",
         d.date ? d.date + " \xB7 " : "",
         "Captured ",
         ago3
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: tiles.map(([k3, raw, txt4]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: k3 }),
-        has(raw) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: txt4 }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { className: "op-na", children: "-" })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-grid", children: tiles.map(([k3, raw, txt4]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-t", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: k3 }),
+        has(raw) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: txt4 }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { className: "op-na", children: "-" })
       ] }, k3)) }),
-      miss ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Some tiles are empty. On OPERA, scroll the dashboard so every tile loads, then press the button again." }) : null,
-      Array.isArray(d.warnings) && d.warnings.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      miss ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Some tiles are empty. On OPERA, scroll the dashboard so every tile loads, then press the button again." }) : null,
+      Array.isArray(d.warnings) && d.warnings.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "Notes from capture: ",
         d.warnings.length
       ] }) : null,
-      stale ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "This is older than 3 hours. Press the OPERA button again for fresh numbers." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setOpen(!open), children: open ? "Hide all figures" : "Show all figures" }),
-      open ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Projections" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: p }),
-        ["individuals", "blocks", "occupiedTonight"].map((k3) => p[k3] && typeof p[k3] === "object" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label(k3) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(p[k3]) })
+      stale ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "This is older than 3 hours. Press the OPERA button again for fresh numbers." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-more", onClick: () => setOpen(!open), children: open ? "Hide all figures" : "Show all figures" }),
+      open ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Projections" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Flat, { o: p }),
+        ["individuals", "blocks", "occupiedTonight"].map((k3) => p[k3] && typeof p[k3] === "object" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: label(k3) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: grp(p[k3]) })
         ] }, k3) : null),
-        Array.isArray(d.vacantByStatus) && d.vacantByStatus.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Vacant by status" }),
-          d.vacantByStatus.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        Array.isArray(d.vacantByStatus) && d.vacantByStatus.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Vacant by status" }),
+          d.vacantByStatus.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
               "Status ",
               i + 1
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: nf(n) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: nf(n) })
           ] }, i))
         ] }) : null,
-        Array.isArray(d.byRoomType) && d.byRoomType.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
+        Array.isArray(d.byRoomType) && d.byRoomType.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h4", { children: [
             "By room type",
             d.byRoomTypePartial ? " (partial)" : ""
           ] }),
-          d.byRoomType.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: String(r.roomType || i + 1) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: Array.isArray(r.counts) ? r.counts.map(nf).join(" \xB7 ") : "-" })
+          d.byRoomType.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: String(r.roomType || i + 1) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: Array.isArray(r.counts) ? r.counts.map(nf).join(" \xB7 ") : "-" })
           ] }, i))
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Arrivals and in house" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: a }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: h }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "VIP" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: v }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Departures" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Expected" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(dp2.expected) })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Arrivals and in house" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Flat, { o: a }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Flat, { o: h }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "VIP" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Flat, { o: v }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Departures" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Expected" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: grp(dp2.expected) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Checked out" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(dp2.checkedOut) })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Checked out" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: grp(dp2.checkedOut) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Queue" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: q3 })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Queue" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Flat, { o: q3 })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Numbers only, kept on this device. Nothing is uploaded." })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Numbers only, kept on this device. Nothing is uploaded." })
     ] });
   }
   function OperaSettings() {
-    const ref = import_react3.default.useRef(null);
-    const [msg, setMsg] = (0, import_react3.useState)("");
-    (0, import_react3.useEffect)(() => {
+    const ref = import_react4.default.useRef(null);
+    const [msg, setMsg] = (0, import_react4.useState)("");
+    (0, import_react4.useEffect)(() => {
       if (ref.current && BOOKMARKLET) ref.current.setAttribute("href", BOOKMARKLET);
     }, []);
     const copy = async () => {
@@ -36093,22 +36296,22 @@ This typically indicates that your device does not have a healthy Internet conne
       }
       setTimeout(() => setMsg(""), 2500);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "Send to Hub (OPERA button)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "pri", onClick: copy, children: msg || "Copy bookmarklet" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("ol", { className: "st-m op-steps", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: "On your PC in Microsoft Edge press Ctrl+Shift+O (Favorites), then Add favorite. Or press Ctrl+Shift+B to show the favorites bar, right-click it, and choose Add favorite." }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Name it "Send to Hub". Paste the copied code into the URL box. Save.' }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: "In OPERA open the dashboard (or a reservation list) and scroll down once so every tile or row loads." }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Click the "Send to Hub" favorite. Allow pop-ups for OPERA the first time. The Hub opens with the data.' })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Send to Hub (OPERA button)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: copy, children: msg || "Copy bookmarklet" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("ol", { className: "st-m op-steps", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: "On your PC in Microsoft Edge press Ctrl+Shift+O (Favorites), then Add favorite. Or press Ctrl+Shift+B to show the favorites bar, right-click it, and choose Add favorite." }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: 'Name it "Send to Hub". Paste the copied code into the URL box. Save.' }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: "In OPERA open the dashboard (or a reservation list) and scroll down once so every tile or row loads." }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: 'Click the "Send to Hub" favorite. Allow pop-ups for OPERA the first time. The Hub opens with the data.' })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Chrome works the same way: Ctrl+Shift+O, Add new bookmark." }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Chrome works the same way: Ctrl+Shift+O, Add new bookmark." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "On a PC you can also drag this button to the bookmarks bar: ",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { ref, className: "op-bm", draggable: true, onClick: (e6) => e6.preventDefault(), children: "Send to Hub" })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("a", { ref, className: "op-bm", draggable: true, onClick: (e6) => e6.preventDefault(), children: "Send to Hub" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Only the OPERA page can send data here. Reservation lists keep guest names on this device only, never in the cloud or in Export backup, and they are deleted after 3 days." }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Only the OPERA page can send data here. Reservation lists keep guest names on this device only, never in the cloud or in Export backup, and they are deleted after 3 days." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => {
         clearNames();
         setMsg("Names cleared");
         setTimeout(() => setMsg(""), 2e3);
@@ -36117,10 +36320,10 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   var tsvEsc = (s) => String(s).replace(/[\t\r\n]+/g, " ");
   function TableView({ t, i, title }) {
-    const [q3, setQ] = (0, import_react3.useState)("");
-    const [sc2, setSc] = (0, import_react3.useState)(-1);
-    const [asc, setAsc] = (0, import_react3.useState)(true);
-    const [msg, setMsg] = (0, import_react3.useState)("");
+    const [q3, setQ] = (0, import_react4.useState)("");
+    const [sc2, setSc] = (0, import_react4.useState)(-1);
+    const [asc, setAsc] = (0, import_react4.useState)(true);
+    const [msg, setMsg] = (0, import_react4.useState)("");
     const n = Math.max(t.headers.length, ...t.rows.map((r) => r.length), 0);
     const heads = Array.from({ length: n }, (_, k3) => t.headers[k3] || "");
     let rows = t.rows.filter((r) => !q3 || r.join(" ").toLowerCase().includes(q3.toLowerCase()));
@@ -36150,22 +36353,22 @@ This typically indicates that your device does not have a healthy Internet conne
       }
       setTimeout(() => setMsg(""), 2e3);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-tbl", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: title || "Table " + (i + 1) }),
-        q3 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-m", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-tbl", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: title || "Table " + (i + 1) }),
+        q3 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-m", children: [
           rows.length,
           " of ",
           t.rows.length,
           " rows"
         ] }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-tools", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { placeholder: "Search this table", value: q3, onChange: (e6) => setQ(e6.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: copy, children: msg || "Copy as TSV" })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-tools", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { placeholder: "Search this table", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: copy, children: msg || "Copy as TSV" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tr", { children: heads.map((h, k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("th", { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tr", { children: heads.map((h, k3) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("th", { onClick: () => {
           if (sc2 === k3) setAsc(!asc);
           else {
             setSc(k3);
@@ -36175,9 +36378,9 @@ This typically indicates that your device does not have a healthy Internet conne
           h || "#",
           sc2 === k3 ? asc ? " \u25B2" : " \u25BC" : ""
         ] }, k3)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: rows.slice(0, 300).map((r, ri2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tr", { children: heads.map((_, k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: /over limit/i.test(r[k3] || "") ? "over" : "", children: r[k3] || "" }, k3)) }, ri2)) })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: rows.slice(0, 300).map((r, ri2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tr", { children: heads.map((_, k3) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: /over limit/i.test(r[k3] || "") ? "over" : "", children: r[k3] || "" }, k3)) }, ri2)) })
       ] }) }),
-      rows.length > 300 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      rows.length > 300 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "Showing the first 300 rows. Use search, or Copy as TSV for all ",
         rows.length,
         "."
@@ -36204,33 +36407,33 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   var isAmt = (x4) => x4.type === "amount" || /^(AED|USD|EUR)?\s?-?[\d,]+\.\d{2}$/.test(x4.value || "");
   function PairGrid({ pairs }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-pairs", children: pairs.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.label || "-" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: isAmt(x4) ? "amt" : "", children: x4.value || "-" })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-pairs", children: pairs.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-pair", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: x4.label || "-" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: isAmt(x4) ? "amt" : "", children: x4.value || "-" })
     ] }, i)) });
   }
   function ByDate({ pairs, prev }) {
     const num5 = (s) => parseFloat(String(s).replace(/[^\d.\-]/g, ""));
     let last = null;
     const nightly = pairs.every((x4) => isAmt(x4));
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: nightly ? "Rates by date" : "By date" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Date" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: nightly ? "Rate" : "Value" }),
-          nightly ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Change" }) : null
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: nightly ? "Rates by date" : "By date" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Date" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: nightly ? "Rate" : "Value" }),
+          nightly ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Change" }) : null
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: pairs.map((x4, i) => {
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: pairs.map((x4, i) => {
           const n = num5(x4.value);
           let ch = "";
           if (nightly && last !== null && !isNaN(n) && n !== last) ch = (n > last ? "\u25B2 +" : "\u25BC ") + Math.round((n - last) * 100) / 100;
           if (nightly && !isNaN(n)) last = n;
           const was = prev && prev[x4.label] && prev[x4.label] !== x4.value ? "was " + prev[x4.label] : "";
-          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: x4.label }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: nightly ? "amt" : "", children: x4.value }),
-            nightly ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: [ch, was].filter(Boolean).join(" \xB7 ") || "-" }) : null
+          return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: nightly ? "amt" : "", children: x4.value }),
+            nightly ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: [ch, was].filter(Boolean).join(" \xB7 ") || "-" }) : null
           ] }, i);
         }) })
       ] }) })
@@ -36250,15 +36453,15 @@ This typically indicates that your device does not have a healthy Internet conne
     const diffs = (r.changes || []).filter((c) => c.kind === "summary-rate-differs");
     const nothing = !shown.length && !hasTable && !cmp2 && !diffs.length && !(r.totalCheck && r.totalCheck.diff);
     if (nothing) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-rates", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Rate changes" }),
-      shown.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-strip", children: shown.map(([n, l], i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: n }),
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-rates", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Rate changes" }),
+      shown.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-strip", children: shown.map(([n, l], i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: n }),
         " ",
         l
       ] }, i)) }) : null,
-      cmp2 && (cmp2.changed && cmp2.changed.length || cmp2.was !== void 0 && cmp2.now !== void 0 && cmp2.was !== cmp2.now) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: cmp2.changed && cmp2.changed.length ? "Since the last read: " + cmp2.changed.map((x4) => x4.date + " was " + money(x4.was) + ", now " + money(x4.now)).join("; ") + "." : "Average rate was " + money(cmp2.was) + ", now " + money(cmp2.now) + "." }) : null,
-      s && hasTable && !flat ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      cmp2 && (cmp2.changed && cmp2.changed.length || cmp2.was !== void 0 && cmp2.now !== void 0 && cmp2.was !== cmp2.now) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: cmp2.changed && cmp2.changed.length ? "Since the last read: " + cmp2.changed.map((x4) => x4.date + " was " + money(x4.was) + ", now " + money(x4.now)).join("; ") + "." : "Average rate was " + money(cmp2.was) + ", now " + money(cmp2.now) + "." }) : null,
+      s && hasTable && !flat ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "Lowest ",
         money(s.min),
         ", highest ",
@@ -36267,26 +36470,26 @@ This typically indicates that your device does not have a healthy Internet conne
         money(s.avg),
         "."
       ] }) : null,
-      hasTable ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Date" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Rate" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Change" })
+      hasTable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Date" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Rate" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Change" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: r.byDate.map((x4, i) => {
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: r.byDate.map((x4, i) => {
           const d = last === null ? 0 : x4.rate - last;
           last = x4.rate;
-          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("td", { children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { children: [
               x4.date,
               x4.rateCode ? " \xB7 " + x4.rateCode : ""
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: "amt", children: money(x4.rate) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: d > 0 ? "up" : d < 0 ? "down" : "", children: d ? dlt(d) + " AED" : "-" })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "amt", children: money(x4.rate) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: d > 0 ? "up" : d < 0 ? "down" : "", children: d ? dlt(d) + " AED" : "-" })
           ] }, i);
         }) })
       ] }) }) : null,
-      diffs.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+      diffs.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         "The summary rate ",
         money(c.rate),
         " differs from ",
@@ -36295,7 +36498,7 @@ This typically indicates that your device does not have a healthy Internet conne
         c.dates && c.dates.length ? ": " + c.dates.join(", ") : "",
         "."
       ] }, i)),
-      r.totalCheck && r.totalCheck.diff ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+      r.totalCheck && r.totalCheck.diff ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         "Nights add up to ",
         money(r.totalCheck.sumOfNights),
         " but Total Cost of Stay is ",
@@ -36305,7 +36508,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " AED). ",
         r.totalCheck.note
       ] }) : null,
-      !hasTable ? (r.rateCodeSpread || []).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      !hasTable ? (r.rateCodeSpread || []).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         x4.rateCode,
         ": ",
         x4.rates.map((y) => money(y.rate) + " x " + y.count).join(", ")
@@ -36315,9 +36518,9 @@ This typically indicates that your device does not have a healthy Internet conne
   function CreditBlock({ c }) {
     if (!c || !c.creditLimit && c.creditLimitNum === null && !c.paymentType) return null;
     const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : "";
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Money" }),
-      c.overLimit ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: "Money" }),
+      c.overLimit ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         "Balance ",
         c.balance || money(c.balanceNum || 0),
         " is over the credit limit ",
@@ -36325,7 +36528,7 @@ This typically indicates that your device does not have a healthy Internet conne
         diff ? " by " + diff + " AED" : "",
         "."
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs: [{ label: "Credit limit", value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : "-"), type: "amount" }, { label: "Balance", value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : "-"), type: "amount" }, ...c.paymentType ? [{ label: "Payment type", value: c.paymentType }] : []] })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PairGrid, { pairs: [{ label: "Credit limit", value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : "-"), type: "amount" }, { label: "Balance", value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : "-"), type: "amount" }, ...c.paymentType ? [{ label: "Payment type", value: c.paymentType }] : []] })
     ] });
   }
   function PageV2({ p, close }) {
@@ -36333,20 +36536,20 @@ This typically indicates that your device does not have a healthy Internet conne
     const names = p.sections.map((s) => s.title);
     const dates = p.sections.flatMap((s) => s.pairs.filter((x4) => x4.dateColumn));
     const orphan = p.tables.map((t, i) => [t, i]).filter(([t]) => !names.includes(t.section));
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "op-card op-page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: p.title || "Captured page" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
       ] }),
-      p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
-      p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
-      p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CreditBlock, { c: p.credit }),
+      p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
+      p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: w }, i)),
+      p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CreditBlock, { c: p.credit }),
       !p.credit && (() => {
         const all = p.sections.flatMap((s) => s.pairs);
         const f = (re) => all.find((x4) => re.test(x4.label || ""));
         const b = pnum(f(/^balance$/i)?.value), c = pnum(f(/credit limit/i)?.value);
-        return b !== null && c !== null && c > 0 && b > c ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+        return b !== null && c !== null && c > 0 && b > c ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
           "Balance ",
           money(b),
           " is over the credit limit ",
@@ -36367,37 +36570,37 @@ This typically indicates that your device does not have a healthy Internet conne
         });
         const tbs = p.tables.map((t, i) => [t, i]).filter(([t]) => t.section === s.title);
         if (!pairs.length && !tbs.length) return null;
-        return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: s.title || "Details" }),
-          pairs.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs }) : null,
-          tbs.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i))
+        return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-sec", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: s.title || "Details" }),
+          pairs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PairGrid, { pairs }) : null,
+          tbs.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TableView, { t, i }, i))
         ] }, si);
       }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
-      dates.length && !(p.rates && p.rates.byDate.length) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ByDate, { pairs: dates, prev: p.prevDates }) : null,
-      orphan.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
+      dates.length && !(p.rates && p.rates.byDate.length) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ByDate, { pairs: dates, prev: p.prevDates }) : null,
+      orphan.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TableView, { t, i }, i)),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
   function PageView({ p, close }) {
-    if (p.v2) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageV2, { p, close });
-    const secs = import_react3.default.useMemo(() => flatItems([...p.fields, ...p.tiles]), [p]);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
+    if (p.v2) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PageV2, { p, close });
+    const secs = import_react4.default.useMemo(() => flatItems([...p.fields, ...p.tiles]), [p]);
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "op-card op-page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: p.title || "Captured page" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
       ] }),
-      p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
-      p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
-      p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CreditBlock, { c: p.credit }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
-      secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: g }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs: its })
+      p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
+      p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: w }, i)),
+      p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CreditBlock, { c: p.credit }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
+      secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h4", { children: g }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PairGrid, { pairs: its })
       ] }, g)),
-      p.tables.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+      p.tables.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TableView, { t, i }, i)),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
   var pnum = (s) => {
@@ -36439,28 +36642,28 @@ This typically indicates that your device does not have a healthy Internet conne
   var roomsOf = (rows, n = 4) => rows.slice(0, n).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n ? " +" + (rows.length - n) : "");
   function ListRow({ x: x4 }) {
     const due = dueRow(x4);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-rn" + (due ? " due" : ""), children: x4.room || "-" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-nm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.name || "-" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-rn" + (due ? " due" : ""), children: x4.room || "-" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-nm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.name || "-" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
           x4.company || "No company",
           x4.etd ? " \xB7 ETD " + x4.etd : ""
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-am", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.balance || "0.00" }),
-        isOver(x4) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "d-badge", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-am", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.balance || "0.00" }),
+        isOver(x4) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-badge", children: [
           "Over limit",
           x4.creditLimit ? " " + x4.creditLimit : ""
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.rate || "" })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: x4.rate || "" })
       ] })
     ] });
   }
   function ListView({ lt: lt3, l, close, flt, setFlt, go: go2 }) {
     const r = l.rows;
-    const [tbl, setTbl] = (0, import_react3.useState)(false);
-    const [more, setMore] = (0, import_react3.useState)(false);
+    const [tbl, setTbl] = (0, import_react4.useState)(false);
+    const [more, setMore] = (0, import_react4.useState)(false);
     const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length;
     const shownRows = r.filter(FLT[flt] || FLT.all);
     const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
@@ -36469,18 +36672,18 @@ This typically indicates that your device does not have a healthy Internet conne
     const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
     const tb2 = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: shownRows.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), leadingExtraCols: 0, rows: shownRows.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-tabs", children: ["arrivals", "departures", "inhouse"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: k3 === lt3 ? "on" : "", onClick: () => go2(k3), children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-tabs", children: ["arrivals", "departures", "inhouse"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: k3 === lt3 ? "on" : "", onClick: () => go2(k3), children: [
         LTITLE[k3],
         lists[k3] ? " " + lists[k3].rows.length : ""
       ] }, k3)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h1", { className: "d-h1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h1", { className: "d-h1", children: [
         LTITLE[lt3],
         " \xB7 ",
         r.length
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "d-sub", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "d-sub", children: [
         new Set(r.map((x4) => x4.room).filter(Boolean)).size,
         " rooms \xB7 ",
         sum2("adults"),
@@ -36489,47 +36692,47 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
-      l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+      l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         r.length,
         " of ",
         l.total,
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-filters", children: [
-        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour]].map(([k3, n, c]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-filters", children: [
+        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour]].map(([k3, n, c]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
           n,
           k3 !== "all" ? " " + c : ""
         ] }, k3)),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: tbl ? "on" : "", onClick: () => setTbl(!tbl), children: "Table" })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: tbl ? "on" : "", onClick: () => setTbl(!tbl), children: "Table" })
       ] }),
-      tbl ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tb2, i: 0, title: "Reservations" }),
-        cols && cols.some((c) => c.more) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setMore(!more), children: more ? "Fewer columns" : "More columns" }) : null
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        due.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-grp", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Balance due" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: due.length })
+      tbl ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TableView, { t: tb2, i: 0, title: "Reservations" }),
+        cols && cols.some((c) => c.more) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-more", onClick: () => setMore(!more), children: more ? "Fewer columns" : "More columns" }) : null
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        due.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-grp", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Balance due" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: due.length })
           ] }),
-          due.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListRow, { x: x4 }, "d" + i))
+          due.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4 }, "d" + i))
         ] }) : null,
-        rest.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-grp", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: due.length ? "Everyone else" : "All" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: rest.length })
+        rest.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-grp", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: due.length ? "Everyone else" : "All" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: rest.length })
           ] }),
-          rest.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListRow, { x: x4 }, "r" + i))
+          rest.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4 }, "r" + i))
         ] }) : null,
-        !shownRows.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Nothing matches this filter." }) : null
+        !shownRows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Nothing matches this filter." }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. ",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: () => {
           clearNames();
           close();
         }, children: "Clear saved names" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close this list" })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: close, children: "Close this list" })
     ] });
   }
   var ago = (t) => {
@@ -36537,15 +36740,15 @@ This typically indicates that your device does not have a healthy Internet conne
     return a < 6e4 ? "just now" : a < 36e5 ? Math.round(a / 6e4) + " min ago" : a < 864e5 ? Math.round(a / 36e5) + " h ago" : Math.round(a / 864e5) + " d ago";
   };
   function OperaPanel() {
-    const [, bump] = (0, import_react3.useState)(0);
-    const [sel, setSel] = (0, import_react3.useState)(() => {
+    const [, bump] = (0, import_react4.useState)(0);
+    const [sel, setSel] = (0, import_react4.useState)(() => {
       const k3 = lastKind;
       lastKind = "";
       return k3 ? k3 === "page" ? "pages" : k3 : "now";
     });
-    const [flt, setFlt] = (0, import_react3.useState)("all");
-    const [pi, setPi] = (0, import_react3.useState)(0);
-    (0, import_react3.useEffect)(() => {
+    const [flt, setFlt] = (0, import_react4.useState)("all");
+    const [pi, setPi] = (0, import_react4.useState)(0);
+    (0, import_react4.useEffect)(() => {
       const f = () => {
         bump((n) => n + 1);
         if (lastKind) {
@@ -36572,31 +36775,31 @@ This typically indicates that your device does not have a healthy Internet conne
       setSel("now");
       bump((n) => n + 1);
     };
-    if (["arrivals", "departures", "inhouse"].includes(sel)) return lists[sel] ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListView, { lt: sel, l: lists[sel], close: closeList(sel), flt, setFlt, go: go2 }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+    if (["arrivals", "departures", "inhouse"].includes(sel)) return lists[sel] ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListView, { lt: sel, l: lists[sel], close: closeList(sel), flt, setFlt, go: go2 }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "No ",
         LTITLE[sel].toLowerCase(),
         " list yet. Open that list in OPERA and send it."
       ] })
     ] });
-    if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DashCard, {})
+    if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DashCard, {})
     ] });
     if (sel === "pages") {
       const pg2 = pages[Math.min(pi, pages.length - 1)];
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
-        pg2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          pages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-filters", children: pages.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: i === pi ? "on" : "", onClick: () => setPi(i), children: (x4.title || "Page").slice(0, 22) }, x4.key)) }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageView, { p: pg2, close: () => {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+        pg2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          pages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-filters", children: pages.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: i === pi ? "on" : "", onClick: () => setPi(i), children: (x4.title || "Page").slice(0, 22) }, x4.key)) }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PageView, { p: pg2, close: () => {
             pages.splice(pi, 1);
             setPi(0);
             bump((n) => n + 1);
             if (!pages.length) setSel("now");
           } })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No captured pages yet. Open any OPERA report or page and send it." })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No captured pages yet. Open any OPERA report or page and send it." })
       ] });
     }
     const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
@@ -36628,75 +36831,102 @@ This typically indicates that your device does not have a healthy Internet conne
     const depN = dep.length || cnt(dp2.expected);
     const arrN = arr.length || a.expected;
     const inhN = inh.length || h.rooms;
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { className: "d-h1", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-cols", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Needs action now" }) }),
-          acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to, x4.f), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", { className: "d-dot " + x4.c }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "d-t", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.t }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.s })
+    const Ic2 = ({ p: p6 }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: p6 }) });
+    const ROLES2 = [
+      ["Front Office", "Check-in \xB7 Check-out \xB7 Requests", "M12 4a2 2 0 0 1 2 2M4 18h16M6 18a6 6 0 0 1 12 0M12 8v4", () => nav(1, void 0, "g-ci")],
+      ["Supervisor", "Team \xB7 Standards \xB7 Escalation", "M5 4h14v17H5zM9 9h6M9 13h6M9 17h3", () => nav(1, void 0, "g-sv")],
+      ["Guest Relations", "Cases \xB7 Follow-up \xB7 Replies", "M4 6h16v10H9l-5 4z", () => nav(2, 3)]
+    ];
+    const QL2 = [
+      ["Arrivals", "M3 12h14M12 6l6 6-6 6", () => go2("arrivals")],
+      ["Departures", "M21 12H7M12 6l-6 6 6 6", () => go2("departures")],
+      ["Checklists", "M5 12l4 4 10-10", () => nav(1, void 0, "g-ci")],
+      ["Guest cases", "M4 6h16v10H9l-5 4z", () => nav(2, 3)],
+      ["Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2", () => nav(4)]
+    ];
+    const roleCards = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-roles", children: ROLES2.map(([t, s, p6, f]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-role", onClick: f, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-ri", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Ic2, { p: p6 }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: t }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: s })
+    ] }, t)) });
+    const quick = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Quick links" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-quick", children: QL2.map(([t, p6, f]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: f, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Ic2, { p: p6 }) }),
+        t
+      ] }, t)) })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      roleCards,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "d-h1", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-cols", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Needs action now" }) }),
+          acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to, x4.f), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "d-dot " + x4.c }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-t", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.t }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: x4.s })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "d-n", children: x4.n }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "d-chev", children: "\u203A" })
-          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA." })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-n", children: x4.n }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-chev", children: "\u203A" })
+          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Today" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-stats", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("arrivals"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Arrivals" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(arrN) })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Today" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-stats", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("arrivals"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Arrivals" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(arrN) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("departures"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Departures" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(depN) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("departures"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Departures" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(depN) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("inhouse"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "In house" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(inhN) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("inhouse"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "In house" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(inhN) })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-stats two", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms tonight" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(occ.rooms) })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-stats two", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Rooms tonight" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(occ.rooms) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "ADR" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(p.adr) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "ADR" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(p.adr) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "RevPAR" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(p.revpar) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "RevPAR" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(p.revpar) })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
-          pages.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
+          pages.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
             "Captured pages \xB7 ",
             pages.length,
             " \u203A"
-          ] }) : null
+          ] }) : null,
+          quick
         ] })
       ] })
     ] });
   }
 
   // src/settings.tsx
-  var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
   var VERSION = "2.0.0";
   var P3 = "hub.state.";
   function SettingsPane() {
-    const [, tick] = (0, import_react4.useState)(0);
-    (0, import_react4.useEffect)(() => onSync(() => tick((n) => n + 1)), []);
+    const [, tick] = (0, import_react5.useState)(0);
+    (0, import_react5.useEffect)(() => onSync(() => tick((n) => n + 1)), []);
     const u = auth.currentUser;
-    const [relay, setRelay] = (0, import_react4.useState)(() => loadSync().key || "");
-    const [note, setNote] = (0, import_react4.useState)("");
-    const [prompt, setPrompt] = (0, import_react4.useState)(window.__bip || null);
-    (0, import_react4.useEffect)(() => {
+    const [relay, setRelay] = (0, import_react5.useState)(() => loadSync().key || "");
+    const [note, setNote] = (0, import_react5.useState)("");
+    const [prompt, setPrompt] = (0, import_react5.useState)(window.__bip || null);
+    (0, import_react5.useEffect)(() => {
       const f = (e6) => {
         e6.preventDefault();
         window.__bip = e6;
@@ -36741,84 +36971,84 @@ This typically indicates that your device does not have a healthy Internet conne
       if (ch) location.reload();
       else say("Up to date");
     };
-    const [isAdm, setIsAdm] = (0, import_react4.useState)(false);
-    const [adm, setAdm] = (0, import_react4.useState)(false);
-    (0, import_react4.useEffect)(() => {
+    const [isAdm, setIsAdm] = (0, import_react5.useState)(false);
+    const [adm, setAdm] = (0, import_react5.useState)(false);
+    (0, import_react5.useEffect)(() => {
       if (u) probeAdmin().then(setIsAdm);
     }, [u && u.uid]);
     const st3 = syncState.status;
-    if (adm) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AdminPanel, { back: () => setAdm(false), me: u && u.uid });
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-wrap", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Account" }),
-        u ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Signed in as" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: u.email })
+    if (adm) return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(AdminPanel, { back: () => setAdm(false), me: u && u.uid });
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "Account" }),
+        u ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Signed in as" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: u.email })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Cloud sync" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { className: "st-pill " + st3, children: st3 === "syncing" ? "Syncing..." : st3 === "ok" ? "Synced" : st3 === "error" ? "Error" : "Ready" })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Cloud sync" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: "st-pill " + st3, children: st3 === "syncing" ? "Syncing..." : st3 === "ok" ? "Synced" : st3 === "error" ? "Error" : "Ready" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-btns", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: syncNow, children: "Sync now" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "warn", onClick: async () => {
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-btns", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: syncNow, children: "Sync now" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "warn", onClick: async () => {
               await pushAll();
               await signOut2();
             }, children: "Sign out" })
           ] })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "You are using this device only. Data stays on this phone." }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => {
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "You are using this device only. Data stays on this phone." }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => {
             localStorage.removeItem("hub.guest");
             location.reload();
           }, children: "Sign in or create account" }) })
         ] })
       ] }),
-      isAdm ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Admin" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "You are an admin. Manage users, roles and see activity." }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: () => setAdm(true), children: "Open admin panel" }) })
+      isAdm ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "Admin" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "You are an admin. Manage users, roles and see activity." }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "pri", onClick: () => setAdm(true), children: "Open admin panel" }) })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "App" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Install" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: standalone ? "Installed" : prompt ? "Available" : "Use Chrome menu" })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "App" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Install" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: standalone ? "Installed" : prompt ? "Available" : "Use Chrome menu" })
         ] }),
-        !standalone && prompt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: async () => {
+        !standalone && prompt ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "pri", onClick: async () => {
           prompt.prompt();
           await prompt.userChoice;
           setPrompt(null);
         }, children: "Install app" }) }) : null,
-        !standalone && !prompt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Chrome menu (three dots), then Install app or Add to Home screen." }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Version" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: VERSION })
+        !standalone && !prompt ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "Chrome menu (three dots), then Install app or Add to Home screen." }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Version" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: VERSION })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(OperaSettings, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Data" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-btns", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: exportData, children: "Export backup" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-file", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(OperaSettings, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "Data" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: exportData, children: "Export backup" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "st-file", children: [
             "Import backup",
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "file", accept: "application/json", onChange: (e6) => e6.target.files && e6.target.files[0] && importData(e6.target.files[0]) })
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "file", accept: "application/json", onChange: (e6) => e6.target.files && e6.target.files[0] && importData(e6.target.files[0]) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Your data syncs to your own private cloud space when signed in. Only your account can read it." })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "Your data syncs to your own private cloud space when signed in. Only your account can read it." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Phone relay (advanced)" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Paste the relay key to sync reports, jobs and upsells with your other devices. Stays on this device only." }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "st-in", type: "password", value: relay, onChange: (e6) => setRelay(e6.target.value), placeholder: "Relay key" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "Phone relay (advanced)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "Paste the relay key to sync reports, jobs and upsells with your other devices. Stays on this device only." }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-in", type: "password", value: relay, onChange: (e6) => setRelay(e6.target.value), placeholder: "Relay key" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: () => {
           saveSync({ ...loadSync(), key: relay.trim() });
           say("Saved");
         }, children: "Save key" }) })
       ] }),
-      note ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-toast", children: note }) : null
+      note ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-toast", children: note }) : null
     ] });
   }
   var ago2 = (t) => {
@@ -36827,12 +37057,12 @@ This typically indicates that your device does not have a healthy Internet conne
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
   };
   function AdminPanel({ back, me: me3 }) {
-    const [tab, setTab] = (0, import_react4.useState)("users");
-    const [users, setUsers] = (0, import_react4.useState)([]);
-    const [logs, setLogs] = (0, import_react4.useState)([]);
-    const [err, setErr] = (0, import_react4.useState)("");
-    const [q3, setQ] = (0, import_react4.useState)("");
-    const load = async () => {
+    const [tab, setTab] = (0, import_react5.useState)("users");
+    const [users, setUsers] = (0, import_react5.useState)([]);
+    const [logs, setLogs] = (0, import_react5.useState)([]);
+    const [err, setErr] = (0, import_react5.useState)("");
+    const [q3, setQ] = (0, import_react5.useState)("");
+    const load2 = async () => {
       try {
         setUsers(await adminProfiles());
         setLogs(await adminLogs());
@@ -36841,8 +37071,8 @@ This typically indicates that your device does not have a healthy Internet conne
         setErr("Could not load. Check your connection.");
       }
     };
-    (0, import_react4.useEffect)(() => {
-      load();
+    (0, import_react5.useEffect)(() => {
+      load2();
     }, []);
     const set = async (uid, patch) => {
       try {
@@ -36852,85 +37082,85 @@ This typically indicates that your device does not have a healthy Internet conne
         setErr("Change was refused.");
       }
     };
-    const day2 = Date.now() - 864e5, week = Date.now() - 7 * 864e5;
+    const day3 = Date.now() - 864e5, week = Date.now() - 7 * 864e5;
     const list = users.filter((x4) => !q3 || (x4.email + " " + x4.name).toLowerCase().includes(q3.toLowerCase())).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-wrap", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-btns", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: back, children: "Back" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: load, children: "Refresh" })
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-btns", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: back, children: "Back" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { onClick: load2, children: "Refresh" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-tabs", children: ["users", "stats", "log"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: tab === t ? "on" : "", onClick: () => setTab(t), children: t === "users" ? "Users" : t === "stats" ? "Stats" : "Activity" }, t)) }),
-      err ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "lg-err", children: err }) : null,
-      tab === "users" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "st-in", placeholder: "Search email or name", value: q3, onChange: (e6) => setQ(e6.target.value) }),
-        list.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.email || x4.uid }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: ago2(x4.lastSeen) })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-tabs", children: ["users", "stats", "log"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: tab === t ? "on" : "", onClick: () => setTab(t), children: t === "users" ? "Users" : t === "stats" ? "Stats" : "Activity" }, t)) }),
+      err ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "lg-err", children: err }) : null,
+      tab === "users" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-in", placeholder: "Search email or name", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+        list.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: x4.email || x4.uid }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: ago2(x4.lastSeen) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Role" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { className: "st-sel", value: x4.role || "staff", onChange: (e6) => set(x4.uid, { role: e6.target.value }), children: ROLES.map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { children: r }, r)) })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Role" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("select", { className: "st-sel", value: x4.role || "staff", onChange: (e6) => set(x4.uid, { role: e6.target.value }), children: ROLES.map((r) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { children: r }, r)) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Status" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { className: x4.disabled ? "st-pill error" : "st-pill ok", children: x4.disabled ? "Disabled" : "Active" })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Status" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: x4.disabled ? "st-pill error" : "st-pill ok", children: x4.disabled ? "Disabled" : "Active" })
           ] }),
-          x4.uid !== me3 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: x4.disabled ? "pri" : "warn", onClick: () => set(x4.uid, { disabled: !x4.disabled }), children: x4.disabled ? "Enable account" : "Disable account" }) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "This is you." })
+          x4.uid !== me3 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: x4.disabled ? "pri" : "warn", onClick: () => set(x4.uid, { disabled: !x4.disabled }), children: x4.disabled ? "Enable account" : "Disable account" }) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "This is you." })
         ] }, x4.uid)),
-        !list.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No users yet." }) : null
+        !list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "No users yet." }) : null
       ] }) : null,
-      tab === "stats" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "App stats" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Total users" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: users.length })
+      tab === "stats" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "App stats" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Total users" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Active, last 24 h" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: users.filter((x4) => x4.lastSeen > day2).length })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Active, last 24 h" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.lastSeen > day3).length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Active, last 7 days" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: users.filter((x4) => x4.lastSeen > week).length })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Active, last 7 days" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.lastSeen > week).length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Disabled" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: users.filter((x4) => x4.disabled).length })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Disabled" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.disabled).length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "New, last 7 days" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: users.filter((x4) => x4.createdAt > week).length })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "New, last 7 days" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.createdAt > week).length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Sign-ins today (log)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: logs.filter((x4) => x4.ts > day2 && x4.action === "sign-in").length })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Sign-ins today (log)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: logs.filter((x4) => x4.ts > day3 && x4.action === "sign-in").length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Guest data and notes are private to each account and are not visible here." })
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "Guest data and notes are private to each account and are not visible here." })
       ] }) : null,
-      tab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Recent activity" }),
-        logs.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: x4.email }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("b", { children: [
+      tab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { children: "Recent activity" }),
+        logs.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: x4.email }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { children: [
             x4.action,
             " \xB7 ",
             ago2(x4.ts)
           ] })
         ] }, x4.id)),
-        !logs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Nothing logged yet." }) : null
+        !logs.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "Nothing logged yet." }) : null
       ] }) : null
     ] });
   }
 
   // src/shell.tsx
-  var import_react13 = __toESM(require_react(), 1);
+  var import_react14 = __toESM(require_react(), 1);
 
   // src/sheetrows.ts
   var SHEET_COLS = ["Day", "Date", "Room", "Confirmation No.", "Name", "Purpose of Stay", "Night of Stay", "Nationality", "Origin of Travel", "Email", "Booking Source", "How you hear about us"];
   var ORIGIN_SAME_AS_NATIONALITY = true;
   var WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var day = (iso3) => iso3 ? WEEK[(/* @__PURE__ */ new Date(iso3 + "T00:00:00Z")).getUTCDay()] : "";
+  var day2 = (iso3) => iso3 ? WEEK[(/* @__PURE__ */ new Date(iso3 + "T00:00:00Z")).getUTCDay()] : "";
   var date = (iso3) => iso3 ? `${iso3.slice(8, 10)}.${iso3.slice(5, 7)}.${iso3.slice(2, 4)}` : "";
   var nights = (a, d) => a && d ? String(Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5)) : "";
   var ONLINE = [["booking.com", "Booking.com"], ["expedia", "Expedia"], ["agoda", "Agoda"], ["hotelbeds", "Hotelbeds"], ["ctrip", "Ctrip"], ["trip.com", "Trip.com"], ["hotels.com", "Hotels.com"], ["airbnb", "Airbnb"], ["tripadvisor", "Tripadvisor"], ["trivago", "Trivago"], ["webbeds", "WebBeds"], ["despegar", "Despegar"], ["makemytrip", "MakeMyTrip"], ["traveloka", "Traveloka"], ["hrs", "HRS"]];
@@ -36946,7 +37176,7 @@ This typically indicates that your device does not have a healthy Internet conne
   };
   function sheetRows(recs) {
     return recs.map((r) => {
-      const cells = [day(r.arr), date(r.arr), r.room || "", r.conf || "", `${r.title ? r.title + " " : ""}${r.name || ""}`.trim(), "", nights(r.arr, r.dep), "", "", "", shortSource(r.company), isOnline(r.company) ? "Online" : ""];
+      const cells = [day2(r.arr), date(r.arr), r.room || "", r.conf || "", `${r.title ? r.title + " " : ""}${r.name || ""}`.trim(), "", nights(r.arr, r.dep), "", "", "", shortSource(r.company), isOnline(r.company) ? "Online" : ""];
       const notes = [];
       if (!r.room) notes.push("No room yet");
       if (!r.conf) notes.push("No confirmation no.");
@@ -36959,7 +37189,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var sheetTsv = (rows, header) => [...header ? [SHEET_COLS.join("	")] : [], ...rows.map((r) => r.cells.map((c) => String(c).replace(/[\t\r\n]+/g, " ")).join("	"))].join("\n");
 
   // src/App.tsx
-  var import_react12 = __toESM(require_react(), 1);
+  var import_react13 = __toESM(require_react(), 1);
 
   // src/parse.ts
   var DATE = "(\\d\\d-\\d\\d-\\d\\d)";
@@ -96466,7 +96696,7 @@ ${S}
   var toTsv = (rows) => rows.map((r) => r.map((c) => String(c ?? "").replace(/[\t\r\n]+/g, " ")).join("	")).join("\n");
 
   // src/mysheet.tsx
-  var import_react5 = __toESM(require_react(), 1);
+  var import_react6 = __toESM(require_react(), 1);
 
   // src/monthly.ts
   var norm3 = (s) => String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -96733,7 +96963,7 @@ ${S}
   }
 
   // src/mysheet.tsx
-  var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
   var MTABS = ["Overview", "Cleaning", "Compare months", "Repeat guests"];
   var MINFO = {
     "Overview": "This month in numbers: nationalities, purpose of stay, booking source, how guests heard, busiest days.",
@@ -96745,12 +96975,12 @@ ${S}
   var mymonthLabel = (m) => `${myMONTHS[+m.slice(5, 7) - 1] || m} ${m.slice(0, 4)}`;
   var mypct = (n, t) => t ? Math.round(n / t * 1e3) / 10 : 0;
   function MyDrop({ onFiles, busy, loaded }) {
-    const [over, setOver] = (0, import_react5.useState)(false);
+    const [over, setOver] = (0, import_react6.useState)(false);
     const take = (list) => {
       const fs = [...list || []];
       if (fs.length) onFiles(fs);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
       "div",
       {
         className: "hub-drop" + (over ? " is-over" : "") + (loaded ? " is-compact" : ""),
@@ -96765,11 +96995,11 @@ ${S}
           take(e6.dataTransfer && e6.dataTransfer.files);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : loaded ? "Add another month" : "Drop your monthly check-in workbook here" }),
-          !loaded && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-meta", children: "Excel (.xlsx) with one sheet per day. You can add several months. Everything is read in this page, nothing is uploaded." }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : loaded ? "Add another month" : "Drop your monthly check-in workbook here" }),
+          !loaded && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-meta", children: "Excel (.xlsx) with one sheet per day. You can add several months. Everything is read in this page, nothing is uploaded." }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
             "Choose files",
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "file", multiple: true, accept: ".xlsx,.xlsm", "aria-label": "Choose workbook files", onChange: (e6) => {
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "file", multiple: true, accept: ".xlsx,.xlsm", "aria-label": "Choose workbook files", onChange: (e6) => {
               take(e6.target.files);
               e6.target.value = "";
             } })
@@ -96778,30 +97008,30 @@ ${S}
       }
     );
   }
-  var MyStat = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: n }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: l })
+  var MyStat = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: n }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: l })
   ] });
-  var MyFold = ({ k: k3, title, count: count3, open = true, children, why }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("details", { className: "hub-sec hub-fold", "data-k": k3, open: open ? true : void 0, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("summary", { className: "hub-h3", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "hub-sum-t", children: title }),
-      count3 != null && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "hub-count", children: count3 })
+  var MyFold = ({ k: k3, title, count: count3, open = true, children, why }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("details", { className: "hub-sec hub-fold", "data-k": k3, open: open ? true : void 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("summary", { className: "hub-h3", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "hub-sum-t", children: title }),
+      count3 != null && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "hub-count", children: count3 })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-fold-body", children: [
-      why && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "hub-why", children: why }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-fold-body", children: [
+      why && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "hub-why", children: why }),
       children
     ] })
   ] });
-  var MyRows = ({ c }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-    c.list.slice(0, 10).map((e6) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto auto" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: e6.label }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: e6.n }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "hub-pill", children: [
+  var MyRows = ({ c }) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    c.list.slice(0, 10).map((e6) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto auto" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: e6.label }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: e6.n }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "hub-pill", children: [
         e6.pct,
         "%"
       ] })
     ] }, e6.key)),
-    c.list.length > 10 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+    c.list.length > 10 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
       "Top 10 of ",
       c.list.length,
       ". The Excel has all of them."
@@ -96870,11 +97100,11 @@ ${S}
     return asRows ? sheets : buildXlsx(sheets);
   }
   function MySheet() {
-    const [logs, setLogs] = (0, import_react5.useState)([]);
-    const [items, setItems] = (0, import_react5.useState)([]);
-    const [busy, setBusy] = (0, import_react5.useState)(false);
-    const [tab, setTab] = (0, import_react5.useState)("Overview");
-    const [mi, setMi] = (0, import_react5.useState)(-1);
+    const [logs, setLogs] = (0, import_react6.useState)([]);
+    const [items, setItems] = (0, import_react6.useState)([]);
+    const [busy, setBusy] = (0, import_react6.useState)(false);
+    const [tab, setTab] = (0, import_react6.useState)("Overview");
+    const [mi, setMi] = (0, import_react6.useState)(-1);
     const onFiles = async (files) => {
       setBusy(true);
       const out = [];
@@ -96899,20 +97129,20 @@ ${S}
       const N3 = ["Alex Sample", "Sam Example", "Jo Testname", "Pat Demo", "Kim Fakeman", "Lee Invented"];
       const rows = [];
       const d = ["02", "05", "09", "14", "20", "27"];
-      d.forEach((day2, k3) => N3.forEach((n, j6) => {
-        if ((k3 + j6) % 3 === 0 || j6 === 0 || j6 === 1 && k3 < 3) rows.push({ sheet: `${day2}.11.2026`, sheetIso: `2026-11-${day2}`, dateText: `${day2}.11.2026`, room: String(300 + j6 * 7 + k3), conf: String(1e3 + k3 * 10 + j6), name: n, purpose: "Leisure", nights: "1", nat: "UAE", origin: "Dubai", email: "", source: "Booking.com", heard: "Online" });
+      d.forEach((day3, k3) => N3.forEach((n, j6) => {
+        if ((k3 + j6) % 3 === 0 || j6 === 0 || j6 === 1 && k3 < 3) rows.push({ sheet: `${day3}.11.2026`, sheetIso: `2026-11-${day3}`, dateText: `${day3}.11.2026`, room: String(300 + j6 * 7 + k3), conf: String(1e3 + k3 * 10 + j6), name: n, purpose: "Leisure", nights: "1", nat: "UAE", origin: "Dubai", email: "", source: "Booking.com", heard: "Online" });
       }));
       setLogs([{ rows, lists: {}, perSheet: [], month: "2026-11" }]);
       setItems([{ name: "Fake demo", label: "Invented data, not real guests" }]);
     };
-    const cleaned = (0, import_react5.useMemo)(() => logs.map((l) => cleanLog(l.rows, l.lists)), [logs]);
-    const reps = (0, import_react5.useMemo)(() => logs.map((l, i) => ({ month: l.month, rep: monthlyReport(cleaned[i].rows) })), [logs, cleaned]);
-    const repeats = (0, import_react5.useMemo)(() => repeatGuests(logs.map((l, i) => ({ rows: cleaned[i].rows }))), [logs, cleaned]);
+    const cleaned = (0, import_react6.useMemo)(() => logs.map((l) => cleanLog(l.rows, l.lists)), [logs]);
+    const reps = (0, import_react6.useMemo)(() => logs.map((l, i) => ({ month: l.month, rep: monthlyReport(cleaned[i].rows) })), [logs, cleaned]);
+    const repeats = (0, import_react6.useMemo)(() => repeatGuests(logs.map((l, i) => ({ rows: cleaned[i].rows }))), [logs, cleaned]);
     const idx = mi >= 0 && mi < logs.length ? mi : logs.length - 1;
     const cur = reps[idx];
     const cl = cleaned[idx];
     const totalChanges = cleaned.reduce((a, c) => a + c.log.length, 0);
-    const grouped = (0, import_react5.useMemo)(() => {
+    const grouped = (0, import_react6.useMemo)(() => {
       const m = /* @__PURE__ */ new Map();
       (cl ? cl.log : []).forEach((x4) => {
         const k3 = `${x4.field}|${x4.from}|${x4.to}`;
@@ -96923,116 +97153,116 @@ ${S}
       return [...m.values()].sort((a, b) => b.n - a.n);
     }, [cl]);
     const left = cl ? cl.untouched : [];
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "hub-meta", children: "Your own analysis. It is built only from what you drop here, kept apart from the hotel sheet, and never saved." }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FileButton, { variant: "secondary", compact: true, onClick: demo2, children: "Show fake demo" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyDrop, { onFiles, busy, loaded: logs.length > 0 }),
-      items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-loaded", children: items.map((it3, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-chip" + (it3.error ? " is-bad" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: it3.error ? "!" : "\u2713" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("i", { children: it3.name }),
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "hub-meta", children: "Your own analysis. It is built only from what you drop here, kept apart from the hotel sheet, and never saved." }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FileButton, { variant: "secondary", compact: true, onClick: demo2, children: "Show fake demo" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyDrop, { onFiles, busy, loaded: logs.length > 0 }),
+      items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-loaded", children: items.map((it3, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-chip" + (it3.error ? " is-bad" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: it3.error ? "!" : "\u2713" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("i", { children: it3.name }),
           it3.error ? it3.error : it3.label
         ] })
       ] }, i)) }),
-      logs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-        repeats.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: "hub-repeat-banner", onClick: () => setTab("Repeat guests"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: repeats.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "guests came more than once. Tap to see who and how many times." })
+      logs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        repeats.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: "hub-repeat-banner", onClick: () => setTab("Repeat guests"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: repeats.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "guests came more than once. Tap to see who and how many times." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CopyButton, { variant: "primary", compact: true, label: "Copy cleaned sheet (paste into Excel)", text: toTsv(mybuildWorkbook(logs, cleaned, reps, repeats, true)[0].rows) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy repeat guests", text: toTsv([["Name", "Check-ins", "Day sheets", "Rooms", "Nationality", "Email"], ...repeats.map((e6) => [e6.name, e6.stays.length, e6.stays.join(", "), e6.rooms.join(", "), e6.nat, e6.email])]) })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CopyButton, { variant: "primary", compact: true, label: "Copy cleaned sheet (paste into Excel)", text: toTsv(mybuildWorkbook(logs, cleaned, reps, repeats, true)[0].rows) }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy repeat guests", text: toTsv([["Name", "Check-ins", "Day sheets", "Rooms", "Nationality", "Email"], ...repeats.map((e6) => [e6.name, e6.stays.length, e6.stays.join(", "), e6.rooms.join(", "), e6.nat, e6.email])]) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Caption, { children: "Downloads are blocked inside this page, so copy and paste into Excel or Google Sheets instead (click a cell, paste). The change log and other sheets are on the tabs below." }),
-        logs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-bar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "hub-label", htmlFor: "mm", children: "Month shown" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("select", { id: "mm", value: idx, onChange: (e6) => setMi(+e6.target.value), children: logs.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: i, children: mymonthLabel(l.month) }, l.month)) })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Caption, { children: "Downloads are blocked inside this page, so copy and paste into Excel or Google Sheets instead (click a cell, paste). The change log and other sheets are on the tabs below." }),
+        logs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-bar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { className: "hub-label", htmlFor: "mm", children: "Month shown" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("select", { id: "mm", value: idx, onChange: (e6) => setMi(+e6.target.value), children: logs.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: i, children: mymonthLabel(l.month) }, l.month)) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("nav", { className: "hub-subnav", "aria-label": "Sections", children: MTABS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => setTab(t), children: t }, t)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "hub-purpose", children: MINFO[tab] })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("nav", { className: "hub-subnav", "aria-label": "Sections", children: MTABS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => setTab(t), children: t }, t)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "hub-purpose", children: MINFO[tab] })
       ] }),
-      logs.length > 0 && tab === "Overview" && cur && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Group, { label: mymonthLabel(cur.month), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-stat hub-stat3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cur.rep.total, l: "Check-ins" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cur.rep.walk, l: "Walk-ins" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cur.rep.total ? mypct(cur.rep.walk, cur.rep.total) + "%" : "0%", l: "Walk-in share" })
+      logs.length > 0 && tab === "Overview" && cur && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Group, { label: mymonthLabel(cur.month), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-stat hub-stat3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cur.rep.total, l: "Check-ins" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cur.rep.walk, l: "Walk-ins" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cur.rep.total ? mypct(cur.rep.walk, cur.rep.total) + "%" : "0%", l: "Walk-in share" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Caption, { children: "Counts use the cleaned values. Percentages are of the rows that have an answer." }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "names", title: "Nationality", count: cur.rep.nat.total, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Caption, { children: "Counts use the cleaned values. Percentages are of the rows that have an answer." }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "names", title: "Nationality", count: cur.rep.nat.total, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             cur.rep.nat.blank,
             " blank."
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyRows, { c: cur.rep.nat })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyRows, { c: cur.rep.nat })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "guest", title: "Purpose of Stay", count: cur.rep.purpose.total, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "guest", title: "Purpose of Stay", count: cur.rep.purpose.total, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             cur.rep.purpose.blank,
             " blank."
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyRows, { c: cur.rep.purpose })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyRows, { c: cur.rep.purpose })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "long", title: "Booking Source", count: cur.rep.source.total, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "long", title: "Booking Source", count: cur.rep.source.total, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             cur.rep.source.blank,
             " blank."
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyRows, { c: cur.rep.source })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyRows, { c: cur.rep.source })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "names", title: "How you hear about us", count: cur.rep.heard.total, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "names", title: "How you hear about us", count: cur.rep.heard.total, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             cur.rep.heard.blank,
             " blank."
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyRows, { c: cur.rep.heard })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyRows, { c: cur.rep.heard })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "money", title: "Still looks inconsistent", count: myleftover(cur.rep).reduce((a, [, g]) => a + g.length, 0), open: myleftover(cur.rep).length > 0, why: "After cleaning, these spellings still look alike but were not merged because it was not safe to guess. Decide in your sheet.", children: [
-          !myleftover(cur.rep).length && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Caption, { children: "Nothing found." }),
-          myleftover(cur.rep).map(([f, g]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "hub-label", children: f }),
-            g.map((grp, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-meta", children: grp.map((x4) => `${x4.text} (${x4.n})`).join("  |  ") }, i))
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "money", title: "Still looks inconsistent", count: myleftover(cur.rep).reduce((a, [, g]) => a + g.length, 0), open: myleftover(cur.rep).length > 0, why: "After cleaning, these spellings still look alike but were not merged because it was not safe to guess. Decide in your sheet.", children: [
+          !myleftover(cur.rep).length && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Caption, { children: "Nothing found." }),
+          myleftover(cur.rep).map(([f, g]) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { className: "hub-label", children: f }),
+            g.map((grp, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-meta", children: grp.map((x4) => `${x4.text} (${x4.n})`).join("  |  ") }, i))
           ] }, f))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyFold, { k: "long", title: "Busiest days", open: false, children: cur.rep.busiest.map((d) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyFold, { k: "long", title: "Busiest days", open: false, children: cur.rep.busiest.map((d) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-meta", children: [
           d.sheet,
           ": ",
           d.n,
           " check-ins"
         ] }, d.sheet)) })
       ] }),
-      logs.length > 0 && tab === "Cleaning" && cl && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Group, { label: "Cleaning", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-stat hub-stat3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cl.log.length, l: "Values changed" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cl.changedRows, l: "Rows touched" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyStat, { n: cl.untouched.length, l: "Left as is" })
+      logs.length > 0 && tab === "Cleaning" && cl && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Group, { label: "Cleaning", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-stat hub-stat3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cl.log.length, l: "Values changed" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cl.changedRows, l: "Rows touched" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyStat, { n: cl.untouched.length, l: "Left as is" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
           mymonthLabel(cur.month),
           ". All months together: ",
           totalChanges,
           " values changed. The full list is in the Excel (Change log and Not touched sheets)."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "guest", title: "What was changed", count: grouped.length, why: "Grouped by the same change. Rules: known spellings (Web to Website, Walk In to Walk-in), the most common spelling when answers look the same, and nationality or purpose matched to your Lists sheet.", children: [
-          grouped.slice(0, 40).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "guest", title: "What was changed", count: grouped.length, why: "Grouped by the same change. Rules: known spellings (Web to Website, Walk In to Walk-in), the most common spelling when answers look the same, and nationality or purpose matched to your Lists sheet.", children: [
+          grouped.slice(0, 40).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: [
               x4.field,
               ": ",
               x4.from,
               " to ",
               x4.to,
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: x4.rule })
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: x4.rule })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: x4.n })
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: x4.n })
           ] }, i)),
-          grouped.length > 40 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+          grouped.length > 40 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             "First 40 of ",
             grouped.length,
             " shown. The Excel has all of them."
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(MyFold, { k: "money", title: "Left as is", count: left.length, open: false, why: "Not changed: values not in your Lists, values that look like they belong to another column, and rows with problems.", children: [
-          left.slice(0, 40).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(MyFold, { k: "money", title: "Left as is", count: left.length, open: false, why: "Not changed: values not in your Lists, values that look like they belong to another column, and rows with problems.", children: [
+          left.slice(0, 40).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-meta", children: [
             x4.sheet,
             " row ",
             x4.row,
@@ -97043,28 +97273,28 @@ ${S}
             x4.why,
             "."
           ] }, i)),
-          left.length > 40 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Caption, { children: [
+          left.length > 40 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
             "First 40 of ",
             left.length,
             " shown. The Excel has all of them."
           ] })
         ] })
       ] }),
-      logs.length > 0 && tab === "Compare months" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Group, { label: "Compare months", children: reps.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Callout, { title: "Add a second month", tone: "note", children: "Drop another month's workbook above to see what went up or down." }) : (() => {
+      logs.length > 0 && tab === "Compare months" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Group, { label: "Compare months", children: reps.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Callout, { title: "Add a second month", tone: "note", children: "Drop another month's workbook above to see what went up or down." }) : (() => {
         const a = reps[reps.length - 2], b = reps[reps.length - 1];
         const cmp2 = mycompare(a.rep, b.rep);
-        return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Paragraph, { children: [
+        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Paragraph, { children: [
             mymonthLabel(a.month),
             " against ",
             mymonthLabel(b.month),
             " (the two latest months loaded)."
           ] }),
-          [["purpose", "Purpose of Stay"], ["nat", "Nationality"], ["source", "Booking Source"], ["heard", "How you hear about us"]].map(([f, t]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(MyFold, { k: "guest", title: t, open: f === "purpose", children: cmp2[f].slice(0, 10).map((x4) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto auto" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: [
+          [["purpose", "Purpose of Stay"], ["nat", "Nationality"], ["source", "Booking Source"], ["heard", "How you hear about us"]].map(([f, t]) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MyFold, { k: "guest", title: t, open: f === "purpose", children: cmp2[f].slice(0, 10).map((x4) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-row", style: { gridTemplateColumns: "1fr auto auto" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "hub-reason", style: { color: "var(--ds-ink)" }, children: [
               x4.label,
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("small", { children: [
                 x4.a,
                 " (",
                 x4.pa,
@@ -97075,16 +97305,16 @@ ${S}
                 "%)"
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: x4.b }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "hub-pill", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: x4.b }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "hub-pill", children: [
               x4.d > 0 ? "+" : "",
               x4.d
             ] })
           ] }, x4.label)) }, f))
         ] });
       })() }),
-      logs.length > 0 && tab === "Repeat guests" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Group, { label: "Repeat guests", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Paragraph, { children: [
+      logs.length > 0 && tab === "Repeat guests" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Group, { label: "Repeat guests", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Paragraph, { children: [
           repeats.length,
           " guests with more than one check-in across the ",
           logs.length,
@@ -97092,13 +97322,13 @@ ${S}
           logs.length > 1 ? "s" : "",
           " loaded. Matched by the same name (title and word order ignored). Two different people with the same name would be counted as one, so check before using it for offers."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-td", children: repeats.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "hub-rep-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-td", children: repeats.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-rep-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("b", { children: [
             e6.stays.length,
             "x"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "hub-rep-name", children: e6.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "hub-rep-name", children: e6.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
             e6.pairs.join(", "),
             e6.nat ? ` \xB7 ${e6.nat}` : ""
           ] })
@@ -97152,27 +97382,27 @@ ${S}
   }
 
   // src/needsview.tsx
-  var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
   function Needs({ ar: ar2 }) {
-    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Guest requests are read from the reservation notes in the Arrivals: Detailed report." });
+    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Guest requests are read from the reservation notes in the Arrivals: Detailed report." });
     const list = findNeeds(ar2.recs);
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Caption, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Caption, { children: [
         list.length,
         " of ",
         ar2.recs.length,
         " arrivals have a member tier, request or preference. Everyone else, system and payment notes are left out."
       ] }),
-      !list.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Caption, { children: "No guests with a request, preference or member tier." }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "hub-need-list", children: list.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("b", { children: n.room || "----" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "hub-need-name", children: n.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: n.text })
+      !list.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Caption, { children: "No guests with a request, preference or member tier." }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "hub-need-list", children: list.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: n.room || "----" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "hub-need-name", children: n.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: n.text })
       ] }, i)) })
     ] });
   }
 
   // src/replies.tsx
-  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var R3 = [
     ["Upset guest", "I am very sorry about this, and thank you for telling me. I understand how frustrating it is. Let me fix it now. [What I will do]. I will personally check back with you at [time] to make sure it is solved."],
     ["Room change request", "Of course, I will be happy to look at that for you. Let me check what we have available. Please give me a moment. [If available: I can move you to room ___ now. / If not: we are full tonight, but I will move you first thing tomorrow if a room opens.]"],
@@ -97182,24 +97412,30 @@ ${S}
     ["Noise complaint", "I am sorry you were disturbed. I will send someone to check right now. If you would like, I can also offer you a quieter room. Please tell me and I will arrange it."],
     ["Room not as expected", "Thank you for telling me. I apologize that the room is not what you expected. Let me check the room type you booked and what we can do for you. [Offer: change room / other solution]."],
     ["Payment or deposit question", "Thank you for your question. At check-in we need [a card for incidentals / the payment as per your booking]. Your booking shows [details]. I will happily go through it with you at the desk."],
-    ["Thank you after a problem", "Thank you for your patience and understanding. We are glad we could help. If there is anything else you need during your stay, please call the front desk, any time."]
+    ["Thank you after a problem", "Thank you for your patience and understanding. We are glad we could help. If there is anything else you need during your stay, please call the front desk, any time."],
+    ["Billing question", "Thank you for asking. I will go through the bill with you line by line. [Explain the charge.] If anything looks wrong, I will check it with my supervisor and correct it before you pay."],
+    ["Room not ready at check-in", "Thank you for your patience. Your room is not ready yet. We are preparing it now and I expect it by [time]. I can keep your bags safe and call you as soon as it is ready. Can I offer you a drink in the meantime?"],
+    ["Wrong room type", "I am sorry, I can see the room is not the type you booked. Let me check what is free now. [Offer: move to the right type / another option.] I will make sure the booking is updated."],
+    ["Wi-Fi or key card not working", "I am sorry about that. I will send someone to your room right away. If you prefer, I can make a new key now. Please tell me how I can help."],
+    ["Lost property enquiry", "Thank you for telling us. Please give me the room number, the date and a short description of the item. I will check with housekeeping and call you as soon as I have news."],
+    ["ALL membership at check-in", "Are you a member of ALL? If not, you can join in a minute with this QR code. When you have your member number, I will check if I can add it to your booking. Your booking stays valid either way."]
   ];
   function Replies() {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Caption, { children: "Tap copy, paste, then fill the [brackets]. No guest data is stored." }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "hub-need-list", children: R3.map(([t, b], i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "hub-card-name", children: t }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CopyButton, { text: b, label: "Copy", variant: "secondary", compact: true })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Caption, { children: "Tap copy, paste, then fill the [brackets]. No guest data is stored." }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-need-list", children: R3.map(([t, b], i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-card-name", children: t }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CopyButton, { text: b, label: "Copy", variant: "secondary", compact: true })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "hub-meta", children: b })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-meta", children: b })
       ] }, i)) })
     ] });
   }
 
   // src/stats.tsx
-  var import_react6 = __toESM(require_react(), 1);
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+  var import_react7 = __toESM(require_react(), 1);
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var cap2 = (s) => String(s || "").trim().replace(/\b\w/g, (c) => c.toUpperCase());
   var tally = (list, f) => {
     const m = /* @__PURE__ */ new Map();
@@ -97222,14 +97458,14 @@ ${S}
     return rows;
   })();
   function Stats({ hist, checkin, ar: ar2, dr }) {
-    const [demo2, setDemo] = (0, import_react6.useState)(false);
-    const [month, setMonth] = (0, import_react6.useState)("All");
-    const all = (0, import_react6.useMemo)(() => {
+    const [demo2, setDemo] = (0, import_react7.useState)(false);
+    const [month, setMonth] = (0, import_react7.useState)("All");
+    const all = (0, import_react7.useMemo)(() => {
       if (demo2) return DEMO;
       const src2 = hist.length ? hist.map((h) => cleanLog(h.res.rows, h.res.lists).rows) : checkin ? [cleanLog(checkin.rows, checkin.lists).rows] : [];
       return src2.flat();
     }, [demo2, hist, checkin]);
-    const months = (0, import_react6.useMemo)(() => [...new Set(all.map((r) => r.sheetIso.slice(0, 7)))].sort(), [all]);
+    const months = (0, import_react7.useMemo)(() => [...new Set(all.map((r) => r.sheetIso.slice(0, 7)))].sort(), [all]);
     const rows = month === "All" ? all : all.filter((r) => r.sheetIso.slice(0, 7) === month);
     const nightsOf = (r) => /^\d+$/.test(r.nights) ? +r.nights : 0;
     const withN = rows.filter((r) => nightsOf(r) > 0);
@@ -97258,94 +97494,94 @@ ${S}
       now.push(`${ar2.recs.length} arrivals loaded, ${n} room nights booked`);
     }
     if (dr.recs.length) now.push(`${dr.recs.length} departures loaded, ${dr.recs.reduce((s, r) => s + (r.nts || 0), 0)} nights stayed`);
-    const bar = (list, max = 6) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-stat-bars", children: list.slice(0, max).map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: e6.label }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("i", { style: { width: `${Math.max(6, Math.round(e6.n / list[0].n * 100))}%` } }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: e6.n })
+    const bar = (list, max = 6) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-stat-bars", children: list.slice(0, max).map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: e6.label }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("i", { style: { width: `${Math.max(6, Math.round(e6.n / list[0].n * 100))}%` } }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: e6.n })
     ] }, i)) });
     const raw = demo2 ? [] : (hist.length ? hist.map((h) => h.res.rows) : checkin ? [checkin.rows] : []).flat();
     const excelText = raw.map((r) => [r.day, r.sheetIso, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.source, r.heard].map((v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ").trim()).join("	")).join("\n");
     const text = [`Stats ${month === "All" ? "" : month}`.trim(), `${rows.length} check-ins, ${guests.size} different guests`, `${totalN} room nights, average ${avg} nights`, nat.length ? "Top nationalities: " + nat.slice(0, 5).map((e6) => `${e6.label} ${e6.n}`).join(", ") : "", purpose.length ? "Purpose: " + purpose.slice(0, 4).map((e6) => `${e6.label} ${e6.n}`).join(", ") : ""].filter(Boolean).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-      !all.length && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Callout, { title: "Drop your monthly check-in log", tone: "note", children: "Statistics come from the check-in logs you load (Excel with one sheet per day). Arrivals and Departures add a live line on top. Nothing is stored: when you close the tab the numbers go." }),
-      raw.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CopyButton, { text: excelText, label: `Copy ${raw.length} rows for the Excel sheet`, variant: "primary", compact: true }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Caption, { children: "Then open hotel-statistics-your-log.xlsx, go to the Data sheet, click cell A2 and paste (Ctrl+V). The charts fill by themselves." })
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+      !all.length && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Callout, { title: "Drop your monthly check-in log", tone: "note", children: "Statistics come from the check-in logs you load (Excel with one sheet per day). Arrivals and Departures add a live line on top. Nothing is stored: when you close the tab the numbers go." }),
+      raw.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CopyButton, { text: excelText, label: `Copy ${raw.length} rows for the Excel sheet`, variant: "primary", compact: true }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: "Then open hotel-statistics-your-log.xlsx, go to the Data sheet, click cell A2 and paste (Ctrl+V). The charts fill by themselves." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "hub-chipbtn", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "hub-chipbtn", onClick: () => {
         setDemo(!demo2);
         setMonth("All");
       }, children: demo2 ? "Hide fake demo" : "Show fake demo" }) }),
-      months.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-seg", children: ["All", ...months].map((m) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", "aria-pressed": month === m, onClick: () => setMonth(m), children: m }, m)) }),
-      now.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Caption, { children: now.join(" \xB7 ") }),
-      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "hub-stat", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: rows.length }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+      months.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-seg", children: ["All", ...months].map((m) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", "aria-pressed": month === m, onClick: () => setMonth(m), children: m }, m)) }),
+      now.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: now.join(" \xB7 ") }),
+      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "hub-stat", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: rows.length }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
               "Check-ins",
               month === "All" ? "" : " in " + month
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: guests.size }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Different guests" })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: guests.size }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Different guests" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: totalN }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Room nights" })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: totalN }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Room nights" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: avg }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Average nights" })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: avg }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Average nights" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CopyButton, { text, label: "Copy numbers", variant: "secondary", compact: true }) }),
-        perMonth.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "By month" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CopyButton, { text, label: "Copy numbers", variant: "secondary", compact: true }) }),
+        perMonth.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "By month" }),
           bar(perMonth.map(([m, n]) => ({ label: m, n })), 12)
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "Longest stays" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-need-list", children: longest.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "hub-need", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: nightsOf(r) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "hub-need-name", children: r.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Longest stays" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-need-list", children: longest.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "hub-need", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: nightsOf(r) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "hub-need-name", children: r.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
             nightsOf(r) === 1 ? "night" : "nights",
             r.nat ? ", " + cap2(r.nat) : ""
           ] })
         ] }, i)) }),
-        nat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "Nationalities" }),
+        nat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Nationalities" }),
           bar(nat, 8)
         ] }),
-        purpose.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "Purpose of stay" }),
+        purpose.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Purpose of stay" }),
           bar(purpose, 5)
         ] }),
-        src.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "Booking source" }),
+        src.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Booking source" }),
           bar(src, 6),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Caption, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Caption, { children: [
             walk,
             " walk-ins"
           ] })
         ] }),
-        repeat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h4", { className: "hub-h4", children: "Most repeat guests" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "hub-need-list", children: repeat.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "hub-need", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: e6.n }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "hub-need-name", children: e6.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "stays in the logs" })
+        repeat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Most repeat guests" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-need-list", children: repeat.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "hub-need", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: e6.n }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "hub-need-name", children: e6.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "stays in the logs" })
           ] }, i)) })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Caption, { children: "Counted from the check-in log rows exactly as written. Different spellings of one nationality count separately, so clean the sheet first. Guests are matched by full name." })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: "Counted from the check-in log rows exactly as written. Different spellings of one nationality count separately, so clean the sheet first. Guests are matched by full name." })
     ] });
   }
 
   // src/monthsheet.tsx
-  var import_react7 = __toESM(require_react(), 1);
-  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+  var import_react8 = __toESM(require_react(), 1);
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var MCOLS = [["room", "Room", 56], ["conf", "Confirmation No.", 108], ["name", "Name", 160], ["purpose", "Purpose of Stay", 92], ["nights", "Nights", 52], ["nat", "Nationality", 110], ["origin", "Origin of Travel", 110], ["email", "Email", 170], ["source", "Booking Source", 110], ["heard", "How you hear about us", 130]];
   var MALIAS = { gb: "United Kingdom", uk: "United Kingdom", us: "United States", usa: "United States", sy: "Syria", uae: "United Arab Emirates", "n/a": "Not stated", "agoda.com": "Agoda", agioda: "Agoda", "booking.com vcc": "Booking.com", booking: "Booking.com", "walk in": "Walk-in", walkin: "Walk-in", "walk-in": "Walk-in", corpro: "Corporate", "ctrip.com": "Ctrip", "ctrip..com": "Ctrip", expedia: "Expedia", "expedia.com": "Expedia", mmt: "MakeMyTrip", makemytrip: "MakeMyTrip", "makemytrip.com": "MakeMyTrip", "make my trip": "MakeMyTrip", ext: "Extension", exnsion: "Extension", entension: "Extension", web: "Website", webside: "Website", wabsite: "Website", waebsite: "Website", "through booker": "Booker" };
   var mPretty = (s) => String(s).trim().toLowerCase().replace(/(^|[\s(-])([a-z\u00e0-\u024f])/g, (m, a, b) => a + b.toUpperCase());
@@ -97390,18 +97626,18 @@ ${S}
     return n.map((x4, i) => ({ day: "", date: "", room: String(201 + i * 7), conf: String(523e6 + i * 137), name: `Guest ${String(i + 1).padStart(3, "0")}`, purpose: x4[1], nights: String(x4[2]), nat: x4[0], origin: x4[0], email: "", source: x4[3], heard: x4[4] }));
   })();
   function MBars({ list, max = 8 }) {
-    if (!list.length) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: "Nothing yet." });
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-stat-bars", children: list.slice(0, max).map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: e6.label }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("i", { style: { width: `${Math.max(6, Math.round(e6.n / list[0].n * 100))}%` } }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: e6.n })
+    if (!list.length) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: "Nothing yet." });
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-stat-bars", children: list.slice(0, max).map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: e6.label }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("i", { style: { width: `${Math.max(6, Math.round(e6.n / list[0].n * 100))}%` } }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: e6.n })
     ] }, i)) });
   }
   function MonthSheet() {
-    const [rows, setRows] = (0, import_react7.useState)([]);
-    const [date2, setDate] = (0, import_react7.useState)(mIso(/* @__PURE__ */ new Date()));
-    const [paste, setPaste] = (0, import_react7.useState)("");
-    const [tab, setTab] = (0, import_react7.useState)("Sheet");
+    const [rows, setRows] = (0, import_react8.useState)([]);
+    const [date2, setDate] = (0, import_react8.useState)(mIso(/* @__PURE__ */ new Date()));
+    const [paste, setPaste] = (0, import_react8.useState)("");
+    const [tab, setTab] = (0, import_react8.useState)("Sheet");
     const dn = (s) => {
       const d = /* @__PURE__ */ new Date(s + "T00:00:00");
       return isNaN(d) ? "" : MDAYS[d.getDay()];
@@ -97413,7 +97649,7 @@ ${S}
       m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
       return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
     };
-    const clean4 = (0, import_react7.useMemo)(() => rows.map((r) => ({ ...r, natC: mFix(r.nat), purC: mFix(r.purpose), srcC: mFix(r.source), heardC: mFix(r.heard) })), [rows]);
+    const clean4 = (0, import_react8.useMemo)(() => rows.map((r) => ({ ...r, natC: mFix(r.nat), purC: mFix(r.purpose), srcC: mFix(r.source), heardC: mFix(r.heard) })), [rows]);
     const set = (i, k3, v) => setRows((o) => o.map((r, j6) => j6 === i ? { ...r, [k3]: v } : r));
     const total = clean4.length;
     const nights2 = clean4.map((r) => /^\d+$/.test(r.nights) ? +r.nights : 0);
@@ -97448,87 +97684,87 @@ ${S}
       }
     };
     const MC2 = [["date", "Date", 100], ...MCOLS];
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Paragraph, { children: "Add each day's rows under the last one. The whole month builds up here, with the month's numbers. When you are done, copy all rows into your monthly Excel. Nothing is saved: reloading the hub clears this, so copy to Excel first." }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-seg", children: ["Sheet", "Statistics"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", "aria-pressed": tab === t, onClick: () => setTab(t), children: t }, t)) }) }),
-      tab === "Sheet" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("label", { className: "hub-label", htmlFor: "ms-p", children: "Paste the day's rows (from the daily page, the hub or Excel)" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("textarea", { id: "ms-p", className: "hub-box", spellCheck: false, value: paste, onChange: (e6) => setPaste(e6.target.value), placeholder: "Paste rows here: the 12 log columns, or the 10 columns from Room on" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Paragraph, { children: "Add each day's rows under the last one. The whole month builds up here, with the month's numbers. When you are done, copy all rows into your monthly Excel. Nothing is saved: reloading the hub clears this, so copy to Excel first." }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-seg", children: ["Sheet", "Statistics"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", "aria-pressed": tab === t, onClick: () => setTab(t), children: t }, t)) }) }),
+      tab === "Sheet" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("label", { className: "hub-label", htmlFor: "ms-p", children: "Paste the day's rows (from the daily page, the hub or Excel)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("textarea", { id: "ms-p", className: "hub-box", spellCheck: false, value: paste, onChange: (e6) => setPaste(e6.target.value), placeholder: "Paste rows here: the 12 log columns, or the 10 columns from Room on" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { children: [
           "Date for rows without one",
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("br", {}),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { type: "date", value: date2, onChange: (e6) => setDate(e6.target.value) })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "date", value: date2, onChange: (e6) => setDate(e6.target.value) })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "hub-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileButton, { variant: "primary", compact: true, onClick: addPasted, children: "Add pasted rows" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => setRows((o) => [...o, { ...mBlank(), day: dn(date2), date: date2 }]), children: "Add empty row" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setRows(MDEMO.map((r, i) => ({ ...r, date: "2026-11-" + String(1 + i % 4).padStart(2, "0"), day: "" }))), children: "Show fake demo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setRows([]), children: "Clear all" })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FileButton, { variant: "primary", compact: true, onClick: addPasted, children: "Add pasted rows" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => setRows((o) => [...o, { ...mBlank(), day: dn(date2), date: date2 }]), children: "Add empty row" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setRows(MDEMO.map((r, i) => ({ ...r, date: "2026-11-" + String(1 + i % 4).padStart(2, "0"), day: "" }))), children: "Show fake demo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setRows([]), children: "Clear all" })
         ] }),
-        total > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CopyButton, { text: tsv, label: `Copy all ${total} rows for the monthly Excel`, variant: "primary", compact: true }) }),
-        total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Callout, { title: "No rows yet", tone: "note", children: `Paste a day's rows above, one day after another. Tap "Show fake demo" to see how it looks.` }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("table", { className: "hub-edit", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "#" }),
-            MC2.map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: l }, k3)),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", {})
+        total > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CopyButton, { text: tsv, label: `Copy all ${total} rows for the monthly Excel`, variant: "primary", compact: true }) }),
+        total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Callout, { title: "No rows yet", tone: "note", children: `Paste a day's rows above, one day after another. Tap "Show fake demo" to see how it looks.` }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("table", { className: "hub-edit", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { children: "#" }),
+            MC2.map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { children: l }, k3)),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", {})
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("tbody", { children: clean4.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { className: missing(r).length ? "is-warn" : "", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: i + 1 }),
-            MC2.map(([k3, l, w]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { "aria-label": l, style: { width: w }, value: rows[i][k3] || "", onChange: (e6) => set(i, k3, e6.target.value) }) }, k3)),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "hub-x", "aria-label": "Delete row", onClick: () => setRows((o) => o.filter((_, j6) => j6 !== i)), children: "x" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("tbody", { children: clean4.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { className: missing(r).length ? "is-warn" : "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { children: i + 1 }),
+            MC2.map(([k3, l, w]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { "aria-label": l, style: { width: w }, value: rows[i][k3] || "", onChange: (e6) => set(i, k3, e6.target.value) }) }, k3)),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "hub-x", "aria-label": "Delete row", onClick: () => setRows((o) => o.filter((_, j6) => j6 !== i)), children: "x" }) })
           ] }, i)) })
         ] }) })
       ] }),
-      tab === "Statistics" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { children: total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Callout, { title: "No rows yet", tone: "note", children: "Add rows on the Sheet tab and the month's numbers appear here." }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "hub-stat", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: total }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Check-ins" })
+      tab === "Statistics" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { children: total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Callout, { title: "No rows yet", tone: "note", children: "Add rows on the Sheet tab and the month's numbers appear here." }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-stat", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: total }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Check-ins" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: walk }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: walk }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
               "Walk-ins (",
               Math.round(walk / total * 100),
               "%)"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: roomN }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Room nights" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: roomN }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Room nights" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: (roomN / total).toFixed(1) }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "Average nights" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: (roomN / total).toFixed(1) }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Average nights" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CopyButton, { text: summary, label: "Copy numbers", variant: "secondary", compact: true }) }),
-        bad.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Callout, { title: `${bad.length} row${bad.length === 1 ? "" : "s"} with missing fields`, tone: "note", children: bad.slice(0, 12).map((x4) => `${x4.r.room ? "Room " + x4.r.room : "Row " + (x4.i + 1)}: ${x4.m.join(", ")}`).join(" \xB7 ") }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Check-ins per day" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MBars, { list: perDay, max: 31 }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Nationalities" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MBars, { list: nat, max: 10 }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Purpose of stay" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MBars, { list: pur }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Booking source" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MBars, { list: src }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "How guests heard about us" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(MBars, { list: heard }),
-        longest.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Longest stays" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: longest.map((r) => `Room ${r.room || "-"}: ${r.nights} nights${r.natC ? ", " + r.natC : ""}`).join(" \xB7 ") })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CopyButton, { text: summary, label: "Copy numbers", variant: "secondary", compact: true }) }),
+        bad.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Callout, { title: `${bad.length} row${bad.length === 1 ? "" : "s"} with missing fields`, tone: "note", children: bad.slice(0, 12).map((x4) => `${x4.r.room ? "Room " + x4.r.room : "Row " + (x4.i + 1)}: ${x4.m.join(", ")}`).join(" \xB7 ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Check-ins per day" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MBars, { list: perDay, max: 31 }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Nationalities" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MBars, { list: nat, max: 10 }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Purpose of stay" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MBars, { list: pur }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Booking source" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MBars, { list: src }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "How guests heard about us" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MBars, { list: heard }),
+        longest.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Longest stays" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: longest.map((r) => `Room ${r.room || "-"}: ${r.nights} nights${r.natC ? ", " + r.natC : ""}`).join(" \xB7 ") })
         ] }),
-        repeat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h4", { className: "hub-h4", children: "Repeat guests this month" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: repeat.map((e6) => `${e6.name} ${e6.n}`).join(" \xB7 ") })
+        repeat.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h4", { className: "hub-h4", children: "Repeat guests this month" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: repeat.map((e6) => `${e6.name} ${e6.n}`).join(" \xB7 ") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Caption, { children: "Spellings are tidied for the count only (GB counts as United Kingdom). Your rows are not changed." })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: "Spellings are tidied for the count only (GB counts as United Kingdom). Your rows are not changed." })
       ] }) })
     ] });
   }
 
   // src/extras.tsx
-  var import_react8 = __toESM(require_react(), 1);
+  var import_react9 = __toESM(require_react(), 1);
 
   // src/tonight.ts
   var OCC = /\b(birthday|b-?day|anniversary|honeymoon|celebrat\w*|proposal|engagement|wedding|newly ?wed|baby|surprise|graduation)\b/i;
@@ -97561,7 +97797,7 @@ ${S}
   }
 
   // src/upgrades.tsx
-  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
   var RANK = { diamond: 0, platinum: 1, gold: 2, silver: 3, limitless: 4 };
   var UP = /\b(platinum|gold|diamond|silver|limitless)\s+member\s+room\s+upgrade:?\s*eligible/i;
   function findUpgrades(recs) {
@@ -97573,37 +97809,37 @@ ${S}
     return out.sort((a, b) => RANK[a.tier.toLowerCase()] - RANK[b.tier.toLowerCase()] || String(a.room).localeCompare(String(b.room)));
   }
   function Upgrades({ ar: ar2 }) {
-    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Upgrade chances are read from the member notes in the Arrivals: Detailed report." });
+    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Upgrade chances are read from the member notes in the Arrivals: Detailed report." });
     const list = findUpgrades(ar2.recs);
     const text = [`Upgrade chances (${list.length})`, ...list.map((u) => `Room ${u.room || "not assigned"} \xB7 ${u.tier} \xB7 booked ${u.roomType || "?"}${u.nts ? ` \xB7 ${u.nts} night${u.nts > 1 ? "s" : ""}` : ""}`)].join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: list.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Upgrade eligible" })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: list.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Upgrade eligible" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: ar2.recs.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Arrivals" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: ar2.recs.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Arrivals" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CopyButton, { text, label: "Copy upgrade list", variant: "secondary", compact: true }) }),
-      !list.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: "No arrival is marked upgrade eligible in the notes." }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "hub-need-list", children: list.map((u, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: u.room || "----" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "hub-need-name", children: u.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CopyButton, { text, label: "Copy upgrade list", variant: "secondary", compact: true }) }),
+      !list.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "No arrival is marked upgrade eligible in the notes." }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-need-list", children: list.map((u, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: u.room || "----" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "hub-need-name", children: u.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { children: [
           u.tier,
           " \xB7 booked ",
           u.roomType || "?",
           u.nts ? ` \xB7 ${u.nts} night${u.nts > 1 ? "s" : ""}` : ""
         ] })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Caption, { children: "Eligible means the reservation note says so. It does not show whether you gave the upgrade. Best tier first. The copied list has rooms only, no guest names." })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "Eligible means the reservation note says so. It does not show whether you gave the upgrade. Best tier first. The copied list has rooms only, no guest names." })
     ] });
   }
 
   // src/extras.tsx
-  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
   var k02 = (x4) => String(x4 || "").replace(/^0+(?=\d)/, "");
   function buildPast(hist, mem) {
     const m = /* @__PURE__ */ new Map();
@@ -97629,31 +97865,31 @@ ${S}
   var returning = (ar2, past) => ar2.recs.map((r) => ({ r, p: past.get(guestKey(r.name)) })).filter((x4) => x4.p).map(({ r, p }) => ({ room: r.room || "", name: r.name || "", n: p.n, last: p.last }));
   var seen = (x4) => `${x4.n > 1 ? `${x4.n} stays` : "stayed before"}${x4.last ? `, last ${x4.last}` : ""}`;
   function Returning({ ar: ar2, past }) {
-    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Returning guests are matched by name against your check-in logs and guest memory." });
+    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Returning guests are matched by name against your check-in logs and guest memory." });
     const list = returning(ar2, past);
     const text = [`Returning guests (${list.length})`, ...list.map((x4) => `Room ${x4.room || "not assigned"} \xB7 ${seen(x4)}`)].join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: list.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Returning guests" })
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: list.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "Returning guests" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: past.size }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Guests in memory" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: past.size }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "Guests in memory" })
         ] })
       ] }),
-      list.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CopyButton, { text, label: "Copy list", variant: "secondary", compact: true }) }),
-      !past.size ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Callout, { title: "No past stays loaded", tone: "note", children: "Drop your monthly check-in logs or a guest memory file on the Sheets page first. Without them the hub has nothing to match against." }) : !list.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "No arrival matches a past guest." }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-need-list", children: list.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: x4.room || "----" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "hub-need-name", children: x4.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: seen(x4) })
+      list.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CopyButton, { text, label: "Copy list", variant: "secondary", compact: true }) }),
+      !past.size ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "No past stays loaded", tone: "note", children: "Drop your monthly check-in logs or a guest memory file on the Sheets page first. Without them the hub has nothing to match against." }) : !list.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Caption, { children: "No arrival matches a past guest." }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-need-list", children: list.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: x4.room || "----" }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "hub-need-name", children: x4.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: seen(x4) })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "Matched by full name only, so two different people with one name can match. The copied list has rooms only." })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Caption, { children: "Matched by full name only, so two different people with one name can match. The copied list has rooms only." })
     ] });
   }
   function FindRoom({ ar: ar2, dr, traces, tdList, past }) {
-    const [q3, setQ] = (0, import_react8.useState)("");
+    const [q3, setQ] = (0, import_react9.useState)("");
     const key2 = k02(q3.trim());
     const hit2 = (r) => key2 && (k02(r.room) === key2 || k02(r.lastRoom) === key2);
     const A = key2 ? ar2.recs.filter(hit2) : [];
@@ -97661,13 +97897,13 @@ ${S}
     const tr = key2 && traces ? traces.rows.filter((t) => k02(t.room) === key2 && !/^resolved/i.test(t.status)) : [];
     const td2 = key2 ? tdList.filter((x4) => k02(x4.room) === key2) : [];
     const needs = key2 ? findNeeds(A) : [];
-    const line = (r, t) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-card-top", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-card-name", children: r.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-card-name", children: r.room || (r.lastRoom ? `Was ${r.lastRoom}` : "No room") })
+    const line = (r, t) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-card-top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-card-name", children: r.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-card-name", children: r.room || (r.lastRoom ? `Was ${r.lastRoom}` : "No room") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-meta", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "hub-tag" + (t === "D" ? " dep" : ""), children: t === "A" ? "Arrival" : "Departure" }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "hub-tag" + (t === "D" ? " dep" : ""), children: t === "A" ? "Arrival" : "Departure" }),
         show(r.arr),
         " to ",
         show(r.dep),
@@ -97683,34 +97919,34 @@ ${S}
         r.conf ? `, conf ${r.conf}` : "",
         r.arrTime ? `, arrives ${r.arrTime}` : ""
       ] }),
-      past.get(guestKey(r.name)) && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-meta", children: [
+      past.get(guestKey(r.name)) && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-meta", children: [
         "Returning guest: ",
         seen(past.get(guestKey(r.name)))
       ] })
     ] }, t + r.conf + r.name);
     const none = key2 && !A.length && !D.length && !tr.length && !td2.length;
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { className: "hub-box", "aria-label": "Room number", inputMode: "numeric", placeholder: "Type a room number, for example 0105", value: q3, onChange: (e6) => setQ(e6.target.value), style: { minHeight: 48, fontSize: 18, width: "100%" } }),
-      !ar2.recs.length && !dr.recs.length && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "Drop the Arrivals and Departures reports first. Traces and TD problems are added when loaded." }),
-      none && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Caption, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("input", { className: "hub-box", "aria-label": "Room number", inputMode: "numeric", placeholder: "Type a room number, for example 0105", value: q3, onChange: (e6) => setQ(e6.target.value), style: { minHeight: 48, fontSize: 18, width: "100%" } }),
+      !ar2.recs.length && !dr.recs.length && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Caption, { children: "Drop the Arrivals and Departures reports first. Traces and TD problems are added when loaded." }),
+      none && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Caption, { children: [
         "Nothing found for room ",
         q3,
         "."
       ] }),
       A.map((r) => line(r, "A")),
       D.map((r) => line(r, "D")),
-      needs.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: "Needs" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "hub-need-name" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: n.text })
+      needs.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: "Needs" }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "hub-need-name" }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: n.text })
       ] }, "n" + i)),
-      tr.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { className: "hub-label", children: "Open traces" }),
-        tr.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-meta", children: t.text }, i))
+      tr.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { className: "hub-label", children: "Open traces" }),
+        tr.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-meta", children: t.text }, i))
       ] }),
-      td2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { className: "hub-label", children: "TD problems" }),
-        td2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-meta", children: [
+      td2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { className: "hub-label", children: "TD problems" }),
+        td2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-meta", children: [
           t.type,
           ": ",
           t.detail
@@ -97719,8 +97955,8 @@ ${S}
     ] });
   }
   function EndShift({ ar: ar2, traces, tdList }) {
-    const [done, setDone] = (0, import_react8.useState)({});
-    const items = (0, import_react8.useMemo)(() => {
+    const [done, setDone] = (0, import_react9.useState)({});
+    const items = (0, import_react9.useMemo)(() => {
       const out = [];
       const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
       open.forEach((t) => out.push({ g: "Traces", t: `Room ${String(t.room).padStart(4, "0")}: ${t.text}` }));
@@ -97733,35 +97969,35 @@ ${S}
       findUpgrades(ar2.recs).forEach((u) => out.push({ g: "Upgrade", t: `Room ${u.room || "no room yet"}: ${u.tier} member, upgrade eligible` }));
       return out;
     }, [ar2, traces, tdList]);
-    if (!items.length) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Callout, { title: "Nothing to list yet", tone: "note", children: "Drop the Arrivals, Traces and TD files. The checklist fills itself from open traces, TD problems, arrivals without a room, requests, late arrivals, occasions and upgrades." });
+    if (!items.length) return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "Nothing to list yet", tone: "note", children: "Drop the Arrivals, Traces and TD files. The checklist fills itself from open traces, TD problems, arrivals without a room, requests, late arrivals, occasions and upgrades." });
     const left = items.filter((_, i) => !done[i]);
     const text = `Still to do (${left.length})
 ` + left.map((x4) => `[ ] ${x4.g}: ${x4.t}`).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: left.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Still to do" })
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: left.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "Still to do" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: items.length - left.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Done" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: items.length - left.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "Done" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CopyButton, { text, label: "Copy what is left", variant: "secondary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-td", children: items.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "hub-td-row", style: { cursor: "pointer", opacity: done[i] ? 0.45 : 1 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { type: "checkbox", checked: !!done[i], onChange: () => setDone((d) => ({ ...d, [i]: !d[i] })), style: { width: 22, height: 22 } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: x4.g }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CopyButton, { text, label: "Copy what is left", variant: "secondary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-td", children: items.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "hub-td-row", style: { cursor: "pointer", opacity: done[i] ? 0.45 : 1 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("input", { type: "checkbox", checked: !!done[i], onChange: () => setDone((d) => ({ ...d, [i]: !d[i] })), style: { width: 22, height: 22 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: x4.g }),
           " ",
           x4.t
         ] })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Caption, { children: "Ticks are kept only while this page is open. The copied list has rooms only, no guest names." })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Caption, { children: "Ticks are kept only while this page is open. The copied list has rooms only, no guest names." })
     ] });
   }
   function MatterNow({ ar: ar2, traces, tdList }) {
-    const list = (0, import_react8.useMemo)(() => {
+    const list = (0, import_react9.useMemo)(() => {
       const out = [];
       const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
       open.forEach((t) => out.push({ g: "Open trace", t: `Room ${String(t.room).padStart(4, "0")}: ${t.text}` }));
@@ -97778,17 +98014,17 @@ ${S}
       findNeeds(ar2.recs).forEach((n) => out.push({ g: "Request", t: `Room ${n.room || "no room yet"}: ${n.text}` }));
       return out;
     }, [ar2, traces, tdList]);
-    if (!list.length) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Callout, { title: "Nothing to show yet", tone: "note", children: "Drop the Arrivals, Traces and TD files. The five most important things for the shift appear here." });
+    if (!list.length) return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "Nothing to show yet", tone: "note", children: "Drop the Arrivals, Traces and TD files. The five most important things for the shift appear here." });
     const top = list.slice(0, 5);
     const text = top.map((x4, i) => `${i + 1}. ${x4.g}: ${x4.t}`).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-td", children: top.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "hub-td-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: i + 1 }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "hub-td-type", children: x4.g }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: x4.t })
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-td", children: top.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-td-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: i + 1 }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "hub-td-type", children: x4.g }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: x4.t })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CopyButton, { text, label: "Copy top 5", variant: "secondary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CopyButton, { text, label: "Copy top 5", variant: "secondary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Caption, { children: [
         list.length > 5 ? `${list.length - 5} more on the End of shift page.` : "That is everything.",
         " Order: open traces, TD problems, no room, late arrivals, occasions, Platinum and Diamond upgrades, requests. The copied list has rooms only."
       ] })
@@ -97796,8 +98032,8 @@ ${S}
   }
 
   // src/tdreport.tsx
-  var import_react9 = __toESM(require_react(), 1);
-  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+  var import_react10 = __toESM(require_react(), 1);
+  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
   var GRADE = { "Close match": "spelling", "Partial": "partly different", "No match": "different name" };
   function tdProblems(td2) {
     if (!td2) return [];
@@ -97820,27 +98056,27 @@ ${S}
     { printed: {} }
   ), [{ from: "104", to: "9023" }]);
   function TdReport({ td: td2 }) {
-    const [fake, setFake] = (0, import_react9.useState)(false);
+    const [fake, setFake] = (0, import_react10.useState)(false);
     if (fake) td2 = demo();
-    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "No TD files loaded", tone: "note", children: "Drop the portal Excel and the OPERA Journal PDF above. This page lists only the rooms with a problem." }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => setFake(true), children: "Show fake demo" })
+    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Callout, { title: "No TD files loaded", tone: "note", children: "Drop the portal Excel and the OPERA Journal PDF above. This page lists only the rooms with a problem." }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => setFake(true), children: "Show fake demo" })
     ] });
     const rows = tdProblems(td2);
     const rooms = new Set(rows.map((r) => r.room)).size;
     const text = rows.map((r) => `${r.room} | ${r.type} | ${r.detail}`).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
-      fake && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Caption, { children: "Fake demo data. Reload to clear." }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Paragraph0, { n: rooms, rows: rows.length }),
-      !rows.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Callout, { title: "No problems", tone: "note", children: "Every room matches on fee and name." }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-td", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "hub-td-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: r.room }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "hub-td-type", children: r.type }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: r.detail })
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+      fake && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Caption, { children: "Fake demo data. Reload to clear." }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Paragraph0, { n: rooms, rows: rows.length }),
+      !rows.length ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Callout, { title: "No problems", tone: "note", children: "Every room matches on fee and name." }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hub-td", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "hub-td-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: r.room }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "hub-td-type", children: r.type }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: r.detail })
       ] }, i)) }),
-      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CopyButton, { text, label: "Copy list", variant: "secondary", compact: true }) })
+      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(CopyButton, { text, label: "Copy list", variant: "secondary", compact: true }) })
     ] });
   }
-  var Paragraph0 = ({ n, rows }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Caption, { children: [
+  var Paragraph0 = ({ n, rows }) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Caption, { children: [
     n,
     " ",
     n === 1 ? "room" : "rooms",
@@ -97850,39 +98086,39 @@ ${S}
   ] });
 
   // src/tonightview.tsx
-  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
   var tonightText = (ar2) => {
     const t = findTonight(ar2.recs);
     return [`Tonight (${t.late.length} late, ${t.occ.length} occasion${t.occ.length === 1 ? "" : "s"})`, ...t.late.map((x4) => `Late: room ${x4.room || "not assigned"} \xB7 ${x4.why}`), ...t.occ.map((x4) => `Occasion: room ${x4.room || "not assigned"} \xB7 ${x4.what}`)].join("\n");
   };
   function Tonight({ ar: ar2 }) {
-    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Late arrivals and occasions are read from the Arrivals: Detailed report." });
+    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Callout, { title: "Drop the Arrivals report", tone: "note", children: "Late arrivals and occasions are read from the Arrivals: Detailed report." });
     const t = findTonight(ar2.recs);
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t.late.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "Late or after midnight" })
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t.late.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Late or after midnight" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t.occ.length }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "Occasions" })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t.occ.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Occasions" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(CopyButton, { text: tonightText(ar2), label: "Copy tonight list", variant: "secondary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { className: "hub-label", children: "Late arrivals (22:00 to 05:00)" }),
-      !t.late.length ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Caption, { children: "No late arrivals found." }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hub-need-list", children: t.late.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: n.room || "----" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "hub-need-name", children: n.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: n.why })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CopyButton, { text: tonightText(ar2), label: "Copy tonight list", variant: "secondary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { className: "hub-label", children: "Late arrivals (22:00 to 05:00)" }),
+      !t.late.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caption, { children: "No late arrivals found." }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "hub-need-list", children: t.late.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: n.room || "----" }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "hub-need-name", children: n.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: n.why })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { className: "hub-label", children: "Occasions" }),
-      !t.occ.length ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Caption, { children: "No birthday, anniversary or similar notes found." }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hub-need-list", children: t.occ.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "hub-need", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: n.room || "----" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "hub-need-name", children: n.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: n.snip })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { className: "hub-label", children: "Occasions" }),
+      !t.occ.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caption, { children: "No birthday, anniversary or similar notes found." }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "hub-need-list", children: t.occ.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-need", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: n.room || "----" }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "hub-need-name", children: n.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: n.snip })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Caption, { children: [
         t.withTime,
         " of ",
         ar2.recs.length,
@@ -97898,7 +98134,7 @@ ${S}
   var ennismore_default = "./assets/UAZ4RV3H.jpg";
 
   // src/accor.tsx
-  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
   var ACCOR_CHECKED = "29 Nov 2026";
   var B10 = "https://all.accor.com";
   var SRC = {
@@ -97933,79 +98169,80 @@ ${S}
     "Most benefits depend on the hotel and brand taking part. Check the hotel before promising a guest anything."
   ];
   function AccorOffers() {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Callout, { title: `Checked on ${ACCOR_CHECKED}`, tone: "warning", children: "This is a dated copy, not a live feed. Tap the source on any offer to see it live on all.accor.com before promising it to a guest. Offers shown are the ones whose booking dates cover today." }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "hub-acc-list", children: OFFERS.map((o) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-acc-card", children: [
-        o.img && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("img", { className: "hub-acc-img", src: o.img, alt: o.name, loading: "lazy" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: o.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { children: o.deal }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caption, { children: o.where }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-acc-dates", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Callout, { title: `Checked on ${ACCOR_CHECKED}`, tone: "warning", children: "This is a dated copy, not a live feed. Tap the source on any offer to see it live on all.accor.com before promising it to a guest. Offers shown are the ones whose booking dates cover today." }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-acc-list", children: OFFERS.map((o) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-acc-card", children: [
+        o.img && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("img", { className: "hub-acc-img", src: o.img, alt: o.name, loading: "lazy" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("b", { children: o.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { children: o.deal }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: o.where }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-acc-dates", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
             "Book: ",
             o.book
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
             "Stay: ",
             o.stay
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caption, { children: o.terms }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextLink, { href: o.url, children: "Source on all.accor.com" })
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: o.terms }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TextLink, { href: o.url, children: "Source on all.accor.com" })
       ] }, o.id)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Caption, { children: [
         "Images: official ALL Accor offer pages (c) Accor, shown here for internal reference only, linked to their source. All offers: ",
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextLink, { href: SRC.deals, children: "all.accor.com/a/en/deals-corner.html" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TextLink, { href: SRC.deals, children: "all.accor.com/a/en/deals-corner.html" }),
         ". That page was out of date when checked (it still showed September campaigns), so only offers with dates on their own page are listed here. The earlier 25% Europe and North Africa line is no longer on the sale page, so it is replaced by the Europe offer on the Ennismore page."
       ] })
     ] });
   }
   function AccorMembership() {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Callout, { title: `Checked on ${ACCOR_CHECKED}`, tone: "warning", children: "Status levels and benefits from ALL Accor official pages. Hotel and brand rules apply." }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "hub-acc-list", children: TIERS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "hub-acc-card" + (t.name === "Gold" ? " hub-acc-gold" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t.name }),
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Callout, { title: `Checked on ${ACCOR_CHECKED}`, tone: "warning", children: "Status levels and benefits from ALL Accor official pages. Hotel and brand rules apply." }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-acc-list", children: TIERS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-acc-card" + (t.name === "Gold" ? " hub-acc-gold" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("b", { children: t.name }),
         " ",
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caption, { children: t.need }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Bullets, { items: t.perks }),
-        t.bonus && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: t.need }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bullets, { items: t.perks }),
+        t.bonus && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
           t.bonus,
           " on stays"
         ] })
       ] }, t.name)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Paragraph, { children: "At check-in, the rules that matter:" }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Bullets, { items: RULES2 }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Callout, { title: "Enrolment line at the desk", tone: "note", children: "Are you an ALL member? If not, you can join in a minute with the QR code. When you have your member number, I will check if I can add it to your booking. Do not say the booking is invalid if the guest is not a member. Explain rate conditions separately, and give points rules only as written in the official terms." }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Paragraph, { children: "At check-in, the rules that matter:" }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bullets, { items: RULES2 }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Caption, { children: [
         "Sources: ",
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextLink, { href: SRC.benefits, children: "benefits and status" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TextLink, { href: SRC.benefits, children: "benefits and status" }),
         ", ",
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextLink, { href: SRC.terms, children: "terms of membership" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TextLink, { href: SRC.terms, children: "terms of membership" }),
         ", ",
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextLink, { href: SRC.program, children: "programme overview" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TextLink, { href: SRC.program, children: "programme overview" }),
         ". Status points figure is per the official page (10 EUR = 25 points, most brands). Not covered: property list per tier benefit and the Suite Night Upgrade hotel list, which are on the Accor site."
       ] })
     ] });
   }
 
   // src/ratecheckview.tsx
-  var import_react10 = __toESM(require_react(), 1);
-  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
-  var Seg = ({ value, set, options }) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-seg", children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", "aria-pressed": value === o, onClick: () => set(o), children: o }, o)) });
-  var Stat2 = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("b", { children: n }),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: l })
+  var import_react11 = __toESM(require_react(), 1);
+  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+  var Seg = ({ value, set, options }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-seg", children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", "aria-pressed": value === o, onClick: () => set(o), children: o }, o)) });
+  var Stat2 = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("b", { children: n }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: l })
   ] });
   var R42 = (r) => String(r).padStart(4, "0");
   var money3 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var SIZES = { Any: 0, "Over 10": 10, "Over 50": 50, "Over 100": 100 };
   function RateCheck({ rc: rc2, log, checkin }) {
-    const [scope, setScope] = (0, import_react10.useState)("");
-    const [show2, setShow] = (0, import_react10.useState)("Variance");
-    const [size, setSize] = (0, import_react10.useState)("Any");
-    const [hide, setHide] = (0, import_react10.useState)(true);
-    const [q3, setQ] = (0, import_react10.useState)("");
-    const mine = (0, import_react10.useMemo)(() => rc2 ? matchMine(rc2, log, checkin) : null, [rc2, log, checkin]);
-    if (!rc2) return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Group, { label: "Rate check", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Callout, { title: "Drop the Rate Check report", tone: "note", children: 'Drop the OPERA "Guests In House Rate Check" PDF in the box at the top. Add your check-in log (Excel or the User Activity Log) to see only your own check-ins.' }) });
+    const [scope, setScope] = (0, import_react11.useState)("");
+    const [show2, setShow] = (0, import_react11.useState)("Variance");
+    const [size, setSize] = (0, import_react11.useState)("Any");
+    const [hide, setHide] = (0, import_react11.useState)(true);
+    const [q3, setQ] = (0, import_react11.useState)("");
+    const mine = (0, import_react11.useMemo)(() => rc2 ? matchMine(rc2, log, checkin) : null, [rc2, log, checkin]);
+    if (!rc2) return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Group, { label: "Rate check", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Callout, { title: "Drop the Rate Check report", tone: "note", children: 'Drop the OPERA "Guests In House Rate Check" PDF in the box at the top. Add your check-in log (Excel or the User Activity Log) to see only your own check-ins.' }) });
     const sc2 = scope || (mine ? "My check-ins" : "All guests");
     const min = SIZES[size];
     const base = rc2.rows.map((r, i) => ({ ...r, mine: mine ? mine.hit.has(i) : false })).filter((r) => !(hide && r.cxl)).filter((r) => sc2 === "All guests" || !mine || r.mine);
@@ -98020,40 +98257,40 @@ ${S}
     const c = (fn) => base.filter(fn).length;
     const tone = (v) => v < 0 ? "hub-bad" : "hub-warn";
     const text = rows.map((r) => `${R42(r.room)} ${r.code} ${r.arr} to ${r.dep}: code ${money3(r.codeAmt)}, rate ${money3(r.rateAmt)}, variance ${money3(r.variance)}${r.dnc ? ", DO NOT CHARGE CARD" : r.vcc ? `, virtual card${r.vccFrom ? " from " + r.vccFrom : ""}${r.vccAmt ? ", AED " + r.vccAmt : ""}` : ""}${r.noEmail ? ", email missing" : ""}`).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Group, { label: "Rate check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Paragraph, { children: `In-house rate check for ${rc2.repDate}${rc2.pages ? `, ${rc2.pages} pages` : ""}. Variance is the number OPERA prints: rate code amount minus the rate amount. A negative variance means the room is charged more than the rate code.` }),
-      mine && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Seg, { value: sc2, set: setScope, options: ["My check-ins", "All guests"] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: base.length, l: sc2 === "My check-ins" && mine ? "My rooms" : "Rooms" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: c((r) => r.varianceOn), l: "With variance" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: c((r) => r.vcc), l: "Virtual card" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: c((r) => r.dnc), l: "Do not charge" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: c((r) => r.request || r.note), l: "Requests or notes" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Stat2, { n: c((r) => r.noEmail), l: "No email" })
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Group, { label: "Rate check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Paragraph, { children: `In-house rate check for ${rc2.repDate}${rc2.pages ? `, ${rc2.pages} pages` : ""}. Variance is the number OPERA prints: rate code amount minus the rate amount. A negative variance means the room is charged more than the rate code.` }),
+      mine && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Seg, { value: sc2, set: setScope, options: ["My check-ins", "All guests"] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: base.length, l: sc2 === "My check-ins" && mine ? "My rooms" : "Rooms" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: c((r) => r.varianceOn), l: "With variance" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: c((r) => r.vcc), l: "Virtual card" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: c((r) => r.dnc), l: "Do not charge" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: c((r) => r.request || r.note), l: "Requests or notes" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Stat2, { n: c((r) => r.noEmail), l: "No email" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-bar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Seg, { value: show2, set: setShow, options: ["Variance", "Payment", "Requests", "No email", "All"] }),
-        show2 === "Variance" && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Seg, { value: size, set: setSize, options: Object.keys(SIZES) })
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Seg, { value: show2, set: setShow, options: ["Variance", "Payment", "Requests", "No email", "All"] }),
+        show2 === "Variance" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Seg, { value: size, set: setSize, options: Object.keys(SIZES) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-bar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("input", { "aria-label": "Search", placeholder: "Search room, name or rate code", value: q3, onChange: (e6) => setQ(e6.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("label", { className: "hub-check", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("input", { type: "checkbox", checked: hide, onChange: (e6) => setHide(e6.target.checked) }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("input", { "aria-label": "Search", placeholder: "Search room, name or rate code", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("label", { className: "hub-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("input", { type: "checkbox", checked: hide, onChange: (e6) => setHide(e6.target.checked) }),
           " Hide cancelled (CXL)"
         ] })
       ] }),
-      mine && sc2 === "My check-ins" && (mine.missing.length > 0 || mine.diffs.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Callout, { title: `Your check-in log against this report: ${mine.diffs.length + mine.missing.length} difference${mine.diffs.length + mine.missing.length === 1 ? "" : "s"}`, tone: "note", children: [
-        mine.diffs.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { children: `Room ${R42(d.room)}: ${d.text}` }, "d" + i)),
-        mine.missing.map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { children: `Room ${R42(m.room)} (${m.name || "no name"}), checked in ${m.date} per ${m.src}: not found in this report. Moved, left, or a different arrival date.` }, "m" + i))
+      mine && sc2 === "My check-ins" && (mine.missing.length > 0 || mine.diffs.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Callout, { title: `Your check-in log against this report: ${mine.diffs.length + mine.missing.length} difference${mine.diffs.length + mine.missing.length === 1 ? "" : "s"}`, tone: "note", children: [
+        mine.diffs.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { children: `Room ${R42(d.room)}: ${d.text}` }, "d" + i)),
+        mine.missing.map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { children: `Room ${R42(m.room)} (${m.name || "no name"}), checked in ${m.date} per ${m.src}: not found in this report. Moved, left, or a different arrival date.` }, "m" + i))
       ] }),
-      mine && sc2 === "My check-ins" && !mine.missing.length && !mine.diffs.length && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: `${mine.count} check-ins in your log, none differ from this report.` }),
-      !mine && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: "No check-in log loaded, so all guests are shown. Drop your check-in log Excel or the User Activity Log to see only your own." }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-card-name", children: `Room ${R42(r.room)}` }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: r.varianceOn ? tone(r.variance) : "hub-ok", children: r.varianceOn ? `${r.variance > 0 ? "+" : ""}${money3(r.variance)}` : "No variance" })
+      mine && sc2 === "My check-ins" && !mine.missing.length && !mine.diffs.length && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: `${mine.count} check-ins in your log, none differ from this report.` }),
+      !mine && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "No check-in log loaded, so all guests are shown. Drop your check-in log Excel or the User Activity Log to see only your own." }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-card-name", children: `Room ${R42(r.room)}` }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: r.varianceOn ? tone(r.variance) : "hub-ok", children: r.varianceOn ? `${r.variance > 0 ? "+" : ""}${money3(r.variance)}` : "No variance" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-meta", children: [
           r.name,
           " \xB7 ",
           r.arr,
@@ -98071,28 +98308,28 @@ ${S}
           r.status,
           r.mine ? " \xB7 your check-in" : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-meta", children: `Rate code ${r.code}: code ${money3(r.codeAmt)}, charged ${money3(r.rateAmt)}${r.varianceOn ? r.variance < 0 ? ` (${money3(-r.variance)} more than the code)` : ` (${money3(r.variance)} less than the code)` : ""}` }),
-        (r.dnc || r.vcc) && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "hub-tag", children: r.dnc ? "Do not charge card" : "Virtual card" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-meta", children: `Rate code ${r.code}: code ${money3(r.codeAmt)}, charged ${money3(r.rateAmt)}${r.varianceOn ? r.variance < 0 ? ` (${money3(-r.variance)} more than the code)` : ` (${money3(r.variance)} less than the code)` : ""}` }),
+        (r.dnc || r.vcc) && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "hub-tag", children: r.dnc ? "Do not charge card" : "Virtual card" }),
           r.vcc && !r.dnc ? `${r.vccFrom ? `charge from ${r.vccFrom}` : ""}${r.vccAmt ? `${r.vccFrom ? ", " : ""}AED ${r.vccAmt}` : ""}` : r.dnc ? "Guest pays at the property" : ""
         ] }),
-        r.noEmail && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "hub-tag", children: "No email" }),
+        r.noEmail && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "hub-tag", children: "No email" }),
           "Add it to the profile"
         ] }),
-        (r.tags.length > 0 || r.request || r.note) && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
-          r.tags.map((t) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "hub-tag", children: t }, t)),
+        (r.tags.length > 0 || r.request || r.note) && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "hub-meta", children: [
+          r.tags.map((t) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "hub-tag", children: t }, t)),
           [r.request, r.note ? `Profile note: ${r.note}` : ""].filter(Boolean).join(" | ")
         ] })
       ] }, i + r.room + r.arr)) }),
-      !rows.length && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caption, { children: "Nothing to show in this view." }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CopyButton, { text, label: "Copy this list (no names)", variant: "secondary", compact: true }) })
+      !rows.length && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "Nothing to show in this view." }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CopyButton, { text, label: "Copy this list (no names)", variant: "secondary", compact: true }) })
     ] });
   }
 
   // src/translate.tsx
-  var import_react11 = __toESM(require_react(), 1);
-  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+  var import_react12 = __toESM(require_react(), 1);
+  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
   var ML2 = typeof window !== "undefined" && window.AndroidML || null;
   var seq = 0;
   var pending = {};
@@ -98129,27 +98366,27 @@ ${S}
   var lname = (c) => (LANGS.find((l) => l[0] === c) || [c, c])[1];
   var STYLES = [["REPHRASE", "Reword"], ["SHORTEN", "Shorter"], ["FRIENDLY", "Friendlier"], ["PROFESSIONAL", "More formal"], ["ELABORATE", "Longer"]];
   function TranslatePanel() {
-    const [from, setFrom] = (0, import_react11.useState)("ar");
-    const [to2, setTo] = (0, import_react11.useState)("en");
-    const [text, setText] = (0, import_react11.useState)("");
-    const [out, setOut] = (0, import_react11.useState)("");
-    const [busy, setBusy] = (0, import_react11.useState)(false);
-    const [note, setNote] = (0, import_react11.useState)("");
-    const [models, setModels] = (0, import_react11.useState)(null);
-    const [dl, setDl] = (0, import_react11.useState)("");
-    const [rwStatus, setRwStatus] = (0, import_react11.useState)(null);
-    const [rwBusy, setRwBusy] = (0, import_react11.useState)("");
+    const [from, setFrom] = (0, import_react12.useState)("ar");
+    const [to2, setTo] = (0, import_react12.useState)("en");
+    const [text, setText] = (0, import_react12.useState)("");
+    const [out, setOut] = (0, import_react12.useState)("");
+    const [busy, setBusy] = (0, import_react12.useState)(false);
+    const [note, setNote] = (0, import_react12.useState)("");
+    const [models, setModels] = (0, import_react12.useState)(null);
+    const [dl, setDl] = (0, import_react12.useState)("");
+    const [rwStatus, setRwStatus] = (0, import_react12.useState)(null);
+    const [rwBusy, setRwBusy] = (0, import_react12.useState)("");
     const refresh = async () => {
       const r = await ml2("models", {});
       if (r.ok) setModels(r.models || []);
       const s = await ml2("rewriteStatus", {});
       if (s.ok) setRwStatus(s.status);
     };
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (ML2) refresh();
     }, []);
     if (!ML2) {
-      return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Group, { label: "Translate", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "tr-note", children: "Translation runs inside the \u0634\u063A\u0644\u064A app on your phone. It is free, works offline after a one-time model download, and nothing is sent anywhere. This web page cannot run it." }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Translate", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "tr-note", children: "Translation runs inside the \u0634\u063A\u0644\u064A app on your phone. It is free, works offline after a one-time model download, and nothing is sent anywhere. This web page cannot run it." }) });
     }
     const need = [from, to2].filter((l) => models && !models.includes(l));
     const download = async (lang) => {
@@ -98210,38 +98447,38 @@ ${S}
       setTo(from);
       setOut("");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Group, { label: "Translate", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tr-box", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tr-langs", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("select", { value: from, onChange: (e6) => setFrom(e6.target.value), "aria-label": "From language", children: LANGS.map((l) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("option", { value: l[0], children: l[1] }, l[0])) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "tr-swap", onClick: swap, "aria-label": "Swap languages", children: "\u21C4" }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("select", { value: to2, onChange: (e6) => setTo(e6.target.value), "aria-label": "To language", children: LANGS.map((l) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("option", { value: l[0], children: l[1] }, l[0])) })
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Translate", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tr-box", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tr-langs", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("select", { value: from, onChange: (e6) => setFrom(e6.target.value), "aria-label": "From language", children: LANGS.map((l) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("option", { value: l[0], children: l[1] }, l[0])) }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "tr-swap", onClick: swap, "aria-label": "Swap languages", children: "\u21C4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("select", { value: to2, onChange: (e6) => setTo(e6.target.value), "aria-label": "To language", children: LANGS.map((l) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("option", { value: l[0], children: l[1] }, l[0])) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("textarea", { className: "tr-in", rows: 4, placeholder: "Type or paste text\u2026", value: text, onChange: (e6) => setText(e6.target.value), dir: "auto" }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tr-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", "data-variant": "primary", onClick: translate, disabled: busy, children: busy ? "Translating\u2026" : "Translate" }),
-          out ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { className: "tr-in", rows: 4, placeholder: "Type or paste text\u2026", value: text, onChange: (e6) => setText(e6.target.value), dir: "auto" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tr-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", "data-variant": "primary", onClick: translate, disabled: busy, children: busy ? "Translating\u2026" : "Translate" }),
+          out ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", onClick: () => {
             navigator.clipboard && navigator.clipboard.writeText(out);
             setNote("Copied.");
           }, children: "Copy" }) : null
         ] }),
-        models && need.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tr-models", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { children: [
+        models && need.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tr-models", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { children: [
             "Missing for offline use: ",
             need.map(lname).join(", "),
             "."
           ] }),
-          need.map((l) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!dl, onClick: () => download(l), children: dl === l ? "Downloading\u2026" : `Download ${lname(l)}` }, l))
+          need.map((l) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!dl, onClick: () => download(l), children: dl === l ? "Downloading\u2026" : `Download ${lname(l)}` }, l))
         ] }),
-        models && models.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "First use needs a one-time download per language (about 30 MB each). After that it works with no internet." }),
-        out ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tr-out", dir: "auto", children: out }) : null,
-        note && note !== "NO_REWRITE" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "tr-note", children: note }) : null
+        models && models.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "First use needs a one-time download per language (about 30 MB each). After that it works with no internet." }),
+        out ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tr-out", dir: "auto", children: out }) : null,
+        note && note !== "NO_REWRITE" ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "tr-note", children: note }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tr-box", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tr-h", children: "Reword / paraphrase" }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "Uses the same text above. Runs on the phone, nothing is sent." }),
-        rwStatus === 3 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tr-actions", children: STYLES.map((s) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!rwBusy, onClick: () => rewrite(s[0]), children: rwBusy === s[0] ? "Working\u2026" : s[1] }, s[0])) }),
-        rwStatus === 1 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tr-actions", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", disabled: !!rwBusy, onClick: async () => {
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tr-box", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tr-h", children: "Reword / paraphrase" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Uses the same text above. Runs on the phone, nothing is sent." }),
+        rwStatus === 3 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tr-actions", children: STYLES.map((s) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!rwBusy, onClick: () => rewrite(s[0]), children: rwBusy === s[0] ? "Working\u2026" : s[1] }, s[0])) }),
+        rwStatus === 1 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tr-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", disabled: !!rwBusy, onClick: async () => {
           setRwBusy("dl");
           setNote("Downloading the rewriting model\u2026");
           const r = await ml2("rewriteDownload", {});
@@ -98251,19 +98488,19 @@ ${S}
             setRwStatus(3);
           } else setNote("Download failed: " + (r.error || "unknown"));
         }, children: rwBusy === "dl" ? "Downloading\u2026" : "Download rewriting model" }) }),
-        rwStatus === 2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "The rewriting model is downloading. Try again in a little while." }),
-        rwStatus === 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "tr-note", children: "Instant on-device rewriting (Gemini Nano) is not available on this phone. Google's list covers Galaxy S25 / Pixel 9 and newer." }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tr-actions", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!rwBusy, onClick: roundTrip, children: rwBusy === "RT" ? "Working\u2026" : "Reword anyway (experimental)" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "Experimental: rewords by translating to the other language and back, fully on the phone. It changes wording, and sometimes meaning \u2014 check before using." })
+        rwStatus === 2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "The rewriting model is downloading. Try again in a little while." }),
+        rwStatus === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "tr-note", children: "Instant on-device rewriting (Gemini Nano) is not available on this phone. Google's list covers Galaxy S25 / Pixel 9 and newer." }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tr-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "file-button", "data-compact": "true", disabled: !!rwBusy, onClick: roundTrip, children: rwBusy === "RT" ? "Working\u2026" : "Reword anyway (experimental)" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Experimental: rewords by translating to the other language and back, fully on the phone. It changes wording, and sometimes meaning \u2014 check before using." })
         ] }),
-        rwStatus === null && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Caption, { children: "Checking rewriting support\u2026" })
+        rwStatus === null && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Checking rewriting support\u2026" })
       ] })
     ] });
   }
 
   // src/App.tsx
-  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   var TAB_INFO = {
     "Sheet": ["Check-in sheet rows", "Arrivals as rows in the column order of the monthly check-in sheet, ready to copy and paste."],
     "Overview": ["Overview", "Today at a glance: what was read, what needs attention."],
@@ -98308,38 +98545,38 @@ ${S}
   var sum = (l, k3) => l.reduce((a, r) => a + r[k3], 0);
   var who = (r) => `${r.name}${r.title ? " " + r.title : ""}`;
   function Status({ label: label2, res, text }) {
-    if (!text.trim()) return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+    if (!text.trim()) return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
       label2,
       ": nothing pasted yet."
     ] });
     const bad = res.check.filter((c) => c.found !== c.printed);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: res.recs.length && !bad.length && res.hasTotals ? "hub-ok" : "hub-bad", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: res.recs.length && !bad.length && res.hasTotals ? "hub-ok" : "hub-bad", children: [
         label2,
         ": ",
         res.recs.length,
         " reservations read",
         res.hasTotals ? bad.length ? ". Totals do not match the report." : ", totals match the report." : ". No totals line found, so I could not cross-check."
       ] }),
-      bad.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Bullets, { items: bad.map((c) => `${c.label}: read ${c.found}, report says ${c.printed}`) }),
-      res.skipped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("summary", { children: [
+      bad.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Bullets, { items: bad.map((c) => `${c.label}: read ${c.found}, report says ${c.printed}`) }),
+      res.skipped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("summary", { children: [
           res.skipped.length,
           " lines not read"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-pre", children: res.skipped.join("\n") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-pre", children: res.skipped.join("\n") })
       ] })
     ] });
   }
   function Drop({ onFiles, busy, loaded }) {
-    const [over, setOver] = (0, import_react12.useState)(false);
+    const [over, setOver] = (0, import_react13.useState)(false);
     const take = (list) => {
       const fs = [...list || []];
       if (fs.length) onFiles(fs);
     };
-    const pick2 = /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
+    const pick2 = /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
       loaded ? "Choose files" : "Upload",
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "file", multiple: true, accept: ".pdf,.xlsx,.xlsm,.csv,.txt", "aria-label": "Choose report files", onChange: (e6) => {
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "file", multiple: true, accept: ".pdf,.xlsx,.xlsm,.csv,.txt", "aria-label": "Choose report files", onChange: (e6) => {
         const l = e6.target.files;
         take(l);
         e6.target.value = "";
@@ -98353,19 +98590,19 @@ ${S}
       setOver(false);
       take(e6.dataTransfer && e6.dataTransfer.files);
     } };
-    if (!loaded) return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-drop" + (over ? " is-over" : ""), ...drag, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-drop-ico", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("svg", { viewBox: "0 0 24 24", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M12 15V4m0 0L8 8m4-4l4 4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" })
+    if (!loaded) return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-drop" + (over ? " is-over" : ""), ...drag, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-drop-ico", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M12 15V4m0 0L8 8m4-4l4 4" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-drop-tx", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Import PDF / Excel report" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: "Upload guest list or bookings to update today. Everything is read in this page, nothing is uploaded." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-drop-tx", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Import PDF / Excel report" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: "Upload guest list or bookings to update today. Everything is read in this page, nothing is uploaded." })
       ] }),
       pick2
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-drop is-compact" + (over ? " is-over" : ""), ...drag, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Drop more reports" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-drop is-compact" + (over ? " is-over" : ""), ...drag, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Drop more reports" }),
       pick2
     ] });
   }
@@ -98379,49 +98616,49 @@ ${S}
     const depT = st3.D.filter((r) => r.dep === today2);
     const up2 = st3.A.filter((r) => r.arr > today2).sort((a, b) => a.arr < b.arr ? -1 : 1);
     const checkedIn = arrT.filter((r) => /arriv|check/i.test(r.status || "")).length;
-    const empty = !st3.A.length && !st3.D.length;
+    const empty2 = !st3.A.length && !st3.D.length;
     const row = (r, i, kind) => {
       const time = kind === "dep" ? r.depTime : r.arrTime;
       const g = (+r.adl || 0) + (+r.chl || 0);
       const meta = [r.room ? "Room " + String(r.room).replace(/^0+(?=\d)/, "") : r.lastRoom ? "Was room " + r.lastRoom : "No room yet", time, g ? g + " guest" + (g > 1 ? "s" : "") : "", kind === "book" ? show(r.arr) : ""].filter(Boolean).join(" \xB7 ");
-      return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-lcard", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-ava a" + i % 3, children: dInitials(r.name || r.nameRaw) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-ltx", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: who(r) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: meta })
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-lcard", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-ava a" + i % 3, children: dInitials(r.name || r.nameRaw) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-ltx", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: who(r) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: meta })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-st-pill k-" + kind, children: r.status || (kind === "arr" ? "Arriving" : kind === "dep" ? "Departed" : "Confirmed") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-st-pill k-" + kind, children: r.status || (kind === "arr" ? "Arriving" : kind === "dep" ? "Departed" : "Confirmed") })
       ] }, i);
     };
-    const sec = (title, list, kind, emptyMsg) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-dsec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-dsec-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("h3", { children: [
+    const sec = (title, list, kind, emptyMsg) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-dsec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-dsec-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("h3", { children: [
           title,
           " \xB7 ",
           list.length,
           " ",
           kind === "book" ? "upcoming" : "today"
         ] }),
-        list.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "hub-seeall", onClick: () => go2("Details"), children: "See all" })
+        list.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "hub-seeall", onClick: () => go2("Details"), children: "See all" })
       ] }),
-      list.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-dempty", children: emptyMsg }) : list.slice(0, 3).map((r, i) => row(r, i, kind))
+      list.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-dempty", children: emptyMsg }) : list.slice(0, 3).map((r, i) => row(r, i, kind))
     ] }, kind);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Today at a glance", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stats", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "s0", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("small", { children: "Checked-in" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: checkedIn })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Today at a glance", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stats", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "s0", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Checked-in" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: checkedIn })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "s1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("small", { children: "Departures today" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: depT.length })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "s1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Departures today" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: depT.length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "s2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("small", { children: "Bookings" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: up2.length })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "s2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Bookings" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: up2.length })
         ] })
       ] }),
-      empty ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+      empty2 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
         sec("Arrivals", arrT, "arr", "No arrivals saved for today."),
         sec("Departures", depT, "dep", "No departures saved for today."),
         sec("Bookings", up2, "book", "No upcoming bookings saved.")
@@ -98430,9 +98667,9 @@ ${S}
   }
   var HUB_VERSION = 69;
   function Banner() {
-    const [errs, setErrs] = (0, import_react12.useState)([]);
-    const [env, setEnv] = (0, import_react12.useState)("");
-    import_react12.default.useEffect(() => {
+    const [errs, setErrs] = (0, import_react13.useState)([]);
+    const [env, setEnv] = (0, import_react13.useState)("");
+    import_react13.default.useEffect(() => {
       const add = (m) => setErrs((o) => o.includes(m) ? o : [...o, m].slice(-3));
       const a = (e6) => add(`Page error: ${e6.message || e6}`);
       const b = (e6) => add(`Page error: ${e6.reason && e6.reason.message ? e6.reason.message : e6.reason}`);
@@ -98445,9 +98682,9 @@ ${S}
         window.removeEventListener("unhandledrejection", b);
       };
     }, []);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-      env && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bad", children: env }),
-      errs.map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-bad", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+      env && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bad", children: env }),
+      errs.map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-bad", children: [
         m,
         " (the page may need a reload, Ctrl+F5)"
       ] }, i))
@@ -98455,87 +98692,87 @@ ${S}
   }
   function Loaded({ items }) {
     if (!items.length) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-loaded", children: items.map((it3, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-chip" + (it3.error ? " is-bad" : ""), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: it3.error ? "!" : "\u2713" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("i", { children: it3.name }),
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-loaded", children: items.map((it3, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-chip" + (it3.error ? " is-bad" : ""), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: it3.error ? "!" : "\u2713" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("i", { children: it3.name }),
         it3.error ? it3.error : it3.label
       ] })
     ] }, i)) });
   }
   function PasteMany({ onRead }) {
-    const [t, setT] = (0, import_react12.useState)("");
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: "Paste one report or several at once. The hub finds where each one starts and works out which is which." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-many", children: "All reports" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-many", className: "hub-box", spellCheck: false, value: t, onChange: (e6) => setT(e6.target.value), placeholder: "Paste Arrivals, Departures, Traces, In-house, Journal, Activity Log, Immigration, one after the other" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: "primary", compact: true, onClick: () => {
+    const [t, setT] = (0, import_react13.useState)("");
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "Paste one report or several at once. The hub finds where each one starts and works out which is which." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-many", children: "All reports" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-many", className: "hub-box", spellCheck: false, value: t, onChange: (e6) => setT(e6.target.value), placeholder: "Paste Arrivals, Departures, Traces, In-house, Journal, Activity Log, Immigration, one after the other" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: "primary", compact: true, onClick: () => {
           onRead(t);
           setT("");
         }, children: "Read pasted reports" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setT(""), children: "Clear box" })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => setT(""), children: "Clear box" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Excel files (transaction report, check-in log) cannot be pasted as text. Use the file drop for those." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Excel files (transaction report, check-in log) cannot be pasted as text. Use the file drop for those." })
     ] });
   }
   function Paste({ at: at2, setAt, dt: dt3, setDt, ar: ar2, dr, setItems }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: "Paste the report text in the boxes. Reading updates as you paste." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-grid two", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-a", children: "Arrivals: Detailed" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-a", className: "hub-box", spellCheck: false, value: at2, onChange: (e6) => setAt(e6.target.value), placeholder: "Paste the Arrivals: Detailed report here" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Status, { label: "Arrivals", res: ar2, text: at2 })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "Paste the report text in the boxes. Reading updates as you paste." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-a", children: "Arrivals: Detailed" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-a", className: "hub-box", spellCheck: false, value: at2, onChange: (e6) => setAt(e6.target.value), placeholder: "Paste the Arrivals: Detailed report here" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Status, { label: "Arrivals", res: ar2, text: at2 })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-d", children: "Departures" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-d", className: "hub-box", spellCheck: false, value: dt3, onChange: (e6) => setDt(e6.target.value), placeholder: "Paste the Departures report here" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Status, { label: "Departures", res: dr, text: dt3 })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-d", children: "Departures" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-d", className: "hub-box", spellCheck: false, value: dt3, onChange: (e6) => setDt(e6.target.value), placeholder: "Paste the Departures report here" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Status, { label: "Departures", res: dr, text: dt3 })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: "secondary", compact: true, onClick: () => {
           setAt(sampleArrivals());
           setDt(sampleDepartures());
         }, children: "Load fake demo data" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: "ghost", compact: true, onClick: () => {
           setAt("");
           setDt("");
           setItems([]);
         }, children: "Clear both" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Reload or close this tab and everything loaded is gone. Names and companies are separated by spacing in the text, so check the totals line after each load. Excel versions of these reports are read cell by cell and may need a check." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Reload or close this tab and everything loaded is gone. Names and companies are separated by spacing in the text, so check the totals line after each load. Excel versions of these reports are read cell by cell and may need a check." })
     ] });
   }
-  var Seg2 = ({ value, set, options }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-seg", children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-pressed": value === o, onClick: () => set(o), children: o }, o)) });
-  var Stat3 = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: n }),
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: l })
+  var Seg2 = ({ value, set, options }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-seg", children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", "aria-pressed": value === o, onClick: () => set(o), children: o }, o)) });
+  var Stat3 = ({ n, l }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: n }),
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: l })
   ] });
-  var Empty = ({ title, children }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title, tone: "note", children });
+  var Empty = ({ title, children }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title, tone: "note", children });
   function ZeroToggle({ on: on2, setOn, mode, setMode, hidden, dropped, kept }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-zero", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "hub-check", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "checkbox", checked: on2, onChange: (e6) => setOn(e6.target.checked) }),
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-zero", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "hub-check", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "checkbox", checked: on2, onChange: (e6) => setOn(e6.target.checked) }),
         " Hide long stay rooms (rooms with 0 fee)"
       ] }),
-      on2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: mode, set: setMode, options: ZERO_MODES }),
-      dropped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      on2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: mode, set: setMode, options: ZERO_MODES }),
+      dropped.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         dropped.length,
         " extra 0-fee rows removed beside a paid row in the same room (",
         dropped.map((x4) => `${x4.room} ${x4.side}`).join(", "),
         ")."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: on2 ? `${hidden.length} rooms hidden: ${mode === ZERO_MODES[0] ? "the fee is 0 in both the portal block and the OPERA block" : "the fee is 0 in the portal block or in the OPERA block (this also hides rooms where OPERA shows 0 and the portal shows a fee)"}.${hidden.length ? " Rooms: " + hidden.map((e6) => e6.room).join(", ") + "." : ""}` : "Nothing is hidden. Long stay rooms are shown in their own section on the Problems tab." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: on2 ? `${hidden.length} rooms hidden: ${mode === ZERO_MODES[0] ? "the fee is 0 in both the portal block and the OPERA block" : "the fee is 0 in the portal block or in the OPERA block (this also hides rooms where OPERA shows 0 and the portal shows a fee)"}.${hidden.length ? " Rooms: " + hidden.map((e6) => e6.room).join(", ") + "." : ""}` : "Nothing is hidden. Long stay rooms are shown in their own section on the Problems tab." })
     ] });
   }
   var FEE_RULES = RULES.filter((r) => r.id !== "name");
   function Fees({ td: td2, zero }) {
-    const [f, setF] = (0, import_react12.useState)("All");
-    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Fee check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No transaction report loaded", children: "Drop the Hotel Transaction Report (Excel) above. It has the portal block on the left and the OPERA block on the right." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FeeRules, {})
+    const [f, setF] = (0, import_react13.useState)("All");
+    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Fee check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "No transaction report loaded", children: "Drop the Hotel Transaction Report (Excel) above. It has the portal block on the left and the OPERA block on the right." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FeeRules, {})
     ] });
     const ids = FEE_RULES.map((r) => r.id);
     const issues = (e6) => e6.issues.filter((i) => ids.includes(i.id));
@@ -98543,9 +98780,9 @@ ${S}
     const shown = td2.rooms.filter((e6) => issues(e6).length && (f === "All" || issues(e6).some((i) => i.label === f)));
     const totalsOk = td2.printed.portal === void 0 ? null : td2.printed.portal === td2.portalSum && td2.printed.opera === td2.operaSum;
     const text = tdCopyText({ ...td2, rooms: td2.rooms.map((e6) => ({ ...e6, issues: issues(e6) })) });
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Fee check", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Fee check", children: [
       zero,
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Paragraph, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Paragraph, { children: [
         td2.period ? `Report date ${td2.period}. ` : "",
         "Portal rows ",
         td2.portalRows,
@@ -98559,102 +98796,102 @@ ${S}
         totalsOk === null ? "" : totalsOk ? " Both match the printed total." : ` The printed totals are ${td2.printed.portal} and ${td2.printed.opera}, which do not match.`,
         " Names are on the TD problems tab."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2.rooms.filter((e6) => issues(e6).length).length, l: "Rooms with a fee difference" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: count3("fee"), l: "Fee mismatches" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: count3("onlyPortal"), l: "Only in portal" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: count3("onlyOpera"), l: "Only in OPERA" })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: td2.rooms.filter((e6) => issues(e6).length).length, l: "Rooms with a fee difference" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: count3("fee"), l: "Fee mismatches" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: count3("onlyPortal"), l: "Only in portal" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: count3("onlyOpera"), l: "Only in OPERA" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: f, set: setF, options: ["All", ...FEE_RULES.map((r) => r.label)] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: shown.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: f, set: setF, options: ["All", ...FEE_RULES.map((r) => r.label)] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: shown.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
           "Room ",
           e6.room,
           e6.accountLike ? " (looks like an account code)" : ""
         ] }) }),
-        issues(e6).map((i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-tag", children: i.label }),
+        issues(e6).map((i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-tag", children: i.label }),
           " ",
           i.text
         ] }, i.id))
       ] }, e6.room)) }),
-      !shown.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No rooms in this view." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text, label: "Copy list of fee differences", variant: "secondary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FeeRules, {})
+      !shown.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "No rooms in this view." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text, label: "Copy list of fee differences", variant: "secondary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FeeRules, {})
     ] });
   }
   function FeeRules() {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("summary", { children: "What counts as a fee difference" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: "These are my assumptions, one per rule. Tell Instinct to change, remove or add a rule." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Bullets, { items: FEE_RULES.map((r) => `${r.label}: ${r.how}`) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Rooms are matched by room number. A row that only has an OPERA code such as 9004 (the code pattern is set in diff.ts) and no portal row is listed under Only in OPERA and marked as looking like an account code." })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "What counts as a fee difference" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "These are my assumptions, one per rule. Tell Instinct to change, remove or add a rule." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Bullets, { items: FEE_RULES.map((r) => `${r.label}: ${r.how}`) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Rooms are matched by room number. A row that only has an OPERA code such as 9004 (the code pattern is set in diff.ts) and no portal row is listed under Only in OPERA and marked as looking like an account code." })
     ] });
   }
   function Names({ td: td2 }) {
-    const [f, setF] = (0, import_react12.useState)("To check");
-    const all = (0, import_react12.useMemo)(() => td2 ? td2.rooms.flatMap(nameRows) : [], [td2]);
-    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Name check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No transaction report loaded", children: "Drop the Hotel Transaction Report (Excel) above. Each room's portal name is compared with its OPERA name." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(NameRules, {})
+    const [f, setF] = (0, import_react13.useState)("To check");
+    const all = (0, import_react13.useMemo)(() => td2 ? td2.rooms.flatMap(nameRows) : [], [td2]);
+    if (!td2) return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Name check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "No transaction report loaded", children: "Drop the Hotel Transaction Report (Excel) above. Each room's portal name is compared with its OPERA name." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(NameRules, {})
     ] });
     const n = (s) => all.filter((r) => r.status === s).length;
     const accounts = n("Account row");
     const rows = all.filter((r) => f === "All rooms" ? true : f === "To check" ? r.status !== "Match" && r.status !== "Account row" : f === "Close match" ? r.status === "Close match" : f === "Partial" ? r.status === "Partial" : f === "No match" ? r.status === "No match" : false);
     const cls = (s) => s === "Match" ? "hub-ok" : s === "Partial" || s === "Close match" ? "hub-warn" : s === "Account row" ? "hub-meta" : "hub-bad";
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Name check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Paragraph, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Name check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Paragraph, { children: [
         "Portal guest name against OPERA guest name for each room",
         td2.period ? `, report date ${td2.period}` : "",
         ". ",
         all.length - accounts,
         " names compared."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("Match"), l: "Match" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("Close match"), l: "Close match" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("Partial"), l: "Partial: shares a word" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("No match"), l: "No match" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("No portal name"), l: "OPERA name, no portal name" })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("Match"), l: "Match" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("Close match"), l: "Close match" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("Partial"), l: "Partial: shares a word" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("No match"), l: "No match" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("No portal name"), l: "OPERA name, no portal name" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: f, set: setF, options: ["To check", "Close match", "Partial", "No match", "All rooms"] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: f, set: setF, options: ["To check", "Close match", "Partial", "No match", "All rooms"] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         rows.length,
         " rows shown.",
         accounts ? ` ${accounts} account or group rows (9xxx codes) are left out, they have no guest name in the portal.` : ""
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
             "Room ",
             r.room
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: cls(r.status), children: r.status })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: cls(r.status), children: r.status })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           "Portal: ",
           r.portal || "none"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           "OPERA: ",
           r.opera || "none"
         ] })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text: namesCopyText(td2), label: "Copy list of names to check", variant: "secondary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(NameRules, {})
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text: namesCopyText(td2), label: "Copy list of names to check", variant: "secondary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(NameRules, {})
     ] });
   }
   function NameRules() {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more", open: true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("summary", { children: "How names are matched" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Bullets, { items: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more", open: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "How names are matched" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Bullets, { items: [
         'Match: every word of the shorter name is found in the other name. Order does not matter, so "Saleh,Muqbel,Mr." matches "Muqbel Musleh Naji Musleh Saleh". Capital letters, commas, hyphens, accents and titles (Mr, Mrs, Ms, Dr) are ignored.',
         "Close match: not exact, but every word of the shorter name has a near twin in the other name. A near twin is one letter different (Karifala / Karifalla), the start of the other word (Sale / Saleh, Matt / Matthew), or two words written as one (Abdul Rehman / Abdulrehman). Shown separately so you can still see it.",
         "Partial: not exact or close, but at least one word is shared. Usually a spelling difference, a short or cut-off name, or a different guest in the same room. Worth a look.",
         "No match: no word in common.",
         "Exact Match stays strict. Close match is the looser tier and never hidden: it has its own count and filter, and is included in the copied list."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Tell Instinct if the Close match tier is too loose or too strict and it will be changed." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Tell Instinct if the Close match tier is too loose or too strict and it will be changed." })
     ] });
   }
   function Problems({ td: td2, tdAll, rooms, half, zero, hidden, mode, longStay }) {
@@ -98682,90 +98919,90 @@ ${S}
       td2 ? `NAMES TO CHECK (${names.length})` : "",
       ...names.map((r) => `${r.room}: ${nameText(r)}`)
     ].join("\n").trim();
-    const Sec = ({ k: k3, title, why, count: count3, note, children }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-sec hub-fold", "data-k": k3, open: count3 === null || count3 > 0 ? true : void 0, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("summary", { className: "hub-h3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-sum-t", children: title }),
-        count3 === null || k3 !== "long" ? "" : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-count" + (count3 > 0 ? " has" : ""), children: count3 })
+    const Sec = ({ k: k3, title, why, count: count3, note, children }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-sec hub-fold", "data-k": k3, open: count3 === null || count3 > 0 ? true : void 0, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("summary", { className: "hub-h3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-sum-t", children: title }),
+        count3 === null || k3 !== "long" ? "" : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-count" + (count3 > 0 ? " has" : ""), children: count3 })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-fold-body", children: [
-        why && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "hub-why", children: why }),
-        note && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: note }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-fold-body", children: [
+        why && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-why", children: why }),
+        note && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: note }),
         children
       ] })
     ] });
-    const Row2 = ({ room, text, tag }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-room", children: room }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-reason", children: text }),
-      tag && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-pill", children: tag })
+    const Row2 = ({ room, text, tag }) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-room", children: room }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-reason", children: text }),
+      tag && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-pill", children: tag })
     ] });
-    if (!td2 && !rooms) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Problems", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "Nothing loaded yet", children: half ? half : "Drop the transaction report and the room count file above, or both in-house PDFs. Rooms with a problem will be listed here, with the reason for each." }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Problems", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat hub-stat3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2 ? money6.length : "\u2013", l: "Fee problems" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: rooms ? pax.length : "\u2013", l: "Guest count" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2 ? names.length : "\u2013", l: "Names to check" })
+    if (!td2 && !rooms) return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Problems", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "Nothing loaded yet", children: half ? half : "Drop the transaction report and the room count file above, or both in-house PDFs. Rooms with a problem will be listed here, with the reason for each." }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Problems", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat hub-stat3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: td2 ? money6.length : "\u2013", l: "Fee problems" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: rooms ? pax.length : "\u2013", l: "Guest count" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: td2 ? names.length : "\u2013", l: "Names to check" })
       ] }),
-      td2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("summary", { children: "Options: hide long stay rooms" }),
+      td2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "Options: hide long stay rooms" }),
         zero
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text: copy, label: "Copy the whole list", variant: "primary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "money", title: "Fees that do not match", why: "Rooms where the portal fee and the OPERA fee are different.", count: td2 ? money6.length : null, note: td2 ? "" : "Drop the transaction report to see this.", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: money6.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: e6.room, text: moneyText(e6) }, e6.room)) }),
-        td2 && !money6.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No fee differences." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text: copy, label: "Copy the whole list", variant: "primary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Sec, { k: "money", title: "Fees that do not match", why: "Rooms where the portal fee and the OPERA fee are different.", count: td2 ? money6.length : null, note: td2 ? "" : "Drop the transaction report to see this.", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: money6.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Row2, { room: e6.room, text: moneyText(e6) }, e6.room)) }),
+        td2 && !money6.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "No fee differences." })
       ] }),
-      td2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "long", title: "Long stay rooms", why: "Rooms with 0 fee on both sides. Listed so none is lost.", count: longStay.length, note: "Shown here so none is lost. Rooms that total 0 on both sides: on one side only, or on both sides with matching names. Total 0 on both sides with names that differ is a problem and is listed under Money.", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: longStay.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: e6.room, text: longText(e6), tag: "Long stay" }, e6.room)) }),
-        !longStay.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No long stay rooms." })
+      td2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Sec, { k: "long", title: "Long stay rooms", why: "Rooms with 0 fee on both sides. Listed so none is lost.", count: longStay.length, note: "Shown here so none is lost. Rooms that total 0 on both sides: on one side only, or on both sides with matching names. Total 0 on both sides with names that differ is a problem and is listed under Money.", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: longStay.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Row2, { room: e6.room, text: longText(e6), tag: "Long stay" }, e6.room)) }),
+        !longStay.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "No long stay rooms." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "guest", title: "Guest count differences", why: "Rooms where OPERA and VICAS show a different number of guests.", count: rooms ? pax.length : null, note: rooms ? rooms.outside.length ? `${rooms.outside.length} rooms are in the data but not in the ROOM_LIST sheet, so they are not checked here (${rooms.outside.map((o) => o.room).join(", ")}).` : "" : half || "Drop the room count file, or both in-house PDFs (VICAS and OPERA), to see this.", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: pax.map((r) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: r.room, text: paxText(r) }, r.room)) }),
-        rooms && !pax.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "All guest counts match." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Sec, { k: "guest", title: "Guest count differences", why: "Rooms where OPERA and VICAS show a different number of guests.", count: rooms ? pax.length : null, note: rooms ? rooms.outside.length ? `${rooms.outside.length} rooms are in the data but not in the ROOM_LIST sheet, so they are not checked here (${rooms.outside.map((o) => o.room).join(", ")}).` : "" : half || "Drop the room count file, or both in-house PDFs (VICAS and OPERA), to see this.", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: pax.map((r) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Row2, { room: r.room, text: paxText(r) }, r.room)) }),
+        rooms && !pax.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "All guest counts match." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Sec, { k: "names", title: "Guest names to check", why: "Rooms where the portal name and the OPERA name are not the same.", count: td2 ? names.length : null, note: td2 ? "Only a hint. The name on the portal and in OPERA are not the same. Full detail is on the TD problems tab." : "Drop the transaction report to see this.", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: names.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: r.room, text: nameText(r) }, i)) }) })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Sec, { k: "names", title: "Guest names to check", why: "Rooms where the portal name and the OPERA name are not the same.", count: td2 ? names.length : null, note: td2 ? "Only a hint. The name on the portal and in OPERA are not the same. Full detail is on the TD problems tab." : "Drop the transaction report to see this.", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: names.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Row2, { room: r.room, text: nameText(r) }, i)) }) })
     ] });
   }
   function RoomCheck({ fileRes, ro: ro2, setRo, rv, setRv }) {
-    const [f, setF] = (0, import_react12.useState)("Mismatches");
-    const res = (0, import_react12.useMemo)(() => fileRes || (ro2.trim() || rv.trim() ? parseRoomText(ro2, rv) : null), [fileRes, ro2, rv]);
+    const [f, setF] = (0, import_react13.useState)("Mismatches");
+    const res = (0, import_react13.useMemo)(() => fileRes || (ro2.trim() || rv.trim() ? parseRoomText(ro2, rv) : null), [fileRes, ro2, rv]);
     const bad = res ? res.rows.filter((r) => r.status !== "OK") : [];
     const shown = res ? f === "Mismatches" ? bad : res.rows : [];
     const n = (s) => res ? res.rows.filter((r) => r.status === s).length : 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Guest count check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: "OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-grid two", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-ro", children: "OPERA: room, adults, children (one room per line)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-ro", className: "hub-box hub-note", spellCheck: false, value: ro2, onChange: (e6) => setRo(e6.target.value), placeholder: "301 3 0\n302 1 0" })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Guest count check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-ro", children: "OPERA: room, adults, children (one room per line)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-ro", className: "hub-box hub-note", spellCheck: false, value: ro2, onChange: (e6) => setRo(e6.target.value), placeholder: "301 3 0\n302 1 0" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-rv", children: "VICAS: one room per person (one per line)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-rv", className: "hub-box hub-note", spellCheck: false, value: rv, onChange: (e6) => setRv(e6.target.value), placeholder: "301\n301\n301\n302" })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-rv", children: "VICAS: one room per person (one per line)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-rv", className: "hub-box hub-note", spellCheck: false, value: rv, onChange: (e6) => setRv(e6.target.value), placeholder: "301\n301\n301\n302" })
         ] })
       ] }),
-      res && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: res.rows.length, l: "Rooms checked" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("OK"), l: "OK" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("Missing in VICAS"), l: "Missing in VICAS" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: n("Extra in VICAS"), l: "Extra in VICAS" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: res.operaTotal, l: "OPERA guests" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: res.vicasTotal, l: "VICAS guests" })
+      res && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: res.rows.length, l: "Rooms checked" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("OK"), l: "OK" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("Missing in VICAS"), l: "Missing in VICAS" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: n("Extra in VICAS"), l: "Extra in VICAS" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: res.operaTotal, l: "OPERA guests" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: res.vicasTotal, l: "VICAS guests" })
         ] }),
-        res.outside.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Callout, { title: `${res.outside.length} rooms are not in ROOM_LIST`, tone: "warning", children: [
+        res.outside.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Callout, { title: `${res.outside.length} rooms are not in ROOM_LIST`, tone: "warning", children: [
           res.outside.map((o) => `${o.room} (OPERA ${o.opera}, VICAS ${o.vicas})`).join(", "),
           ". They are not checked above, and the totals include them."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: f, set: setF, options: ["Mismatches", "All rooms"] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: shown.map((r) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: f, set: setF, options: ["Mismatches", "All rooms"] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: shown.map((r) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
               "Room ",
               r.room
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: r.status === "OK" ? "hub-ok" : "hub-bad", children: r.status })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: r.status === "OK" ? "hub-ok" : "hub-bad", children: r.status })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             "OPERA ",
             r.opera,
             " \xB7 VICAS ",
@@ -98774,61 +99011,61 @@ ${S}
             r.diff
           ] })
         ] }, r.room)) }),
-        !shown.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No rooms in this view." }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text: roomCopyText(res), label: "Copy list of mismatches", variant: "secondary", compact: true }) })
+        !shown.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "No rooms in this view." }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text: roomCopyText(res), label: "Copy list of mismatches", variant: "secondary", compact: true }) })
       ] }),
-      !res && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "Nothing loaded", children: "Results appear here as soon as a file or the lists are loaded." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Difference is OPERA minus VICAS. Status wording is the one your FINAL_CHECK sheet uses: OK, Missing in VICAS, Extra in VICAS." })
+      !res && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "Nothing loaded", children: "Results appear here as soon as a file or the lists are loaded." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Difference is OPERA minus VICAS. Status wording is the one your FINAL_CHECK sheet uses: OK, Missing in VICAS, Extra in VICAS." })
     ] });
   }
   var R43 = (r) => String(r).padStart(4, "0");
   var money4 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function Payments({ inh, log }) {
-    const [basis, setBasis] = (0, import_react12.useState)(PAY.NIGHTS_BASIS === "full" ? "Full stay" : "Remaining nights");
-    const [scope, setScope] = (0, import_react12.useState)("");
-    const [noCo, setNoCo] = (0, import_react12.useState)(false);
-    const [only, setOnly] = (0, import_react12.useState)("Needs attention");
-    const cfg = (0, import_react12.useMemo)(() => ({ ...PAY, NIGHTS_BASIS: basis === "Full stay" ? "full" : "remaining" }), [basis]);
-    const res = (0, import_react12.useMemo)(() => inh ? payRowsFor(inh, log, cfg) : null, [inh, log, cfg]);
-    if (!inh) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Payment check", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "Drop the in-house report", children: 'Drop the OPERA "Guests INH - By Room" PDF (and the User Activity Log with Check In lines) in the box at the top.' }) });
+    const [basis, setBasis] = (0, import_react13.useState)(PAY.NIGHTS_BASIS === "full" ? "Full stay" : "Remaining nights");
+    const [scope, setScope] = (0, import_react13.useState)("");
+    const [noCo, setNoCo] = (0, import_react13.useState)(false);
+    const [only, setOnly] = (0, import_react13.useState)("Needs attention");
+    const cfg = (0, import_react13.useMemo)(() => ({ ...PAY, NIGHTS_BASIS: basis === "Full stay" ? "full" : "remaining" }), [basis]);
+    const res = (0, import_react13.useMemo)(() => inh ? payRowsFor(inh, log, cfg) : null, [inh, log, cfg]);
+    if (!inh) return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Payment check", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "Drop the in-house report", children: 'Drop the OPERA "Guests INH - By Room" PDF (and the User Activity Log with Check In lines) in the box at the top.' }) });
     const sc2 = scope || (log ? "Check-in log rooms" : "All in-house");
     const base = sc2 === "All in-house" || !log ? res.all : res.logRows;
     const rows = base.filter((r) => r.missing || !(noCo && r.companyBilled)).filter((r) => only === "All" || r.missing || r.dateDiffers || r.status !== "Paid enough");
     const cnt = (st3) => base.filter((r) => !r.missing && r.status === st3 && !(noCo && r.companyBilled)).length;
     const tone = (r) => r.missing || r.status === "Not paid" ? "hub-bad" : r.status === "Paid, not enough" ? "hub-warn" : "hub-ok";
     const text = rows.map((r) => r.missing ? `${R43(r.room)} checked in per log, not in the in-house list` : `${R43(r.room)} ${r.status}: balance ${money4(r.bal)}, expected ${money4(r.expected)} (${r.nights} nights)`).join("\n");
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Payment check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: `Expected = (Rate Amount x ${PAY.MULTIPLIER} + ${PAY.PER_NIGHT_FEE}) x nights. A negative Balance is money the guest has paid. Paid enough means the negative balance covers the expected amount (within ${PAY.TOLERANCE}).` }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: basis, set: setBasis, options: ["Remaining nights", "Full stay"] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: basis === "Remaining nights" ? `Nights from the report date (${inh.repDate}) to departure, because the Balance already includes the nights stayed so far.` : "Nights from Arrival to Departure as printed." }),
-      log && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: sc2, set: setScope, options: ["Check-in log rooms", "All in-house"] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: base.filter((r) => !r.missing).length, l: "Rooms" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: cnt("Paid enough"), l: "Paid enough" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: cnt("Paid, not enough"), l: "Paid, not enough" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: cnt("Not paid"), l: "Not paid" }),
-        log && sc2 !== "All in-house" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: res.logRows.filter((r) => r.missing).length, l: "Not in in-house" })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Payment check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: `Expected = (Rate Amount x ${PAY.MULTIPLIER} + ${PAY.PER_NIGHT_FEE}) x nights. A negative Balance is money the guest has paid. Paid enough means the negative balance covers the expected amount (within ${PAY.TOLERANCE}).` }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: basis, set: setBasis, options: ["Remaining nights", "Full stay"] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: basis === "Remaining nights" ? `Nights from the report date (${inh.repDate}) to departure, because the Balance already includes the nights stayed so far.` : "Nights from Arrival to Departure as printed." }),
+      log && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: sc2, set: setScope, options: ["Check-in log rooms", "All in-house"] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: base.filter((r) => !r.missing).length, l: "Rooms" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: cnt("Paid enough"), l: "Paid enough" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: cnt("Paid, not enough"), l: "Paid, not enough" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: cnt("Not paid"), l: "Not paid" }),
+        log && sc2 !== "All in-house" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: res.logRows.filter((r) => r.missing).length, l: "Not in in-house" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-bar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: only, set: setOnly, options: ["Needs attention", "All"] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "hub-check", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "checkbox", checked: noCo, onChange: (e6) => setNoCo(e6.target.checked) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: only, set: setOnly, options: ["Needs attention", "All"] }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "hub-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "checkbox", checked: noCo, onChange: (e6) => setNoCo(e6.target.checked) }),
           " Leave out company-billed rooms (C-)"
         ] })
       ] }),
-      log && sc2 !== "All in-house" && res.notInLog.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Callout, { title: `${res.notInLog.length} in-house rooms arrived on the log date but are not in your log`, tone: "note", children: [
+      log && sc2 !== "All in-house" && res.notInLog.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Callout, { title: `${res.notInLog.length} in-house rooms arrived on the log date but are not in your log`, tone: "note", children: [
         res.notInLog.map((r) => R43(r.room)).join(", "),
         ". Checked in by someone else, or not by this user."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card", children: r.missing ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card", children: r.missing ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
             "Room ",
             R43(r.room)
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bad", children: "Not in the in-house list" })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bad", children: "Not in the in-house list" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           "Checked in ",
           r.log.date,
           " ",
@@ -98837,15 +99074,15 @@ ${S}
           r.log.conf || "?",
           ". No room with this number or name in the in-house report (moved, left, or a temporary room)."
         ] })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
             "Room ",
             R43(r.room)
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: tone(r), children: r.status })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: tone(r), children: r.status })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           r.name,
           " \xB7 ",
           r.pay,
@@ -98857,19 +99094,19 @@ ${S}
           r.dep,
           r.companyBilled ? " \xB7 company-billed" : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: `Rate ${money4(r.rate)} \u2192 ${money4(r.perNight)} a night \xD7 ${r.nights} night${r.nights === 1 ? "" : "s"} = ${money4(r.expected)} expected \xB7 Balance ${money4(r.bal)} \xB7 ${r.status === "Not paid" ? r.bal > 0 ? `owes ${money4(r.bal)}` : "no payment" : `${r.diff >= 0 ? "over by" : "short by"} ${money4(Math.abs(r.diff))}`}` }),
-        r.log && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: `Check-in log: ${r.log.date} ${r.log.time}, conf ${r.log.conf || "?"}${r.movedFrom ? `. Logged in room ${R43(r.movedFrom)}, matched by name to this room.` : ""}${r.dateDiffers ? ". Arrival date differs from the log." : ""}` })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: `Rate ${money4(r.rate)} \u2192 ${money4(r.perNight)} a night \xD7 ${r.nights} night${r.nights === 1 ? "" : "s"} = ${money4(r.expected)} expected \xB7 Balance ${money4(r.bal)} \xB7 ${r.status === "Not paid" ? r.bal > 0 ? `owes ${money4(r.bal)}` : "no payment" : `${r.diff >= 0 ? "over by" : "short by"} ${money4(Math.abs(r.diff))}`}` }),
+        r.log && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: `Check-in log: ${r.log.date} ${r.log.time}, conf ${r.log.conf || "?"}${r.movedFrom ? `. Logged in room ${R43(r.movedFrom)}, matched by name to this room.` : ""}${r.dateDiffers ? ". Arrival date differs from the log." : ""}` })
       ] }) }, i + r.room)) }),
-      !rows.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Nothing to show in this view." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text, label: "Copy this list", variant: "secondary", compact: true }) })
+      !rows.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Nothing to show in this view." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text, label: "Copy this list", variant: "secondary", compact: true }) })
     ] });
   }
   function CheckinLog({ res }) {
-    const [view, setView] = (0, import_react12.useState)("Summary");
-    const [q3, setQ] = (0, import_react12.useState)("");
-    const [clean4, setClean] = (0, import_react12.useState)(false);
-    const sum2 = (0, import_react12.useMemo)(() => res ? summarize(res.rows, clean4) : null, [res, clean4]);
-    if (!res) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Check-in log", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No monthly log loaded", children: "Drop the monthly check-in workbook (one sheet per day) above." }) });
+    const [view, setView] = (0, import_react13.useState)("Summary");
+    const [q3, setQ] = (0, import_react13.useState)("");
+    const [clean4, setClean] = (0, import_react13.useState)(false);
+    const sum2 = (0, import_react13.useMemo)(() => res ? summarize(res.rows, clean4) : null, [res, clean4]);
+    if (!res) return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Check-in log", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "No monthly log loaded", children: "Drop the monthly check-in workbook (one sheet per day) above." }) });
     const flagged = res.rows.filter((r) => r.flags.length);
     const kinds = {};
     flagged.forEach((r) => r.flags.forEach((x4) => {
@@ -98877,8 +99114,8 @@ ${S}
       kinds[k3] = (kinds[k3] || 0) + 1;
     }));
     const rows = (view === "Flagged" ? flagged : res.rows).filter((r) => !q3 || [r.name, r.room, r.conf, r.nat, r.origin, r.email, r.source, r.heard, r.sheet].join(" ").toLowerCase().includes(q3.toLowerCase()));
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Check-in log", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Paragraph, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Check-in log", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Paragraph, { children: [
         res.rows.length,
         " check-in rows from ",
         res.perSheet.length,
@@ -98886,23 +99123,23 @@ ${S}
         flagged.length,
         " rows are flagged. Values are shown exactly as typed, nothing is moved or corrected."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-bar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: view, set: setView, options: ["Summary", "All rows", "Flagged"] }),
-        view === "Summary" ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: clean4 ? "primary" : "secondary", compact: true, onClick: () => setClean(!clean4), children: clean4 ? "Counting rows without flags only" : "Counting all rows" }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { "aria-label": "Search", placeholder: "Search name, room, confirmation, country", value: q3, onChange: (e6) => setQ(e6.target.value) })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: view, set: setView, options: ["Summary", "All rows", "Flagged"] }),
+        view === "Summary" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: clean4 ? "primary" : "secondary", compact: true, onClick: () => setClean(!clean4), children: clean4 ? "Counting rows without flags only" : "Counting all rows" }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { "aria-label": "Search", placeholder: "Search name, room, confirmation, country", value: q3, onChange: (e6) => setQ(e6.target.value) })
       ] }),
-      view === "Summary" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: sum2.total, l: "Check-ins" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: sum2.walk, l: "Walk-ins" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: sum2.total ? Math.round(sum2.walk / sum2.total * 1e3) / 10 + "%" : "0%", l: "Walk-in share" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: sum2.distinctNats, l: "Nationalities" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: sum2.heardCount, l: "How-heard answers" })
+      view === "Summary" && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: sum2.total, l: "Check-ins" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: sum2.walk, l: "Walk-ins" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: sum2.total ? Math.round(sum2.walk / sum2.total * 1e3) / 10 + "%" : "0%", l: "Walk-in share" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: sum2.distinctNats, l: "Nationalities" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stat3, { n: sum2.heardCount, l: "How-heard answers" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: 'Walk-in means the Booking Source says walk in, walk-in or walkin, in any case. Nationalities and how-heard answers are grouped by exact text ignoring case and spaces, so "Website" and "Web" stay separate.' }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-grid two", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Per day" }),
-            sum2.days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: 'Walk-in means the Booking Source says walk in, walk-in or walkin, in any case. Nationalities and how-heard answers are grouped by exact text ignoring case and spaces, so "Website" and "Web" stay separate.' }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Per day" }),
+            sum2.days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
               d.sheet,
               ": ",
               d.n,
@@ -98911,25 +99148,25 @@ ${S}
               " walk-ins"
             ] }, d.sheet))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Nationalities" }),
-            sum2.nats.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Nationalities" }),
+            sum2.nats.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
               x4.label,
               ": ",
               x4.n
             ] }, x4.label))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "How guests heard about us" }),
-            sum2.heard.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "How guests heard about us" }),
+            sum2.heard.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
               x4.label,
               ": ",
               x4.n
             ] }, x4.label))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "What is flagged" }),
-            Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "What is flagged" }),
+            Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
               k3,
               ": ",
               n
@@ -98937,39 +99174,39 @@ ${S}
           ] })
         ] })
       ] }),
-      view !== "Summary" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      view !== "Summary" && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
           rows.length,
           " rows shown."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-cards", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: r.name || "No name" }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: r.room })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-cards", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: r.name || "No name" }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: r.room })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: [r.sheet, r.conf && `Conf ${r.conf}`, r.purpose, r.nights && `${r.nights} nts`, r.nat, r.origin && `from ${r.origin}`, r.email, r.source, r.heard].filter(Boolean).join(" \xB7 ") }),
-          r.flags.map((x4, k3) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta hub-bad", children: x4 }, k3))
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: [r.sheet, r.conf && `Conf ${r.conf}`, r.purpose, r.nights && `${r.nights} nts`, r.nat, r.origin && `from ${r.origin}`, r.email, r.source, r.heard].filter(Boolean).join(" \xB7 ") }),
+          r.flags.map((x4, k3) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta hub-bad", children: x4 }, k3))
         ] }, i)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("table", { className: "hub-table", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tr", { children: ["Sheet", "Row", "Room", "Conf", "Name", "Purpose", "Nights", "Nationality", "Origin", "Email", "Source", "Heard", "Flags"].map((h) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("th", { children: h }, h)) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tbody", { children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.sheet }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.rowNo }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.room }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.conf }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.purpose }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.nights }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.nat }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.origin }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.email }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.source }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.heard }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { className: "hub-bad", children: r.flags.join("; ") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "hub-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: ["Sheet", "Row", "Room", "Conf", "Name", "Purpose", "Nights", "Nationality", "Origin", "Email", "Source", "Heard", "Flags"].map((h) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { children: h }, h)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.sheet }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.rowNo }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.room }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.conf }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.purpose }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.nights }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.nat }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.origin }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.email }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.source }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.heard }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { className: "hub-bad", children: r.flags.join("; ") })
           ] }, i)) })
         ] }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         "Flags: room is not a number, confirmation number not 9 digits or repeated, name missing or an email, Purpose of Stay and countries not in your Lists sheet, Night of Stay not a whole number, Email column without an email or N/A, empty Booking Source or how-heard, Date or Day not matching the sheet. Repeated header rows are skipped (",
         res.headerRows,
         ") and empty template rows are ignored."
@@ -98977,10 +99214,10 @@ ${S}
     ] });
   }
   function SheetTab({ ar: ar2, hist, mem, imm, log }) {
-    const [view, setView] = (0, import_react12.useState)("My check-ins");
-    const [head, setHead] = (0, import_react12.useState)(false);
-    const [fill, setFill] = (0, import_react12.useState)(true);
-    const known = (0, import_react12.useMemo)(() => {
+    const [view, setView] = (0, import_react13.useState)("My check-ins");
+    const [head, setHead] = (0, import_react13.useState)(false);
+    const [fill, setFill] = (0, import_react13.useState)(true);
+    const known = (0, import_react13.useMemo)(() => {
       const m = /* @__PURE__ */ new Map();
       const ok = (v) => v && !/@/.test(v) && !/^\d+$/.test(v);
       const put = (name4, purpose, nat, last) => {
@@ -98997,7 +99234,7 @@ ${S}
       [...hist].sort((a, b) => a.month.localeCompare(b.month)).forEach((h) => cleanLog(h.res.rows, h.res.lists).rows.forEach((r) => put(r.name, r.purpose, r.nat, r.sheetIso)));
       return m;
     }, [hist, mem, imm]);
-    const rows = (0, import_react12.useMemo)(() => sheetRows(ar2.recs).map((r, ri2) => {
+    const rows = (0, import_react13.useMemo)(() => sheetRows(ar2.recs).map((r, ri2) => {
       const rec = ar2.recs[ri2];
       const cells = [...r.cells];
       const notes = [...r.notes];
@@ -99036,23 +99273,23 @@ ${S}
     const noNatRooms = rows.filter((r) => r.noNat).map((r) => r.cells[2] || r.cells[4]);
     const immHit = imm ? rows.filter((r) => r.notes.some((n) => n.startsWith("Nationality from the Immigration"))).length : 0;
     const nSug = rows.filter((r) => r.sug).length;
-    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Check-in sheet rows", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "No Arrivals report loaded", children: "Drop the Arrivals: Detailed report (PDF) in the box at the top." }) });
-    const lm2 = (0, import_react12.useMemo)(() => log ? matchLog(ar2.recs, log) : null, [ar2, log]);
+    if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Check-in sheet rows", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "No Arrivals report loaded", children: "Drop the Arrivals: Detailed report (PDF) in the box at the top." }) });
+    const lm2 = (0, import_react13.useMemo)(() => log ? matchLog(ar2.recs, log) : null, [ar2, log]);
     const mine = !!lm2 && view === "My check-ins";
     const shown = mine ? rows.filter((r, i) => lm2.by.has(i)) : rows;
     const logDates = log ? [...new Set(log.rows.map((g) => g.date))].join(", ") : "";
     const text = sheetTsv(shown, head);
     const flagged = shown.filter((r) => r.notes.length).length;
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Check-in sheet rows", children: [
-      log && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: view, set: setView, options: ["My check-ins", "All arrivals"] }) }),
-      lm2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: `Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm2.by.size} matched to the Arrivals report (${["confirmation number", "room and date", "name"].map((h) => [...lm2.by.values()].filter((x4) => x4.how === h).length + " by " + h).join(", ")}).${mine ? " Showing only your check-ins." : ""}` }),
-      lm2 && lm2.unmatched.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Callout, { title: `${lm2.unmatched.length} of your check-ins are not in the Arrivals report`, tone: "warning", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Check-in sheet rows", children: [
+      log && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Seg2, { value: view, set: setView, options: ["My check-ins", "All arrivals"] }) }),
+      lm2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: `Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm2.by.size} matched to the Arrivals report (${["confirmation number", "room and date", "name"].map((h) => [...lm2.by.values()].filter((x4) => x4.how === h).length + " by " + h).join(", ")}).${mine ? " Showing only your check-ins." : ""}` }),
+      lm2 && lm2.unmatched.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Callout, { title: `${lm2.unmatched.length} of your check-ins are not in the Arrivals report`, tone: "warning", children: [
         lm2.unmatched.map((g) => `room ${String(g.room).padStart(4, "0")} (conf ${g.conf || "?"}, checked in ${g.date})`).join("; "),
         ". ",
         lm2.by.size === 0 ? "None matched: the Arrivals report is probably for a different day than the log. " : "",
         "They are left out of the rows below. Temporary rooms or guests who arrived on another day will show here."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Paragraph, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Paragraph, { children: [
         shown.length,
         " ",
         mine ? "of your check-ins" : "arrivals",
@@ -99060,33 +99297,33 @@ ${S}
         ONLINE_WORDS.join(", "),
         "), otherwise left empty."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text, label: "Copy rows for Excel", variant: "primary", compact: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "hub-check", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "checkbox", checked: head, onChange: (e6) => setHead(e6.target.checked) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text, label: "Copy rows for Excel", variant: "primary", compact: true }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "hub-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "checkbox", checked: head, onChange: (e6) => setHead(e6.target.checked) }),
           "Include the header row"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "hub-check", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "checkbox", checked: fill, onChange: (e6) => setFill(e6.target.checked) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "hub-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "checkbox", checked: fill, onChange: (e6) => setFill(e6.target.checked) }),
           "Fill returning guests from earlier check-in logs"
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: known.size ? `${known.size} guests in memory (${mem.length} from a guest memory file, ${hist.length} check-in log${hist.length === 1 ? "" : "s"}): ${nSug} returning guests filled, marked as suggestions in the notes. Matched by name only.` : "Nothing is remembered yet. Drop your guest memory file, or monthly check-in workbooks, in the box at the top. The hub stores nothing, so do this each visit." }),
-      noNatRooms.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "Nationality missing", tone: "note", children: `Nationality is not printed in the Immigration report for room${noNatRooms.length === 1 ? "" : "s"} ${noNatRooms.join(", ")}. Type it yourself.` }),
-      imm && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: `Immigration report: ${imm.guests.length} guests read. Nationality filled for ${immHit} of ${rows.length} arrivals. It only matches guests with the same arrival date, so arrivals who have not checked in yet are not in it.` }),
-      known.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy guest memory (paste into Excel)", text: toTsv([["Name", "Purpose of Stay", "Nationality", "Last seen"], ...[...known.values()].sort((a, b) => a.name.localeCompare(b.name)).map((e6) => [e6.name, e6.purpose || "", e6.nat || "", e6.last || ""])]) }) }),
-      known.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Keep this file on your own device. It holds guest names, so treat it like guest data. Drop it again next time." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: known.size ? `${known.size} guests in memory (${mem.length} from a guest memory file, ${hist.length} check-in log${hist.length === 1 ? "" : "s"}): ${nSug} returning guests filled, marked as suggestions in the notes. Matched by name only.` : "Nothing is remembered yet. Drop your guest memory file, or monthly check-in workbooks, in the box at the top. The hub stores nothing, so do this each visit." }),
+      noNatRooms.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "Nationality missing", tone: "note", children: `Nationality is not printed in the Immigration report for room${noNatRooms.length === 1 ? "" : "s"} ${noNatRooms.join(", ")}. Type it yourself.` }),
+      imm && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: `Immigration report: ${imm.guests.length} guests read. Nationality filled for ${immHit} of ${rows.length} arrivals. It only matches guests with the same arrival date, so arrivals who have not checked in yet are not in it.` }),
+      known.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy guest memory (paste into Excel)", text: toTsv([["Name", "Purpose of Stay", "Nationality", "Last seen"], ...[...known.values()].sort((a, b) => a.name.localeCompare(b.name)).map((e6) => [e6.name, e6.purpose || "", e6.nat || "", e6.last || ""])]) }) }),
+      known.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Keep this file on your own device. It holds guest names, so treat it like guest data. Drop it again next time." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         "Click a cell in the sheet where the Day column starts, then paste. ",
         flagged,
         " rows have a note below."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-cards", children: shown.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: r.cells[4] || "No name" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: r.cells[2] || "No room" })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-cards", children: shown.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: r.cells[4] || "No name" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: r.cells[2] || "No room" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           r.cells[0],
           " ",
           r.cells[1],
@@ -99098,22 +99335,22 @@ ${S}
           r.cells[10] ? `, ${r.cells[10]}` : "",
           r.cells[11] ? ` (${r.cells[11]})` : ""
         ] }),
-        r.notes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-warn", children: r.notes.join(". ") })
+        r.notes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-warn", children: r.notes.join(". ") })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("table", { className: "hub-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("tr", { children: [
-          SHEET_COLS.map((h) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("th", { children: h }, h)),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("th", { children: "Note" })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "hub-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+          SHEET_COLS.map((h) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { children: h }, h)),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { children: "Note" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tbody", { children: shown.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("tr", { children: [
-          r.cells.map((c, j6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: c }, j6)),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { className: "hub-warn", children: r.notes.join(". ") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: shown.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+          r.cells.map((c, j6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: c }, j6)),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { className: "hub-warn", children: r.notes.join(". ") })
         ] }, i)) })
       ] }) })
     ] });
   }
   function SavedPanel({ st: st3, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }) {
-    const [sure, setSure] = (0, import_react12.useState)(false);
+    const [sure, setSure] = (0, import_react13.useState)(false);
     const today2 = todayIso();
     const pick2 = (t, d) => {
       const ns2 = { ...st3, ["active" + t]: d };
@@ -99123,19 +99360,19 @@ ${S}
     const line = (t, name4) => {
       const days = daysOf(st3, t);
       const act = st3["active" + t];
-      if (!days.length) return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+      if (!days.length) return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
         name4,
         ": nothing saved yet."
       ] });
-      return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-card-name", children: name4 }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "hub-tag", children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-card-name", children: name4 }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "hub-tag", children: [
             st3[t].filter((r) => dayOf(t, r) === act).length,
             " shown"
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
           "Showing ",
           act,
           act && act < today2 ? " (older than today)" : "",
@@ -99143,33 +99380,33 @@ ${S}
           days.length,
           "."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-seg", style: { marginTop: 6 }, children: days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-pressed": d === act, onClick: () => pick2(t, d), children: d.slice(5) }, d)) })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-seg", style: { marginTop: 6 }, children: days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", "aria-pressed": d === act, onClick: () => pick2(t, d), children: d.slice(5) }, d)) })
       ] });
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Saved on this device", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more hub-how", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("summary", { children: "How saving works" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "hub-meta", children: "Arrivals and Departures stay here after you close the page, in this browser only. A newer report for the same day is merged in: new bookings added, missing ones removed, changed ones updated. Other days stay as they are. Days older than 3 days are dropped. Guest names, notes and emails are never saved. Other report types are still read fresh each time. The web page keeps the newest day or two that fits; the app keeps more." })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Saved on this device", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more hub-how", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "How saving works" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-meta", children: "Arrivals and Departures stay here after you close the page, in this browser only. A newer report for the same day is merged in: new bookings added, missing ones removed, changed ones updated. Other days stay as they are. Days older than 3 days are dropped. Guest names, notes and emails are never saved. Other report types are still read fresh each time. The web page keeps the newest day or two that fits; the app keeps more." })
       ] }),
-      truncated && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "Storage full", tone: "warning", children: "This day is too big to save fully on the web page. What you see now is complete, but after reloading, part of it will be gone. The phone app keeps it all." }),
-      storeMsg ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: storeMsg }) : null,
+      truncated && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "Storage full", tone: "warning", children: "This day is too big to save fully on the web page. What you see now is complete, but after reloading, part of it will be gone. The phone app keeps it all." }),
+      storeMsg ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: storeMsg }) : null,
       line("A", "Arrivals"),
       line("D", "Departures"),
-      diffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-sec", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h3", { className: "hub-h3", children: "Last uploads" }),
-        diffs.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "hub-card-name", children: [
+      diffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-sec", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h3", { className: "hub-h3", children: "Last uploads" }),
+        diffs.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "hub-card-name", children: [
               d.type === "A" ? "Arrivals" : "Departures",
               " ",
               d.day
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "hub-tag", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "hub-tag", children: [
               d.total,
               " in report"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             d.same ? "Same report again. Nothing new to merge. " : d.first ? "First time for this day. " : "",
             d.added.length,
             " added, ",
@@ -99180,20 +99417,20 @@ ${S}
             d.pruned ? ", " + d.pruned + " old cleared" : "",
             "."
           ] }),
-          d.added.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: "Added:" }),
+          d.added.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: "Added:" }),
             " ",
             d.added.slice(0, 12).join(", "),
             d.added.length > 12 ? " ..." : ""
           ] }),
-          d.removed.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: "Removed:" }),
+          d.removed.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: "Removed:" }),
             " ",
             d.removed.slice(0, 12).join(", "),
             d.removed.length > 12 ? " ..." : ""
           ] }),
-          d.changed.slice(0, 10).map((c, j6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("b", { children: [
+          d.changed.slice(0, 10).map((c, j6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("b", { children: [
               "Changed ",
               c.label,
               ":"
@@ -99203,7 +99440,7 @@ ${S}
           ] }, j6))
         ] }, i))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileButton, { variant: sure ? "primary" : "secondary", compact: true, disabled: !total, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileButton, { variant: sure ? "primary" : "secondary", compact: true, disabled: !total, onClick: () => {
         if (!sure) {
           setSure(true);
           setTimeout(() => setSure(false), 4e3);
@@ -99216,7 +99453,7 @@ ${S}
     ] });
   }
   function BookingLookup({ all, checkin, actLog, hist, payIn, traces }) {
-    const [q3, setQ] = (0, import_react12.useState)("");
+    const [q3, setQ] = (0, import_react13.useState)("");
     const digits = q3.replace(/\D/g, "");
     const toIso2 = (x4) => {
       const t = String(x4 || "").trim();
@@ -99265,14 +99502,14 @@ ${S}
       if (actLog) actLog.rows.filter((r) => m(r.conf)).forEach((r) => cards.push({ conf: r.conf, rows: [["Source", "Check-in log"], ["Checked in", r.date + (r.time ? " " + r.time : "")], ["Room", r.room]] }));
     }
     const loaded = [all.some((r) => r.type === "A") ? "Arrivals" : "", all.some((r) => r.type === "D") ? "Departures" : "", checkin || hist.length ? "Check-in sheet" : "", actLog ? "Check-in log" : ""].filter(Boolean);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Find a booking", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { "aria-label": "Confirmation number", inputMode: "numeric", placeholder: "Confirmation number (at least 4 digits)", value: q3, onChange: (e6) => setQ(e6.target.value) }),
-      digits.length > 0 && digits.length < 4 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "hub-meta", children: "Type at least 4 digits." }),
-      digits.length >= 4 && cards.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "Not in the loaded reports", tone: "warning", children: loaded.length ? "Looked in: " + loaded.join(", ") + ". Only the Arrivals report, the check-in sheet and the check-in log carry confirmation numbers. Departures and in-house reports do not." : "No reports are loaded yet. Drop the Arrivals report or the check-in sheet first." }),
-      cards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-card-name", children: c.conf }) }),
-        c.rows.filter((x4) => x4[1] !== "" && x4[1] != null).map((x4, j6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("b", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Find a booking", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { "aria-label": "Confirmation number", inputMode: "numeric", placeholder: "Confirmation number (at least 4 digits)", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+      digits.length > 0 && digits.length < 4 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-meta", children: "Type at least 4 digits." }),
+      digits.length >= 4 && cards.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "Not in the loaded reports", tone: "warning", children: loaded.length ? "Looked in: " + loaded.join(", ") + ". Only the Arrivals report, the check-in sheet and the check-in log carry confirmation numbers. Departures and in-house reports do not." : "No reports are loaded yet. Drop the Arrivals report or the check-in sheet first." }),
+      cards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-card-name", children: c.conf }) }),
+        c.rows.filter((x4) => x4[1] !== "" && x4[1] != null).map((x4, j6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("b", { children: [
             x4[0],
             ":"
           ] }),
@@ -99280,32 +99517,32 @@ ${S}
           String(x4[1])
         ] }, j6))
       ] }, i)),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "hub-meta", children: "Guest names and emails are left out on purpose. Nothing is saved." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-meta", children: "Guest names and emails are left out on purpose. Nothing is saved." })
     ] });
   }
   function Details({ all }) {
-    const [kind, setKind] = (0, import_react12.useState)("All");
-    const [q3, setQ] = (0, import_react12.useState)("");
+    const [kind, setKind] = (0, import_react13.useState)("All");
+    const [q3, setQ] = (0, import_react13.useState)("");
     const rows = all.filter((r) => (kind === "All" || kind === "Arrivals" === (r.type === "A")) && (!q3 || [r.name, r.nameRaw, r.room, r.lastRoom, r.company, r.conf, r.rate, r.mkt, r.src].join(" ").toLowerCase().includes(q3.toLowerCase())));
-    if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Arrivals & departures", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "No reservations yet", tone: "note", children: "Drop the Arrivals and Departures reports in the box at the top." }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Arrivals & departures", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-bar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-seg", children: ["All", "Arrivals", "Departures"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-pressed": kind === k3, onClick: () => setKind(k3), children: k3 }, k3)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { "aria-label": "Search", placeholder: "Search name, room, company, confirmation", value: q3, onChange: (e6) => setQ(e6.target.value) })
+    if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Arrivals & departures", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "No reservations yet", tone: "note", children: "Drop the Arrivals and Departures reports in the box at the top." }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Arrivals & departures", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-bar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-seg", children: ["All", "Arrivals", "Departures"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", "aria-pressed": kind === k3, onClick: () => setKind(k3), children: k3 }, k3)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { "aria-label": "Search", placeholder: "Search name, room, company, confirmation", value: q3, onChange: (e6) => setQ(e6.target.value) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         rows.length,
         " of ",
         all.length,
         " reservations."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-cards", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: who(r) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: r.room || (r.lastRoom ? `Was ${r.lastRoom}` : "No room") })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-cards", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: who(r) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: r.room || (r.lastRoom ? `Was ${r.lastRoom}` : "No room") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-tag" + (r.type === "D" ? " dep" : ""), children: r.type === "A" ? "Arrival" : "Departure" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-tag" + (r.type === "D" ? " dep" : ""), children: r.type === "A" ? "Arrival" : "Departure" }),
           show(r.arr),
           " to ",
           show(r.dep),
@@ -99318,37 +99555,37 @@ ${S}
           ", ",
           r.roomType
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: [r.kind && `${r.kind}: ${r.company}`, r.rate && `Rate ${r.rate}`, r.mkt && `Mkt ${r.mkt}`, r.src && `Src ${r.src}`, r.status && `Status ${r.status}`, r.conf && `Conf ${r.conf}`, r.depTime && `Dep ${r.depTime}`, r.arrTime && `Arr ${r.arrTime}`, r.pay && `Pay ${r.pay}`, r.lastRoom && r.room && `Last room ${r.lastRoom}`].filter(Boolean).join(" \xB7 ") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: [r.kind && `${r.kind}: ${r.company}`, r.rate && `Rate ${r.rate}`, r.mkt && `Mkt ${r.mkt}`, r.src && `Src ${r.src}`, r.status && `Status ${r.status}`, r.conf && `Conf ${r.conf}`, r.depTime && `Dep ${r.depTime}`, r.arrTime && `Arr ${r.arrTime}`, r.pay && `Pay ${r.pay}`, r.lastRoom && r.room && `Last room ${r.lastRoom}`].filter(Boolean).join(" \xB7 ") })
       ] }, i)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("table", { className: "hub-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tr", { children: ["List", "Room", "Last room", "Name", "Company / agent", "Arr", "Dep", "Nts", "Adl", "Chl", "Type", "Rate", "Block", "Mkt", "Src", "Status", "Conf", "Time", "Pay"].map((h) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("th", { children: h }, h)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tbody", { children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.type === "A" ? "Arr" : "Dep" }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.room }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.lastRoom }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: who(r) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.company }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: show(r.arr) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: show(r.dep) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.nts }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.adl }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.chl }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.roomType }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.rate }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.block }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.mkt }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.src }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.status }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.conf }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.depTime || r.arrTime }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { children: r.pay })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-wide", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("table", { className: "hub-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tr", { children: ["List", "Room", "Last room", "Name", "Company / agent", "Arr", "Dep", "Nts", "Adl", "Chl", "Type", "Rate", "Block", "Mkt", "Src", "Status", "Conf", "Time", "Pay"].map((h) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("th", { children: h }, h)) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("tbody", { children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.type === "A" ? "Arr" : "Dep" }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.room }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.lastRoom }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: who(r) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.company }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: show(r.arr) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: show(r.dep) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.nts }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.adl }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.chl }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.roomType }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.rate }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.block }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.mkt }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.src }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.status }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.conf }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.depTime || r.arrTime }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("td", { children: r.pay })
         ] }, i)) })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Blank means the report did not show it. Company names are cut where the report cuts them." })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Blank means the report did not show it. Company names are cut where the report cuts them." })
     ] });
   }
   function Shared({ ar: ar2, dr }) {
-    const sh = (0, import_react12.useMemo)(() => sharedNames(ar2.recs, dr.recs), [ar2, dr]);
+    const sh = (0, import_react13.useMemo)(() => sharedNames(ar2.recs, dr.recs), [ar2, dr]);
     const line = (r) => `${r.room || "no room yet"}${r.lastRoom ? `, last room ${r.lastRoom}` : ""} \xB7 ${show(r.arr)} to ${show(r.dep)}${r.conf ? ` \xB7 conf ${r.conf}` : ""}${r.company ? ` \xB7 ${r.company}` : ""}`;
     const verdict = (s) => {
       const hit2 = s.dep.map((d6) => [d6, s.arr.find((a6) => a6.arr === d6.dep)]).find((x4) => x4[1]);
@@ -99357,29 +99594,29 @@ ${S}
       if (a.conf && d.conf && a.conf === d.conf) return "Same confirmation number in both lists.";
       return `Likely extension: leaves ${show(d.dep)} from room ${d.room || "?"}, new reservation${a.conf ? " " + a.conf : ""} arrives the same day${a.room ? ` in room ${a.room}` : ", no room yet"}.`;
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Same-name guests", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: "Names that appear in both Arrivals and Departures. Word order, case and titles are ignored. A name in only one list is not shown." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: `Read: ${ar2.recs.length} arrivals, ${dr.recs.length} departures.${[["Arrivals", ar2], ["Departures", dr]].map(([n, r]) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Same-name guests", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "Names that appear in both Arrivals and Departures. Word order, case and titles are ignored. A name in only one list is not shown." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: `Read: ${ar2.recs.length} arrivals, ${dr.recs.length} departures.${[["Arrivals", ar2], ["Departures", dr]].map(([n, r]) => {
         const bad = r.check.filter((c) => c.found !== c.printed);
         return r.recs.length && bad.length ? ` ${n}: totals do not match the report, some lines may not have been read.` : "";
       }).join("")}` }),
-      !ar2.recs.length || !dr.recs.length ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: ar2.recs.length || dr.recs.length ? `No ${ar2.recs.length ? "departures" : "arrivals"} read yet` : "Drop both reports", tone: "note", children: "This check needs both Arrivals and Departures. If you dropped both and one shows 0, its layout may have changed: send me that PDF." }) : !sh.length ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "No shared names", tone: "note", children: "Both reports were read and no name appears in both lists, so nobody departing today has a new arrival." }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: sh.map((s) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: who(s.arr[0]) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-warn", children: verdict(s) }),
-        s.arr.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-tag", children: "Arrival" }),
+      !ar2.recs.length || !dr.recs.length ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: ar2.recs.length || dr.recs.length ? `No ${ar2.recs.length ? "departures" : "arrivals"} read yet` : "Drop both reports", tone: "note", children: "This check needs both Arrivals and Departures. If you dropped both and one shows 0, its layout may have changed: send me that PDF." }) : !sh.length ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "No shared names", tone: "note", children: "Both reports were read and no name appears in both lists, so nobody departing today has a new arrival." }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-list", children: sh.map((s) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: who(s.arr[0]) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-warn", children: verdict(s) }),
+        s.arr.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-tag", children: "Arrival" }),
           who(r),
           " \xB7 ",
           line(r)
         ] }, "a" + i)),
-        s.dep.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "hub-tag dep", children: "Departure" }),
+        s.dep.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-tag dep", children: "Departure" }),
           who(r),
           " \xB7 ",
           line(r)
         ] }, "d" + i))
       ] }, s.key)) }),
-      sh.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Caption, { children: [
+      sh.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Caption, { children: [
         sh.length,
         " shared ",
         sh.length === 1 ? "name" : "names",
@@ -99395,7 +99632,7 @@ ${S}
   });
   var lineText = (x4) => `${x4.rooms.length ? "Room " + x4.rooms.join(", ") + (x4.text ? " \xB7 " : "") : ""}${x4.text}`;
   function Handover({ ar: ar2, dr, traces, log, pasted, setPasted }) {
-    const [note, setNote] = (0, import_react12.useState)("");
+    const [note, setNote] = (0, import_react13.useState)("");
     const pl = parseLines(pasted);
     const confFor = (t) => {
       const iso3 = (d6) => `20${d6.slice(6, 8)}-${d6.slice(3, 5)}-${d6.slice(0, 2)}`;
@@ -99425,84 +99662,84 @@ Notes from the team (${pl.length}):
 ${pl.map(lineText).join("\n")}`, note.trim() && `
 Notes:
 ${note.trim()}`].filter(Boolean).join("\n");
-    const stat = (n, l) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: n }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: l })
+    const stat = (n, l) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: n }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: l })
     ] }, l);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Shift handover", children: [
-      !a.length && !d.length && !traces && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Callout, { title: "No reports loaded", tone: "note", children: "Drop the Arrivals and Departures reports in the box at the top." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text, label: "Copy handover sheet", variant: "primary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "One sheet: arrivals, departures, special requests, tonight, open traces and your notes. It shows rooms only, no guest names." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Shift handover", children: [
+      !a.length && !d.length && !traces && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "No reports loaded", tone: "note", children: "Drop the Arrivals and Departures reports in the box at the top." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text, label: "Copy handover sheet", variant: "primary", compact: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "One sheet: arrivals, departures, special requests, tonight, open traces and your notes. It shows rooms only, no guest names." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [
         stat(a.length, "Arrivals"),
         stat(sum(a, "adl") + sum(a, "chl"), "Arriving guests"),
         stat(unassigned, "Arrivals with no room"),
         stat(d.length, "Departures"),
         stat(sum(d, "adl") + sum(d, "chl"), "Departing guests")
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-grid two", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Arrivals by room type" }),
-          count2(a, (r) => r.roomType).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Arrivals by room type" }),
+          count2(a, (r) => r.roomType).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             k3,
             ": ",
             n
           ] }, k3))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Arrivals by source" }),
-          count2(a, (r) => r.src).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Arrivals by source" }),
+          count2(a, (r) => r.src).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             k3,
             ": ",
             n
           ] }, k3))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Departures by room type" }),
-          count2(d, (r) => r.roomType).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Departures by room type" }),
+          count2(d, (r) => r.roomType).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             k3,
             ": ",
             n
           ] }, k3))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Departures by company or agent" }),
-          count2(d, (r) => r.company).slice(0, 8).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Departures by company or agent" }),
+          count2(d, (r) => r.company).slice(0, 8).map(([k3, n]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
             k3,
             ": ",
             n
           ] }, k3))
         ] })
       ] }),
-      traces && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: `Open traces (${open.length})` }),
-        open.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card-name", children: [
+      traces && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: `Open traces (${open.length})` }),
+        open.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card-name", children: [
               "Room ",
               String(t.room).padStart(4, "0")
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: t.conf ? `Conf ${t.conf}` : "Conf not found" })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: t.conf ? `Conf ${t.conf}` : "Conf not found" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: t.text })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: t.text })
         ] }, i)),
-        !open.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No open traces." }),
-        open.some((t) => !t.conf) && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "The Traces report does not print the confirmation number. It is taken from the Arrivals report or the Check In log when the room matches; drop those too." })
+        !open.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "No open traces." }),
+        open.some((t) => !t.conf) && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "The Traces report does not print the confirmation number. It is taken from the Arrivals report or the Check In log when the room matches; drop those too." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-p", children: "Paste notes with room numbers (one per line)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-p", className: "hub-box hub-note", value: pasted, onChange: (e6) => setPasted(e6.target.value), placeholder: "0105 late checkout 2pm\n0221, 0222 extra towels\nKeys box is empty" }),
-      pl.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: `Handover rows (${pl.length})` }),
-        pl.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-card-name", children: x4.rooms.length ? "Room " + x4.rooms.join(", ") : "General" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: x4.text })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-p", children: "Paste notes with room numbers (one per line)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-p", className: "hub-box hub-note", value: pasted, onChange: (e6) => setPasted(e6.target.value), placeholder: "0105 late checkout 2pm\n0221, 0222 extra towels\nKeys box is empty" }),
+      pl.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: `Handover rows (${pl.length})` }),
+        pl.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-name", children: x4.rooms.length ? "Room " + x4.rooms.join(", ") : "General" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-meta", children: x4.text })
         ] }, i))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", htmlFor: "hub-n", children: "Shift notes (typed by you)" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { id: "hub-n", className: "hub-box hub-note", value: note, onChange: (e6) => setNote(e6.target.value), placeholder: "Add anything the next shift should know" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Handover text" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-pre", children: text }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text, label: "Copy handover text", variant: "secondary", compact: true }) })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-n", children: "Shift notes (typed by you)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-n", className: "hub-box hub-note", value: note, onChange: (e6) => setNote(e6.target.value), placeholder: "Add anything the next shift should know" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Handover text" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-pre", children: text }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { text, label: "Copy handover text", variant: "secondary", compact: true }) })
     ] });
   }
   var confOf = (t, ar2, dr, log) => {
@@ -99521,12 +99758,12 @@ ${note.trim()}`].filter(Boolean).join("\n");
     parseLines(pasted).forEach((x4) => items.push(lineText(x4)));
     if (ar2.recs.length || dr.recs.length) items.push(`Arrivals ${ar2.recs.length} \xB7 Departures ${dr.recs.length} \xB7 ${ar2.recs.filter((r) => !r.room).length} arrivals without a room`);
     if (!items.length) items.push("Handover: drop the Traces, Arrivals and Departures reports to see the open items here.");
-    const run = items.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t }, i));
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-ticker", role: "button", tabIndex: 0, "aria-label": "Handover ticker, open the Shift handover page", onClick: () => go2("Handover"), onKeyDown: (e6) => {
+    const run = items.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t }, i));
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-ticker", role: "button", tabIndex: 0, "aria-label": "Handover ticker, open the Shift handover page", onClick: () => go2("Handover"), onKeyDown: (e6) => {
       if (e6.key === "Enter") go2("Handover");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: "HANDOVER" }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-ticker-track", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-ticker-run", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: "HANDOVER" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-ticker-track", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-ticker-run", children: [
         run,
         run
       ] }) })
@@ -99535,39 +99772,39 @@ ${note.trim()}`].filter(Boolean).join("\n");
   function Overview({ ar: ar2, dr, traces, log, payIn, go: go2, items, rateIn }) {
     const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)).length : 0;
     const noRoom = ar2.recs.filter((r) => !r.room).length;
-    const shared = (0, import_react12.useMemo)(() => sharedNames(ar2.recs, dr.recs).length, [ar2, dr]);
-    const pay = (0, import_react12.useMemo)(() => payIn ? payRowsFor(payIn, log, PAY).all : null, [payIn, log]);
+    const shared = (0, import_react13.useMemo)(() => sharedNames(ar2.recs, dr.recs).length, [ar2, dr]);
+    const pay = (0, import_react13.useMemo)(() => payIn ? payRowsFor(payIn, log, PAY).all : null, [payIn, log]);
     const pc3 = (st3) => pay ? pay.filter((r) => r.status === st3).length : 0;
-    const tile = (n, l, tone) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-tile", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { className: tone, children: n }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: l })
+    const tile = (n, l, tone) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-tile", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { className: tone, children: n }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: l })
     ] }, l);
-    const rowBtn = (label2, val, tab, tone) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-lrow", onClick: () => go2(tab), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: label2 }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: tone, children: val })
+    const rowBtn = (label2, val, tab, tone) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "hub-lrow", onClick: () => go2(tab), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: label2 }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: tone, children: val })
     ] }, label2);
     const nothing = !ar2.recs.length && !dr.recs.length && !traces && !payIn;
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Overview", children: [
-      nothing && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "Nothing loaded yet", children: "Drop your reports in the box at the top. The hub works out which is which." }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-tiles", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Overview", children: [
+      nothing && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Empty, { title: "Nothing loaded yet", children: "Drop your reports in the box at the top. The hub works out which is which." }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-tiles", children: [
         tile(ar2.recs.length, "Arrivals"),
         tile(dr.recs.length, "Departures"),
         tile(noRoom, "Arrivals with no room", noRoom ? "hub-bad" : ""),
         tile(open, "Open traces", open ? "hub-warn" : ""),
         pay && tile(pc3("Paid enough"), "Paid enough", "hub-ok")
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-grid two", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Needs attention" }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Needs attention" }),
           noRoom > 0 && rowBtn("Arrivals with no room yet", noRoom, "Details", "hub-bad"),
           shared > 0 && rowBtn("Same-name guests (likely extensions)", shared, "Shared names", "hub-warn"),
           open > 0 && rowBtn("Open traces", open, "Handover", "hub-warn"),
           pay && pc3("Paid, not enough") > 0 && rowBtn("Paid, not enough", pc3("Paid, not enough"), "Payments", "hub-warn"),
           pay && pc3("Not paid") > 0 && rowBtn("Not paid", pc3("Not paid"), "Payments", "hub-bad"),
-          !nothing && !noRoom && !shared && !open && !(pay && (pc3("Paid, not enough") || pc3("Not paid"))) && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Nothing flagged from the reports loaded." })
+          !nothing && !noRoom && !shared && !open && !(pay && (pc3("Paid, not enough") || pc3("Not paid"))) && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: "Nothing flagged from the reports loaded." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { className: "hub-label", children: "Checks" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", children: "Checks" }),
           rowBtn("Problems (fees, guest counts, names)", "open", "Problems", ""),
           rowBtn("Payment check", pay ? `${pc3("Paid enough")} ok, ${pc3("Paid, not enough")} short, ${pc3("Not paid")} not paid` : "drop the in-house report", "Payments", ""),
           rowBtn("Rate check", rateIn ? `${rateIn.rows.filter((r) => r.varianceOn).length} with variance` : "drop the Rate Check report", "Rate check", ""),
@@ -99577,50 +99814,50 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] });
   }
   function HubApp() {
-    const [tab, setTab] = (0, import_react12.useState)("Overview");
-    const [at2, setAt] = (0, import_react12.useState)("");
-    const [dt3, setDt] = (0, import_react12.useState)("");
-    const [checkin, setCheckin] = (0, import_react12.useState)(null);
-    const [tdFull, setTd] = (0, import_react12.useState)(null);
-    const [portalIn, setPortalIn] = (0, import_react12.useState)(null);
-    const [journalIn, setJournalIn] = (0, import_react12.useState)(null);
-    const [roomFile, setRoomFile] = (0, import_react12.useState)(null);
-    const [ro2, setRo] = (0, import_react12.useState)("");
-    const [rv, setRv] = (0, import_react12.useState)("");
-    const [zeroOn, setZeroOn] = (0, import_react12.useState)(false);
-    const [zeroMode, setZeroMode] = (0, import_react12.useState)(ZERO_MODES[0]);
-    const [vicasIn, setVicasIn] = (0, import_react12.useState)(null);
-    const [operaIn, setOperaIn] = (0, import_react12.useState)(null);
-    const [rateIn, setRateIn] = (0, import_react12.useState)(null);
-    const [traces, setTraces] = (0, import_react12.useState)(null);
-    const [payIn, setPayIn] = (0, import_react12.useState)(null);
-    const [actLog, setActLog] = (0, import_react12.useState)(null);
-    const [hist, setHist] = (0, import_react12.useState)([]);
-    const [mem, setMem] = (0, import_react12.useState)([]);
-    const [imm, setImm] = (0, import_react12.useState)(null);
-    const [pasted, setPasted] = (0, import_react12.useState)("");
-    const [items, setItems] = (0, import_react12.useState)([]);
-    const [busy, setBusy] = (0, import_react12.useState)(false);
-    const [extra, setExtra] = (0, import_react12.useState)({ A: null, D: null });
-    const [incoming, setIncoming] = (0, import_react12.useState)(null);
-    (0, import_react12.useEffect)(() => {
+    const [tab, setTab] = (0, import_react13.useState)("Overview");
+    const [at2, setAt] = (0, import_react13.useState)("");
+    const [dt3, setDt] = (0, import_react13.useState)("");
+    const [checkin, setCheckin] = (0, import_react13.useState)(null);
+    const [tdFull, setTd] = (0, import_react13.useState)(null);
+    const [portalIn, setPortalIn] = (0, import_react13.useState)(null);
+    const [journalIn, setJournalIn] = (0, import_react13.useState)(null);
+    const [roomFile, setRoomFile] = (0, import_react13.useState)(null);
+    const [ro2, setRo] = (0, import_react13.useState)("");
+    const [rv, setRv] = (0, import_react13.useState)("");
+    const [zeroOn, setZeroOn] = (0, import_react13.useState)(false);
+    const [zeroMode, setZeroMode] = (0, import_react13.useState)(ZERO_MODES[0]);
+    const [vicasIn, setVicasIn] = (0, import_react13.useState)(null);
+    const [operaIn, setOperaIn] = (0, import_react13.useState)(null);
+    const [rateIn, setRateIn] = (0, import_react13.useState)(null);
+    const [traces, setTraces] = (0, import_react13.useState)(null);
+    const [payIn, setPayIn] = (0, import_react13.useState)(null);
+    const [actLog, setActLog] = (0, import_react13.useState)(null);
+    const [hist, setHist] = (0, import_react13.useState)([]);
+    const [mem, setMem] = (0, import_react13.useState)([]);
+    const [imm, setImm] = (0, import_react13.useState)(null);
+    const [pasted, setPasted] = (0, import_react13.useState)("");
+    const [items, setItems] = (0, import_react13.useState)([]);
+    const [busy, setBusy] = (0, import_react13.useState)(false);
+    const [extra, setExtra] = (0, import_react13.useState)({ A: null, D: null });
+    const [incoming, setIncoming] = (0, import_react13.useState)(null);
+    (0, import_react13.useEffect)(() => {
       if (at2) setExtra((e6) => e6.A ? { ...e6, A: null } : e6);
     }, [at2]);
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       if (dt3) setExtra((e6) => e6.D ? { ...e6, D: null } : e6);
     }, [dt3]);
-    const arP = (0, import_react12.useMemo)(() => {
+    const arP = (0, import_react13.useMemo)(() => {
       const p = parseReport(at2, "A");
       return extra.A ? { ...p, recs: extra.A } : p;
     }, [at2, extra.A]);
-    const drP = (0, import_react12.useMemo)(() => {
+    const drP = (0, import_react13.useMemo)(() => {
       const p = parseReport(dt3, "D");
       return extra.D ? { ...p, recs: extra.D } : p;
     }, [dt3, extra.D]);
     const { st: st3, setSt, stRef, persist, clearAll, storeMsg, truncated } = useHubStore();
-    const [diffs, setDiffs] = (0, import_react12.useState)([]);
+    const [diffs, setDiffs] = (0, import_react13.useState)([]);
     const [syncRaw, setSyncRaw] = useLocalState("shg.sync.v1", "");
-    const syncCfg = (0, import_react12.useMemo)(() => {
+    const syncCfg = (0, import_react13.useMemo)(() => {
       try {
         return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY, ...JSON.parse(syncRaw || "{}") };
       } catch (e6) {
@@ -99628,7 +99865,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
     }, [syncRaw]);
     const setSyncCfg = (c) => setSyncRaw(JSON.stringify(c));
-    const lastAbs = (0, import_react12.useRef)({ A: "", D: "" });
+    const lastAbs = (0, import_react13.useRef)({ A: "", D: "" });
     const absorb = (t, P6, text, quiet) => {
       if (!P6.recs.length) return;
       if (text && lastAbs.current[t] === text) {
@@ -99637,10 +99874,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
           const d = dayOf(t, r);
           if (d) dc2[d] = (dc2[d] || 0) + 1;
         });
-        const day2 = Object.keys(dc2).sort((a, b) => dc2[b] - dc2[a])[0] || "";
-        const have = day2 && stRef.current[t].some((r) => dayOf(t, r) === day2);
+        const day3 = Object.keys(dc2).sort((a, b) => dc2[b] - dc2[a])[0] || "";
+        const have = day3 && stRef.current[t].some((r) => dayOf(t, r) === day3);
         if (have) {
-          if (!quiet) setDiffs((old) => [{ type: t, day: day2, first: false, same: true, added: [], removed: [], changed: [], total: P6.recs.length }, ...old].slice(0, 8));
+          if (!quiet) setDiffs((old) => [{ type: t, day: day3, first: false, same: true, added: [], removed: [], changed: [], total: P6.recs.length }, ...old].slice(0, 8));
           return;
         }
       }
@@ -99649,25 +99886,25 @@ ${note.trim()}`].filter(Boolean).join("\n");
       persist(res.store);
       setDiffs((old) => [...res.diffs.map((d) => ({ ...d, pruned: res.pruned })), ...old].slice(0, 8));
     };
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       absorb("A", arP, at2, true);
     }, [arP]);
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       absorb("D", drP, dt3, true);
     }, [drP]);
     const view = (t, P6, active) => {
       const fresh = new Map(P6.recs.map((r) => [recKey(t, r), r]));
       return st3[t].filter((r) => dayOf(t, r) === active).map((r) => hashed(fresh.get(recKey(t, r)) || r));
     };
-    const ar2 = (0, import_react12.useMemo)(() => ({ ...arP, recs: view("A", arP, st3.activeA) }), [arP, st3]);
-    const dr = (0, import_react12.useMemo)(() => ({ ...drP, recs: view("D", drP, st3.activeD) }), [drP, st3]);
-    const all = (0, import_react12.useMemo)(() => [...ar2.recs, ...dr.recs], [ar2, dr]);
-    const td2 = (0, import_react12.useMemo)(() => tdFull || (portalIn && journalIn ? annotateMoves(buildTd(portalIn.portal, journalIn.rows.map((r) => ({ room: r.room, name: r.name, fee: r.fee, code: r.code })), { sheet: "Portal + OPERA Journal", period: portalIn.period || journalIn.period, printed: { portal: portalIn.printedPortal, opera: journalIn.grand ? journalIn.grand.debit - journalIn.grand.credit : void 0 } }), journalIn.moves) : null), [tdFull, portalIn, journalIn]);
-    const past = (0, import_react12.useMemo)(() => buildPast(hist, mem), [hist, mem]);
-    const { view: tdView, hidden: zeroList } = (0, import_react12.useMemo)(() => applyZero(td2, zeroOn, zeroMode), [td2, zeroOn, zeroMode]);
-    const zero = /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ZeroToggle, { on: zeroOn, setOn: setZeroOn, mode: zeroMode, setMode: setZeroMode, hidden: zeroList, dropped: td2 ? td2.dropped : [], kept: td2 ? td2.rooms.filter(zeroKept).length : 0 });
-    const pdfRooms = (0, import_react12.useMemo)(() => vicasIn && operaIn ? computeRooms([], operaIn.rows, vicasIn.rooms) : null, [vicasIn, operaIn]);
-    const roomsRes = (0, import_react12.useMemo)(() => roomFile || pdfRooms || (ro2.trim() || rv.trim() ? parseRoomText(ro2, rv) : null), [roomFile, pdfRooms, ro2, rv]);
+    const ar2 = (0, import_react13.useMemo)(() => ({ ...arP, recs: view("A", arP, st3.activeA) }), [arP, st3]);
+    const dr = (0, import_react13.useMemo)(() => ({ ...drP, recs: view("D", drP, st3.activeD) }), [drP, st3]);
+    const all = (0, import_react13.useMemo)(() => [...ar2.recs, ...dr.recs], [ar2, dr]);
+    const td2 = (0, import_react13.useMemo)(() => tdFull || (portalIn && journalIn ? annotateMoves(buildTd(portalIn.portal, journalIn.rows.map((r) => ({ room: r.room, name: r.name, fee: r.fee, code: r.code })), { sheet: "Portal + OPERA Journal", period: portalIn.period || journalIn.period, printed: { portal: portalIn.printedPortal, opera: journalIn.grand ? journalIn.grand.debit - journalIn.grand.credit : void 0 } }), journalIn.moves) : null), [tdFull, portalIn, journalIn]);
+    const past = (0, import_react13.useMemo)(() => buildPast(hist, mem), [hist, mem]);
+    const { view: tdView, hidden: zeroList } = (0, import_react13.useMemo)(() => applyZero(td2, zeroOn, zeroMode), [td2, zeroOn, zeroMode]);
+    const zero = /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ZeroToggle, { on: zeroOn, setOn: setZeroOn, mode: zeroMode, setMode: setZeroMode, hidden: zeroList, dropped: td2 ? td2.dropped : [], kept: td2 ? td2.rooms.filter(zeroKept).length : 0 });
+    const pdfRooms = (0, import_react13.useMemo)(() => vicasIn && operaIn ? computeRooms([], operaIn.rows, vicasIn.rooms) : null, [vicasIn, operaIn]);
+    const roomsRes = (0, import_react13.useMemo)(() => roomFile || pdfRooms || (ro2.trim() || rv.trim() ? parseRoomText(ro2, rv) : null), [roomFile, pdfRooms, ro2, rv]);
     const apply = (r) => {
       if (r.type === "arrivals") {
         setAt(r.text);
@@ -99752,7 +99989,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       if (p.listType === "unknown") setIncoming(p);
       else applyList(p, p.listType);
     };
-    (0, import_react12.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       gotList();
       window.addEventListener("hub-reslist", gotList);
       window.addEventListener("hub-reslist-refresh", gotList);
@@ -99813,85 +100050,85 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const fact = [all.length && `${ar2.recs.length} arrivals, ${dr.recs.length} departures`, td2 && "transaction report", roomsRes && "room count", checkin && "check-in log"].filter(Boolean).join(" \xB7 ") || "Nothing loaded yet";
     const ICON = { Home: "\u2302", Accor: "\u2605", Guests: "\u263A", Shift: "\u25F7", Checks: "\u2713", Sheets: "\u25A4", Tools: "\u21C4" };
     const toTop = () => setTimeout(() => document.querySelector(".hub-purpose")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hubx", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Banner, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Drop, { onFiles, busy, loaded: items.length > 0 }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("details", { className: "hub-more hub-pastebox", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("summary", { children: "Or paste report text" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(PasteMany, { onRead: onPasteMany }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paste, { at: at2, setAt, dt: dt3, setDt, ar: ar2, dr, setItems })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hubx", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Banner, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Drop, { onFiles, busy, loaded: items.length > 0 }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more hub-pastebox", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "Or paste report text" }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PasteMany, { onRead: onPasteMany }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paste, { at: at2, setAt, dt: dt3, setDt, ar: ar2, dr, setItems })
       ] }),
-      incoming ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "op-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: "OPERA list received" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "st-m", children: [
+      incoming ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "op-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: "OPERA list received" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "st-m", children: [
           incoming.rows.length,
           " reservations. The page type was not recognised. What is this list?"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "st-btns", children: [
-          [["arrivals", "Arrivals"], ["departures", "Departures"], ["inhouse", "In-house"]].map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { className: "pri", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "st-btns", children: [
+          [["arrivals", "Arrivals"], ["departures", "Departures"], ["inhouse", "In-house"]].map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { className: "pri", onClick: () => {
             const p = incoming;
             setIncoming(null);
             applyList(p, k3);
           }, children: l }, k3)),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { onClick: () => setIncoming(null), children: "Discard" })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { onClick: () => setIncoming(null), children: "Discard" })
         ] })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Loaded, { items }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Dashboard, { st: st3, go: setTab }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SavedPanel, { st: st3, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SyncPanel, { origin: "web", st: st3, applyStore: persist, cfg: syncCfg, setCfg: setSyncCfg }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(BookingLookup, { all: [...st3.A, ...st3.D], checkin, actLog, hist, payIn, traces }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-nav", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Loaded, { items }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Dashboard, { st: st3, go: setTab }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SavedPanel, { st: st3, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SyncPanel, { origin: "web", st: st3, applyStore: persist, cfg: syncCfg, setCfg: setSyncCfg }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(BookingLookup, { all: [...st3.A, ...st3.D], checkin, actLog, hist, payIn, traces }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-nav", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
           setTab(groupOf(tab) === g ? tab : ts2[0]);
           toTop();
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: ICON[g] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: g })
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: ICON[g] }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: g })
         ] }, g)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
           setTab(t);
           toTop();
         }, children: TAB_INFO[t][0] }, t)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "hub-purpose", children: TAB_INFO[tab][1] }),
-      tab === "Overview" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Overview, { ar: ar2, dr, traces, log: actLog, payIn, rateIn, go: setTab, items }),
-      tab === "Problems" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Problems, { longStay: td2 ? td2.rooms.filter((e6) => zeroHidden(e6, ZERO_MODES[0])) : [], td: tdView, tdAll: td2, zero, hidden: zeroList, mode: zeroMode, rooms: roomsRes, half: vicasIn && !operaIn ? "VICAS in-house report loaded. Now drop the OPERA in-house report (Guests INH - By Room)." : operaIn && !vicasIn ? "OPERA in-house report loaded. Now drop the VICAS in-house report." : "" }),
-      tab === "Details" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Details, { all }),
-      tab === "Sheet" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SheetTab, { ar: ar2, hist, mem, imm, log: actLog }),
-      tab === "Shared names" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Shared, { ar: ar2, dr }),
-      tab === "Handover" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Handover, { ar: ar2, dr, traces, log: actLog, pasted, setPasted }),
-      tab === "TD problems" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(TdReport, { td: tdView }),
-      tab === "Names" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Names, { td: td2 }),
-      tab === "Fees" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Fees, { td: tdView, zero }),
-      tab === "Room check" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(RoomCheck, { fileRes: roomsRes, ro: ro2, setRo, rv, setRv }),
-      tab === "Rate check" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(RateCheck, { rc: rateIn, log: actLog, checkin }),
-      tab === "Payments" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Payments, { inh: payIn, log: actLog }),
-      tab === "Check-in log" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CheckinLog, { res: checkin }),
-      tab === "My sheet" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(MySheet, {}),
-      tab === "Accor offers" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AccorOffers, {}),
-      tab === "Membership" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AccorMembership, {}),
-      tab === "Needs" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Needs, { ar: ar2 }),
-      tab === "Upgrades" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Today's upgrades", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Upgrades, { ar: ar2 }) }),
-      tab === "Replies" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Ready replies", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Replies, {}) }),
-      tab === "Now" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "What matters now", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(MatterNow, { ar: ar2, traces, tdList: tdProblems(tdView) }) }),
-      tab === "Find room" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Find a room", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FindRoom, { ar: ar2, dr, traces, tdList: tdProblems(tdView), past }) }),
-      tab === "Monthly sheet" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Monthly sheet", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(MonthSheet, {}) }),
-      tab === "Stats" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Statistics", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stats, { hist, checkin, ar: ar2, dr }) }),
-      tab === "Returning" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Returning guests", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Returning, { ar: ar2, past }) }),
-      tab === "End of shift" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "End of shift", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(EndShift, { ar: ar2, traces, tdList: tdProblems(tdView) }) }),
-      tab === "Tonight" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Tonight", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Tonight, { ar: ar2 }) }),
-      tab === "Translate" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(TranslatePanel, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-foot", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-purpose", children: TAB_INFO[tab][1] }),
+      tab === "Overview" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Overview, { ar: ar2, dr, traces, log: actLog, payIn, rateIn, go: setTab, items }),
+      tab === "Problems" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Problems, { longStay: td2 ? td2.rooms.filter((e6) => zeroHidden(e6, ZERO_MODES[0])) : [], td: tdView, tdAll: td2, zero, hidden: zeroList, mode: zeroMode, rooms: roomsRes, half: vicasIn && !operaIn ? "VICAS in-house report loaded. Now drop the OPERA in-house report (Guests INH - By Room)." : operaIn && !vicasIn ? "OPERA in-house report loaded. Now drop the VICAS in-house report." : "" }),
+      tab === "Details" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Details, { all }),
+      tab === "Sheet" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SheetTab, { ar: ar2, hist, mem, imm, log: actLog }),
+      tab === "Shared names" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Shared, { ar: ar2, dr }),
+      tab === "Handover" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Handover, { ar: ar2, dr, traces, log: actLog, pasted, setPasted }),
+      tab === "TD problems" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(TdReport, { td: tdView }),
+      tab === "Names" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Names, { td: td2 }),
+      tab === "Fees" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Fees, { td: tdView, zero }),
+      tab === "Room check" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(RoomCheck, { fileRes: roomsRes, ro: ro2, setRo, rv, setRv }),
+      tab === "Rate check" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(RateCheck, { rc: rateIn, log: actLog, checkin }),
+      tab === "Payments" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Payments, { inh: payIn, log: actLog }),
+      tab === "Check-in log" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CheckinLog, { res: checkin }),
+      tab === "My sheet" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MySheet, {}),
+      tab === "Accor offers" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(AccorOffers, {}),
+      tab === "Membership" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(AccorMembership, {}),
+      tab === "Needs" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Needs, { ar: ar2 }),
+      tab === "Upgrades" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Today's upgrades", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Upgrades, { ar: ar2 }) }),
+      tab === "Replies" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Ready replies", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Replies, {}) }),
+      tab === "Now" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "What matters now", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MatterNow, { ar: ar2, traces, tdList: tdProblems(tdView) }) }),
+      tab === "Find room" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Find a room", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FindRoom, { ar: ar2, dr, traces, tdList: tdProblems(tdView), past }) }),
+      tab === "Monthly sheet" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Monthly sheet", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(MonthSheet, {}) }),
+      tab === "Stats" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Statistics", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Stats, { hist, checkin, ar: ar2, dr }) }),
+      tab === "Returning" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Returning guests", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Returning, { ar: ar2, past }) }),
+      tab === "End of shift" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "End of shift", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(EndShift, { ar: ar2, traces, tdList: tdProblems(tdView) }) }),
+      tab === "Tonight" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Group, { label: "Tonight", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Tonight, { ar: ar2 }) }),
+      tab === "Translate" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(TranslatePanel, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-foot", children: [
         "Runs in your browser. No guest data is uploaded or saved. ",
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: `Hub version ${HUB_VERSION}` })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: `Hub version ${HUB_VERSION}` })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Ticker, { ar: ar2, dr, traces, log: actLog, go: setTab, pasted })
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Ticker, { ar: ar2, dr, traces, log: actLog, go: setTab, pasted })
     ] }) });
   }
 
   // src/shell.tsx
-  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
   var K3 = ["Check-in", "Check-out", "Upsell"];
   var KEYS = ["checkin", "checkout", "upsell"];
   var KINDS = ["Handover", "Guest", "Maintenance", "Follow-up"];
@@ -99901,7 +100138,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var UE2 = ["Room upgrade", "Late check-out", "Breakfast", "Early check-in", "Other"];
   var IT = ["Complaint", "Maintenance", "Request", "Billing", "Other"];
   var IE2 = ["complaint", "maintenance issue", "request", "billing query", "issue"];
-  var SUBS = ["Upsell log", "Incident notes", "Shift notebook"];
+  var SUBS = ["Upsell log", "Incident notes", "Shift notebook", "Guest cases"];
   var GM = "gemini-3.5-flash-lite";
   var TABS2 = ["Hub", "Shift", "Notebook", "Jobs", "Settings"];
   var ICONS = ["M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6", "M4 8h16v11H4zM9 8V5h6v3", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z"];
@@ -99913,10 +100150,6 @@ ${note.trim()}`].filter(Boolean).join("\n");
     l.href = "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap";
     document.head.appendChild(l);
   }
-  var greet = () => {
-    const h = (/* @__PURE__ */ new Date()).getHours();
-    return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  };
   var today = () => {
     const d = /* @__PURE__ */ new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -99930,10 +100163,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var emptyS = () => ({ tab: 0, notes: [], counts: { checkin: 0, checkout: 0, upsell: 0 }, checks: [], jobs: [], ups: [], book: [], sub: 0, uk: 0, ik: 0, kind: KINDS[0], filter: "All", seed708: false });
   function useShellState() {
     const [raw, setRaw, saved] = useLocalState("shg.shell.v1", "");
-    const [S, setS] = (0, import_react13.useState)(emptyS);
-    const hyd = (0, import_react13.useRef)(false);
-    const dirty3 = (0, import_react13.useRef)(false);
-    (0, import_react13.useEffect)(() => {
+    const [S, setS] = (0, import_react14.useState)(emptyS);
+    const hyd = (0, import_react14.useRef)(false);
+    const dirty3 = (0, import_react14.useRef)(false);
+    (0, import_react14.useEffect)(() => {
       if (!saved.ready || hyd.current) return;
       hyd.current = true;
       if (dirty3.current) {
@@ -99987,16 +100220,16 @@ ${note.trim()}`].filter(Boolean).join("\n");
     return { S, upd, saved };
   }
   function Pills({ opts, cur, onPick }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "pills", children: opts.map((o) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "p", "aria-pressed": o === cur, onClick: () => onPick(o), children: o }, o)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "pills", children: opts.map((o) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "p", "aria-pressed": o === cur, onClick: () => onPick(o), children: o }, o)) });
   }
   function Field({ id: id2, label: label2, value, onChange, placeholder, area, numeric, password, dir }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { htmlFor: id2, children: label2 }),
-      area ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: id2, dir: dir || "auto", placeholder, value, onChange: (e6) => onChange(e6.target.value) }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { id: id2, type: password ? "password" : "text", dir, inputMode: numeric, placeholder, value, autoComplete: "off", onChange: (e6) => onChange(e6.target.value) })
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("label", { htmlFor: id2, children: label2 }),
+      area ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("textarea", { id: id2, dir: dir || "auto", placeholder, value, onChange: (e6) => onChange(e6.target.value) }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { id: id2, type: password ? "password" : "text", dir, inputMode: numeric, placeholder, value, autoComplete: "off", onChange: (e6) => onChange(e6.target.value) })
     ] });
   }
   function ShiftPane({ S, upd }) {
-    const [kindNote, setKindNote] = (0, import_react13.useState)("");
+    const [kindNote, setKindNote] = (0, import_react14.useState)("");
     const handover = () => {
       const o = S.notes.filter((n) => !n.done);
       let t = "Handover " + today();
@@ -100006,55 +100239,56 @@ ${note.trim()}`].filter(Boolean).join("\n");
       });
       return t + "\n\nCheck-in: " + S.counts.checkin + " | Check-out: " + S.counts.checkout + " | Upsell: " + S.counts.upsell;
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Shift counter" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "cs", children: KEYS.map((k3, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "c", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: K3[i] }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "r", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: s.counts[k3] + 1 } })), children: "+" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: S.counts[k3] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: Math.max(0, s.counts[k3] - 1) } })), children: "\u2212" })
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Shift counter" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "cs", children: KEYS.map((k3, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "c", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("small", { children: K3[i] }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "r", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: s.counts[k3] + 1 } })), children: "+" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("b", { children: S.counts[k3] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: Math.max(0, s.counts[k3] - 1) } })), children: "\u2212" })
         ] })
       ] }, k3)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Shift checklist" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Shift checklist" }),
       TASKS.map((t, i) => {
         const on2 = S.checks.includes(i);
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((s) => ({ ...s, checks: on2 ? s.checks.filter((x4) => x4 !== i) : [...s.checks, i] })), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "t", children: t })
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((s) => ({ ...s, checks: on2 ? s.checks.filter((x4) => x4 !== i) : [...s.checks, i] })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "t", children: t })
         ] }) }, t);
       }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, checks: [] })), children: "Reset the list" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Handover notes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Pills, { opts: KINDS, cur: S.kind, onPick: (v) => upd((s) => ({ ...s, kind: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-nt", label: "Note", value: kindNote, onChange: setKindNote, placeholder: "Example: room 1412 asked for extra pillows" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Write the room number only, no guest name." }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, checks: [] })), children: "Reset the list" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Handover notes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Pills, { opts: KINDS, cur: S.kind, onPick: (v) => upd((s) => ({ ...s, kind: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-nt", label: "Note", value: kindNote, onChange: setKindNote, placeholder: "Example: room 1412 asked for extra pillows" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Write the room number only, no guest name." }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: () => {
         const t = kindNote.trim();
         if (!t) return;
         upd((s) => ({ ...s, notes: [...s.notes, { id: Date.now(), kind: s.kind, text: t, done: false }] }));
         setKindNote("");
       }, children: "Add" }),
-      !S.notes.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "No notes yet." }),
-      S.notes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "chk" + (n.done ? " on" : ""), onClick: () => upd((s) => ({ ...s, notes: s.notes.map((x4) => x4.id === n.id ? { ...x4, done: !x4.done } : x4) })), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "box", children: n.done ? "\u2713" : "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "t", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "tag", children: n.kind }),
+      !S.notes.length && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "No notes yet." }),
+      S.notes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", className: "chk" + (n.done ? " on" : ""), onClick: () => upd((s) => ({ ...s, notes: s.notes.map((x4) => x4.id === n.id ? { ...x4, done: !x4.done } : x4) })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "box", children: n.done ? "\u2713" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "t", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "tag", children: n.kind }),
             " ",
             n.text
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((x4) => x4.id !== n.id) })), children: "\xD7" })
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((x4) => x4.id !== n.id) })), children: "\xD7" })
       ] }, n.id)),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy handover", text: handover() }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((n) => !n.done) })), children: "Clear the done ones" })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy handover", text: handover() }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((n) => !n.done) })), children: "Clear the done ones" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DeskGuides, {})
     ] });
   }
   function JobsPane({ S, upd, onSync: onSync2 }) {
-    const [d, setD] = (0, import_react13.useState)({ co: "", role: "", jn: "", imp: "", msg: "" });
+    const [d, setD] = (0, import_react14.useState)({ co: "", role: "", jn: "", imp: "", msg: "" });
     const parseImport = (t) => {
       const out = [];
       t = String(t || "").trim();
@@ -100095,31 +100329,31 @@ ${note.trim()}`].filter(Boolean).join("\n");
       setD((o) => ({ ...o, msg: l.length ? "Added " + add + " application(s)" + (dup ? ", " + dup + " already existed" : "") : "Nothing was read. Check the text or the file.", imp: add ? "" : o.imp }));
     };
     const list = S.jobs.filter((j6) => S.filter === "All" || j6.status === S.filter);
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Summary" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "cs", style: { gridTemplateColumns: "repeat(" + ST.length + ",minmax(0,1fr))" }, children: ST.map((s) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "c", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: s }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: S.jobs.filter((j6) => j6.status === s).length })
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Summary" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "cs", style: { gridTemplateColumns: "repeat(" + ST.length + ",minmax(0,1fr))" }, children: ST.map((s) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "c", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("small", { children: s }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("b", { children: S.jobs.filter((j6) => j6.status === s).length })
       ] }, s)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Applications the assistant sends arrive here by themselves. Only the hotel, role, date, status and city/link travel, nothing personal." }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "New application" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-co", label: "Company or hotel", value: d.co, onChange: (v) => setD((o) => ({ ...o, co: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-ro", label: "Role", value: d.role, onChange: (v) => setD((o) => ({ ...o, role: v })), placeholder: "Front Office Supervisor" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-jn", label: "Note", value: d.jn, onChange: (v) => setD((o) => ({ ...o, jn: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Applications the assistant sends arrive here by themselves. Only the hotel, role, date, status and city/link travel, nothing personal." }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "New application" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-co", label: "Company or hotel", value: d.co, onChange: (v) => setD((o) => ({ ...o, co: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-ro", label: "Role", value: d.role, onChange: (v) => setD((o) => ({ ...o, role: v })), placeholder: "Front Office Supervisor" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-jn", label: "Note", value: d.jn, onChange: (v) => setD((o) => ({ ...o, jn: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: () => {
         if (!d.co.trim()) return;
         upd((s) => ({ ...s, jobs: [{ id: Date.now(), company: d.co.trim(), role: d.role.trim(), status: "Applied", date: today(), note: d.jn.trim() }, ...s.jobs] }));
         setD((o) => ({ ...o, co: "", role: "", jn: "" }));
         if (onSync2) onSync2();
       }, children: "Add" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Import applications" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "After each application round, the assistant sends you a file or text. Paste it here or choose the file, and the applications are added without duplicates." }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-im", label: "", value: d.imp, onChange: (v) => setD((o) => ({ ...o, imp: v })), placeholder: "Hotel | Role | 2026-12-01", area: true }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: () => doImport(d.imp), children: "Import" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("label", { className: "b g", style: { display: "inline-flex", alignItems: "center", margin: "10px 0 0" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Import applications" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "After each application round, the assistant sends you a file or text. Paste it here or choose the file, and the applications are added without duplicates." }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-im", label: "", value: d.imp, onChange: (v) => setD((o) => ({ ...o, imp: v })), placeholder: "Hotel | Role | 2026-12-01", area: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: () => doImport(d.imp), children: "Import" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "b g", style: { display: "inline-flex", alignItems: "center", margin: "10px 0 0" }, children: [
           "Choose file",
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { type: "file", accept: ".json,.txt,text/plain,application/json", style: { display: "none" }, onChange: (e6) => {
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "file", accept: ".json,.txt,text/plain,application/json", style: { display: "none" }, onChange: (e6) => {
             const f = e6.target.files && e6.target.files[0];
             if (!f) return;
             const fr = new FileReader();
@@ -100129,22 +100363,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
           } })
         ] })
       ] }),
-      d.msg && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: d.msg }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Applications" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Pills, { opts: ["All", ...ST], cur: S.filter, onPick: (v) => upd((s) => ({ ...s, filter: v })) }),
-      !list.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "No applications here yet." }),
-      list.map((j6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "job", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "jh", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: j6.company }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "m", dir: "ltr", children: j6.date }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+      d.msg && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: d.msg }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Applications" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Pills, { opts: ["All", ...ST], cur: S.filter, onPick: (v) => upd((s) => ({ ...s, filter: v })) }),
+      !list.length && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "No applications here yet." }),
+      list.map((j6) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "job", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: j6.company }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "m", dir: "ltr", children: j6.date }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
             upd((s) => ({ ...s, jobs: s.jobs.filter((x4) => x4.id !== j6.id) }));
             if (onSync2) onSync2();
           }, children: "\xD7" })
         ] }),
-        j6.role ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "m", dir: "auto", children: j6.role }) : null,
-        j6.note ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "m", children: j6.note }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "pills", children: ST.map((st3) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === j6.status, onClick: () => {
+        j6.role ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "m", dir: "auto", children: j6.role }) : null,
+        j6.note ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "m", children: j6.note }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "pills", children: ST.map((st3) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === j6.status, onClick: () => {
           upd((s) => ({ ...s, jobs: s.jobs.map((x4) => x4.id === j6.id ? { ...x4, status: st3 } : x4) }));
           if (onSync2) onSync2();
         }, children: st3 }, st3)) })
@@ -100152,7 +100386,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] });
   }
   function NotebookPane({ S, upd, onSync: onSync2 }) {
-    const [d, setD] = (0, import_react13.useState)({ ur: "", ua: "", um: "", ik: S.ik, ir: "", id: "", ia: "", ifu: "", ai: "", out: "", key: "", q: "", br: "", bt: "" });
+    const [d, setD] = (0, import_react14.useState)({ ur: "", ua: "", um: "", ik: S.ik, ir: "", id: "", ia: "", ifu: "", ai: "", out: "", key: "", q: "", br: "", bt: "" });
     const set = (k3) => (v) => setD((o) => ({ ...o, [k3]: v }));
     const upsum = (m) => {
       const l = S.ups.filter((u) => ym2(u.date) === m);
@@ -100256,22 +100490,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const sub0 = () => {
       const m = today().slice(0, 7), r = upsum(m);
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "c", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Upsells this month" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: r.l.length })
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "c", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("small", { children: "Upsells this month" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("b", { children: r.l.length })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "c", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Total (AED)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: money5(r.t) })
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "c", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("small", { children: "Total (AED)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("b", { children: money5(r.t) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "New upsell" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "pills", children: UT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.uk, onClick: () => upd((s) => ({ ...s, uk: i })), children: n }, n)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-ur", label: "Room number", value: d.ur, onChange: set("ur"), numeric: "numeric" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-ua", label: "Amount (AED)", value: d.ua, onChange: set("ua"), numeric: "decimal" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "New upsell" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "pills", children: UT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.uk, onClick: () => upd((s) => ({ ...s, uk: i })), children: n }, n)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-ur", label: "Room number", value: d.ur, onChange: set("ur"), numeric: "numeric" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-ua", label: "Amount (AED)", value: d.ua, onChange: set("ua"), numeric: "decimal" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: () => {
           const n = parseFloat(String(d.ua).replace(/[^\d.]/g, ""));
           if (!(n >= 0) || d.ua.trim() === "") {
             setD((o) => ({ ...o, um: "Enter the amount first." }));
@@ -100282,65 +100516,65 @@ ${note.trim()}`].filter(Boolean).join("\n");
           setD((o) => ({ ...o, ur: "", ua: "", um: "Saved \u2713" }));
           if (onSync2) onSync2();
         }, children: "Save" }),
-        d.um && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: d.um }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Upsells sync between this page and the phone app by themselves. Only the room, type, amount and date travel, never a guest name." }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "By type (this month)" }),
+        d.um && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: d.um }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Upsells sync between this page and the phone app by themselves. Only the room, type, amount and date travel, never a guest name." }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "By type (this month)" }),
         UT.map((n, i) => {
           const c = r.l.filter((u) => u.type === i);
           let x4 = 0;
           c.forEach((u) => {
             x4 += u.amt;
           });
-          return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { style: { flex: 1 }, children: n }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "m", dir: "ltr", children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { style: { flex: 1 }, children: n }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "m", dir: "ltr", children: [
               c.length,
               " \xD7 | AED ",
               money5(x4)
             ] })
           ] }, n);
         }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy monthly summary", text: upText(m) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Latest entries" }),
-        !S.ups.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "No upsells yet." }),
-        S.ups.slice(0, 40).map((u) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "job", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "jh", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("strong", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy monthly summary", text: upText(m) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Latest entries" }),
+        !S.ups.length && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "No upsells yet." }),
+        S.ups.slice(0, 40).map((u) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "job", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("strong", { children: [
             UT[u.type],
             u.room ? " \xB7 Room " + u.room : ""
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "m", dir: "ltr", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "m", dir: "ltr", children: [
             u.date,
             " | AED ",
             money5(u.amt)
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
             upd((s) => ({ ...s, ups: s.ups.filter((x4) => x4.id !== u.id) }));
             if (onSync2) onSync2();
           }, children: "\xD7" })
         ] }) }, u.id))
       ] });
     };
-    const sub1 = () => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Type or dictate with the keyboard mic. With AI you get a ready English note to copy. Without a key or internet it just tidies what you wrote. Write the room number only, no guest name." }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "pills", children: IT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "p", "aria-pressed": i === d.ik, onClick: () => setD((o) => ({ ...o, ik: i })), children: n }, n)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-ir", label: "Room number", value: d.ir, onChange: set("ir"), numeric: "numeric" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-id", label: "What happened", value: d.id, onChange: set("id"), area: true, placeholder: "Pillows were missing from the room" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-ia", label: "Action taken", value: d.ia, onChange: set("ia"), placeholder: "Sent housekeeping, delivered in 10 minutes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-if", label: "Follow-up (optional)", value: d.ifu, onChange: set("ifu") }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: runAi, children: "Write it with AI" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b g", onClick: () => setD((o) => ({ ...o, out: mkNote(), ai: "" })), children: "Plain note (offline)" })
+    const sub1 = () => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Type or dictate with the keyboard mic. With AI you get a ready English note to copy. Without a key or internet it just tidies what you wrote. Write the room number only, no guest name." }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "pills", children: IT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "p", "aria-pressed": i === d.ik, onClick: () => setD((o) => ({ ...o, ik: i })), children: n }, n)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-ir", label: "Room number", value: d.ir, onChange: set("ir"), numeric: "numeric" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-id", label: "What happened", value: d.id, onChange: set("id"), area: true, placeholder: "Pillows were missing from the room" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-ia", label: "Action taken", value: d.ia, onChange: set("ia"), placeholder: "Sent housekeeping, delivered in 10 minutes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-if", label: "Follow-up (optional)", value: d.ifu, onChange: set("ifu") }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: runAi, children: "Write it with AI" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b g", onClick: () => setD((o) => ({ ...o, out: mkNote(), ai: "" })), children: "Plain note (offline)" })
       ] }),
-      d.ai === "busy" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Writing the note..." }) : d.ai ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: d.ai }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "AI settings" }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey." }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-gk", label: "Gemini API key", value: d.key, onChange: set("key"), password: true, placeholder: "AIza..." }),
-      d.out ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "The note" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { dir: "ltr", style: { minHeight: 130 }, readOnly: true, value: d.out }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "acts", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy note", text: d.out }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b g", onClick: () => {
+      d.ai === "busy" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Writing the note..." }) : d.ai ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: d.ai }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "AI settings" }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey." }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-gk", label: "Gemini API key", value: d.key, onChange: set("key"), password: true, placeholder: "AIza..." }),
+      d.out ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "The note" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("textarea", { dir: "ltr", style: { minHeight: 130 }, readOnly: true, value: d.out }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "acts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy note", text: d.out }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b g", onClick: () => {
             const tn3 = Date.now();
             upd((s) => ({ ...s, book: [{ id: tn3, uid: "web-" + tn3, date: today(), room: d.ir.trim(), text: d.out }, ...s.book] }));
             if (onSync2) onSync2();
@@ -100350,44 +100584,44 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] });
     const sub2 = () => {
       const q3 = norm5(d.q);
-      const hint = /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: "Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name." });
+      const hint = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: "Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name." });
       const l = S.book.filter((n) => !q3 || norm5((n.room || "") + " " + n.date + " " + n.text).includes(q3));
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
         hint,
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-q", label: "Search (room, date, word)", value: d.q, onChange: set("q") }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "New note" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-br", label: "Room number (optional)", value: d.br, onChange: set("br"), numeric: "numeric" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Field, { id: "shg-bt", label: "Note", value: d.bt, onChange: set("bt"), area: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "b", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-q", label: "Search (room, date, word)", value: d.q, onChange: set("q") }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "New note" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-br", label: "Room number (optional)", value: d.br, onChange: set("br"), numeric: "numeric" }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Field, { id: "shg-bt", label: "Note", value: d.bt, onChange: set("bt"), area: true }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "b", onClick: () => {
           if (!d.bt.trim()) return;
           const tn3 = Date.now();
           upd((s) => ({ ...s, book: [{ id: tn3, uid: "web-" + tn3, date: today(), room: d.br.trim(), text: d.bt.trim() }, ...s.book] }));
           setD((o) => ({ ...o, br: "", bt: "" }));
           if (onSync2) onSync2();
         }, children: "Save" }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "Notes" }),
-        !l.length && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", children: S.book.length ? "No results." : "The notebook is empty." }),
-        l.map((n) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "job", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "jh", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("strong", { children: n.room ? "Room " + n.room : "General" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "m", dir: "ltr", children: n.date }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { children: "Notes" }),
+        !l.length && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", children: S.book.length ? "No results." : "The notebook is empty." }),
+        l.map((n) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "job", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "jh", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: n.room ? "Room " + n.room : "General" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "m", dir: "ltr", children: n.date }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
               upd((s) => ({ ...s, book: s.book.filter((x4) => x4.id !== n.id) }));
               if (onSync2) onSync2();
             }, children: "\xD7" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { dir: "auto", style: { whiteSpace: "pre-wrap" }, children: n.text })
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { dir: "auto", style: { whiteSpace: "pre-wrap" }, children: n.text })
         ] }, n.id))
       ] });
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "pills", children: SUBS.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.sub, onClick: () => upd((s) => ({ ...s, sub: i })), children: n }, n)) }),
-      [sub0, sub1, sub2][S.sub]()
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "pills", children: SUBS.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.sub, onClick: () => upd((s) => ({ ...s, sub: i })), children: n }, n)) }),
+      S.sub === 3 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComplaintCases, {}) : [sub0, sub1, sub2][S.sub]()
     ] });
   }
   function useJobsPull(upd, Sref) {
-    const ref = (0, import_react13.useRef)({ lastPull: 0 });
-    (0, import_react13.useEffect)(() => {
+    const ref = (0, import_react14.useRef)({ lastPull: 0 });
+    (0, import_react14.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const pull = async () => {
@@ -100428,8 +100662,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
     }, []);
   }
   function useUpsPull(upd, Sref) {
-    const ref = (0, import_react13.useRef)({ lastPull: 0 });
-    (0, import_react13.useEffect)(() => {
+    const ref = (0, import_react14.useRef)({ lastPull: 0 });
+    (0, import_react14.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const upKey = (u) => u.uid || u.date + "|" + String(u.room || "").toLowerCase() + "|" + u.type + "|" + u.amt;
@@ -100469,8 +100703,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
     }, []);
   }
   function useNotesPull(upd, Sref) {
-    const ref = (0, import_react13.useRef)({ lastPull: 0 });
-    (0, import_react13.useEffect)(() => {
+    const ref = (0, import_react14.useRef)({ lastPull: 0 });
+    (0, import_react14.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const contentKey = (n) => n.date + "|" + String(n.room || "").toLowerCase() + "|" + String(n.text || "").slice(0, 80);
@@ -100513,14 +100747,14 @@ ${note.trim()}`].filter(Boolean).join("\n");
   }
   function Shell() {
     const { S, upd, saved } = useShellState();
-    const Sref = (0, import_react13.useRef)(S);
-    (0, import_react13.useEffect)(() => {
+    const Sref = (0, import_react14.useRef)(S);
+    (0, import_react14.useEffect)(() => {
       Sref.current = S;
     });
-    (0, import_react13.useEffect)(() => {
+    (0, import_react14.useEffect)(() => {
       upd((s) => s.tab ? { ...s, tab: 0 } : s);
     }, []);
-    const jtimer = (0, import_react13.useRef)(null);
+    const jtimer = (0, import_react14.useRef)(null);
     const jobsPush = () => {
       clearTimeout(jtimer.current);
       jtimer.current = setTimeout(() => {
@@ -100528,13 +100762,26 @@ ${note.trim()}`].filter(Boolean).join("\n");
         });
       }, 1500);
     };
-    (0, import_react13.useEffect)(() => {
+    (0, import_react14.useEffect)(() => {
       const f = () => upd((s) => s.tab ? { ...s, tab: 0 } : s);
       window.addEventListener("hub-reslist", f);
       return () => window.removeEventListener("hub-reslist", f);
     }, []);
+    (0, import_react14.useEffect)(() => {
+      const f = (e6) => {
+        const d = e6.detail || {};
+        upd((s) => ({ ...s, tab: d.tab, sub: d.sub === void 0 ? s.sub : d.sub }));
+        setTimeout(() => {
+          const el = d.anchor && document.getElementById(d.anchor);
+          if (el) el.scrollIntoView({ block: "start" });
+          else window.scrollTo({ top: 0 });
+        }, 120);
+      };
+      window.addEventListener("hub-nav", f);
+      return () => window.removeEventListener("hub-nav", f);
+    }, []);
     useJobsPull(upd, Sref);
-    const utimer = (0, import_react13.useRef)(null);
+    const utimer = (0, import_react14.useRef)(null);
     const upsPush = () => {
       clearTimeout(utimer.current);
       utimer.current = setTimeout(() => {
@@ -100543,7 +100790,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 1500);
     };
     useUpsPull(upd, Sref);
-    const ntimer = (0, import_react13.useRef)(null);
+    const ntimer = (0, import_react14.useRef)(null);
     const notesPush = () => {
       clearTimeout(ntimer.current);
       ntimer.current = setTimeout(() => {
@@ -100552,53 +100799,54 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 1500);
     };
     useNotesPull(upd, Sref);
-    const pane = (c) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "shg-sh", dir: "ltr", children: [
+    const pane = (c) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "shg-sh", dir: "ltr", children: [
       c,
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "m", style: { textAlign: "center" }, children: "Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device." })
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "m", style: { textAlign: "center" }, children: "Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device." })
     ] }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "shg-wrap", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "shg-top", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "lg", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("svg", { viewBox: "0 0 24 24", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("rect", { x: "3", y: "7", width: "18", height: "13", rx: "3" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: "M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" })
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "shg-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "shg-top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("svg", { viewBox: "0 0 48 48", "aria-hidden": "true", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("circle", { cx: "24", cy: "24", r: "22", fill: "#0a1730", stroke: "#d6a84a", strokeWidth: "2.5" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6", fill: "none", stroke: "#d6a84a", strokeWidth: "2.4", strokeLinecap: "round" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M13 35h22", stroke: "#f1d58b", strokeWidth: "2.4", strokeLinecap: "round" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Shoghli" : TABS2[S.tab] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: TABS2[S.tab] === "Hub" ? greet() + " \xB7 Ready for today's desk shift?" : SUBT[S.tab] })
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Front Desk Hub" : TABS2[S.tab] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("small", { children: TABS2[S.tab] === "Hub" ? "PLAN \xB7 OPERATE \xB7 DELIGHT" : SUBT[S.tab] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", "aria-pressed": S.tab === i, onClick: () => upd((s) => ({ ...s, tab: i })), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("path", { d: ICONS[i] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t })
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", "aria-pressed": S.tab === i, onClick: () => upd((s) => ({ ...s, tab: i })), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: ICONS[i] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: t })
       ] }, t)) }),
-      saved.message ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: saved.message }) : null,
-      S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(OperaPanel, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(HubApp, {})
+      saved.message ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Caption, { children: saved.message }) : null,
+      S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(OperaPanel, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(HubApp, {})
       ] }) : null,
-      S.tab === 1 ? pane(/* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ShiftPane, { S, upd })) : null,
-      S.tab === 2 ? pane(/* @__PURE__ */ (0, import_jsx_runtime17.jsx)(NotebookPane, { S, upd, onSync: () => {
+      S.tab === 1 ? pane(/* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ShiftPane, { S, upd })) : null,
+      S.tab === 2 ? pane(/* @__PURE__ */ (0, import_jsx_runtime18.jsx)(NotebookPane, { S, upd, onSync: () => {
         upsPush();
         notesPush();
       } })) : null,
-      S.tab === 3 ? pane(/* @__PURE__ */ (0, import_jsx_runtime17.jsx)(JobsPane, { S, upd, onSync: jobsPush })) : null,
-      S.tab === 4 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { dir: "ltr", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SettingsPane, {}) }) : null
+      S.tab === 3 ? pane(/* @__PURE__ */ (0, import_jsx_runtime18.jsx)(JobsPane, { S, upd, onSync: jobsPush })) : null,
+      S.tab === 4 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { dir: "ltr", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(SettingsPane, {}) }) : null
     ] });
   }
 
   // src/auth.tsx
-  var import_react14 = __toESM(require_react(), 1);
-  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
-  var GLogo = () => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("svg", { viewBox: "0 0 48 48", width: "20", height: "20", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { fill: "#EA4335", d: "M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { fill: "#4285F4", d: "M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { fill: "#FBBC05", d: "M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { fill: "#34A853", d: "M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" })
+  var import_react15 = __toESM(require_react(), 1);
+  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var GLogo = () => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { viewBox: "0 0 48 48", width: "20", height: "20", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { fill: "#EA4335", d: "M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { fill: "#4285F4", d: "M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { fill: "#FBBC05", d: "M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { fill: "#34A853", d: "M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" })
   ] });
   function AuthGate({ children }) {
-    const [user, setUser] = (0, import_react14.useState)(void 0);
-    const [guest, setGuest] = (0, import_react14.useState)(() => localStorage.getItem("hub.guest") === "1");
-    (0, import_react14.useEffect)(() => {
+    const [user, setUser] = (0, import_react15.useState)(void 0);
+    const [guest, setGuest] = (0, import_react15.useState)(() => localStorage.getItem("hub.guest") === "1");
+    (0, import_react15.useEffect)(() => {
       finishRedirect();
       return onUser(async (u) => {
         setUser(u);
@@ -100627,21 +100875,21 @@ ${note.trim()}`].filter(Boolean).join("\n");
         }
       });
     }, []);
-    if (user === void 0 && !guest) return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-spin" }) });
+    if (user === void 0 && !guest) return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-spin" }) });
     if (user || guest) return children;
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Login, { onGuest: () => {
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Login, { onGuest: () => {
       localStorage.setItem("hub.guest", "1");
       setGuest(true);
     } });
   }
   function Login({ onGuest }) {
-    const [mode, setMode] = (0, import_react14.useState)("in");
-    const [email, setEmail] = (0, import_react14.useState)("");
-    const [pw2, setPw] = (0, import_react14.useState)("");
-    const [stay, setStay] = (0, import_react14.useState)(true);
-    const [msg, setMsg] = (0, import_react14.useState)("");
-    const [ok, setOk] = (0, import_react14.useState)("");
-    const [busy, setBusy] = (0, import_react14.useState)(false);
+    const [mode, setMode] = (0, import_react15.useState)("in");
+    const [email, setEmail] = (0, import_react15.useState)("");
+    const [pw2, setPw] = (0, import_react15.useState)("");
+    const [stay, setStay] = (0, import_react15.useState)(true);
+    const [msg, setMsg] = (0, import_react15.useState)("");
+    const [ok, setOk] = (0, import_react15.useState)("");
+    const [busy, setBusy] = (0, import_react15.useState)(false);
     const run = async (f) => {
       setBusy(true);
       setMsg("");
@@ -100669,63 +100917,63 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
       return run(() => mode === "in" ? emailIn(email, pw2, stay) : emailUp(email, pw2));
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "lg-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("svg", { viewBox: "0 0 24 24", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("rect", { x: "3", y: "7", width: "18", height: "13", rx: "3" }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" })
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "lg-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("rect", { x: "3", y: "7", width: "18", height: "13", rx: "3" }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h1", { children: mode === "up" ? "Create account" : mode === "reset" ? "Reset password" : "Welcome back" }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "lg-sub", children: mode === "up" ? "Your desk data will sync across your devices." : mode === "reset" ? "We will email you a reset link." : "Sign in to Front Desk Hub" }),
-      mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { className: "lg-g", type: "button", disabled: busy, onClick: () => run(google), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(GLogo, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h1", { children: mode === "up" ? "Create account" : mode === "reset" ? "Reset password" : "Welcome back" }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "lg-sub", children: mode === "up" ? "Your desk data will sync across your devices." : mode === "reset" ? "We will email you a reset link." : "Sign in to Front Desk Hub" }),
+      mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { className: "lg-g", type: "button", disabled: busy, onClick: () => run(google), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(GLogo, {}),
           "Continue with Google"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-or", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "or" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-or", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: "or" }) })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("form", { onSubmit: submit, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("form", { onSubmit: submit, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
           "Email",
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "email", autoComplete: "email", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "you@example.com" })
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "email", autoComplete: "email", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "you@example.com" })
         ] }),
-        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { children: [
+        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
           "Password",
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: "Your password" })
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: "Your password" })
         ] }) : null,
-        mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "lg-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "lg-chk", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", checked: stay, onChange: (e6) => setStay(e6.target.checked) }),
+        mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "lg-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "lg-chk", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "checkbox", checked: stay, onChange: (e6) => setStay(e6.target.checked) }),
             "Stay signed in"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "lg-link", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "lg-link", onClick: () => {
             setMode("reset");
             setMsg("");
           }, children: "Forgot password?" })
         ] }) : null,
-        msg ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-err", role: "alert", children: msg }) : null,
-        ok ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-ok", children: ok }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "lg-cta", type: "submit", disabled: busy, children: busy ? "Please wait..." : mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in" })
+        msg ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-err", role: "alert", children: msg }) : null,
+        ok ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-ok", children: ok }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-cta", type: "submit", disabled: busy, children: busy ? "Please wait..." : mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "lg-foot", children: mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-foot", children: mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
         "No account? ",
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "lg-link", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-link", onClick: () => {
           setMode("up");
           setMsg("");
         }, children: "Sign up" })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
         "Back to ",
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "lg-link", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-link", onClick: () => {
           setMode("in");
           setMsg("");
           setOk("");
         }, children: "Sign in" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "lg-guest", type: "button", onClick: onGuest, children: "Use on this device only, no account" })
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-guest", type: "button", onClick: onGuest, children: "Use on this device only, no account" })
     ] }) });
   }
 
   // src/main.tsx
-  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
   var G6 = globalThis;
   if (!G6.structuredClone) G6.structuredClone = (v) => JSON.parse(JSON.stringify(v));
   if (!Array.prototype.at) Array.prototype.at = function(i) {
@@ -100746,7 +100994,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
   };
   startOperaReceiver();
   window.addEventListener("hub-write", (e6) => noteWrite(e6.detail));
-  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)(FileRouter, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(AuthGate, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Shell, {}) }) }));
+  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime20.jsx)(FileRouter, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(AuthGate, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Shell, {}) }) }));
 })();
 /*! Bundled license information:
 

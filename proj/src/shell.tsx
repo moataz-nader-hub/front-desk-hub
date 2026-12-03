@@ -7,6 +7,7 @@ import { OperaPanel } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
+import { DeskGuides, ComplaintCases } from './desk';
 import { loadSync, pushJobs, pullJobs, scrubJob, pushUps, pullUps, scrubUp, pushNotes, pullNotes, scrubNote } from './sync';
 
 const K = ['Check-in', 'Check-out', 'Upsell'], KEYS = ['checkin', 'checkout', 'upsell'];
@@ -14,7 +15,7 @@ const KINDS = ['Handover', 'Guest', 'Maintenance', 'Follow-up'], ST = ['To apply
 const TASKS = ['Reviewed arrivals', 'Reviewed in-house', 'Reviewed the DND list', 'Handed over cash and keys', 'Wrote the handover'];
 const UT = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Other'], UE = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Other'];
 const IT = ['Complaint', 'Maintenance', 'Request', 'Billing', 'Other'], IE = ['complaint', 'maintenance issue', 'request', 'billing query', 'issue'];
-const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook'];
+const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook', 'Guest cases'];
 const GM = 'gemini-3.5-flash-lite';
 const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs', 'Settings'];
 const ICONS = ['M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', 'M4 8h16v11H4zM9 8V5h6v3', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z'];
@@ -82,6 +83,7 @@ function ShiftPane({ S, upd }) {
     {!S.notes.length && <p className="m">No notes yet.</p>}
     {S.notes.map((n) => <div className="row" key={n.id}><button type="button" className={'chk' + (n.done ? ' on' : '')} onClick={() => upd((s) => ({ ...s, notes: s.notes.map((x) => x.id === n.id ? { ...x, done: !x.done } : x) }))}><span className="box">{n.done ? '✓' : ''}</span><span className="t"><span className="tag">{n.kind}</span> {n.text}</span></button><button type="button" className="x" aria-label="Delete" onClick={() => upd((s) => ({ ...s, notes: s.notes.filter((x) => x.id !== n.id) }))}>×</button></div>)}
     <div className="acts"><CopyButton variant="secondary" compact label="Copy handover" text={handover()} /><button type="button" className="b g" onClick={() => upd((s) => ({ ...s, notes: s.notes.filter((n) => !n.done) }))}>Clear the done ones</button></div>
+    <DeskGuides />
   </>;
 }
 
@@ -193,7 +195,7 @@ function NotebookPane({ S, upd, onSync }) {
     </>; };
   return <>
     <div className="pills">{SUBS.map((n, i) => <button key={n} type="button" className="p" aria-pressed={i === S.sub} onClick={() => upd((s) => ({ ...s, sub: i }))}>{n}</button>)}</div>
-    {[sub0, sub1, sub2][S.sub]()}
+    {S.sub === 3 ? <ComplaintCases /> : [sub0, sub1, sub2][S.sub]()}
   </>;
 }
 
@@ -302,6 +304,7 @@ export function Shell() {
   const jtimer = useRef(null);
   const jobsPush = () => { clearTimeout(jtimer.current); jtimer.current = setTimeout(() => { pushJobs(loadSync(), 'web', Sref.current.jobs).catch(() => {}); }, 1500); };
   useEffect(() => { const f = () => upd((s) => (s.tab ? { ...s, tab: 0 } : s)); window.addEventListener('hub-reslist', f); return () => window.removeEventListener('hub-reslist', f); }, []);
+  useEffect(() => { const f = (e) => { const d = e.detail || {}; upd((s) => ({ ...s, tab: d.tab, sub: d.sub === undefined ? s.sub : d.sub })); setTimeout(() => { const el = d.anchor && document.getElementById(d.anchor); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo({ top: 0 }); }, 120); }; window.addEventListener('hub-nav', f); return () => window.removeEventListener('hub-nav', f); }, []);
   useJobsPull(upd, Sref);
   const utimer = useRef(null);
   const upsPush = () => { clearTimeout(utimer.current); utimer.current = setTimeout(() => { pushUps(loadSync(), 'web', Sref.current.ups).catch(() => {}); }, 1500); };
@@ -311,7 +314,7 @@ export function Shell() {
   useNotesPull(upd, Sref);
   const pane = (c) => <FileCard><div className="shg-sh" dir="ltr">{c}<p className="m" style={{ textAlign: 'center' }}>Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device.</p></div></FileCard>;
   return <div className="shg-wrap">
-    <div className="shg-top"><div className="lg"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Shoghli' : TABS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? greet() + ' · Ready for today\'s desk shift?' : SUBT[S.tab]}</small></div></div>
+    <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : TABS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
     <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{t}</span></button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     {S.tab === 0 ? <div className="shg-hub" dir="ltr"><OperaPanel /><HubApp /></div> : null}

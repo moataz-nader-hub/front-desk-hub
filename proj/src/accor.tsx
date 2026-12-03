@@ -69,6 +69,7 @@ export function AccorMembership() {
         {t.bonus && <div>{t.bonus} on stays</div>}
       </div>)}
     </div>
+    <Callout title="Enrolment line at the desk" tone="note">Are you an ALL member? If not, you can join in a minute with the QR code. When you have your member number, I will check if I can add it to your booking. Do not say the booking is invalid if the guest is not a member. Explain rate conditions separately, and give points rules only as written in the official terms.</Callout>
     <Paragraph>At check-in, the rules that matter:</Paragraph>
     <Bullets items={RULES} />
     <Caption>Sources: <TextLink href={SRC.benefits}>benefits and status</TextLink>, <TextLink href={SRC.terms}>terms of membership</TextLink>, <TextLink href={SRC.program}>programme overview</TextLink>. Status points figure is per the official page (10 EUR = 25 points, most brands). Not covered: property list per tier benefit and the Suite Night Upgrade hotel list, which are on the Accor site.</Caption>

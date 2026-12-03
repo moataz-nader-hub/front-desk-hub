@@ -1,4 +1,5 @@
 // OPERA dashboard receiver. Numbers only, kept on this device (localStorage), no network calls, nothing goes to Firestore.
+import { nav } from './desk';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
 
@@ -427,7 +428,20 @@ export function OperaPanel() {
   const p = (d && d.projections) || {}; const occ = p.occupiedTonight || {}; const a = (d && d.arrivals) || {}; const h = (d && d.inHouse) || {}; const dp = (d && d.departures) || {};
   const cnt = (o: any) => (o && typeof o.rooms === 'number' ? o.rooms : undefined);
   const depN = dep.length || cnt(dp.expected); const arrN = arr.length || a.expected; const inhN = inh.length || h.rooms;
+  const Ic = ({ p }: { p: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>;
+  const ROLES: [string, string, string, () => void][] = [
+    ['Front Office', 'Check-in · Check-out · Requests', 'M12 4a2 2 0 0 1 2 2M4 18h16M6 18a6 6 0 0 1 12 0M12 8v4', () => nav(1, undefined, 'g-ci')],
+    ['Supervisor', 'Team · Standards · Escalation', 'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3', () => nav(1, undefined, 'g-sv')],
+    ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
+  ];
+  const QL: [string, string, () => void][] = [
+    ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
+  ];
+  const roleCards = <div className="d-roles">{ROLES.map(([t, s, p, f]) => <button key={t} className="d-role" onClick={f}><span className="d-ri"><Ic p={p} /></span><b>{t}</b><small>{s}</small></button>)}</div>;
+  const quick = <div><div className="d-grp"><span>Quick links</span></div><div className="d-quick">{QL.map(([t, p, f]) => <button key={t} onClick={f}><span><Ic p={p} /></span>{t}</button>)}</div></div>;
   return <section className="d-sec">
+    {roleCards}
     <h1 className="d-h1">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h1>
     <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p>
     <div className="d-cols"><div>
@@ -439,5 +453,6 @@ export function OperaPanel() {
       <div className="d-stats two"><button onClick={() => go('dash')}><small>Rooms tonight</small><b>{num(occ.rooms)}</b></button><button onClick={() => go('dash')}><small>ADR</small><b>{num(p.adr)}</b></button><button onClick={() => go('dash')}><small>RevPAR</small><b>{num(p.revpar)}</b></button></div>
       <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
       {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
+      {quick}
     </div></div></section>;
 }
