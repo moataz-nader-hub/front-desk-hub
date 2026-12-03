@@ -41,7 +41,7 @@ export async function loadAny(file) {
     if (po) return { type: 'portal', res: po, label: `Portal transaction report: ${po.portal.length} guests${po.period ? ', ' + po.period : ''}. Drop the OPERA Journal (PDF) to compare` };
     if (td) return { type: 'td', res: td, label: `Transaction report: ${td.rooms.length} rooms` };
     text = sheetsToText(sheets);
-  } else if (low.endsWith('.pdf')) { try { text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error('timed out after 60 seconds')), 60000))]); } catch (e) { throw new Error(`The PDF reader failed in this browser: ${e && e.message ? e.message : e}. Try Chrome or Edge, reload the page (Ctrl+F5), or paste the text below.`); } }
+  } else if (low.endsWith('.pdf')) { try { text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error('timed out after 3 minutes. The file is very large')), 180000))]); } catch (e) { throw new Error(`Could not read this PDF here (${e && e.message ? e.message : e}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`); } }
   else if (low.endsWith('.csv')) text = csvToText(await file.text());
   else if (low.endsWith('.txt')) text = await file.text();
   else throw new Error('Use a PDF, .xlsx, .csv or .txt file.');

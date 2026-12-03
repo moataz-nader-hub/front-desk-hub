@@ -6,14 +6,17 @@ import * as workerNs from './vendor/pdf.worker.min.js';
 const pick = (ns, key) => (ns && ns[key]) || (ns && ns.default && ns.default[key]) || null;
 
 export async function pdfToText(buf) {
-  const lib = pick(pdfNs, 'getDocument') ? pdfNs : pdfNs.default;
-  const wm = pick(workerNs, 'WorkerMessageHandler');
+  // The bundler may not expose the UMD exports; the libraries then register themselves on globalThis.
+  const G = globalThis;
+  const lib = pick(pdfNs, 'getDocument') ? (pdfNs.getDocument ? pdfNs : pdfNs.default) : (G.pdfjsLib && G.pdfjsLib.getDocument ? G.pdfjsLib : null);
+  const wm = pick(workerNs, 'WorkerMessageHandler') || (G.pdfjsWorker && G.pdfjsWorker.WorkerMessageHandler) || null;
   if (!lib || !wm) throw new Error('PDF reader did not load');
   globalThis.pdfjsWorker = { WorkerMessageHandler: wm };
-  const doc = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false }).promise;
+  const doc = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, isOffscreenCanvasSupported: false }).promise;
   const pages = [];
   for (let p = 1; p <= doc.numPages; p++) {
-    const tc = await (await doc.getPage(p)).getTextContent();
+    const pgo = await doc.getPage(p); const tc = await pgo.getTextContent(); try { pgo.cleanup(); } catch (x) {}
+    if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
     pages.push(tc.items.filter((i) => i.str && i.str.trim() !== '' || (i.str && i.str.length)).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
   }
   const ws = pages.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);

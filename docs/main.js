@@ -96054,14 +96054,21 @@ ${S}
   // src/extract.ts
   var pick = (ns2, key2) => ns2 && ns2[key2] || ns2 && ns2.default && ns2.default[key2] || null;
   async function pdfToText(buf) {
-    const lib = pick(pdf_min_exports, "getDocument") ? pdf_min_exports : void 0;
-    const wm2 = pick(pdf_worker_min_exports, "WorkerMessageHandler");
+    const G10 = globalThis;
+    const lib = pick(pdf_min_exports, "getDocument") ? void 0 ? pdf_min_exports : void 0 : G10.pdfjsLib && G10.pdfjsLib.getDocument ? G10.pdfjsLib : null;
+    const wm2 = pick(pdf_worker_min_exports, "WorkerMessageHandler") || G10.pdfjsWorker && G10.pdfjsWorker.WorkerMessageHandler || null;
     if (!lib || !wm2) throw new Error("PDF reader did not load");
     globalThis.pdfjsWorker = { WorkerMessageHandler: wm2 };
-    const doc2 = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false }).promise;
+    const doc2 = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, isOffscreenCanvasSupported: false }).promise;
     const pages2 = [];
     for (let p = 1; p <= doc2.numPages; p++) {
-      const tc2 = await (await doc2.getPage(p)).getTextContent();
+      const pgo = await doc2.getPage(p);
+      const tc2 = await pgo.getTextContent();
+      try {
+        pgo.cleanup();
+      } catch (x4) {
+      }
+      if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
       pages2.push(tc2.items.filter((i) => i.str && i.str.trim() !== "" || i.str && i.str.length).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
     }
     const ws = pages2.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
@@ -97169,9 +97176,9 @@ ${S}
       text = sheetsToText(sheets);
     } else if (low.endsWith(".pdf")) {
       try {
-        text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error("timed out after 60 seconds")), 6e4))]);
+        text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error("timed out after 3 minutes. The file is very large")), 18e4))]);
       } catch (e6) {
-        throw new Error(`The PDF reader failed in this browser: ${e6 && e6.message ? e6.message : e6}. Try Chrome or Edge, reload the page (Ctrl+F5), or paste the text below.`);
+        throw new Error(`Could not read this PDF here (${e6 && e6.message ? e6.message : e6}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`);
       }
     } else if (low.endsWith(".csv")) text = csvToText(await file.text());
     else if (low.endsWith(".txt")) text = await file.text();
