@@ -78,6 +78,7 @@ function acceptList(p: any): boolean {
   if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
   const emptyN = rows.filter(blank).length;
   if (lt !== 'unknown') listWarn[lt] = rows.length && emptyN === rows.length ? 'The ' + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + ' of ' + rows.length + ' rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again.' : '';
+  if (lt !== 'unknown' && p.ext && typeof p.ext === 'object') { const e = p.ext; const t = typeof e.readAt === 'number' ? e.readAt : Date.parse(e.readAt || ''); const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined); listExt[lt] = { v: sstr(e.version, 20), t: isNaN(t) ? 0 : t, name: n(e.filledName), room: n(e.filledRoom), total: rows.length }; } else if (lt !== 'unknown') delete listExt[lt];
   const lrates = cleanRates(p.rates);
   if (lt === 'unknown') {
     const hs = cols.length ? cols.map((c: any) => c.label) : LH;
@@ -117,7 +118,7 @@ const cleanRates = (r: any) => {
 };
 const dateMap = (pg: any) => { const m: any = {}; (pg.sections || []).forEach((s: any) => s.pairs.forEach((x: any) => { if (x.dateColumn) m[x.label] = x.value; })); return m; };
 export const lists: any = {};
-const listWarn: any = {};
+const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
@@ -385,6 +386,7 @@ const anyFlag = (x: any) => { const f = flagsOf(x); return f.early || f.late || 
 const FLT: any = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag };
 const roomsOf = (rows: any[], n = 4) => rows.slice(0, n).map((x) => x.room).filter(Boolean).join(', ') + (rows.length > n ? ' +' + (rows.length - n) : '');
 const chips = (x: any) => { const f = flagsOf(x); const c: string[] = []; if (f.vip) c.push('VIP ' + x.vip); if (f.early) c.push('Early check-in'); if (f.late) c.push('Late check-out'); if (f.noShow) c.push('No-show'); const sp = x.specials && !(f.early || f.late || f.noShow) ? String(x.specials).slice(0, 60) : ''; return c.length || sp ? <span className="d-chips">{c.map((t) => <i key={t}>{t}</i>)}{sp ? <i className="sp">{sp}</i> : null}</span> : null; };
+const extLine = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const hm = e.t ? new Date(e.t).toTimeString().slice(0, 5) : ''; const parts = ['Read by extension ' + (e.v || '?') + (hm ? ' at ' + hm : '')]; if (e.name !== undefined) parts.push('names ' + e.name + '/' + e.total); if (e.room !== undefined) parts.push('rooms ' + e.room + '/' + e.total); return parts.join(' · '); };
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
@@ -404,7 +406,8 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
-    {listWarn[lt] ? <p className="op-warn">{listWarn[lt]}</p> : null}
+    {extLine(lt) ? <p className="d-ext">{extLine(lt)}</p> : null}
+    {listWarn[lt] ? <p className="op-warn">{listWarn[lt]}{extLine(lt) ? ' (' + extLine(lt) + ')' : ''}</p> : null}
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour], ...(nFlag ? [['flag', 'Requests', nFlag]] : [])].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
     {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>

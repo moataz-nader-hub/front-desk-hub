@@ -177,3 +177,5 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-art svg{left:38%!important;width:62%!important;inset:auto!important;top:0;height:100%;position:absolute}
 .d-bart{opacity:.5;width:46%}.d-bart .sweep{display:none}.d-btxt{padding-right:60px}
 @media(min-width:850px){.d-bart{opacity:1;width:55%}.d-bart .sweep{display:inline}.d-btxt{padding-right:24px}.d-art svg{left:45%!important;width:55%!important}}
+
+.d-ext{margin:2px 0 8px;font-size:11.5px;color:#8b8f9a}

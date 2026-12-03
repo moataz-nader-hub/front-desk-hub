@@ -4666,3 +4666,8 @@ body,
     width: 55% !important;
   }
 }
+.d-ext {
+  margin: 2px 0 8px;
+  font-size: 11.5px;
+  color: #8b8f9a;
+}
