@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { lists } from './opera';
+import { billLine } from './billing';
 import { creditFor, creditFlags } from './credit';
 
 // Checked in today, payment check. Runs on this device from the lists already loaded.
@@ -24,7 +25,7 @@ export function computeWarnings(): { items: Warn[]; total: number; inhouseLoaded
     const key = (rn(a.room) || 'x') + '|' + (dg(a.conf) || '-'); const room = a.room ? 'Room ' + rn(a.room) : 'No room';
     const co = String(a.company || (h && h.company) || '');
     const cf = a.room ? creditFor(a.room).flatMap((x) => creditFlags(x).filter((f) => f.k !== 'split').map((f) => f.t)) : [];
-    const w = (state: Warn['state'], text: string): Warn => ({ key, room: rn(a.room), label: room, state, text: text + (cf.length ? ' Credit Limit report: ' + cf.join('; ') + '.' : '') });
+    const w = (state: Warn['state'], text: string): Warn => ({ key, room: rn(a.room), label: room, state, text: text + (a.room && billLine(a.room, a.conf) ? ' ' + billLine(a.room, a.conf) : '') + (cf.length ? ' Credit Limit report: ' + cf.join('; ') + '.' : '') });
     const pay = String(a.payment || (h && h.payment) || '').trim(); const pt = pay ? ' Payment column: ' + pay + '.' : '';
     if (isNaN(bal)) return w('unknown', 'Unknown, not unpaid: no balance was read' + (H ? '' : ' (In house list not loaded)') + '.' + pt);
     if (/^C-/i.test(co) || /company|corporate/i.test(co)) return w('company', 'Company account, balance ' + bal.toFixed(2) + '. Check the billing instruction.' + pt);

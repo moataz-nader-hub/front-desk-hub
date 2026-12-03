@@ -129,7 +129,8 @@ function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach
 import { store as creditStore } from './credit';
 import { acceptCheckin, clearCiEvents } from './cievents';
 import { clearReports } from './reports';
-export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+import { acceptBilling, clearBilling } from './billing';
+export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); clearBilling(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
@@ -364,7 +365,7 @@ export function startOperaReceiver() {
     const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type; takeClicks(d.payload);
-      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : false;
+      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : false;
       if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };

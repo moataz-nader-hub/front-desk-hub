@@ -4,6 +4,7 @@
 // it answers from the loaded and saved reports. No key, no internet, no cost.
 // It is NOT free-form AI and the UI says so honestly.
 import React, { useRef, useState } from 'react';
+import { billLine } from './billing';
 import { creditFor, creditFlags } from './credit';
 import { Caption, CopyButton, FileButton, Group } from '@instinct/files';
 
@@ -47,11 +48,11 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
       pays: pays.filter(inRoom),
       imms: (imm ? imm.guests : []).filter((g) => rk(g.own) === room || rk(g.room) === room),
       chks: (checkin ? checkin.rows : []).filter(inRoom),
-      cr: creditFor(room),
+      cr: creditFor(room), bill: billLine(room) ? [1] : [],
       fees: (td ? td.rooms : []).filter((e) => rk(e.room) === room),
     };
   };
-  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.cr.length || c.chks.length || c.fees.length;
+  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.bill.length || c.cr.length || c.chks.length || c.fees.length;
 
   const fullSummary = (room, c) => {
     const L = [];
@@ -59,6 +60,7 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
     c.dep.forEach((r) => L.push(`مغادرة: ${r.name}، خروج ${r.dep}${r.depTime ? ' ' + r.depTime : ''}${r.rate ? '، سعر ' + r.rate : ''}${r.pay ? '، دفع ' + r.pay : ''}`));
     c.pays.forEach((p) => L.push(`دفع: ${[p.pay && 'طريقة الدفع ' + p.pay, p.rate && 'السعر ' + p.rate, p.bal != null && p.bal !== '' && 'الباقي ' + p.bal, p.auth && 'تصريح ' + p.auth].filter(Boolean).join('، ')}`));
     c.cr.forEach((x) => L.push(`تقرير الكريدت ليمت: ${[x.pay && 'دفع ' + x.pay, !isNaN(x.balance) && 'الرصيد ' + x.balance.toFixed(2), !isNaN(x.variance) && 'الفارق ' + x.variance.toFixed(2), x.code && 'كود ' + x.code, ...creditFlags(x).map((f) => f.t)].filter(Boolean).join('، ')}`));
+    if (billLine(room)) L.push('قراءة البيلنج: ' + billLine(room));
     c.imms.forEach((g) => L.push(`الجنسية (من الإيميجريشن): ${g.nat || 'مش مطبوعة'}`));
     c.acts.forEach((a) => L.push(`سجل تشيك إن: ${a.date || ''}${a.time ? ' ' + a.time : ''}${a.conf ? '، حجز ' + a.conf : ''}`));
     c.tr.forEach((t) => L.push(`ترايس${t.status ? ' (' + t.status + ')' : ''}: ${t.text}`));
@@ -84,7 +86,7 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
       const c = collect(room);
       if (!hasAny(c)) return { room, text: `مفيش حاجة عن غرفة ${room} في التقارير المحملة والمحفوظة. نزّل التقارير الأول.` };
       if (wants.dep) { const l = c.dep.map((r) => `${r.name}: خروج ${r.dep}${r.depTime ? ' ' + r.depTime : ''}`); return { room, text: l.length ? l.join('\n') : `مفيش مغادرة مسجلة لغرفة ${room}.` }; }
-      if (wants.pay) { const l = c.pays.map((p) => [p.pay && 'طريقة الدفع ' + p.pay, p.rate && 'السعر ' + p.rate, p.bal != null && p.bal !== '' && 'الباقي ' + p.bal].filter(Boolean).join('، ')); const g = c.arr.length ? c.arr[0] : c.dep[0]; const l2 = !l.length && g && g.pay ? [`طريقة الدفع في الحجز: ${g.pay}${g.rate ? '، السعر ' + g.rate : ''}`] : []; return { room, text: (l.concat(l2)).join('\n') || `مفيش بيانات دفع لغرفة ${room}. نزّل تقرير OPERA in-house.` }; }
+      if (wants.pay) { const l = c.pays.map((p) => [p.pay && 'طريقة الدفع ' + p.pay, p.rate && 'السعر ' + p.rate, p.bal != null && p.bal !== '' && 'الباقي ' + p.bal].filter(Boolean).join('، ')); const g = c.arr.length ? c.arr[0] : c.dep[0]; const l2 = !l.length && g && g.pay ? [`طريقة الدفع في الحجز: ${g.pay}${g.rate ? '، السعر ' + g.rate : ''}`] : []; return { room, text: (l.concat(l2, billLine(room) ? ['قراءة البيلنج: ' + billLine(room)] : [])).join('\n') || `مفيش بيانات دفع لغرفة ${room}. نزّل تقرير OPERA in-house.` }; }
       if (wants.nat) { const l = c.imms.map((g) => g.nat || 'مش مطبوعة'); return { room, text: l.length ? 'الجنسية: ' + l.join('، ') : `مفيش جنسية لغرفة ${room}. نزّل تقرير الإيميجريشن.` }; }
       if (wants.trace) { const l = c.tr.map((x) => x.text); return { room, text: l.length ? l.join('\n') : `مفيش ترايسز لغرفة ${room}.` }; }
       if (wants.rate) { const g = c.arr.length ? c.arr[0] : c.dep[0]; const p = c.pays[0]; const v = (p && p.rate) || (g && g.rate); return { room, text: v ? `سعر غرفة ${room}: ${v}` : `مفيش سعر مسجل لغرفة ${room}.` }; }
