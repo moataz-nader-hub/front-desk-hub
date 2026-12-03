@@ -3210,6 +3210,7 @@ body {
   margin-bottom: 12px;
 }
 .lg-card input[type=email],
+.lg-card input[type=text],
 .lg-card input[type=password] {
   display: block;
   width: 100%;
@@ -4810,4 +4811,43 @@ body,
 }
 .d-gen {
   margin: 8px 0;
+}
+.lg-card label.lg-chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.lg-card .lg-chk input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #d6a84a;
+}
+.lg-wrap {
+  background:
+    radial-gradient(
+      800px 400px at 20% -10%,
+      rgba(214, 168, 74, .12),
+      transparent 60%),
+    #0a1430;
+}
+.lg-logo {
+  background:
+    linear-gradient(
+      135deg,
+      #f1d58b,
+      #c9a24b);
+  box-shadow: 0 10px 26px -8px rgba(214, 168, 74, .6);
+}
+.lg-logo svg {
+  stroke: #0a1430;
+}
+.lg-cta {
+  background:
+    linear-gradient(
+      180deg,
+      #f1d58b,
+      #d6a84a) !important;
+  color: #1a1305 !important;
 }

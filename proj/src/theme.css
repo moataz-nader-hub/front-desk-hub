@@ -47,7 +47,7 @@ body{background:#080b12}
 .lg-g{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:#fff;color:#1f1f1f;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
 .lg-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:#7a859c;font-size:12px}.lg-or:before,.lg-or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
 .lg-card label{display:block;font-size:12.5px;color:#a9b2c6;margin-bottom:12px}
-.lg-card input[type=email],.lg-card input[type=password]{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:48px;border-radius:14px;border:1px solid #2a3347;background:#0b101a;color:#eef1f8;padding:0 14px;font:500 16px Inter,system-ui,sans-serif}
+.lg-card input[type=email],.lg-card input[type=text],.lg-card input[type=password]{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:48px;border-radius:14px;border:1px solid #2a3347;background:#0b101a;color:#eef1f8;padding:0 14px;font:500 16px Inter,system-ui,sans-serif}
 .lg-card input:focus{outline:2px solid rgba(233,234,238,.55);outline-offset:1px}
 .lg-row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}.lg-row .lg-chk{display:flex;align-items:center;gap:8px;margin:0}
 .lg-link{background:none;border:0;color:#e9eaee;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
@@ -193,3 +193,9 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-find .d-btnrow button{color:#1b1405}
 .d-gen .d-chip{display:inline-block;padding:6px 12px;border-radius:999px;background:#0f1d3d;color:#e7c26a;font-size:13px;font-weight:700;margin:0 6px 6px 0;border:1px solid #c9a24b}
 .d-gen{margin:8px 0}
+.lg-card label.lg-chk{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.lg-card .lg-chk input{width:20px;height:20px;margin:0;accent-color:#d6a84a}
+.lg-wrap{background:radial-gradient(800px 400px at 20% -10%,rgba(214,168,74,.12),transparent 60%),#0a1430}
+.lg-logo{background:linear-gradient(135deg,#f1d58b,#c9a24b);box-shadow:0 10px 26px -8px rgba(214,168,74,.6)}
+.lg-logo svg{stroke:#0a1430}
+.lg-cta{background:linear-gradient(180deg,#f1d58b,#d6a84a)!important;color:#1a1305!important}

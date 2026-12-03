@@ -35078,7 +35078,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var onUser = (cb2) => onAuthStateChanged(auth, cb2);
   var nice = (e6) => {
     const c = String(e6?.code || "");
-    const m = { "auth/invalid-credential": "Wrong email or password.", "auth/wrong-password": "Wrong email or password.", "auth/user-not-found": "No account with that email.", "auth/email-already-in-use": "That email already has an account. Try signing in.", "auth/weak-password": "Use at least 6 characters.", "auth/invalid-email": "That email does not look right.", "auth/popup-closed-by-user": "Sign-in window was closed.", "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again, or use email and password.", "auth/cancelled-popup-request": "Sign-in was cancelled. Try again.", "auth/network-request-failed": "No connection. Try again online.", "auth/too-many-requests": "Too many tries. Wait a bit and retry.", "auth/unauthorized-domain": "This site is not authorised in Firebase yet." };
+    const m = { "auth/invalid-credential": "Wrong username, email or password.", "auth/wrong-password": "Wrong username, email or password.", "auth/user-not-found": "No account with that username or email.", "auth/email-already-in-use": "That username or email already has an account. Try signing in.", "auth/weak-password": "Use at least 8 characters.", "auth/invalid-email": "That email does not look right.", "auth/popup-closed-by-user": "Sign-in window was closed.", "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again, or use email and password.", "auth/cancelled-popup-request": "Sign-in was cancelled. Try again.", "auth/network-request-failed": "No connection. Try again online.", "auth/too-many-requests": "Too many tries. Wait a bit and retry.", "auth/unauthorized-domain": "This site is not authorised in Firebase yet." };
     return m[c] || "Something went wrong. Try again.";
   };
   async function google() {
@@ -101463,10 +101463,19 @@ ${note.trim()}`].filter(Boolean).join("\n");
       setGuest(true);
     } });
   }
+  var UDOM = "@users.front-desk-hub.app";
+  var toEmail = (v) => {
+    const t = v.trim();
+    return t.includes("@") ? t : t.toLowerCase() + UDOM;
+  };
+  var okUser = (v) => /^[a-zA-Z0-9._-]{3,30}$/.test(v.trim());
+  var MINPW = 8;
   function Login({ onGuest }) {
     const [mode, setMode] = (0, import_react15.useState)("in");
     const [email, setEmail] = (0, import_react15.useState)("");
     const [pw2, setPw] = (0, import_react15.useState)("");
+    const [pw22, setPw2] = (0, import_react15.useState)("");
+    const [show2, setShow] = (0, import_react15.useState)(false);
     const [stay, setStay] = (0, import_react15.useState)(true);
     const [msg, setMsg] = (0, import_react15.useState)("");
     const [ok, setOk] = (0, import_react15.useState)("");
@@ -101482,21 +101491,42 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
       setBusy(false);
     };
+    const isUser = !!email.trim() && !email.includes("@");
     const submit = (e6) => {
       e6.preventDefault();
-      if (!email) {
-        setMsg("Enter your email.");
+      if (!email.trim()) {
+        setMsg("Enter your username or email.");
         return;
       }
-      if (mode === "reset") return run(async () => {
-        await reset(email);
-        setOk("Reset link sent. Check your inbox.");
-      });
+      if (isUser && !okUser(email)) {
+        setMsg("Username: 3 to 30 letters, numbers, dot, dash or underscore. No spaces.");
+        return;
+      }
+      if (mode === "reset") {
+        if (isUser) {
+          setMsg("Password reset by email only works for accounts made with an email. For a username account, ask the admin.");
+          return;
+        }
+        return run(async () => {
+          await reset(email.trim());
+          setOk("Reset link sent. Check your inbox.");
+        });
+      }
       if (!pw2) {
         setMsg("Enter your password.");
         return;
       }
-      return run(() => mode === "in" ? emailIn(email, pw2, stay) : emailUp(email, pw2));
+      if (mode === "up") {
+        if (pw2.length < MINPW) {
+          setMsg("Use at least " + MINPW + " characters.");
+          return;
+        }
+        if (pw2 !== pw22) {
+          setMsg("The two passwords do not match.");
+          return;
+        }
+      }
+      return run(() => mode === "in" ? emailIn(toEmail(email), pw2, stay) : emailUp(toEmail(email), pw2));
     };
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "lg-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { viewBox: "0 0 24 24", children: [
@@ -101514,13 +101544,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("form", { onSubmit: submit, children: [
         /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
-          "Email",
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "email", autoComplete: "email", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "you@example.com" })
+          "Username or email",
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "text", autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: "username", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "username or you@example.com" })
         ] }),
         mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
           "Password",
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: "Your password" })
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: show2 ? "text" : "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: mode === "up" ? "At least " + MINPW + " characters" : "Your password" })
         ] }) : null,
+        mode === "up" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
+          "Repeat password",
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: show2 ? "text" : "password", autoComplete: "new-password", value: pw22, onChange: (e6) => setPw2(e6.target.value), placeholder: "Same password again" })
+        ] }) : null,
+        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "lg-chk", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "checkbox", checked: show2, onChange: (e6) => setShow(e6.target.checked) }),
+          "Show password"
+        ] }) : null,
+        mode === "up" && isUser ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "lg-sub", children: "Username accounts cannot reset the password by email. Write it down, or sign up with an email instead." }) : null,
         mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "lg-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "lg-chk", children: [
             /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "checkbox", checked: stay, onChange: (e6) => setStay(e6.target.checked) }),
