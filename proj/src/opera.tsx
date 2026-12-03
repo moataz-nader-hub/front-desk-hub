@@ -51,12 +51,23 @@ const sstr = (v: any, n = 80) => (typeof v === 'string' ? v.slice(0, n) : typeof
 function acceptList(p: any): boolean {
   if (!p || p.type !== 'opera-reslist' || !Array.isArray(p.rows)) return false;
   const lt = ['arrivals', 'departures', 'inhouse'].includes(p.listType) ? p.listType : 'unknown';
+  const cols = (Array.isArray(p.columns) ? p.columns : []).slice(0, 40).map((c: any) => {
+    const o = typeof c === 'string' ? { key: c } : (c || {}); const raw = lstr(o.key || o.field || o.id || o.name || o.label, 40);
+    const key = (HMAP[raw.toLowerCase()] || raw) as string; const label = lstr(o.label || o.title || o.name || raw, 40);
+    return { key, label: label || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === 'more' || o.primary === false) };
+  }).filter((c: any) => c.key);
+  if (lt !== 'unknown') listCols[lt] = cols;
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
   const lrates = cleanRates(p.rates);
-  const refresh = lt !== 'unknown' && !!lists[lt];
+  if (lt === 'unknown') {
+    const hs = cols.length ? cols.map((c: any) => c.label) : LH;
+    const ks = cols.length ? cols.map((c: any) => c.key) : ['room', 'balance', 'rate', 'etd', 'company', 'name', 'conf', 'adults', 'children', 'agent', 'nights', 'source', 'rateCode', 'resType', 'arrival', 'departure', 'property'];
+    return acceptPage({ type: 'opera-page', v: 1, title: 'Unrecognised page' + (p.title || p.pageTitle ? ': ' + lstr(p.title || p.pageTitle, 120) : ''), breadcrumb: lstr(p.breadcrumb, 160), warnings: ['The Hub could not tell if this is Arrivals, Departures or In house.'], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r: any) => ks.map((k: string) => (r as any)[k] === undefined ? '' : String((r as any)[k]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
+  }
+  const refresh = !!lists[lt];
   pendingList = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
   window.dispatchEvent(new Event(refresh ? 'hub-reslist-refresh' : 'hub-reslist'));
   return true;
@@ -89,6 +100,7 @@ const cleanRates = (r: any) => {
 };
 const dateMap = (pg: any) => { const m: any = {}; (pg.sections || []).forEach((s: any) => s.pairs.forEach((x: any) => { if (x.dateColumn) m[x.label] = x.value; })); return m; };
 const lists: any = {};
+const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
 export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]); try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
@@ -112,9 +124,9 @@ function pageAsList(p: any): any {
   }
   return null;
 }
-function acceptPage(p: any): boolean {
+function acceptPage(p: any, noList?: boolean): boolean {
   if (!p || p.type !== 'opera-page') return false;
-  const asList = pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
+  const asList = noList ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
     leadingExtraCols: Number(t && t.leadingExtraCols) || 0, section: lstr(t && t.section, 120),
@@ -336,12 +348,15 @@ const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: '
 function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
   const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
   const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
-  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.room, x.balance, x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
+  const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const [more, setMore] = useState(false);
+  const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
+  const tbl = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: r.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key])))) } : { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.room, x.balance, x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
   return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
     <div className="op-grid"><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
     <RatesCard r={l.rates} />
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <TableView t={tbl} i={0} title="Reservations" />
+    {cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}
     <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p></section>;
 }
 export function OperaPanel() {

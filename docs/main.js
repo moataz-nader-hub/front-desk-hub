@@ -35711,6 +35711,14 @@ This typically indicates that your device does not have a healthy Internet conne
   function acceptList(p) {
     if (!p || p.type !== "opera-reslist" || !Array.isArray(p.rows)) return false;
     const lt3 = ["arrivals", "departures", "inhouse"].includes(p.listType) ? p.listType : "unknown";
+    const cols = (Array.isArray(p.columns) ? p.columns : []).slice(0, 40).map((c) => {
+      const o = typeof c === "string" ? { key: c } : c || {};
+      const raw = lstr(o.key || o.field || o.id || o.name || o.label, 40);
+      const key2 = HMAP[raw.toLowerCase()] || raw;
+      const label2 = lstr(o.label || o.title || o.name || raw, 40);
+      return { key: key2, label: label2 || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === "more" || o.primary === false) };
+    }).filter((c) => c.key);
+    if (lt3 !== "unknown") listCols[lt3] = cols;
     const rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
       conf: sstr(r.conf, 20),
       key: sstr(r.key, 16),
@@ -35734,7 +35742,12 @@ This typically indicates that your device does not have a healthy Internet conne
       departure: sstr(r.departure, 20)
     }));
     const lrates = cleanRates(p.rates);
-    const refresh = lt3 !== "unknown" && !!lists[lt3];
+    if (lt3 === "unknown") {
+      const hs = cols.length ? cols.map((c) => c.label) : LH;
+      const ks = cols.length ? cols.map((c) => c.key) : ["room", "balance", "rate", "etd", "company", "name", "conf", "adults", "children", "agent", "nights", "source", "rateCode", "resType", "arrival", "departure", "property"];
+      return acceptPage({ type: "opera-page", v: 1, title: "Unrecognised page" + (p.title || p.pageTitle ? ": " + lstr(p.title || p.pageTitle, 120) : ""), breadcrumb: lstr(p.breadcrumb, 160), warnings: ["The Hub could not tell if this is Arrivals, Departures or In house."], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r) => ks.map((k3) => r[k3] === void 0 ? "" : String(r[k3]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
+    }
+    const refresh = !!lists[lt3];
     pendingList = { refresh, rates: lrates, listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
     window.dispatchEvent(new Event(refresh ? "hub-reslist-refresh" : "hub-reslist"));
     return true;
@@ -35790,6 +35803,7 @@ This typically indicates that your device does not have a healthy Internet conne
     return m;
   };
   var lists = {};
+  var listCols = {};
   var NKEY = "hub.names.v1";
   var NDAYS = 3;
   function persistNames() {
@@ -35855,9 +35869,9 @@ This typically indicates that your device does not have a healthy Internet conne
     }
     return null;
   }
-  function acceptPage(p) {
+  function acceptPage(p, noList) {
     if (!p || p.type !== "opera-page") return false;
-    const asList = pageAsList(p);
+    const asList = noList ? null : pageAsList(p);
     if (asList && asList.rows.length) return acceptList(asList);
     const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t) => ({
       headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h) => lstr(h, 80)),
@@ -36352,7 +36366,10 @@ This typically indicates that your device does not have a healthy Internet conne
     const r = l.rows;
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
     const rooms = new Set(r.map((x4) => x4.room).filter(Boolean)).size;
-    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.room, x4.balance, x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
+    const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
+    const [more, setMore] = (0, import_react3.useState)(false);
+    const shown = cols ? cols.filter((c) => more || !c.more) : null;
+    const tbl = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: r.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]))) } : { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.room, x4.balance, x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
@@ -36380,6 +36397,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tbl, i: 0, title: "Reservations" }),
+      cols && cols.some((c) => c.more) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setMore(!more), children: more ? "Fewer columns" : "More columns" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
         "Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. ",
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: () => {
