@@ -3578,3 +3578,76 @@ body {
 .op-steps li {
   margin: 6px 0;
 }
+.op-tbl {
+  margin: 12px 0 4px;
+}
+.op-tools {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.op-tools input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid #2a3347;
+  background: #192133;
+  color: #eef1f8;
+  padding: 0 10px;
+  font:
+    14px Inter,
+    system-ui,
+    sans-serif;
+}
+.op-tools button,
+.op-x {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #2a3347;
+  background: #192133;
+  color: #ebbc4b;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+}
+.op-x {
+  min-height: 32px;
+}
+.op-scroll {
+  overflow: auto;
+  max-height: 340px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 12px;
+}
+.op-scroll table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font:
+    12.5px Inter,
+    system-ui,
+    sans-serif;
+}
+.op-scroll th {
+  position: sticky;
+  top: 0;
+  background: #1d2740;
+  color: #a9b2c6;
+  text-align: left;
+  padding: 8px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.op-scroll td {
+  padding: 7px 10px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  white-space: nowrap;
+}
+.op-warn {
+  color: #f0a23b;
+  font-size: 13px;
+  margin: 6px 0;
+}

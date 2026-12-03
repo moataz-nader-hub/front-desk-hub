@@ -60,6 +60,22 @@ function acceptList(p: any): boolean {
   return true;
 }
 
+// Generic captured page (tables may hold guest names): memory only, cleared on close or reload.
+let pagePending: any = null;
+const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
+function acceptPage(p: any): boolean {
+  if (!p || p.type !== 'opera-page') return false;
+  const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
+    headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
+    leadingExtraCols: Number(t && t.leadingExtraCols) || 0,
+    rows: (Array.isArray(t && t.rows) ? t.rows : []).slice(0, 500).map((r: any) => (Array.isArray(r) ? r : []).slice(0, 60).map((c: any) => lstr(c))),
+  }));
+  const kv = (a: any) => (Array.isArray(a) ? a : []).slice(0, 200).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300) }));
+  pagePending = { title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
+  window.dispatchEvent(new Event('hub-page'));
+  return true;
+}
+
 let started = false;
 export function startOperaReceiver() {
   if (started) return; started = true;
@@ -68,6 +84,8 @@ export function startOperaReceiver() {
     const d: any = e.data;
     if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-dashboard') {
       if (accept(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
+    } else if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-page') {
+      if (acceptPage(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
     } else if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-reslist') {
       if (acceptList(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
     } else if (d && d.type === 'text') accept(d);
@@ -147,4 +165,37 @@ export function OperaSettings() {
     <p className="st-m">On a PC you can also drag this button to the bookmarks bar: <a ref={ref} className="op-bm" draggable onClick={(e) => e.preventDefault()}>Send to Hub</a></p>
     <p className="st-m">Only the OPERA page can send data here, and only numbers are kept on this device.</p>
   </section>;
+}
+
+const tsvEsc = (s: string) => String(s).replace(/[\t\r\n]+/g, ' ');
+function TableView({ t, i }: { t: any; i: number }) {
+  const [q, setQ] = useState(''); const [sc, setSc] = useState(-1); const [asc, setAsc] = useState(true); const [msg, setMsg] = useState('');
+  const n = Math.max(t.headers.length, ...t.rows.map((r: string[]) => r.length), 0);
+  const heads = Array.from({ length: n }, (_, k) => t.headers[k] || '');
+  let rows: string[][] = t.rows.filter((r: string[]) => !q || r.join(' ').toLowerCase().includes(q.toLowerCase()));
+  if (sc >= 0) rows = [...rows].sort((a, b) => { const x = a[sc] || '', y = b[sc] || ''; const nx = parseFloat(x.replace(/,/g, '')), ny = parseFloat(y.replace(/,/g, '')); const c = !isNaN(nx) && !isNaN(ny) ? nx - ny : x.localeCompare(y); return asc ? c : -c; });
+  const copy = async () => {
+    const tsv = [heads.map(tsvEsc).join('\t'), ...rows.map((r) => heads.map((_, k) => tsvEsc(r[k] || '')).join('\t'))].join('\n');
+    try { await navigator.clipboard.writeText(tsv); setMsg('Copied'); } catch (e) { const ta = document.createElement('textarea'); ta.value = tsv; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); setMsg('Copied'); } catch (x) { setMsg('Copy failed'); } ta.remove(); }
+    setTimeout(() => setMsg(''), 2000);
+  };
+  return <div className="op-tbl"><div className="op-h"><b>Table {i + 1}</b><span className="st-m">{rows.length} of {t.rows.length} rows</span></div>
+    <div className="op-tools"><input placeholder="Search this table" value={q} onChange={(e) => setQ(e.target.value)} /><button onClick={copy}>{msg || 'Copy as TSV'}</button></div>
+    <div className="op-scroll"><table><thead><tr>{heads.map((h, k) => <th key={k} onClick={() => { if (sc === k) setAsc(!asc); else { setSc(k); setAsc(true); } }}>{h || '#'}{sc === k ? (asc ? ' ▲' : ' ▼') : ''}</th>)}</tr></thead>
+      <tbody>{rows.slice(0, 300).map((r, ri) => <tr key={ri}>{heads.map((_, k) => <td key={k}>{r[k] || ''}</td>)}</tr>)}</tbody></table></div>
+    {rows.length > 300 ? <p className="st-m">Showing the first 300 rows. Use search, or Copy as TSV for all {rows.length}.</p> : null}</div>;
+}
+export function PageCard() {
+  const [p, setP] = useState<any>(pagePending);
+  useEffect(() => { const f = () => setP(pagePending ? { ...pagePending } : null); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  if (!p) return null;
+  const close = () => { pagePending = null; setP(null); };
+  return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
+    {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
+    {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
+    {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    {p.tiles.length ? <div className="op-grid">{p.tiles.map((x: any, i: number) => <div key={i} className="op-t"><small>{x.label}</small><b>{x.value}</b></div>)}</div> : null}
+    {p.fields.length ? <div className="op-flat">{p.fields.map((x: any, i: number) => <div key={i} className="st-row"><span>{x.label}</span><b>{x.value}</b></div>)}</div> : null}
+    {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
+    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }

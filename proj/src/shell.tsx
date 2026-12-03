@@ -3,7 +3,7 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { DashCard } from './opera';
+import { DashCard, PageCard } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
@@ -314,7 +314,7 @@ export function Shell() {
     <div className="shg-top"><div className="lg"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Shoghli' : TABS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? greet() + ' · Ready for today\'s desk shift?' : SUBT[S.tab]}</small></div></div>
     <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{t}</span></button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
-    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><DashCard /><HubApp /></div> : null}
+    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><PageCard /><DashCard /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
