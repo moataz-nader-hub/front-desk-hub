@@ -35713,6 +35713,8 @@ This typically indicates that your device does not have a healthy Internet conne
     const lt3 = ["arrivals", "departures", "inhouse"].includes(p.listType) ? p.listType : "unknown";
     const rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
       conf: sstr(r.conf, 20),
+      key: sstr(r.key, 16),
+      rateIcon: !!r.rateIcon,
       name: sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
@@ -35728,17 +35730,104 @@ This typically indicates that your device does not have a healthy Internet conne
       arrival: sstr(r.arrival, 20),
       departure: sstr(r.departure, 20)
     }));
-    pendingList = { listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
-    window.dispatchEvent(new Event("hub-reslist"));
+    const lrates = cleanRates(p.rates);
+    const refresh = lt3 !== "unknown" && !!lists[lt3];
+    pendingList = { refresh, rates: lrates, listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+    window.dispatchEvent(new Event(refresh ? "hub-reslist-refresh" : "hub-reslist"));
     return true;
   }
   var pagePending = null;
   var pages = [];
+  var RK = "hub.rates.v1";
+  function rateStore() {
+    try {
+      return JSON.parse(localStorage.getItem(RK) || "{}");
+    } catch (e6) {
+      return {};
+    }
+  }
+  function rateCompare(p) {
+    const r = p && p.rates;
+    const key2 = lstr(p && p.confKey, 20);
+    if (!r || !key2 || !Array.isArray(r.byDate)) return null;
+    const st3 = rateStore();
+    const old = st3[key2];
+    const cur = {};
+    r.byDate.slice(0, 120).forEach((x4) => {
+      cur[lstr(x4.date, 12)] = Number(x4.rate) || 0;
+    });
+    const res = old ? { was: old.avg, now: r.summary && r.summary.avg, changed: Object.keys(cur).filter((d) => old.byDate && old.byDate[d] !== void 0 && old.byDate[d] !== cur[d]).map((d) => ({ date: d, was: old.byDate[d], now: cur[d] })) } : null;
+    st3[key2] = { avg: r.summary && Number(r.summary.avg) || 0, byDate: cur, at: Date.now() };
+    const ks = Object.keys(st3);
+    if (ks.length > 300) ks.sort((a, b) => st3[a].at - st3[b].at).slice(0, ks.length - 300).forEach((k3) => delete st3[k3]);
+    try {
+      localStorage.setItem(RK, JSON.stringify(st3));
+    } catch (e6) {
+    }
+    return res;
+  }
+  var cleanRates = (r) => {
+    if (!r || typeof r !== "object") return null;
+    const n = (v) => typeof v === "number" && isFinite(v) ? v : Number(v) || 0;
+    return {
+      byDate: (Array.isArray(r.byDate) ? r.byDate : []).slice(0, 120).map((x4) => ({ date: lstr(x4 && x4.date, 12), rate: n(x4 && x4.rate), rateCode: lstr(x4 && x4.rateCode, 20) })),
+      summary: r.summary && typeof r.summary === "object" ? { nights: n(r.summary.nights), min: n(r.summary.min), max: n(r.summary.max), avg: n(r.summary.avg), distinct: n(r.summary.distinct) } : null,
+      changes: (Array.isArray(r.changes) ? r.changes : []).slice(0, 60).map((c) => ({ kind: lstr(c && c.kind, 30), from: lstr(c && c.from, 12), to: lstr(c && c.to, 12), previous: n(c && c.previous), current: n(c && c.current), delta: n(c && c.delta), rate: n(c && c.rate), nightsDifferent: n(c && c.nightsDifferent), dates: (Array.isArray(c && c.dates) ? c.dates : []).slice(0, 30).map((d) => lstr(d, 12)) })),
+      totalCheck: r.totalCheck && typeof r.totalCheck === "object" ? { sumOfNights: n(r.totalCheck.sumOfNights), totalCostOfStay: n(r.totalCheck.totalCostOfStay), diff: n(r.totalCheck.diff), note: lstr(r.totalCheck.note, 160) } : null,
+      rateCodeSpread: (Array.isArray(r.rateCodeSpread) ? r.rateCodeSpread : []).slice(0, 30).map((s) => ({ rateCode: lstr(s && s.rateCode, 20), rates: (Array.isArray(s && s.rates) ? s.rates : []).slice(0, 20).map((x4) => ({ rate: n(x4 && x4.rate), count: n(x4 && x4.count) })) })),
+      varies: n(r.varies),
+      zeroRate: n(r.zeroRate)
+    };
+  };
+  var dateMap = (pg2) => {
+    const m = {};
+    (pg2.sections || []).forEach((s) => s.pairs.forEach((x4) => {
+      if (x4.dateColumn) m[x4.label] = x4.value;
+    }));
+    return m;
+  };
   var lists = {};
+  var NKEY = "hub.names.v1";
+  var NDAYS = 3;
+  function persistNames() {
+    try {
+      const keep = {};
+      Object.keys(lists).forEach((k3) => {
+        keep[k3] = lists[k3];
+      });
+      if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep }));
+      else localStorage.removeItem(NKEY);
+    } catch (e6) {
+    }
+  }
+  function clearNames() {
+    Object.keys(lists).forEach((k3) => delete lists[k3]);
+    try {
+      localStorage.removeItem(NKEY);
+    } catch (e6) {
+    }
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  (function loadNames() {
+    try {
+      const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (!o) return;
+      if (Date.now() - o.saved > NDAYS * 864e5) {
+        localStorage.removeItem(NKEY);
+        return;
+      }
+      Object.keys(o.lists || {}).forEach((k3) => {
+        lists[k3] = o.lists[k3];
+      });
+    } catch (e6) {
+    }
+  })();
   var lastKind = "";
-  function saveList(lt3, rows, total) {
-    lists[lt3] = { rows, total, at: Date.now() };
-    lastKind = lt3;
+  function saveList(lt3, rows, total, rates, refresh) {
+    const had = !!lists[lt3];
+    lists[lt3] = { rows, total, rates: rates || null, at: Date.now() };
+    if (!had && !refresh) lastKind = lt3;
+    persistNames();
     window.dispatchEvent(new Event("hub-page"));
   }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
@@ -35747,17 +35836,24 @@ This typically indicates that your device does not have a healthy Internet conne
     const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t) => ({
       headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h) => lstr(h, 80)),
       leadingExtraCols: Number(t && t.leadingExtraCols) || 0,
+      section: lstr(t && t.section, 120),
       rows: (Array.isArray(t && t.rows) ? t.rows : []).slice(0, 500).map((r) => (Array.isArray(r) ? r : []).slice(0, 60).map((c) => lstr(c)))
     }));
     const kv = (a) => (Array.isArray(a) ? a : []).slice(0, 200).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300) }));
-    pagePending = { title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
+    const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300), type: lstr(x4 && x4.type, 10), dateColumn: !!(x4 && x4.dateColumn), repeat: !!(x4 && x4.repeat) })) })) : null;
+    const rates = cleanRates(p.rates);
+    pagePending = { rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
     const key2 = pagePending.title + "|" + pagePending.breadcrumb;
     const ix2 = pages.findIndex((x4) => x4.key === key2);
     pagePending.key = key2;
-    if (ix2 >= 0) pages.splice(ix2, 1);
+    if (ix2 >= 0) {
+      const old = pages[ix2];
+      pagePending.prevDates = dateMap(old);
+      pages.splice(ix2, 1);
+    }
     pages.unshift(pagePending);
     pages.length = Math.min(pages.length, 12);
-    lastKind = "page";
+    if (ix2 < 0) lastKind = "page";
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
@@ -35963,7 +36059,12 @@ This typically indicates that your device does not have a healthy Internet conne
         "On a PC you can also drag this button to the bookmarks bar: ",
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { ref, className: "op-bm", draggable: true, onClick: (e6) => e6.preventDefault(), children: "Send to Hub" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Only the OPERA page can send data here, and only numbers are kept on this device." })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Only the OPERA page can send data here. Reservation lists keep guest names on this device only, never in the cloud or in Export backup, and they are deleted after 3 days." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: () => {
+        clearNames();
+        setMsg("Names cleared");
+        setTimeout(() => setMsg(""), 2e3);
+      }, children: "Clear saved names" }) })
     ] });
   }
   var tsvEsc = (s) => String(s).replace(/[\t\r\n]+/g, " ");
@@ -36061,7 +36162,167 @@ This typically indicates that your device does not have a healthy Internet conne
     });
     return order.filter((g) => out[g]).map((g) => [g, out[g]]);
   }
+  var isAmt = (x4) => x4.type === "amount" || /^(AED|USD|EUR)?\s?-?[\d,]+\.\d{2}$/.test(x4.value || "");
+  function PairGrid({ pairs }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-pairs", children: pairs.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.label || "-" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: isAmt(x4) ? "amt" : "", children: x4.value || "-" })
+    ] }, i)) });
+  }
+  function ByDate({ pairs, prev }) {
+    const num5 = (s) => parseFloat(String(s).replace(/[^\d.\-]/g, ""));
+    let last = null;
+    const nightly = pairs.every((x4) => isAmt(x4));
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: nightly ? "Rates by date" : "By date" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Date" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: nightly ? "Rate" : "Value" }),
+          nightly ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Change" }) : null
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: pairs.map((x4, i) => {
+          const n = num5(x4.value);
+          let ch = "";
+          if (nightly && last !== null && !isNaN(n) && n !== last) ch = (n > last ? "\u25B2 +" : "\u25BC ") + Math.round((n - last) * 100) / 100;
+          if (nightly && !isNaN(n)) last = n;
+          const was = prev && prev[x4.label] && prev[x4.label] !== x4.value ? "was " + prev[x4.label] : "";
+          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: x4.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: nightly ? "amt" : "", children: x4.value }),
+            nightly ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: [ch, was].filter(Boolean).join(" \xB7 ") || "-" }) : null
+          ] }, i);
+        }) })
+      ] }) })
+    ] });
+  }
+  var money = (n) => (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var dlt = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + money(Math.abs(n));
+  function RatesCard({ r, cmp: cmp2 }) {
+    if (!r) return null;
+    const spread = (r.rateCodeSpread || []).length;
+    const ch = (r.changes || []).length;
+    let last = null;
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-rates", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Rate changes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-strip", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.varies || 0 }),
+          " reservations with changing rates"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: spread }),
+          " rate codes with different rates"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: ch }),
+          " changes"
+        ] }),
+        r.zeroRate ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.zeroRate }),
+          " zero rate"
+        ] }) : null
+      ] }),
+      cmp2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        cmp2.changed && cmp2.changed.length ? "Since the last read: " + cmp2.changed.map((x4) => x4.date + " was " + money(x4.was) + ", now " + money(x4.now)).join("; ") : "No rate change since the last read.",
+        cmp2.was !== void 0 && cmp2.now !== void 0 && cmp2.was !== cmp2.now ? " Average rate was " + money(cmp2.was) + ", now " + money(cmp2.now) + "." : ""
+      ] }) : null,
+      r.summary ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pairs", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Nights" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: r.summary.nights })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Lowest rate" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.min) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Highest rate" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.max) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Average rate" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.avg) })
+        ] })
+      ] }) : null,
+      r.byDate && r.byDate.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Date" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Rate" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Change" })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: r.byDate.map((x4, i) => {
+          const d = last === null ? 0 : x4.rate - last;
+          last = x4.rate;
+          return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("td", { children: [
+              x4.date,
+              x4.rateCode ? " \xB7 " + x4.rateCode : ""
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: "amt", children: money(x4.rate) }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: d > 0 ? "up" : d < 0 ? "down" : "", children: d ? dlt(d) + " AED" : "-" })
+          ] }, i);
+        }) })
+      ] }) }) : null,
+      (r.changes || []).filter((c) => c.kind === "summary-rate-differs").map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+        "The summary rate ",
+        money(c.rate),
+        " differs from ",
+        c.nightsDifferent,
+        " night(s)",
+        c.dates && c.dates.length ? ": " + c.dates.join(", ") : "",
+        "."
+      ] }, i)),
+      r.totalCheck && r.totalCheck.diff ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+        "Nights add up to ",
+        money(r.totalCheck.sumOfNights),
+        " but Total Cost of Stay is ",
+        money(r.totalCheck.totalCostOfStay),
+        " (difference ",
+        dlt(r.totalCheck.diff),
+        " AED). ",
+        r.totalCheck.note
+      ] }) : null,
+      (r.rateCodeSpread || []).map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        s.rateCode,
+        ": ",
+        s.rates.map((x4) => money(x4.rate) + " x " + x4.count).join(", ")
+      ] }, i))
+    ] });
+  }
+  function PageV2({ p, close }) {
+    const [rep, setRep] = (0, import_react3.useState)(false);
+    const names = p.sections.map((s) => s.title);
+    const dates = p.sections.flatMap((s) => s.pairs.filter((x4) => x4.dateColumn));
+    const orphan = p.tables.map((t, i) => [t, i]).filter(([t]) => !names.includes(t.section));
+    const hasRep = p.sections.some((s) => s.pairs.some((x4) => x4.repeat));
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
+      ] }),
+      p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
+      p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
+      p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      p.sections.map((s, si) => {
+        const pairs = s.pairs.filter((x4) => !x4.dateColumn && (rep || !x4.repeat));
+        const tbs = p.tables.map((t, i) => [t, i]).filter(([t]) => t.section === s.title);
+        if (!pairs.length && !tbs.length) return null;
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: s.title || "Details" }),
+          pairs.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs }) : null,
+          tbs.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i))
+        ] }, si);
+      }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
+      dates.length && !(p.rates && p.rates.byDate.length) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ByDate, { pairs: dates, prev: p.prevDates }) : null,
+      orphan.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
+      hasRep ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setRep(!rep), children: rep ? "Hide repeated" : "Show repeated" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+    ] });
+  }
   function PageView({ p, close }) {
+    if (p.v2) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageV2, { p, close });
     const secs = import_react3.default.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
@@ -36071,6 +36332,7 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
       secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: g }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: its.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
@@ -36112,6 +36374,7 @@ This typically indicates that your device does not have a healthy Internet conne
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: sum2("children") })
         ] })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: l.rates }),
       l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
         r.length,
         " of ",
@@ -36119,7 +36382,13 @@ This typically indicates that your device does not have a healthy Internet conne
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tbl, i: 0, title: "Reservations" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        "Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. ",
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: () => {
+          clearNames();
+          close();
+        }, children: "Clear saved names" })
+      ] })
     ] });
   }
   function OperaPanel() {
@@ -36144,6 +36413,7 @@ This typically indicates that your device does not have a healthy Internet conne
     ] }, k3);
     const closeList = (lt3) => () => {
       delete lists[lt3];
+      persistNames();
       bump((n) => n + 1);
     };
     const pg2 = pages[Math.min(pi, pages.length - 1)];
@@ -95325,7 +95595,7 @@ ${S}
 
   // src/journal.ts
   var isJournalText = (t) => /Journal by Cashier and Transaction Code/i.test(t.slice(0, 2e3));
-  var money = (s) => Number(String(s).replace(/,/g, ""));
+  var money2 = (s) => Number(String(s).replace(/,/g, ""));
   function parseJournal(text) {
     const rows = [];
     let from = "";
@@ -95339,12 +95609,12 @@ ${S}
       const f = l.match(/Filter From Date\s+(\d\d-\d\d-\d\d)\s+To Date\s+(\d\d-\d\d-\d\d)/);
       if (f) from = f[1] === f[2] ? f[1] : `${f[1]} to ${f[2]}`;
       const g = l.match(/Grand Total\s+(-?[\d,]+\.\d\d)\s+(-?[\d,]+\.\d\d)/);
-      if (g) grand = { debit: money(g[1]), credit: money(g[2]) };
+      if (g) grand = { debit: money2(g[1]), credit: money2(g[2]) };
       const m = l.match(re);
       if (!m) continue;
       let name4 = m[4].trim();
       if (name4.length >= 32) name4 += "\u2026";
-      const fee = money(m[9]) - money(m[10]);
+      const fee = money2(m[9]) - money2(m[10]);
       codeCount[m[5]] = (codeCount[m[5]] || 0) + 1;
       rows.push({ date: m[1], time: m[2], room: m[3].replace(/^0+(?=\d)/, ""), name: name4, code: m[5], desc: m[6].trim(), fee });
     }
@@ -97483,7 +97753,7 @@ ${S}
     /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: l })
   ] });
   var R42 = (r) => String(r).padStart(4, "0");
-  var money2 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var money3 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var SIZES = { Any: 0, "Over 10": 10, "Over 50": 50, "Over 100": 100 };
   function RateCheck({ rc: rc2, log, checkin }) {
     const [scope, setScope] = (0, import_react10.useState)("");
@@ -97506,7 +97776,7 @@ ${S}
     const rows = base.filter(f).filter((r) => !q3 || `${r.room} ${r.name} ${r.code}`.toLowerCase().includes(q3.toLowerCase())).sort((a, b) => show2 === "Variance" ? Math.abs(b.variance) - Math.abs(a.variance) : Number(a.room) - Number(b.room));
     const c = (fn) => base.filter(fn).length;
     const tone = (v) => v < 0 ? "hub-bad" : "hub-warn";
-    const text = rows.map((r) => `${R42(r.room)} ${r.code} ${r.arr} to ${r.dep}: code ${money2(r.codeAmt)}, rate ${money2(r.rateAmt)}, variance ${money2(r.variance)}${r.dnc ? ", DO NOT CHARGE CARD" : r.vcc ? `, virtual card${r.vccFrom ? " from " + r.vccFrom : ""}${r.vccAmt ? ", AED " + r.vccAmt : ""}` : ""}${r.noEmail ? ", email missing" : ""}`).join("\n");
+    const text = rows.map((r) => `${R42(r.room)} ${r.code} ${r.arr} to ${r.dep}: code ${money3(r.codeAmt)}, rate ${money3(r.rateAmt)}, variance ${money3(r.variance)}${r.dnc ? ", DO NOT CHARGE CARD" : r.vcc ? `, virtual card${r.vccFrom ? " from " + r.vccFrom : ""}${r.vccAmt ? ", AED " + r.vccAmt : ""}` : ""}${r.noEmail ? ", email missing" : ""}`).join("\n");
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Group, { label: "Rate check", children: [
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Paragraph, { children: `In-house rate check for ${rc2.repDate}${rc2.pages ? `, ${rc2.pages} pages` : ""}. Variance is the number OPERA prints: rate code amount minus the rate amount. A negative variance means the room is charged more than the rate code.` }),
       mine && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Seg, { value: sc2, set: setScope, options: ["My check-ins", "All guests"] }) }),
@@ -97538,7 +97808,7 @@ ${S}
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-list", children: rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-card-top", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-card-name", children: `Room ${R42(r.room)}` }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: r.varianceOn ? tone(r.variance) : "hub-ok", children: r.varianceOn ? `${r.variance > 0 ? "+" : ""}${money2(r.variance)}` : "No variance" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: r.varianceOn ? tone(r.variance) : "hub-ok", children: r.varianceOn ? `${r.variance > 0 ? "+" : ""}${money3(r.variance)}` : "No variance" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
           r.name,
@@ -97558,7 +97828,7 @@ ${S}
           r.status,
           r.mine ? " \xB7 your check-in" : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-meta", children: `Rate code ${r.code}: code ${money2(r.codeAmt)}, charged ${money2(r.rateAmt)}${r.varianceOn ? r.variance < 0 ? ` (${money2(-r.variance)} more than the code)` : ` (${money2(r.variance)} less than the code)` : ""}` }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "hub-meta", children: `Rate code ${r.code}: code ${money3(r.codeAmt)}, charged ${money3(r.rateAmt)}${r.varianceOn ? r.variance < 0 ? ` (${money3(-r.variance)} more than the code)` : ` (${money3(r.variance)} less than the code)` : ""}` }),
         (r.dnc || r.vcc) && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "hub-meta", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "hub-tag", children: r.dnc ? "Do not charge card" : "Virtual card" }),
           r.vcc && !r.dnc ? `${r.vccFrom ? `charge from ${r.vccFrom}` : ""}${r.vccAmt ? `${r.vccFrom ? ", " : ""}AED ${r.vccAmt}` : ""}` : r.dnc ? "Guest pays at the property" : ""
@@ -98146,7 +98416,7 @@ ${S}
   }
   function Problems({ td: td2, tdAll, rooms, half, zero, hidden, mode, longStay }) {
     const feeIds = ["fee", "onlyPortal", "onlyOpera"];
-    const money5 = td2 ? td2.rooms.filter((e6) => !zeroHidden(e6, ZERO_MODES[0]) && (e6.issues.some((i) => feeIds.includes(i.id)) || zeroProblem(e6))) : [];
+    const money6 = td2 ? td2.rooms.filter((e6) => !zeroHidden(e6, ZERO_MODES[0]) && (e6.issues.some((i) => feeIds.includes(i.id)) || zeroProblem(e6))) : [];
     const moneyText = (e6) => (zeroProblem(e6) && !e6.issues.some((i) => feeIds.includes(i.id)) ? "Fee is 0 on both sides but the names differ (see Names)" : "") || e6.issues.filter((i) => feeIds.includes(i.id)).map((i) => (i.id === "fee" ? i.text : i.id === "onlyOpera" ? e6.accountLike ? "In OPERA only, looks like an account or group code" : "In OPERA only, not in the portal report" : "In the portal report only, not in OPERA") + (e6.moved ? i.id === "onlyOpera" ? ` (the OPERA Journal says the guest moved from room ${e6.moved}, the portal has it under room ${e6.moved})` : ` (the OPERA Journal says the guest moved, OPERA posted it under room ${e6.moved})` : "")).join("; ");
     const longText = (e6) => {
       const f = feeSums(e6);
@@ -98157,8 +98427,8 @@ ${S}
     const names = tdAll ? tdAll.rooms.flatMap(nameRows).filter((r) => r.status !== "Match" && r.status !== "Account row") : [];
     const nameText = (r) => `Portal "${r.portal || "-"}", OPERA "${r.opera || "-"}" (${r.status.toLowerCase()})`;
     const copy = [
-      td2 ? `MONEY: fee differences (${money5.length} rooms${hidden.length ? `, ${hidden.length} rooms with 0 fee hidden (${mode})` : ""})` : "MONEY: transaction report not loaded",
-      ...money5.map((e6) => `${e6.room}: ${moneyText(e6)}`),
+      td2 ? `MONEY: fee differences (${money6.length} rooms${hidden.length ? `, ${hidden.length} rooms with 0 fee hidden (${mode})` : ""})` : "MONEY: transaction report not loaded",
+      ...money6.map((e6) => `${e6.room}: ${moneyText(e6)}`),
       "",
       td2 ? `LONG STAY: 0 fee on both sides (${longStay.length} rooms)` : "",
       ...longStay.map((e6) => `${e6.room}: ${longText(e6)}`),
@@ -98188,7 +98458,7 @@ ${S}
     if (!td2 && !rooms) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Group, { label: "Problems", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Empty, { title: "Nothing loaded yet", children: half ? half : "Drop the transaction report and the room count file above, or both in-house PDFs. Rooms with a problem will be listed here, with the reason for each." }) });
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Problems", children: [
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-stat hub-stat3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2 ? money5.length : "\u2013", l: "Fee problems" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2 ? money6.length : "\u2013", l: "Fee problems" }),
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: rooms ? pax.length : "\u2013", l: "Guest count" }),
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Stat3, { n: td2 ? names.length : "\u2013", l: "Names to check" })
       ] }),
@@ -98197,9 +98467,9 @@ ${S}
         zero
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CopyButton, { text: copy, label: "Copy the whole list", variant: "primary", compact: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "money", title: "Fees that do not match", why: "Rooms where the portal fee and the OPERA fee are different.", count: td2 ? money5.length : null, note: td2 ? "" : "Drop the transaction report to see this.", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: money5.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: e6.room, text: moneyText(e6) }, e6.room)) }),
-        td2 && !money5.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No fee differences." })
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "money", title: "Fees that do not match", why: "Rooms where the portal fee and the OPERA fee are different.", count: td2 ? money6.length : null, note: td2 ? "" : "Drop the transaction report to see this.", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: money6.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: e6.room, text: moneyText(e6) }, e6.room)) }),
+        td2 && !money6.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "No fee differences." })
       ] }),
       td2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Sec, { k: "long", title: "Long stay rooms", why: "Rooms with 0 fee on both sides. Listed so none is lost.", count: longStay.length, note: "Shown here so none is lost. Rooms that total 0 on both sides: on one side only, or on both sides with matching names. Total 0 on both sides with names that differ is a problem and is listed under Money.", children: [
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-list", children: longStay.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Row2, { room: e6.room, text: longText(e6), tag: "Long stay" }, e6.room)) }),
@@ -98269,7 +98539,7 @@ ${S}
     ] });
   }
   var R43 = (r) => String(r).padStart(4, "0");
-  var money3 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var money4 = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function Payments({ inh, log }) {
     const [basis, setBasis] = (0, import_react12.useState)(PAY.NIGHTS_BASIS === "full" ? "Full stay" : "Remaining nights");
     const [scope, setScope] = (0, import_react12.useState)("");
@@ -98283,7 +98553,7 @@ ${S}
     const rows = base.filter((r) => r.missing || !(noCo && r.companyBilled)).filter((r) => only === "All" || r.missing || r.dateDiffers || r.status !== "Paid enough");
     const cnt = (st3) => base.filter((r) => !r.missing && r.status === st3 && !(noCo && r.companyBilled)).length;
     const tone = (r) => r.missing || r.status === "Not paid" ? "hub-bad" : r.status === "Paid, not enough" ? "hub-warn" : "hub-ok";
-    const text = rows.map((r) => r.missing ? `${R43(r.room)} checked in per log, not in the in-house list` : `${R43(r.room)} ${r.status}: balance ${money3(r.bal)}, expected ${money3(r.expected)} (${r.nights} nights)`).join("\n");
+    const text = rows.map((r) => r.missing ? `${R43(r.room)} checked in per log, not in the in-house list` : `${R43(r.room)} ${r.status}: balance ${money4(r.bal)}, expected ${money4(r.expected)} (${r.nights} nights)`).join("\n");
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Group, { label: "Payment check", children: [
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paragraph, { children: `Expected = (Rate Amount x ${PAY.MULTIPLIER} + ${PAY.PER_NIGHT_FEE}) x nights. A negative Balance is money the guest has paid. Paid enough means the negative balance covers the expected amount (within ${PAY.TOLERANCE}).` }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Seg2, { value: basis, set: setBasis, options: ["Remaining nights", "Full stay"] }) }),
@@ -98344,7 +98614,7 @@ ${S}
           r.dep,
           r.companyBilled ? " \xB7 company-billed" : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: `Rate ${money3(r.rate)} \u2192 ${money3(r.perNight)} a night \xD7 ${r.nights} night${r.nights === 1 ? "" : "s"} = ${money3(r.expected)} expected \xB7 Balance ${money3(r.bal)} \xB7 ${r.status === "Not paid" ? r.bal > 0 ? `owes ${money3(r.bal)}` : "no payment" : `${r.diff >= 0 ? "over by" : "short by"} ${money3(Math.abs(r.diff))}`}` }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: `Rate ${money4(r.rate)} \u2192 ${money4(r.perNight)} a night \xD7 ${r.nights} night${r.nights === 1 ? "" : "s"} = ${money4(r.expected)} expected \xB7 Balance ${money4(r.bal)} \xB7 ${r.status === "Not paid" ? r.bal > 0 ? `owes ${money4(r.bal)}` : "no payment" : `${r.diff >= 0 ? "over by" : "short by"} ${money4(Math.abs(r.diff))}`}` }),
         r.log && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "hub-meta", children: `Check-in log: ${r.log.date} ${r.log.time}, conf ${r.log.conf || "?"}${r.movedFrom ? `. Logged in room ${R43(r.movedFrom)}, matched by name to this room.` : ""}${r.dateDiffers ? ". Arrival date differs from the log." : ""}` })
       ] }) }, i + r.room)) }),
       !rows.length && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Caption, { children: "Nothing to show in this view." }),
@@ -99213,11 +99483,11 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const applyList = (p, lt3) => {
       const n = p.rows.length;
-      saveList(lt3, p.rows, p.totalResults);
+      saveList(lt3, p.rows, p.totalResults, p.rates, p.refresh);
       if (lt3 === "inhouse") {
         const ad2 = p.rows.reduce((a, r) => a + (r.adults || 0), 0);
         const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0);
-        setItems((old) => [{ name: "OPERA in-house list", label: n + " reservations, " + ad2 + " adults, " + ch + " children (kept in memory only)" }, ...old].slice(0, 12));
+        setItems((old) => [{ name: "OPERA in-house list", label: n + " reservations, " + ad2 + " adults, " + ch + " children (names stored on this device only)" }, ...old].slice(0, 12));
         return;
       }
       const type = lt3 === "arrivals" ? "A" : "D";
@@ -99229,7 +99499,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
         setDt("");
         setExtra((e6) => ({ ...e6, D: recs }));
       }
-      setItems((old) => [{ name: "OPERA " + (type === "A" ? "arrivals" : "departures") + " list", label: recs.length + " rows" + (p.totalResults && p.totalResults > p.rowsRead ? " of " + p.totalResults + " (scroll OPERA to load the rest)" : "") + ", names kept in memory only" }, ...old].slice(0, 12));
+      if (p.refresh) return;
+      setItems((old) => [{ name: "OPERA " + (type === "A" ? "arrivals" : "departures") + " list", label: recs.length + " rows" + (p.totalResults && p.totalResults > p.rowsRead ? " of " + p.totalResults + " (scroll OPERA to load the rest)" : "") + ", names stored on this device only" }, ...old].slice(0, 12));
       setTab("Details");
     };
     const gotList = () => {
@@ -99241,7 +99512,11 @@ ${note.trim()}`].filter(Boolean).join("\n");
     (0, import_react12.useEffect)(() => {
       gotList();
       window.addEventListener("hub-reslist", gotList);
-      return () => window.removeEventListener("hub-reslist", gotList);
+      window.addEventListener("hub-reslist-refresh", gotList);
+      return () => {
+        window.removeEventListener("hub-reslist", gotList);
+        window.removeEventListener("hub-reslist-refresh", gotList);
+      };
     }, []);
     const onPasteMany = (text) => {
       const res = loadPasted(text);
@@ -99404,7 +99679,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   };
   var norm5 = (x4) => String(x4 || "").trim().toLowerCase().replace(/\s+/g, " ");
-  var money4 = (n) => (Math.round(n * 100) / 100).toLocaleString("en-US");
+  var money5 = (n) => (Math.round(n * 100) / 100).toLocaleString("en-US");
   var byteLen2 = (s) => new TextEncoder().encode(s).length;
   var ym2 = (d) => d.slice(0, 7);
   var SEED708 = "";
@@ -99646,7 +99921,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const upText = (m) => {
       const r = upsum(m);
-      let t = "Upsell summary " + m + ": " + r.l.length + " upsells, AED " + money4(r.t);
+      let t = "Upsell summary " + m + ": " + r.l.length + " upsells, AED " + money5(r.t);
       UE2.forEach((e6, i) => {
         const c = r.l.filter((u) => u.type === i);
         if (c.length) {
@@ -99654,7 +99929,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           c.forEach((u) => {
             x4 += u.amt;
           });
-          t += "\n- " + e6 + ": " + c.length + " (AED " + money4(x4) + ")";
+          t += "\n- " + e6 + ": " + c.length + " (AED " + money5(x4) + ")";
         }
       });
       return t;
@@ -99746,7 +100021,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "c", children: [
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("small", { children: "Total (AED)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: money4(r.t) })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: money5(r.t) })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h2", { children: "New upsell" }),
@@ -99778,7 +100053,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
             /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "m", dir: "ltr", children: [
               c.length,
               " \xD7 | AED ",
-              money4(x4)
+              money5(x4)
             ] })
           ] }, n);
         }),
@@ -99793,7 +100068,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "m", dir: "ltr", children: [
             u.date,
             " | AED ",
-            money4(u.amt)
+            money5(u.amt)
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
             upd((s) => ({ ...s, ups: s.ups.filter((x4) => x4.id !== u.id) }));

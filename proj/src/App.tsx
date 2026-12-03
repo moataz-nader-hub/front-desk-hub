@@ -750,14 +750,14 @@ export function HubApp() {
     return '';
   };
   const applyList = (p, lt) => {
-    const n = p.rows.length; saveList(lt, p.rows, p.totalResults);
-    if (lt === 'inhouse') { const ad = p.rows.reduce((a, r) => a + (r.adults || 0), 0); const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0); setItems((old) => [{ name: 'OPERA in-house list', label: n + ' reservations, ' + ad + ' adults, ' + ch + ' children (kept in memory only)' }, ...old].slice(0, 12)); return; }
+    const n = p.rows.length; saveList(lt, p.rows, p.totalResults, p.rates, p.refresh);
+    if (lt === 'inhouse') { const ad = p.rows.reduce((a, r) => a + (r.adults || 0), 0); const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0); setItems((old) => [{ name: 'OPERA in-house list', label: n + ' reservations, ' + ad + ' adults, ' + ch + ' children (names stored on this device only)' }, ...old].slice(0, 12)); return; }
     const type = lt === 'arrivals' ? 'A' : 'D'; const recs = rowsToRecs(p.rows, type, p.todayGuess);
     if (type === 'A') { setAt(''); setExtra((e) => ({ ...e, A: recs })); } else { setDt(''); setExtra((e) => ({ ...e, D: recs })); }
-    setItems((old) => [{ name: 'OPERA ' + (type === 'A' ? 'arrivals' : 'departures') + ' list', label: recs.length + ' rows' + (p.totalResults && p.totalResults > p.rowsRead ? ' of ' + p.totalResults + ' (scroll OPERA to load the rest)' : '') + ', names kept in memory only' }, ...old].slice(0, 12)); setTab('Details');
+    if (p.refresh) return; setItems((old) => [{ name: 'OPERA ' + (type === 'A' ? 'arrivals' : 'departures') + ' list', label: recs.length + ' rows' + (p.totalResults && p.totalResults > p.rowsRead ? ' of ' + p.totalResults + ' (scroll OPERA to load the rest)' : '') + ', names stored on this device only' }, ...old].slice(0, 12)); setTab('Details');
   };
   const gotList = () => { const p = takePendingList(); if (!p) return; if (p.listType === 'unknown') setIncoming(p); else applyList(p, p.listType); };
-  useEffect(() => { gotList(); window.addEventListener('hub-reslist', gotList); return () => window.removeEventListener('hub-reslist', gotList); }, []);
+  useEffect(() => { gotList(); window.addEventListener('hub-reslist', gotList); window.addEventListener('hub-reslist-refresh', gotList); return () => { window.removeEventListener('hub-reslist', gotList); window.removeEventListener('hub-reslist-refresh', gotList); }; }, []);
   const onPasteMany = (text) => {
     const res = loadPasted(text); const out = []; let go = ''; let hasLog = false;
     for (const x of res) { if (x.error) { out.push({ name: x.name, error: x.error }); continue; } const g = apply(x.r); if (g === '#log') hasLog = true; else if (g) go = g; out.push({ name: x.name, label: x.r.label }); }

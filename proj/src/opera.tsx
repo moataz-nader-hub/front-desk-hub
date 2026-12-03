@@ -52,32 +52,65 @@ function acceptList(p: any): boolean {
   if (!p || p.type !== 'opera-reslist' || !Array.isArray(p.rows)) return false;
   const lt = ['arrivals', 'departures', 'inhouse'].includes(p.listType) ? p.listType : 'unknown';
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
-    conf: sstr(r.conf, 20), name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
+    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
-  pendingList = { listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
-  window.dispatchEvent(new Event('hub-reslist'));
+  const lrates = cleanRates(p.rates);
+  const refresh = lt !== 'unknown' && !!lists[lt];
+  pendingList = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+  window.dispatchEvent(new Event(refresh ? 'hub-reslist-refresh' : 'hub-reslist'));
   return true;
 }
 
 // Generic captured page (tables may hold guest names): memory only, cleared on close or reload.
 let pagePending: any = null;
 const pages: any[] = [];
+const RK = 'hub.rates.v1';
+function rateStore(): any { try { return JSON.parse(localStorage.getItem(RK) || '{}'); } catch (e) { return {}; } }
+function rateCompare(p: any) {
+  const r = p && p.rates; const key = lstr(p && p.confKey, 20); if (!r || !key || !Array.isArray(r.byDate)) return null;
+  const st = rateStore(); const old = st[key]; const cur: any = {}; r.byDate.slice(0, 120).forEach((x: any) => { cur[lstr(x.date, 12)] = Number(x.rate) || 0; });
+  const res = old ? { was: old.avg, now: r.summary && r.summary.avg, changed: Object.keys(cur).filter((d) => old.byDate && old.byDate[d] !== undefined && old.byDate[d] !== cur[d]).map((d) => ({ date: d, was: old.byDate[d], now: cur[d] })) } : null;
+  st[key] = { avg: r.summary && Number(r.summary.avg) || 0, byDate: cur, at: Date.now() };
+  const ks = Object.keys(st); if (ks.length > 300) ks.sort((a, b) => st[a].at - st[b].at).slice(0, ks.length - 300).forEach((k) => delete st[k]);
+  try { localStorage.setItem(RK, JSON.stringify(st)); } catch (e) {}
+  return res;
+}
+const cleanRates = (r: any) => {
+  if (!r || typeof r !== 'object') return null; const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : Number(v) || 0);
+  return {
+    byDate: (Array.isArray(r.byDate) ? r.byDate : []).slice(0, 120).map((x: any) => ({ date: lstr(x && x.date, 12), rate: n(x && x.rate), rateCode: lstr(x && x.rateCode, 20) })),
+    summary: r.summary && typeof r.summary === 'object' ? { nights: n(r.summary.nights), min: n(r.summary.min), max: n(r.summary.max), avg: n(r.summary.avg), distinct: n(r.summary.distinct) } : null,
+    changes: (Array.isArray(r.changes) ? r.changes : []).slice(0, 60).map((c: any) => ({ kind: lstr(c && c.kind, 30), from: lstr(c && c.from, 12), to: lstr(c && c.to, 12), previous: n(c && c.previous), current: n(c && c.current), delta: n(c && c.delta), rate: n(c && c.rate), nightsDifferent: n(c && c.nightsDifferent), dates: (Array.isArray(c && c.dates) ? c.dates : []).slice(0, 30).map((d: any) => lstr(d, 12)) })),
+    totalCheck: r.totalCheck && typeof r.totalCheck === 'object' ? { sumOfNights: n(r.totalCheck.sumOfNights), totalCostOfStay: n(r.totalCheck.totalCostOfStay), diff: n(r.totalCheck.diff), note: lstr(r.totalCheck.note, 160) } : null,
+    rateCodeSpread: (Array.isArray(r.rateCodeSpread) ? r.rateCodeSpread : []).slice(0, 30).map((s: any) => ({ rateCode: lstr(s && s.rateCode, 20), rates: (Array.isArray(s && s.rates) ? s.rates : []).slice(0, 20).map((x: any) => ({ rate: n(x && x.rate), count: n(x && x.count) })) })),
+    varies: n(r.varies), zeroRate: n(r.zeroRate),
+  };
+};
+const dateMap = (pg: any) => { const m: any = {}; (pg.sections || []).forEach((s: any) => s.pairs.forEach((x: any) => { if (x.dateColumn) m[x.label] = x.value; })); return m; };
 const lists: any = {};
+const NKEY = 'hub.names.v1'; const NDAYS = 3;
+function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
+export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]); try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+(function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
+export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
-export function saveList(lt: string, rows: any[], total: number) { lists[lt] = { rows, total, at: Date.now() }; lastKind = lt; window.dispatchEvent(new Event('hub-page')); }
+let pendingRates: any = null;
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, total, rates: rates || null, at: Date.now() }; if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 function acceptPage(p: any): boolean {
   if (!p || p.type !== 'opera-page') return false;
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
-    leadingExtraCols: Number(t && t.leadingExtraCols) || 0,
+    leadingExtraCols: Number(t && t.leadingExtraCols) || 0, section: lstr(t && t.section, 120),
     rows: (Array.isArray(t && t.rows) ? t.rows : []).slice(0, 500).map((r: any) => (Array.isArray(r) ? r : []).slice(0, 60).map((c: any) => lstr(c))),
   }));
   const kv = (a: any) => (Array.isArray(a) ? a : []).slice(0, 200).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300) }));
-  pagePending = { title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
+  const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s: any) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300), type: lstr(x && x.type, 10), dateColumn: !!(x && x.dateColumn), repeat: !!(x && x.repeat) })) })) : null;
+  const rates = cleanRates(p.rates);
+  pagePending = { rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
   const key = pagePending.title + '|' + pagePending.breadcrumb; const ix = pages.findIndex((x) => x.key === key); pagePending.key = key;
-  if (ix >= 0) pages.splice(ix, 1); pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); lastKind = 'page';
+  if (ix >= 0) { const old = pages[ix]; pagePending.prevDates = dateMap(old); pages.splice(ix, 1); } pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
   window.dispatchEvent(new Event('hub-page'));
   return true;
 }
@@ -169,7 +202,8 @@ export function OperaSettings() {
     </ol>
     <p className="st-m">Chrome works the same way: Ctrl+Shift+O, Add new bookmark.</p>
     <p className="st-m">On a PC you can also drag this button to the bookmarks bar: <a ref={ref} className="op-bm" draggable onClick={(e) => e.preventDefault()}>Send to Hub</a></p>
-    <p className="st-m">Only the OPERA page can send data here, and only numbers are kept on this device.</p>
+    <p className="st-m">Only the OPERA page can send data here. Reservation lists keep guest names on this device only, never in the cloud or in Export backup, and they are deleted after 3 days.</p>
+    <div className="st-btns"><button onClick={() => { clearNames(); setMsg('Names cleared'); setTimeout(() => setMsg(''), 2000); }}>Clear saved names</button></div>
   </section>;
 }
 
@@ -208,12 +242,66 @@ function groupItems(items: { label: string; value: string }[]) {
   });
   return order.filter((g) => out[g]).map((g) => [g, out[g]] as [string, any[]]);
 }
+const isAmt = (x: any) => x.type === 'amount' || /^(AED|USD|EUR)?\s?-?[\d,]+\.\d{2}$/.test(x.value || '');
+function PairGrid({ pairs }: { pairs: any[] }) {
+  return <div className="op-pairs">{pairs.map((x, i) => <div key={i} className="op-pair"><small>{x.label || '-'}</small><span className={isAmt(x) ? 'amt' : ''}>{x.value || '-'}</span></div>)}</div>;
+}
+function ByDate({ pairs, prev }: { pairs: any[]; prev: any }) {
+  const num = (s: string) => parseFloat(String(s).replace(/[^\d.\-]/g, ''));
+  let last: number | null = null;
+  const nightly = pairs.every((x) => isAmt(x));
+  return <div><h4>{nightly ? 'Rates by date' : 'By date'}</h4><div className="op-scroll"><table><thead><tr><th>Date</th><th>{nightly ? 'Rate' : 'Value'}</th>{nightly ? <th>Change</th> : null}</tr></thead><tbody>{pairs.map((x, i) => {
+    const n = num(x.value); let ch = ''; if (nightly && last !== null && !isNaN(n) && n !== last) ch = (n > last ? '▲ +' : '▼ ') + (Math.round((n - last) * 100) / 100); if (nightly && !isNaN(n)) last = n;
+    const was = prev && prev[x.label] && prev[x.label] !== x.value ? 'was ' + prev[x.label] : '';
+    return <tr key={i}><td>{x.label}</td><td className={nightly ? 'amt' : ''}>{x.value}</td>{nightly ? <td>{[ch, was].filter(Boolean).join(' · ') || '-'}</td> : null}</tr>;
+  })}</tbody></table></div></div>;
+}
+const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dlt = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
+export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
+  if (!r) return null;
+  const spread = (r.rateCodeSpread || []).length; const ch = (r.changes || []).length;
+  let last: number | null = null;
+  return <div className="op-rates"><h4>Rate changes</h4>
+    <div className="op-strip"><span><b>{r.varies || 0}</b> reservations with changing rates</span><span><b>{spread}</b> rate codes with different rates</span><span><b>{ch}</b> changes</span>{r.zeroRate ? <span><b>{r.zeroRate}</b> zero rate</span> : null}</div>
+    {cmp ? <p className="st-m">{cmp.changed && cmp.changed.length ? 'Since the last read: ' + cmp.changed.map((x: any) => x.date + ' was ' + money(x.was) + ', now ' + money(x.now)).join('; ') : 'No rate change since the last read.'}{cmp.was !== undefined && cmp.now !== undefined && cmp.was !== cmp.now ? ' Average rate was ' + money(cmp.was) + ', now ' + money(cmp.now) + '.' : ''}</p> : null}
+    {r.summary ? <div className="op-pairs"><div className="op-pair"><small>Nights</small><span>{r.summary.nights}</span></div><div className="op-pair"><small>Lowest rate</small><span className="amt">{money(r.summary.min)}</span></div><div className="op-pair"><small>Highest rate</small><span className="amt">{money(r.summary.max)}</span></div><div className="op-pair"><small>Average rate</small><span className="amt">{money(r.summary.avg)}</span></div></div> : null}
+    {r.byDate && r.byDate.length ? <div className="op-scroll"><table><thead><tr><th>Date</th><th>Rate</th><th>Change</th></tr></thead><tbody>{r.byDate.map((x: any, i: number) => { const d = last === null ? 0 : x.rate - last; last = x.rate; return <tr key={i}><td>{x.date}{x.rateCode ? ' · ' + x.rateCode : ''}</td><td className="amt">{money(x.rate)}</td><td className={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d ? dlt(d) + ' AED' : '-'}</td></tr>; })}</tbody></table></div> : null}
+    {(r.changes || []).filter((c: any) => c.kind === 'summary-rate-differs').map((c: any, i: number) => <p key={i} className="op-warn">The summary rate {money(c.rate)} differs from {c.nightsDifferent} night(s){c.dates && c.dates.length ? ': ' + c.dates.join(', ') : ''}.</p>)}
+    {r.totalCheck && r.totalCheck.diff ? <p className="op-warn">Nights add up to {money(r.totalCheck.sumOfNights)} but Total Cost of Stay is {money(r.totalCheck.totalCostOfStay)} (difference {dlt(r.totalCheck.diff)} AED). {r.totalCheck.note}</p> : null}
+    {(r.rateCodeSpread || []).map((s: any, i: number) => <p key={i} className="st-m">{s.rateCode}: {s.rates.map((x: any) => money(x.rate) + ' x ' + x.count).join(', ')}</p>)}
+  </div>;
+}
+function PageV2({ p, close }: { p: any; close: () => void }) {
+  const [rep, setRep] = useState(false);
+  const names = p.sections.map((s: any) => s.title);
+  const dates = p.sections.flatMap((s: any) => s.pairs.filter((x: any) => x.dateColumn));
+  const orphan = p.tables.map((t: any, i: number) => [t, i] as [any, number]).filter(([t]) => !names.includes(t.section));
+  const hasRep = p.sections.some((s: any) => s.pairs.some((x: any) => x.repeat));
+  return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
+    {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
+    {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
+    {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    {p.sections.map((s: any, si: number) => {
+      const pairs = s.pairs.filter((x: any) => !x.dateColumn && (rep || !x.repeat));
+      const tbs = p.tables.map((t: any, i: number) => [t, i] as [any, number]).filter(([t]) => t.section === s.title);
+      if (!pairs.length && !tbs.length) return null;
+      return <div key={si} className="op-sec"><h4>{s.title || 'Details'}</h4>{pairs.length ? <PairGrid pairs={pairs} /> : null}{tbs.map(([t, i]) => <TableView key={i} t={t} i={i} />)}</div>;
+    })}
+    <RatesCard r={p.rates} cmp={p.rateCmp} />
+    {dates.length && !(p.rates && p.rates.byDate.length) ? <ByDate pairs={dates} prev={p.prevDates} /> : null}
+    {orphan.map(([t, i]) => <TableView key={i} t={t} i={i} />)}
+    {hasRep ? <button className="op-more" onClick={() => setRep(!rep)}>{rep ? 'Hide repeated' : 'Show repeated'}</button> : null}
+    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
+}
 function PageView({ p, close }: { p: any; close: () => void }) {
+  if (p.v2) return <PageV2 p={p} close={close} />;
   const secs = React.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
   return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    <RatesCard r={p.rates} cmp={p.rateCmp} />
     {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><div className="op-grid">{its.map((x: any, i: number) => <div key={i} className="op-t"><small>{x.label}</small><b>{x.value}</b></div>)}</div></div>)}
     {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
@@ -226,9 +314,10 @@ function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
   const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.conf, x.name, x.room, String(x.adults), String(x.children), String(x.nights ?? ''), x.rate, x.etd, x.source, x.rateCode, x.company, x.arrival, x.departure]) };
   return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
     <div className="op-grid"><div className="op-t"><small>Reservations</small><b>{r.length}</b></div><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
+    <RatesCard r={l.rates} />
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <TableView t={tbl} i={0} title="Reservations" />
-    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
+    <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p></section>;
 }
 export function OperaPanel() {
   const [, bump] = useState(0);
@@ -239,7 +328,7 @@ export function OperaPanel() {
     window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f);
   }, []);
   const chip = (k: string, name: string, n?: number) => <button key={k} className={'op-chip' + (sel === k ? ' on' : '')} onClick={() => setSel(k)}>{name}{n ? ' ' + n : ''}</button>;
-  const closeList = (lt: string) => () => { delete lists[lt]; bump((n) => n + 1); };
+  const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); bump((n) => n + 1); };
   const pg = pages[Math.min(pi, pages.length - 1)];
   return <div><div className="op-chips">{chip('dash', 'Dashboard')}{chip('arrivals', 'Arrivals', lists.arrivals?.rows.length)}{chip('departures', 'Departures', lists.departures?.rows.length)}{chip('inhouse', 'In house', lists.inhouse?.rows.length)}{chip('pages', 'Pages', pages.length)}</div>
     {sel === 'dash' ? <DashCard /> : null}
