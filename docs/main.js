@@ -36142,12 +36142,13 @@ This typically indicates that your device does not have a healthy Internet conne
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep }));
+      if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep }, (k3, v) => k3 === "contact" ? void 0 : v));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
   }
   function clearNames() {
+    guestMem.clear();
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
       chatData.cur = null;
@@ -36180,6 +36181,7 @@ This typically indicates that your device does not have a healthy Internet conne
     lists[lt3] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() };
     if (fileRecs[lt3]) applyMerge(lt3);
     else reconcile();
+    if (guestMem.size) applyGuests();
     if (!had && !refresh) lastKind = lt3;
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
@@ -36430,6 +36432,41 @@ This typically indicates that your device does not have a healthy Internet conne
     H6.rows = (H6.baseRows || []).concat(add);
     H6.movedNote = add.length ? add.length + " checked-in guest" + (add.length === 1 ? "" : "s") + ' added from Arrivals (marked "Checked in from Arrivals").' : "";
   }
+  var guestMem = /* @__PURE__ */ new Map();
+  function applyGuests() {
+    ["arrivals", "departures", "inhouse"].forEach((lt3) => {
+      const L3 = lists[lt3];
+      if (!L3) return;
+      const rows = L3.baseRows || L3.rows;
+      rows.forEach((r) => {
+        const cf = digits(r.conf);
+        const g = cf ? guestMem.get(cf) : null;
+        if (!g) return;
+        const c = {};
+        if (g.email) c.email = g.email;
+        if (g.nationality || g.countryCode) c.nationality = g.nationality || g.countryCode;
+        if (g.phone) c.phone = g.phone;
+        if (Object.keys(c).length) r.contact = c;
+        r.fs = r.fs || [];
+        [["name", g.guestName], ["room", g.room], ["company", g.company], ["roomType", g.roomType], ["source", g.source], ["arrival", g.arrival], ["departure", g.departure], ["nights", g.nights], ["etd", g.etd], ["rate", g.rate]].forEach(([k3, v]) => {
+          if (v && (r[k3] === void 0 || r[k3] === "" || r[k3] === null)) {
+            r[k3] = String(v);
+            if (!r.fs.includes(k3)) r.fs.push(k3);
+          }
+        });
+      });
+    });
+    reconcile();
+  }
+  function keepGuest(res) {
+    const cf = digits(res && res.confirmation);
+    if (!cf) return;
+    guestMem.set(cf, res);
+    if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value);
+    applyGuests();
+    persistNames();
+    window.dispatchEvent(new Event("hub-page"));
+  }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   var HMAP = { "confirmation number": "conf", confirmation: "conf", name: "name", "guest name": "name", room: "room", adults: "adults", children: "children", balance: "balance", rate: "rate", etd: "etd", "travel agent": "agent", nights: "nights", source: "source", "rate code": "rateCode", "reservation type": "resType", company: "company", arrival: "arrival", departure: "departure", property: "property" };
   function pageAsList(p) {
@@ -36468,6 +36505,7 @@ This typically indicates that your device does not have a healthy Internet conne
       pages.unshift(pg2);
       pages.length = Math.min(pages.length, 12);
       if (ix2 < 0) lastKind = "page";
+      keepGuest(res);
       window.dispatchEvent(new Event("hub-page"));
       return true;
     }
@@ -37321,8 +37359,9 @@ This typically indicates that your device does not have a healthy Internet conne
           x4.locked ? " \xB7 Room locked" : "",
           x4.rateIcon ? " \xB7 Rate changed" : ""
         ] }),
+        x4.contact ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [x4.contact.nationality, x4.contact.phone, x4.contact.email].filter(Boolean).join(" \xB7 ") }) : null,
         x4.fromArrivals ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: "Checked in from Arrivals" }) : null,
-        x4.fs && x4.fs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: x4.fs[0] === "all" ? "From file only" : "From file: " + x4.fs.slice(0, 2).join(", ") + (x4.fs.length > 2 ? " +" + (x4.fs.length - 2) : "") }) : null,
+        x4.fs && x4.fs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: x4.fs[0] === "all" ? "From file only" : "Filled in: " + x4.fs.slice(0, 2).join(", ") + (x4.fs.length > 2 ? " +" + (x4.fs.length - 2) : "") }) : null,
         chips(x4)
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-am", children: [

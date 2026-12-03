@@ -121,13 +121,13 @@ export const lists: any = {};
 const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
-function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
-export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep }, (k, v) => (k === 'contact' ? undefined : v))); else localStorage.removeItem(NKEY); } catch (e) {} }
+export function clearNames() { guestMem.clear(); Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const fileRecs: any = {};
@@ -225,6 +225,23 @@ function reconcile() {
   H.rows = (H.baseRows || []).concat(add);
   H.movedNote = add.length ? add.length + ' checked-in guest' + (add.length === 1 ? '' : 's') + ' added from Arrivals (marked "Checked in from Arrivals").' : '';
 }
+
+// Reservation pages the user opens in OPERA: kept in memory, attached to that guest's row. Email, nationality and phone are never written to storage (persistNames drops "contact").
+const guestMem = new Map<string, any>();
+function applyGuests() {
+  ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
+    const L = lists[lt]; if (!L) return; const rows: any[] = L.baseRows || L.rows;
+    rows.forEach((r: any) => {
+      const cf = digits(r.conf); const g = cf ? guestMem.get(cf) : null; if (!g) return;
+      const c: any = {}; if (g.email) c.email = g.email; if (g.nationality || g.countryCode) c.nationality = g.nationality || g.countryCode; if (g.phone) c.phone = g.phone;
+      if (Object.keys(c).length) r.contact = c;
+      r.fs = r.fs || [];
+      [['name', g.guestName], ['room', g.room], ['company', g.company], ['roomType', g.roomType], ['source', g.source], ['arrival', g.arrival], ['departure', g.departure], ['nights', g.nights], ['etd', g.etd], ['rate', g.rate]].forEach(([k, v]: any) => { if (v && (r[k] === undefined || r[k] === '' || r[k] === null)) { r[k] = String(v); if (!r.fs.includes(k)) r.fs.push(k); } });
+    });
+  });
+  reconcile();
+}
+function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; guestMem.set(cf, res); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
 function pageAsList(p: any): any {
@@ -250,7 +267,7 @@ function acceptSpecial(p: any): boolean {
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
     const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
     const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
-    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res);
     window.dispatchEvent(new Event('hub-page')); return true;
   }
   if (p.pageKind === 'rateinfo' && Array.isArray(p.dailyRates)) {
@@ -563,7 +580,7 @@ const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; cons
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
-    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.fromArrivals ? <small className="d-src">Checked in from Arrivals</small> : null}{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'From file: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.contact ? <small>{[x.contact.nationality, x.contact.phone, x.contact.email].filter(Boolean).join(' · ')}</small> : null}{x.fromArrivals ? <small className="d-src">Checked in from Arrivals</small> : null}{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'Filled in: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
     <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
