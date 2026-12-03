@@ -80,15 +80,15 @@ let started = false;
 export function startOperaReceiver() {
   if (started) return; started = true;
   window.addEventListener('message', (e: MessageEvent) => {
-    if (e.origin !== OPERA_ORIGIN) return; // ignore everything else
     const d: any = e.data;
-    if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-dashboard') {
-      if (accept(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
-    } else if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-page') {
-      if (acceptPage(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
-    } else if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-reslist') {
-      if (acceptList(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
-    } else if (d && d.type === 'text') accept(d);
+    if (!d || typeof d !== 'object') return;
+    // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
+    const ok = (d.source === 'opera-bm' && e.origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && e.origin === location.origin);
+    if (ok && d.payload && typeof d.payload === 'object') {
+      const ty = d.payload.type;
+      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : false;
+      if (good) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
+    } else if (e.origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   });
   // Fallback: payload in the URL fragment, already moved out of the address bar by host.js
   try {

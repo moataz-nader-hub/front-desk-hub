@@ -35751,30 +35751,19 @@ This typically indicates that your device does not have a healthy Internet conne
     if (started) return;
     started = true;
     window.addEventListener("message", (e6) => {
-      if (e6.origin !== OPERA_ORIGIN) return;
       const d = e6.data;
-      if (d && d.source === "opera-bm" && d.payload && d.payload.type === "opera-dashboard") {
-        if (accept(d.payload)) {
+      if (!d || typeof d !== "object") return;
+      const ok = d.source === "opera-bm" && e6.origin === OPERA_ORIGIN || d.source === "opera-ext" && e6.origin === location.origin;
+      if (ok && d.payload && typeof d.payload === "object") {
+        const ty = d.payload.type;
+        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : false;
+        if (good) {
           try {
             e6.source.postMessage({ ack: true }, e6.origin);
           } catch (x4) {
           }
         }
-      } else if (d && d.source === "opera-bm" && d.payload && d.payload.type === "opera-page") {
-        if (acceptPage(d.payload)) {
-          try {
-            e6.source.postMessage({ ack: true }, e6.origin);
-          } catch (x4) {
-          }
-        }
-      } else if (d && d.source === "opera-bm" && d.payload && d.payload.type === "opera-reslist") {
-        if (acceptList(d.payload)) {
-          try {
-            e6.source.postMessage({ ack: true }, e6.origin);
-          } catch (x4) {
-          }
-        }
-      } else if (d && d.type === "text") accept(d);
+      } else if (e6.origin === OPERA_ORIGIN && d.type === "text") accept(d);
     });
     try {
       const raw = window.__dHash;
