@@ -35,6 +35,7 @@ import { AccorOffers, AccorMembership } from './accor';
 import { PAY, payRowsFor, matchLog } from './paycheck';
 import { nationalityFor } from './immigration';
 import { cleanLog, guestKey } from './clean';
+import { RoomNotesCard, saveRoomNotes } from './roomnotes';
 import { CreditView } from './creditview';
 import { saveCredit, store as creditStore } from './credit';
 import { RateCheck } from './ratecheckview';
@@ -140,6 +141,7 @@ function Dashboard({ st, go }) {
   </div>;
   return <Group label="Today at a glance">
     <ReportsChecklist />
+    <RoomNotesCard />
     <CheckedInToday />
     <WarningsCard />
     <div className="hub-stats">
@@ -764,6 +766,7 @@ export function HubApp() {
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
         else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); try { mergeFile('inhouse', r.res.recs || [], 'In House PDF'); } catch (e) {} return 'Problems'; }
+        else if (r.type === 'roomchat') { saveRoomNotes(r.res); return ''; }
         else if (r.type === 'credit') { setCreditIn(r.res); saveCredit(r.res); return 'Credit'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }

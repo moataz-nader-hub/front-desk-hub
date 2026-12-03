@@ -9,6 +9,7 @@ import { parseTd, parsePortalOnly } from './diff';
 import { isJournalText, parseJournal } from './journal';
 import { parseRoomWorkbook } from './roomcheck';
 import { isImmigrationText, parseImmigration } from './immigration';
+import { isChatExport, parseRoomChat } from './roomnotes';
 import { isCreditText, parseCredit } from './credit';
 import { isRateCheckText, parseRateCheck } from './ratecheck';
 import { isVicasText, isOperaInHouseText, parseVicas, parseOperaInHouse } from './inhouse';
@@ -51,6 +52,10 @@ export async function loadAny(file) {
 
 export function loadText(name, text) {
   if (!text.trim()) throw new Error('No text found in this file. Even the OCR step found nothing. Check that the PDF is a readable report.');
+  if (isChatExport(text)) {
+    const res = parseRoomChat(text);
+    return { type: 'roomchat', res, label: `Chat export: ${res.messages} messages, ${res.count} room notes for ${res.roomCount} rooms (sender numbers not kept)` };
+  }
   if (isCreditText(text)) {
     const res = parseCredit(text); if (!res.rows.length) throw new Error('Recognised as the Credit Limit report but no room lines could be read. Send the PDF to be checked.');
     return { type: 'credit', res, label: `Credit Limit report: ${res.rows.length} rooms${res.repDate ? ' for ' + res.repDate : ''}, ${res.rows.filter((r) => r.exceeded).length} over limit, ${res.rows.filter((r) => r.noPost).length} with No Post` };
