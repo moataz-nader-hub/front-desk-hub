@@ -74,6 +74,10 @@ function acceptList(p: any): boolean {
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
+  const prevL = lists[lt]; const blank = (r: any) => !(r.name || r.room || r.balance || r.rate);
+  if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
+  const emptyN = rows.filter(blank).length;
+  if (lt !== 'unknown') listWarn[lt] = rows.length && emptyN === rows.length ? 'The ' + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + ' of ' + rows.length + ' rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again.' : '';
   const lrates = cleanRates(p.rates);
   if (lt === 'unknown') {
     const hs = cols.length ? cols.map((c: any) => c.label) : LH;
@@ -113,6 +117,7 @@ const cleanRates = (r: any) => {
 };
 const dateMap = (pg: any) => { const m: any = {}; (pg.sections || []).forEach((s: any) => s.pairs.forEach((x: any) => { if (x.dateColumn) m[x.label] = x.value; })); return m; };
 export const lists: any = {};
+const listWarn: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
@@ -399,6 +404,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {listWarn[lt] ? <p className="op-warn">{listWarn[lt]}</p> : null}
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour], ...(nFlag ? [['flag', 'Requests', nFlag]] : [])].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
     {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>

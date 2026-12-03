@@ -36038,6 +36038,17 @@ This typically indicates that your device does not have a healthy Internet conne
       arrival: sstr(r.arrival, 20),
       departure: sstr(r.departure, 20)
     }));
+    const prevL = lists[lt3];
+    const blank = (r) => !(r.name || r.room || r.balance || r.rate);
+    if (prevL && lt3 !== "unknown") {
+      const pm2 = new Map(prevL.rows.map((r) => [r.conf, r]));
+      rows.forEach((r, i) => {
+        const old = pm2.get(r.conf);
+        if (old && blank(r) && !blank(old)) rows[i] = old;
+      });
+    }
+    const emptyN = rows.filter(blank).length;
+    if (lt3 !== "unknown") listWarn[lt3] = rows.length && emptyN === rows.length ? "The " + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + " of " + rows.length + " rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again." : "";
     const lrates = cleanRates(p.rates);
     if (lt3 === "unknown") {
       const hs = cols.length ? cols.map((c) => c.label) : LH;
@@ -36100,6 +36111,7 @@ This typically indicates that your device does not have a healthy Internet conne
     return m;
   };
   var lists = {};
+  var listWarn = {};
   var listCols = {};
   var NKEY = "hub.names.v1";
   var NDAYS = 3;
@@ -36805,6 +36817,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
+      listWarn[lt3] ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: listWarn[lt3] }) : null,
       l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         r.length,
         " of ",
