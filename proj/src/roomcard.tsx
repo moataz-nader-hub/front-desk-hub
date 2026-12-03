@@ -4,6 +4,7 @@
 // it answers from the loaded and saved reports. No key, no internet, no cost.
 // It is NOT free-form AI and the UI says so honestly.
 import React, { useRef, useState } from 'react';
+import { lists, chatData } from './opera';
 import { notesFor } from './roomnotes';
 import { billLine } from './billing';
 import { creditFor, creditFlags } from './credit';
@@ -14,6 +15,9 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const toAsciiDigits = (s) => String(s || '').replace(/[٠-٩۰-۹]/g, (c) => String(AR_DIGITS.indexOf(c) >= 0 ? AR_DIGITS.indexOf(c) : '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 const digitsOf = (s) => toAsciiDigits(s).replace(/\D/g, '');
 
+const rk0 = (v) => String(v || '').replace(/^0+(?=\d)/, '');
+const hkOf = (room) => { const out = []; ['inhouse', 'arrivals', 'departures'].forEach((k) => { const L = lists[k]; if (!L) return; (L.baseRows || L.rows || []).concat(L.ciRows || []).forEach((r) => { if (r.roomStatus && rk0(r.room) === room && !out.includes(r.roomStatus)) out.push(r.roomStatus); }); }); return out; };
+const coChat = (room) => { const c = chatData.cur; return c && Array.isArray(c.checkoutRooms) && c.checkoutRooms.includes(room) ? [1] : []; };
 const Row = ({ k, v }) => v === undefined || v === '' || v === null ? null : <div className="hub-meta"><b>{k}:</b> {String(v)}</div>;
 
 function Rec({ r, kind }) {
@@ -49,11 +53,11 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
       pays: pays.filter(inRoom),
       imms: (imm ? imm.guests : []).filter((g) => rk(g.own) === room || rk(g.room) === room),
       chks: (checkin ? checkin.rows : []).filter(inRoom),
-      cr: creditFor(room), bill: billLine(room) ? [1] : [], cn: notesFor(room),
+      cr: creditFor(room), bill: billLine(room) ? [1] : [], cn: notesFor(room), hk: hkOf(room), co: coChat(room),
       fees: (td ? td.rooms : []).filter((e) => rk(e.room) === room),
     };
   };
-  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.bill.length || c.cn.length || c.cr.length || c.chks.length || c.fees.length;
+  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.bill.length || c.cn.length || c.hk.length || c.co.length || c.cr.length || c.chks.length || c.fees.length;
 
   const fullSummary = (room, c) => {
     const L = [];
@@ -61,6 +65,8 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
     c.dep.forEach((r) => L.push(`مغادرة: ${r.name}، خروج ${r.dep}${r.depTime ? ' ' + r.depTime : ''}${r.rate ? '، سعر ' + r.rate : ''}${r.pay ? '، دفع ' + r.pay : ''}`));
     c.pays.forEach((p) => L.push(`دفع: ${[p.pay && 'طريقة الدفع ' + p.pay, p.rate && 'السعر ' + p.rate, p.bal != null && p.bal !== '' && 'الباقي ' + p.bal, p.auth && 'تصريح ' + p.auth].filter(Boolean).join('، ')}`));
     c.cr.forEach((x) => L.push(`تقرير الكريدت ليمت: ${[x.pay && 'دفع ' + x.pay, !isNaN(x.balance) && 'الرصيد ' + x.balance.toFixed(2), !isNaN(x.variance) && 'الفارق ' + x.variance.toFixed(2), x.code && 'كود ' + x.code, ...creditFlags(x).map((f) => f.t)].filter(Boolean).join('، ')}`));
+    if (c.hk.length) L.push('حالة الغرفة (هاوس كيبينج): ' + c.hk.join(' / ') + ' (دي مش تشيك إن)');
+    if (c.co.length) L.push('الشات: الغرفة دي اتعلّم عليها c/out');
     c.cn.slice(0, 3).forEach((x) => L.push('نوت من الشات: ' + x.text + (x.tags.length ? ' [' + x.tags.join(', ') + ']' : '')));
     if (billLine(room)) L.push('قراءة البيلنج: ' + billLine(room));
     c.imms.forEach((g) => L.push(`الجنسية (من الإيميجريشن): ${g.nat || 'مش مطبوعة'}`));

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useState } from 'react';
-import { lists } from './opera';
+import { lists, guestMem } from './opera';
 // Check-in events captured by the extension (click on Check in in OPERA). On this device only (localStorage, 3 days, cleared by "Clear saved names").
 // Key = confirmation + date. confirmed:true replaces confirmed:false, never the other way round.
 const EK = 'hub.cievents.v1'; const EDAYS = 3;
@@ -21,6 +21,7 @@ export function acceptCheckin(p: any): boolean {
   evStore.rows[key] = { key, confirmed, conf, room: rn(s(p.roomNumber, 8)), at, clickAt: s(p.clickAt, 30), purpose: s(p.purposeOfStay, 40) || null, purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det, got: Date.now() };
   persist(); window.dispatchEvent(new Event('hub-page')); return true;
 }
+const purposeFallback = (e: any) => { try { const g: any = e.conf && guestMem.get(e.conf); if (g && g.purposeOfStay) return g.purposeOfStay + ' (from list)'; const rows = ['inhouse', 'arrivals'].flatMap((k) => { const L = lists[k]; return L ? (L.baseRows || L.rows || []).concat(L.ciRows || []) : []; }); const r: any = rows.find((x: any) => (e.conf && String(x.conf || '').replace(/\D/g, '') === e.conf) || (e.room && rn(x.room) === e.room)); return r && r.purposeOfStay ? r.purposeOfStay + ' (from list)' : ''; } catch (x) { return ''; } };
 const hm = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 export function CheckedInToday() {
   const [, bump] = useState(0); const [open, setOpen] = useState(false);
@@ -34,7 +35,7 @@ export function CheckedInToday() {
     <p className="st-m">Confirmed by the screen {ok}. Clicked, verify {ev.length - ok}. Found by In House against this morning's arrivals {fb.length}. Names and details stay on this device for 3 days.</p>
     {ev.map((e) => <div className={'hub-warn-r ' + (e.confirmed ? 'w-full' : 'w-short')} key={e.key}><div>
       <b>{e.room ? 'Room ' + e.room : 'No room read'} · {e.confirmed ? 'checked in' : 'clicked, verify'}</b>
-      <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || 'not read')].filter(Boolean).join(' · ')}</small>
+      <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || purposeFallback(e) || 'not read')].filter(Boolean).join(' · ')}</small>
       {open && e.det.length ? <small>{e.det.map((d) => d[0] + ': ' + d[1]).join(' · ')}</small> : null}</div></div>)}
     {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list'].filter(Boolean).join(' · ')}</small></div></div>)}
     {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}

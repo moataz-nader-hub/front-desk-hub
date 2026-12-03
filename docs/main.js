@@ -36207,6 +36207,20 @@ This typically indicates that your device does not have a healthy Internet conne
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
+  var purposeFallback = (e6) => {
+    try {
+      const g = e6.conf && guestMem.get(e6.conf);
+      if (g && g.purposeOfStay) return g.purposeOfStay + " (from list)";
+      const rows = ["inhouse", "arrivals"].flatMap((k3) => {
+        const L3 = lists[k3];
+        return L3 ? (L3.baseRows || L3.rows || []).concat(L3.ciRows || []) : [];
+      });
+      const r = rows.find((x4) => e6.conf && String(x4.conf || "").replace(/\D/g, "") === e6.conf || e6.room && rn2(x4.room) === e6.room);
+      return r && r.purposeOfStay ? r.purposeOfStay + " (from list)" : "";
+    } catch (x4) {
+      return "";
+    }
+  };
   var hm2 = (iso3) => {
     const d = new Date(iso3);
     return isNaN(+d) ? "" : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -36245,7 +36259,7 @@ This typically indicates that your device does not have a healthy Internet conne
           " \xB7 ",
           e6.confirmed ? "checked in" : "clicked, verify"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: [e6.conf && "conf " + e6.conf, hm2(e6.clickAt || e6.at), "purpose: " + (e6.purpose || "not read")].filter(Boolean).join(" \xB7 ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: [e6.conf && "conf " + e6.conf, hm2(e6.clickAt || e6.at), "purpose: " + (e6.purpose || purposeFallback(e6) || "not read")].filter(Boolean).join(" \xB7 ") }),
         open && e6.det.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: e6.det.map((d) => d[0] + ": " + d[1]).join(" \xB7 ") }) : null
       ] }) }, e6.key)),
       fb2.slice(0, open ? 100 : 5).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "hub-warn-r w-company", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
@@ -36707,7 +36721,7 @@ This typically indicates that your device does not have a healthy Internet conne
       name: LABELWORD.test(sstr(r.name).trim()) ? "" : sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
-      checkedIn: r.checkedIn === true ? true : void 0,
+      checkedIn: r.checkedIn === true || r.statusSource === "checkInBy" ? true : void 0,
       statusHint: sstr(r.statusHint, 40),
       statusSource: sstr(r.statusSource, 12),
       locked: r.locked === true ? true : void 0,
@@ -37036,7 +37050,8 @@ This typically indicates that your device does not have a healthy Internet conne
     msgs.forEach((m) => m.tags.forEach((t) => {
       tc2[t] = (tc2[t] || 0) + 1;
     }));
-    chatData.cur = { title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, tagCounts: tc2, ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
+    const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r) => sstr(r, 8).replace(/^0+(?=\d)/, "")).filter(Boolean);
+    chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, tagCounts: tc2, ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
     persistChat();
     lastKind = "chat";
     window.dispatchEvent(new Event("hub-page"));
@@ -37430,7 +37445,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (p.pageKind === "reservation" && p.reservation && typeof p.reservation === "object") {
       const r = p.reservation;
       const s6 = (k3, m = 120) => lstr(r[k3], m);
-      const res = { confirmation: s6("confirmation", 30), arrival: s6("arrival", 30), departure: s6("departure", 30), nights: s6("nights", 6), adults: s6("adults", 4), children: s6("children", 4), roomType: s6("roomType", 20), room: s6("room", 8), rateCode: s6("rateCode", 30), rate: s6("rate", 30), rateNum: n6(r.rateNum), balance: s6("balance", 30), balanceNum: n6(r.balanceNum), creditLimit: s6("creditLimit", 30), creditLimitNum: n6(r.creditLimitNum), payment: s6("payment", 40), membership: s6("membership", 40), membershipLevel: s6("membershipLevel", 30), email: s6("email", 120), specialRequests: s6("specialRequests", 300), nationality: s6("nationality", 60), vip: s6("vip", 20), company: s6("company", 80), source: s6("source", 40), market: s6("market", 40), status: s6("status", 30), eta: s6("eta", 12), etd: s6("etd", 12), guestName: s6("guestName", 80), phone: s6("phone", 40), countryCode: s6("countryCode", 4), totalCost: s6("totalCost", 30), totalCostNum: n6(r.totalCostNum), depositPayments: s6("depositPayments", 30), depositPaymentsNum: n6(r.depositPaymentsNum), travelAgent: s6("travelAgent", 80), roomTypeToCharge: s6("roomTypeToCharge", 20), fixedRate: s6("fixedRate", 30), membershipType: s6("membershipType", 40), membershipNumber: s6("membershipNumber", 30), purposeOfStay: s6("purposeOfStay", 80), acdcCard: s6("acdcCard", 30), tarsRef: s6("tarsRef", 40), gdsLocator: s6("gdsLocator", 40), mainCro: s6("mainCro", 40), subCro: s6("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s6("arrivalDate", 12), departureDate: s6("departureDate", 12) };
+      const res = { confirmation: s6("confirmation", 30), arrival: s6("arrival", 30), departure: s6("departure", 30), nights: s6("nights", 6), adults: s6("adults", 4), children: s6("children", 4), roomType: s6("roomType", 20), room: s6("room", 8), rateCode: s6("rateCode", 30), rate: s6("rate", 30), rateNum: n6(r.rateNum), balance: s6("balance", 30), balanceNum: n6(r.balanceNum), creditLimit: s6("creditLimit", 30), creditLimitNum: n6(r.creditLimitNum), payment: s6("payment", 40), membership: s6("membership", 40), membershipLevel: s6("membershipLevel", 30), email: s6("email", 120), specialRequests: s6("specialRequests", 300), nationality: s6("nationality", 60), vip: s6("vip", 20), company: s6("company", 80), source: s6("source", 40), market: s6("market", 40), status: s6("status", 30), eta: s6("eta", 12), etd: s6("etd", 12), guestName: s6("guestName", 80), phone: s6("phone", 40), countryCode: s6("countryCode", 4), totalCost: s6("totalCost", 30), totalCostNum: n6(r.totalCostNum), depositPayments: s6("depositPayments", 30), depositPaymentsNum: n6(r.depositPaymentsNum), travelAgent: s6("travelAgent", 80), roomTypeToCharge: s6("roomTypeToCharge", 20), fixedRate: s6("fixedRate", 30), membershipType: s6("membershipType", 40), membershipNumber: s6("membershipNumber", 30), purposeOfStay: s6("purposeOfStay", 80), pur: s6("pur", 12), sourceCode: s6("sourceCode", 12), resType: s6("resType", 20), customRef: s6("customRef", 40), acdcCard: s6("acdcCard", 30), tarsRef: s6("tarsRef", 40), gdsLocator: s6("gdsLocator", 40), mainCro: s6("mainCro", 40), subCro: s6("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s6("arrivalDate", 12), departureDate: s6("departureDate", 12) };
       const ri2 = p.rateInfo && typeof p.rateInfo === "object" ? p.rateInfo : null;
       const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
       const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x4) => lstr(x4, 40)).filter(Boolean);
