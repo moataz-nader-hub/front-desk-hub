@@ -6,10 +6,11 @@ import { answer } from './chatai';
 // user's own free key, which is typed in and never saved. Every write action needs one tap.
 // Without a key, or when Gemini fails, the offline rule-based assistant answers.
 const GM = 'gemini-3.5-flash-lite';
+export const gkey = { v: '' };
 const rm = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
 const nameTokens = () => { const s = new Set<string>(); ['arrivals', 'inhouse', 'departures'].forEach((k) => { const L = lists[k]; if (!L) return; (L.baseRows || L.rows || []).concat(L.ciRows || []).forEach((r: any) => String(r.name || r.nameRaw || '').toLowerCase().split(/[^a-z\u0600-\u06ff]+/).filter((w) => w.length >= 2).forEach((w) => s.add(w))); }); return s; };
 export function scrub(t: string): string {
-  let o = String(t || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+?\d[\d\s().-]{7,}\d/g, '[number]');
+  let o = String(t || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+?\d[\d\s().-]{7,}\d/g, '[number]').replace(/\b\d{5,}\b/g, '[number]');
   const nt = nameTokens(); if (nt.size) o = o.replace(/[A-Za-z\u0600-\u06ff]{2,}/g, (w) => (nt.has(w.toLowerCase()) && (w.length >= 3 || /^[A-Z]/.test(w)) ? '[name]' : w));
   return o.slice(0, 600);
 }
@@ -29,7 +30,7 @@ export function buildPrompt(q: string, cfg: any, S: any): string {
 }
 const gtext = (j: any) => { const out: string[] = []; const w = (o: any) => { if (!o) return; if (Array.isArray(o)) { o.forEach(w); return; } if (typeof o === 'object') { if (typeof o.text === 'string') out.push(o.text); Object.keys(o).forEach((k) => { if (k !== 'text' && typeof o[k] === 'object') w(o[k]); }); } }; if (j && typeof j.output_text === 'string') return j.output_text; ['outputs', 'steps', 'candidates', 'output'].forEach((k) => { if (j && j[k]) w(j[k]); }); return out.length ? out[out.length - 1] : ''; };
 const post = (u: string, key: string, body: string) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: '' }));
-async function callGemini(key: string, prompt: string): Promise<{ text?: string; err?: string }> {
+export async function callGemini(key: string, prompt: string): Promise<{ text?: string; err?: string }> {
   const f1 = await post('https://generativelanguage.googleapis.com/v1beta/interactions', key, JSON.stringify({ model: GM, input: prompt }));
   let j: any = null; try { j = JSON.parse(f1.t); } catch (e) {}
   const x = f1.st === 200 && j ? String(gtext(j)).trim() : ''; if (x) return { text: x };
@@ -56,7 +57,7 @@ export function checkAction(a: any, cfg: any, api: any): { label: string; run: (
 }
 
 export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
-  const [open, setOpen] = useState(false); const [key, setKey] = useState(''); const [q, setQ] = useState(''); const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false); const [key, setKey] = useState(gkey.v); const [q, setQ] = useState(''); const [busy, setBusy] = useState(false);
   const GREET = 'Hi, I am Shoghli AI. Ask about reports, arrivals, departures, shift tasks and upselling.';
   const [msgs, setMsgs] = useState<any[]>([{ who: 'bot', text: GREET }]);
   const idn = useRef(0);
@@ -78,7 +79,7 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
       <div className="sai-quick">{['Today arrivals', 'In-house rooms', 'Expected departures', 'Rooms with balance'].map((v) => <button type="button" key={v} onClick={() => send(v)} disabled={busy}>{v}</button>)}</div>
       <div className="sai-log" role="log">{msgs.map((m, k) => <div key={k} className={'sai-m ' + m.who}>{m.text}{m.tag ? <small className="sai-tag">{m.tag}</small> : null}{m.acts && m.acts.length ? <div className="sai-acts">{m.acts.map((a: any, i: number) => <button key={i} type="button" disabled={a.st === 'done'} onClick={() => doAct(m.id, i)}>{a.st === 'done' ? 'Done: ' : 'Confirm: '}{a.label}</button>)}</div> : null}</div>)}{busy ? <div className="sai-m bot">Thinking...</div> : null}</div>
       <details className="sai-share"><summary>What is shared with Google</summary><p>Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products.</p><pre>{prompt ? prompt.slice(prompt.indexOf('Shift counters')) : 'Type a question to preview exactly what will be sent.'}</pre></details>
-      <input className="sai-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Gemini key (free, kept in memory only)" aria-label="Gemini key" autoComplete="off" />
+      <input className="sai-key" type="password" value={key} onChange={(e) => { setKey(e.target.value); gkey.v = e.target.value; }} placeholder="Gemini key (free, kept in memory only)" aria-label="Gemini key" autoComplete="off" />
       <form className="sai-in" onSubmit={(e) => { e.preventDefault(); send(); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about rooms, shift or tasks..." aria-label="Message" autoComplete="off" /><button type="submit" disabled={busy || !q.trim()}>{busy ? '...' : 'Send'}</button></form>
       <small className="sai-foot">Review every suggested action before confirming it.</small>
     </div> : null}

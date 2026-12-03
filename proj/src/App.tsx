@@ -6,6 +6,7 @@ import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
 import { AiChat } from './chatai';
 import { WarningsCard } from './warnings';
+import { GuestReply } from './guestreply';
 import { takePendingList, saveList, lists, mergeFile, inhouseKeys } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
@@ -37,6 +38,7 @@ import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
 import { TranslatePanel } from './translate';
 
 const TAB_INFO = {
+  'Guest reply': ['Guest reply', 'Prepare a short guest reply in a chosen tone and language.'],
   'Ask': ['Ask', 'Ask about the loaded reports or get a short guest reply. Runs on this device only.'],
   'Sheet': ['Check-in sheet rows', 'Arrivals as rows in the column order of the monthly check-in sheet, ready to copy and paste.'],
   'Overview': ['Overview', 'Today at a glance: what was read, what needs attention.'],
@@ -67,7 +69,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -824,6 +826,7 @@ export function HubApp() {
     {tab === 'Membership' && <AccorMembership />}
     {tab === 'Needs' && <Needs ar={ar} />}
     {tab === 'Upgrades' && <Group label="Today's upgrades"><Upgrades ar={ar} /></Group>}
+    {tab === 'Guest reply' && <Group label="Guest reply"><GuestReply /></Group>}
     {tab === 'Replies' && <Group label="Ready replies"><Replies /></Group>}
     {tab === 'Now' && <Group label="What matters now"><MatterNow ar={ar} traces={traces} tdList={tdProblems(tdView)} /></Group>}
     {tab === 'Find room' && <Group label="Find a room"><FindRoom ar={ar} dr={dr} traces={traces} tdList={tdProblems(tdView)} past={past} /></Group>}

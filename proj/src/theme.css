@@ -380,3 +380,9 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .sai-fab{bottom:88px}
 .sai-panel{bottom:156px;height:min(680px,calc(100dvh - 176px))}
 @media (max-width:520px){.sai-panel{bottom:156px;height:calc(100dvh - 176px)}}
+.gr-panel{display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.gr-panel label{font-size:13px;font-weight:700}
+.gr-panel textarea,.gr-panel select,.gr-panel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--ds-hairline);border-radius:9px;background:var(--ds-page);color:var(--ds-ink);font:inherit}
+.gr-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gr-panel button{padding:10px 14px;border:0;border-radius:9px;background:#17345b;color:#fff;font-weight:700;cursor:pointer}.gr-panel button:disabled{opacity:.5}
+.gr-share pre{white-space:pre-wrap;font-size:11px;max-height:110px;overflow:auto}.gr-share p{font-size:12px}
