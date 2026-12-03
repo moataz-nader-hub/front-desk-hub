@@ -298,7 +298,7 @@ function useNotesPull(upd, Sref) {
 }
 
 import { ShoghliAI } from './shoghliai';
-import { LookHotspot } from './look';
+import { LookHotspot, ExitHotspot } from './look';
 export function Shell() {
   const { S, upd, saved } = useShellState();
   const Sref = useRef(S); useEffect(() => { Sref.current = S; });
@@ -325,6 +325,7 @@ export function Shell() {
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
     {S.tab === 4 ? <div dir="ltr"><SettingsPane /></div> : null}
     <LookHotspot />
+    <ExitHotspot />
     <ShoghliAI S={S} cfg={{ kinds: KINDS, upsell: UT, tasks: TASKS, tabs: TABS }} api={{
       note: (k, t) => upd((s) => ({ ...s, notes: [...s.notes, { id: Date.now(), kind: k, text: t, done: false }] })),
       upsell: (i, r, n) => { const tn = Date.now(); upd((s) => ({ ...s, ups: [{ id: tn, uid: 'web-' + tn, date: today(), room: r, type: i, amt: n }, ...s.ups] })); upsPush(); },

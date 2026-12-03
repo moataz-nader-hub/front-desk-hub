@@ -14307,6 +14307,47 @@ Error generating stack: ` + i.message + `
     st2 = { ...st2, covered: !st2.covered };
     save();
   };
+  var XKEY = "hub.exit.clear.v1";
+  var getExitClear = () => {
+    try {
+      return localStorage.getItem(XKEY) === "1";
+    } catch (e6) {
+      return false;
+    }
+  };
+  var setExitClear = (v) => {
+    try {
+      if (v) localStorage.setItem(XKEY, "1");
+      else localStorage.removeItem(XKEY);
+    } catch (e6) {
+    }
+  };
+  var leaving = false;
+  function closeNow() {
+    if (leaving) return;
+    leaving = true;
+    try {
+      document.documentElement.style.background = "#fff";
+      document.body.style.display = "none";
+      document.title = " ";
+    } catch (e6) {
+    }
+    try {
+      if (getExitClear()) window.__hubClear && window.__hubClear();
+    } catch (e6) {
+    }
+    try {
+      window.close();
+    } catch (e6) {
+    }
+    setTimeout(() => {
+      try {
+        window.location.replace("about:blank");
+      } catch (e6) {
+        window.location.href = "about:blank";
+      }
+    }, 60);
+  }
   if (typeof window !== "undefined") {
     const boot = () => apply();
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
@@ -14316,6 +14357,11 @@ Error generating stack: ` + i.message + `
       if ((e6.ctrlKey || e6.metaKey) && e6.shiftKey && (e6.key === "X" || e6.key === "x")) {
         e6.preventDefault();
         togglePanic();
+        return;
+      }
+      if (e6.shiftKey && (e6.ctrlKey || e6.altKey || e6.metaKey) && (e6.key === "Q" || e6.key === "q")) {
+        e6.preventDefault();
+        closeNow();
         return;
       }
       if (e6.key === "Escape") {
@@ -14350,7 +14396,20 @@ Error generating stack: ` + i.message + `
       }
     } });
   }
+  function ExitHotspot() {
+    const [t] = (0, import_react.useState)({ n: 0, at: 0 });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "exit-hot", "aria-hidden": "true", onClick: () => {
+      const n6 = Date.now();
+      t.n = n6 - t.at < 700 ? t.n + 1 : 1;
+      t.at = n6;
+      if (t.n >= 3) {
+        t.n = 0;
+        closeNow();
+      }
+    } });
+  }
   function LookSettings() {
+    const [xc2, setXc] = (0, import_react.useState)(getExitClear());
     const s6 = useLook();
     const opts = [["normal", "Normal", "The usual Front Desk Hub look"], ["chat", "Chat", "Light green messages look"], ["notes", "Notes", "Plain paper notes look"], ["sheet", "Sheet", "Grey spreadsheet look"]];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "look-set", children: [
@@ -14367,7 +14426,17 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "sheet", children: "Sheet" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "st-m", children: "Panic: press Ctrl+Shift+X (or Esc twice), or tap the top-right corner of the screen 3 times. Do the same again to switch back. The AI button is hidden while covered." }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "look-cover", onClick: () => togglePanic(), children: s6.covered ? "Uncover now" : "Cover now" })
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "look-cover", onClick: () => togglePanic(), children: s6.covered ? "Uncover now" : "Cover now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Close now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "st-m", children: "Hides the Hub at once, tries to close the window and, if the browser refuses, opens a blank page. Press Ctrl+Shift+Q (or Alt+Shift+Q), or tap the top-left corner of the screen 3 times." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "st-chk", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: xc2, onChange: (e6) => {
+          setXc(e6.target.checked);
+          setExitClear(e6.target.checked);
+        } }),
+        " Also clear saved data on close (names, notes, check-in events, credit report on this device)"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "look-cover", onClick: () => closeNow(), children: "Close now" })
     ] });
   }
 
@@ -36911,6 +36980,7 @@ This typically indicates that your device does not have a healthy Internet conne
     }
     window.dispatchEvent(new Event("hub-page"));
   }
+  if (typeof window !== "undefined") window.__hubClear = clearNames;
   (function loadNames() {
     try {
       const o = JSON.parse(localStorage.getItem(NKEY) || "null");
@@ -103850,6 +103920,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       S.tab === 3 ? pane(/* @__PURE__ */ (0, import_jsx_runtime27.jsx)(JobsPane, { S, upd, onSync: jobsPush })) : null,
       S.tab === 4 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { dir: "ltr", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(SettingsPane, {}) }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(LookHotspot, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(ExitHotspot, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(ShoghliAI, { S, cfg: { kinds: KINDS, upsell: UT, tasks: TASKS, tabs: TABS2 }, api: {
         note: (k3, t) => upd((s6) => ({ ...s6, notes: [...s6.notes, { id: Date.now(), kind: k3, text: t, done: false }] })),
         upsell: (i, r, n6) => {

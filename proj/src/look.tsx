@@ -29,10 +29,22 @@ export const setLook = (l: Look) => { st = { ...st, look: l, covered: false }; s
 export const setPanicLook = (l: Look) => { st = { ...st, panic: l === 'normal' ? 'notes' : l }; save(); };
 export const togglePanic = () => { st = { ...st, covered: !st.covered }; save(); };
 export const getLook = () => st;
+// Close now: hide everything at once, optionally wipe saved data, try to close the window, else go to a blank page.
+const XKEY = 'hub.exit.clear.v1';
+export const getExitClear = () => { try { return localStorage.getItem(XKEY) === '1'; } catch (e) { return false; } };
+export const setExitClear = (v: boolean) => { try { if (v) localStorage.setItem(XKEY, '1'); else localStorage.removeItem(XKEY); } catch (e) {} };
+let leaving = false;
+export function closeNow() {
+  if (leaving) return; leaving = true;
+  try { document.documentElement.style.background = '#fff'; document.body.style.display = 'none'; document.title = ' '; } catch (e) {}
+  try { if (getExitClear()) (window as any).__hubClear && (window as any).__hubClear(); } catch (e) {}
+  try { window.close(); } catch (e) {}
+  setTimeout(() => { try { window.location.replace('about:blank'); } catch (e) { window.location.href = 'about:blank'; } }, 60);
+}
 if (typeof window !== 'undefined') {
   const boot = () => apply(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   let lastEsc = 0;
-  window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'X' || e.key === 'x')) { e.preventDefault(); togglePanic(); return; } if (e.key === 'Escape') { const n = Date.now(); if (n - lastEsc < 500) { lastEsc = 0; togglePanic(); } else lastEsc = n; } });
+  window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'X' || e.key === 'x')) { e.preventDefault(); togglePanic(); return; } if (e.shiftKey && (e.ctrlKey || e.altKey || e.metaKey) && (e.key === 'Q' || e.key === 'q')) { e.preventDefault(); closeNow(); return; } if (e.key === 'Escape') { const n = Date.now(); if (n - lastEsc < 500) { lastEsc = 0; togglePanic(); } else lastEsc = n; } });
 }
 const useLook = () => { const [, b] = useState(0); useEffect(() => { const f = () => b((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []); return st; };
 // Invisible corner: tap it three times quickly to cover or uncover.
@@ -40,7 +52,12 @@ export function LookHotspot() {
   const [t] = useState<{ n: number; at: number }>({ n: 0, at: 0 });
   return <div className="look-hot" aria-hidden="true" onClick={() => { const n = Date.now(); t.n = n - t.at < 700 ? t.n + 1 : 1; t.at = n; if (t.n >= 3) { t.n = 0; togglePanic(); } }} />;
 }
+export function ExitHotspot() {
+  const [t] = useState<{ n: number; at: number }>({ n: 0, at: 0 });
+  return <div className="exit-hot" aria-hidden="true" onClick={() => { const n = Date.now(); t.n = n - t.at < 700 ? t.n + 1 : 1; t.at = n; if (t.n >= 3) { t.n = 0; closeNow(); } }} />;
+}
 export function LookSettings() {
+  const [xc, setXc] = useState(getExitClear());
   const s = useLook(); const opts: [Look, string, string][] = [['normal', 'Normal', 'The usual Front Desk Hub look'], ['chat', 'Chat', 'Light green messages look'], ['notes', 'Notes', 'Plain paper notes look'], ['sheet', 'Sheet', 'Grey spreadsheet look']];
   return <div className="look-set">
     <h3>Look</h3>
@@ -50,5 +67,9 @@ export function LookSettings() {
     <select id="look-panic" value={s.panic} onChange={(e) => setPanicLook(e.target.value as Look)}><option value="chat">Chat</option><option value="notes">Notes</option><option value="sheet">Sheet</option></select>
     <p className="st-m">Panic: press Ctrl+Shift+X (or Esc twice), or tap the top-right corner of the screen 3 times. Do the same again to switch back. The AI button is hidden while covered.</p>
     <button type="button" className="look-cover" onClick={() => togglePanic()}>{s.covered ? 'Uncover now' : 'Cover now'}</button>
+    <h3>Close now</h3>
+    <p className="st-m">Hides the Hub at once, tries to close the window and, if the browser refuses, opens a blank page. Press Ctrl+Shift+Q (or Alt+Shift+Q), or tap the top-left corner of the screen 3 times.</p>
+    <label className="st-chk"><input type="checkbox" checked={xc} onChange={(e) => { setXc(e.target.checked); setExitClear(e.target.checked); }} /> Also clear saved data on close (names, notes, check-in events, credit report on this device)</label>
+    <button type="button" className="look-cover" onClick={() => closeNow()}>Close now</button>
   </div>;
 }

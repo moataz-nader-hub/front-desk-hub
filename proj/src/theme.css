@@ -429,3 +429,6 @@ body:not([data-look=normal])[data-look] .d-kpi{color:var(--ink)!important}
 body:not([data-look=normal])[data-look] .shg-hub{background:none!important}
 .sai-fix{display:block;margin-top:6px;background:none;border:0;color:#c9a14a;font-size:12px;text-decoration:underline;padding:0}
 .sai-rule{font-size:13px;margin:6px 0}.sai-rule button{margin-left:6px;font-size:12px}
+
+.exit-hot{position:fixed;top:0;left:0;width:44px;height:44px;z-index:9990;background:transparent}
+.st-chk{display:block;margin:8px 0;font-size:14px}

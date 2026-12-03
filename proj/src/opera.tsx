@@ -132,6 +132,7 @@ import { clearRoomNotes } from './roomnotes';
 import { clearReports } from './reports';
 import { acceptBilling, clearBilling } from './billing';
 export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); clearBilling(); clearRoomNotes(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+if (typeof window !== 'undefined') (window as any).__hubClear = clearNames;
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
