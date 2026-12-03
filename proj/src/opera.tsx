@@ -98,8 +98,23 @@ let lastKind = '';
 let pendingRates: any = null;
 export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, total, rates: rates || null, at: Date.now() }; if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
+const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
+function pageAsList(p: any): any {
+  const ts = Array.isArray(p.tables) ? p.tables : [];
+  for (const t of ts) {
+    const hs = (Array.isArray(t && t.headers) ? t.headers : []).map((h: any) => HMAP[lstr(h, 60).trim().toLowerCase()] || '');
+    if (!hs.includes('conf') || !hs.includes('name') || !hs.includes('room')) continue;
+    const lead = Number(t.leadingExtraCols) || 0;
+    const rows = (Array.isArray(t.rows) ? t.rows : []).slice(0, 600).map((r: any) => { const o: any = {}; (Array.isArray(r) ? r : []).slice(lead).forEach((c: any, i: number) => { const k = hs[i]; if (k) o[k] = lstr(c, 120); }); return o; }).filter((o: any) => o.conf);
+    const ctx = (lstr(p.title) + ' ' + lstr(p.breadcrumb) + ' ' + lstr(p.url)).toLowerCase();
+    const lt = /departure/.test(ctx) ? 'departures' : /arrival/.test(ctx) ? 'arrivals' : /in[- ]?house/.test(ctx) ? 'inhouse' : 'unknown';
+    return { type: 'opera-reslist', v: 1, listType: lt, rows: rows.map((o: any) => ({ ...o, adults: Number(o.adults) || 0, children: Number(o.children) || 0 })), rowsRead: rows.length, totalResults: Number(p.totalResults) || 0 };
+  }
+  return null;
+}
 function acceptPage(p: any): boolean {
   if (!p || p.type !== 'opera-page') return false;
+  const asList = pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
     leadingExtraCols: Number(t && t.leadingExtraCols) || 0, section: lstr(t && t.section, 120),
@@ -316,12 +331,12 @@ function PageView({ p, close }: { p: any; close: () => void }) {
     {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }
-const LH = ['Confirmation Number', 'Name', 'Room', 'Adults', 'Children', 'Balance', 'Rate', 'ETD', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Company', 'Arrival', 'Departure', 'Property'];
+const LH = ['Room', 'Balance', 'Rate', 'ETD', 'Company', 'Name', 'Confirmation', 'Adults', 'Children', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Arrival', 'Departure', 'Property'];
 const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
 function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
   const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
   const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
-  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.conf, x.name, x.room, String(x.adults), String(x.children), x.balance, x.rate, x.etd, x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.company, x.arrival, x.departure, x.property]) };
+  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.room, x.balance, x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
   return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
     <div className="op-grid"><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
     <RatesCard r={l.rates} />

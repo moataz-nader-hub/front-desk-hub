@@ -35834,8 +35834,31 @@ This typically indicates that your device does not have a healthy Internet conne
     window.dispatchEvent(new Event("hub-page"));
   }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
+  var HMAP = { "confirmation number": "conf", confirmation: "conf", name: "name", "guest name": "name", room: "room", adults: "adults", children: "children", balance: "balance", rate: "rate", etd: "etd", "travel agent": "agent", nights: "nights", source: "source", "rate code": "rateCode", "reservation type": "resType", company: "company", arrival: "arrival", departure: "departure", property: "property" };
+  function pageAsList(p) {
+    const ts2 = Array.isArray(p.tables) ? p.tables : [];
+    for (const t of ts2) {
+      const hs = (Array.isArray(t && t.headers) ? t.headers : []).map((h) => HMAP[lstr(h, 60).trim().toLowerCase()] || "");
+      if (!hs.includes("conf") || !hs.includes("name") || !hs.includes("room")) continue;
+      const lead = Number(t.leadingExtraCols) || 0;
+      const rows = (Array.isArray(t.rows) ? t.rows : []).slice(0, 600).map((r) => {
+        const o = {};
+        (Array.isArray(r) ? r : []).slice(lead).forEach((c, i) => {
+          const k3 = hs[i];
+          if (k3) o[k3] = lstr(c, 120);
+        });
+        return o;
+      }).filter((o) => o.conf);
+      const ctx = (lstr(p.title) + " " + lstr(p.breadcrumb) + " " + lstr(p.url)).toLowerCase();
+      const lt3 = /departure/.test(ctx) ? "departures" : /arrival/.test(ctx) ? "arrivals" : /in[- ]?house/.test(ctx) ? "inhouse" : "unknown";
+      return { type: "opera-reslist", v: 1, listType: lt3, rows: rows.map((o) => ({ ...o, adults: Number(o.adults) || 0, children: Number(o.children) || 0 })), rowsRead: rows.length, totalResults: Number(p.totalResults) || 0 };
+    }
+    return null;
+  }
   function acceptPage(p) {
     if (!p || p.type !== "opera-page") return false;
+    const asList = pageAsList(p);
+    if (asList && asList.rows.length) return acceptList(asList);
     const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t) => ({
       headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h) => lstr(h, 80)),
       leadingExtraCols: Number(t && t.leadingExtraCols) || 0,
@@ -36323,13 +36346,13 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
-  var LH = ["Confirmation Number", "Name", "Room", "Adults", "Children", "Balance", "Rate", "ETD", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Company", "Arrival", "Departure", "Property"];
+  var LH = ["Room", "Balance", "Rate", "ETD", "Company", "Name", "Confirmation", "Adults", "Children", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Arrival", "Departure", "Property"];
   var LTITLE = { arrivals: "Arrivals", departures: "Departures", inhouse: "In house" };
   function ListView({ lt: lt3, l, close }) {
     const r = l.rows;
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
     const rooms = new Set(r.map((x4) => x4.room).filter(Boolean)).size;
-    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.conf, x4.name, x4.room, String(x4.adults), String(x4.children), x4.balance, x4.rate, x4.etd, x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.company, x4.arrival, x4.departure, x4.property]) };
+    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.room, x4.balance, x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
