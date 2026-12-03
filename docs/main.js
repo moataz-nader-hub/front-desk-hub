@@ -36765,8 +36765,10 @@ This typically indicates that your device does not have a healthy Internet conne
     if (f.late) c.push("Late check-out");
     if (f.noShow) c.push("No-show");
     const sp2 = x4.specials && !(f.early || f.late || f.noShow) ? String(x4.specials).slice(0, 60) : "";
-    return c.length || sp2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-chips", children: [
+    const via = [x4.source && "Via " + x4.source, x4.rateCode && "Rate code " + x4.rateCode, x4.agent && "Agent " + x4.agent].filter(Boolean);
+    return c.length || sp2 || via.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-chips", children: [
       c.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { children: t }, t)),
+      via.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "via", children: t }, t)),
       sp2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "sp", children: sp2 }) : null
     ] }) : null;
   };

@@ -4671,3 +4671,7 @@ body,
   font-size: 11.5px;
   color: #8b8f9a;
 }
+.d-chips i.via {
+  background: rgba(255, 255, 255, .08);
+  color: #c9d3ec;
+}
