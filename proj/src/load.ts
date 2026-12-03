@@ -41,7 +41,7 @@ export async function loadAny(file) {
     if (po) return { type: 'portal', res: po, label: `Portal transaction report: ${po.portal.length} guests${po.period ? ', ' + po.period : ''}. Drop the OPERA Journal (PDF) to compare` };
     if (td) return { type: 'td', res: td, label: `Transaction report: ${td.rooms.length} rooms` };
     text = sheetsToText(sheets);
-  } else if (low.endsWith('.pdf')) { try { text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error('timed out after 3 minutes. The file is very large')), 180000))]); } catch (e) { throw new Error(`Could not read this PDF here (${e && e.message ? e.message : e}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`); } }
+  } else if (low.endsWith('.pdf')) { try { text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error('timed out after 40 minutes. The file is very large')), 2400000))]); } catch (e) { throw new Error(`Could not read this PDF here (${e && e.message ? e.message : e}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`); } }
   else if (low.endsWith('.csv')) text = csvToText(await file.text());
   else if (low.endsWith('.txt')) text = await file.text();
   else throw new Error('Use a PDF, .xlsx, .csv or .txt file.');
@@ -49,7 +49,7 @@ export async function loadAny(file) {
 }
 
 export function loadText(name, text) {
-  if (!text.trim()) throw new Error('No text found in this file. Scanned or image-only PDFs cannot be read.');
+  if (!text.trim()) throw new Error('No text found in this file. Even the OCR step found nothing. Check that the PDF is a readable report.');
   if (isRateCheckText(text)) {
     const res = parseRateCheck(text); if (!res.rows.length) throw new Error('Recognised as the Guests In House Rate Check but no room lines could be read. Send the PDF to be checked.');
     return { type: 'ratecheck', res, label: `Rate Check report: ${res.rows.length} room lines${res.repDate ? ' for ' + res.repDate : ''}, ${res.rows.filter((r) => r.varianceOn).length} with a rate variance` };

@@ -71,7 +71,7 @@ function acceptList(p: any): boolean {
   }).filter((c: any) => c.key);
   if (lt !== 'unknown') listCols[lt] = cols;
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
-    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
+    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), queue: sstr(r.queuePriority !== undefined && r.queuePriority !== '' ? r.queuePriority : r.priority !== undefined && r.priority !== '' ? r.priority : r.queue, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
   const prevL = lists[lt]; const blank = (r: any) => !(r.name || r.room || r.balance || r.rate);
@@ -465,7 +465,7 @@ const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; cons
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
-    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}</small>{chips(x)}</div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{chips(x)}</div>
     <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {

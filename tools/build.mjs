@@ -1,5 +1,5 @@
 // Standalone build of the Hub for GitHub Pages. Run: node tools/build.mjs  (needs esbuild)
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync, cpSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -35,3 +35,4 @@ writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang="en"><hea
 console.log(Object.keys(site.files), site.diagnostics);
 await esbuild.stop?.();
 copyFileSync(path.join(here, '..', 'static', 'opera-to-hub-extension.zip'), path.join(out, 'opera-to-hub-extension.zip'));
+cpSync(path.join(here, '..', 'static', 'ocr'), path.join(out, 'ocr'), { recursive: true });

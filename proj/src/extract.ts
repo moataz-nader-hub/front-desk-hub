@@ -5,6 +5,49 @@ import * as workerNs from './vendor/pdf.worker.min.js';
 
 const pick = (ns, key) => (ns && ns[key]) || (ns && ns.default && ns.default[key]) || null;
 
+const prog = (m) => { try { if (typeof globalThis.__hubProg === 'function') globalThis.__hubProg(m); } catch (e) {} };
+const BASE = () => new URL('ocr/', document.baseURI).href;
+function loadScript(src) { return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('OCR files did not load')); document.head.appendChild(el); }); }
+let ocrWorker = null;
+async function getOcr() {
+  if (ocrWorker) return ocrWorker;
+  if (!globalThis.Tesseract) await loadScript(BASE() + 'tesseract.min.js');
+  const T = globalThis.Tesseract; if (!T) throw new Error('OCR engine did not load');
+  const base = BASE();
+  ocrWorker = await T.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, workerBlobURL: false, cacheMethod: 'none', logger: () => {} });
+  try { await ocrWorker.setParameters({ preserve_interword_spaces: '1' }); } catch (e) {}
+  return ocrWorker;
+}
+const OCR_SCALE = 4;
+async function ocrPage(pgo, w) {
+  const vp = pgo.getViewport({ scale: OCR_SCALE });
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await pgo.render({ canvasContext: ctx, viewport: vp }).promise;
+  const r = await w.recognize(cv); cv.width = 1; cv.height = 1;
+  const words = (r && r.data && r.data.words) || [];
+  return words.filter((x) => x.text && x.text.trim() && x.confidence > 20).map((x) => ({ s: x.text, x: x.bbox.x0 / OCR_SCALE, y: -((x.bbox.y0 + x.bbox.y1) / 2) / OCR_SCALE, w: (x.bbox.x1 - x.bbox.x0) / OCR_SCALE }));
+}
+
+// OCR often glues or garbles the small count columns of an OPERA row. Only the three count slots after the room type are repaired; the Hub's totals check flags anything still wrong.
+const DT = '\\d\\d-\\d\\d-\\d\\d';
+function ocrFixLine(l) {
+  const m = l.match(new RegExp('^(.*?' + DT + '\\s+' + DT + '\\s+[A-Z]{2,4}\\s+)(.*)$'));
+  if (!m) return l;
+  const t = m[2].split(/\s+/); const o = [];
+  const dig = (x) => x.replace(/[\[\]()|!]/g, (c) => (c === '[' || c === ']' || c === '(' || c === ')' ? '' : '1')).replace(/[Il]/g, '1').replace(/[oO]/g, '0');
+  for (let i = 0; i < t.length; i++) {
+    let x = t[i];
+    if (o.length < 3) {
+      const g = x.match(/^([\[\](){}|!+iIlLoO0-9]{1,3})([A-Z]{2,3})$/);
+      if (g && /[0-9iIl|!oO\[\]+]/.test(g[1])) { o.push(/^[\[({].*[\])}]$/.test(g[1]) || /^\+$/.test(g[1]) ? '0' : dig(g[1])); x = g[2]; o.push(x); continue; }
+      if (/^[\[({].{0,2}[\])}]$/.test(x) || x === '+') x = '0'; else if (/^[iIl|!oO0-9]{1,3}$/.test(x)) x = dig(x);
+    }
+    o.push(x);
+  }
+  return m[1] + o.join(' ');
+}
+
 export async function pdfToText(buf) {
   // The bundler may not expose the UMD exports; the libraries then register themselves on globalThis.
   const G = globalThis;
@@ -13,20 +56,35 @@ export async function pdfToText(buf) {
   if (!lib || !wm) throw new Error('PDF reader did not load');
   globalThis.pdfjsWorker = { WorkerMessageHandler: wm };
   const doc = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, isOffscreenCanvasSupported: false }).promise;
-  const pages = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const pgo = await doc.getPage(p); const tc = await pgo.getTextContent(); try { pgo.cleanup(); } catch (x) {}
-    if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
-    pages.push(tc.items.filter((i) => i.str && i.str.trim() !== '' || (i.str && i.str.length)).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
-  }
-  const ws = pages.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
+  const pages = []; const diag = { pages: doc.numPages, textPages: 0, ocrPages: 0, items: 0, retried: 0, ocrMs: 0 };
+  let w = null;
+  const toItems = (tc) => tc.items.filter((i) => i.str && i.str.trim() !== '' || (i.str && i.str.length)).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width }));
+  const real = (a) => a.filter((i) => i.s.trim()).join('').replace(/\s/g, '').length;
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      const pgo = await doc.getPage(p); let items = toItems(await pgo.getTextContent());
+      if (real(items) < 10) { diag.retried++; try { items = toItems(await pgo.getTextContent({ includeMarkedContent: false, disableNormalization: true })); } catch (x) {} }
+      if (real(items) >= 10) { diag.textPages++; diag.items += items.length; pages.push({ items, ocr: false }); }
+      else {
+        const t0 = Date.now(); prog('Reading page ' + p + ' of ' + doc.numPages + ' with OCR (no text layer in this PDF). This runs on your device and takes a few seconds per page.');
+        if (!w) { prog('Starting the OCR engine on your device...'); w = await getOcr(); prog('Reading page ' + p + ' of ' + doc.numPages + ' with OCR...'); }
+        const its = await ocrPage(pgo, w); diag.ocrPages++; diag.ocrMs += Date.now() - t0; pages.push({ items: its, ocr: true });
+      }
+      try { pgo.cleanup(); } catch (x) {}
+      if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+  } finally { if (w) { try { await w.terminate(); } catch (x) {} ocrWorker = null; } prog(''); }
+  globalThis.__pdfDiag = diag;
+  const ws = pages.flatMap((q) => q.items).filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
   const cw = ws.length ? ws[Math.floor(ws.length / 2)] : 5;
   const out = [];
-  for (const items of pages) {
+  for (const pg of pages) {
+    const items = pg.items; const tol = pg.ocr ? 3.5 : 2.5;
+    if (pg.ocr && items.length) { const mx = Math.min(...items.map((i) => i.x)); items.forEach((i) => { i.x -= mx; }); }
     items.sort((a, b) => b.y - a.y || a.x - b.x);
     const lines = [];
     for (const it of items) {
-      const l = lines.find((q) => Math.abs(q.y - it.y) <= 2.5);
+      const l = lines.find((q) => Math.abs(q.y - it.y) <= tol);
       if (l) l.items.push(it); else lines.push({ y: it.y, items: [it] });
     }
     lines.sort((a, b) => b.y - a.y);
@@ -36,10 +94,11 @@ export async function pdfToText(buf) {
       for (const it of l.items) {
         const col = Math.round(it.x / cw);
         if (col > s.length) s += ' '.repeat(col - s.length);
+        else if (pg.ocr && s && !/\s$/.test(s)) s += ' ';
         else if (s && !/\s$/.test(s) && !/^\s/.test(it.s) && it.x - 0 > 0 && col <= s.length && s.length - col < 1) s += ' ';
         s += it.s;
       }
-      out.push(s.replace(/\s+$/, ''));
+      out.push(pg.ocr ? ocrFixLine(s.replace(/\s+$/, '')) : s.replace(/\s+$/, ''));
     }
     out.push('');
   }

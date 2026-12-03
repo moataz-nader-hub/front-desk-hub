@@ -701,7 +701,7 @@ export function HubApp() {
   const [rateIn, setRateIn] = useState(null); const [traces, setTraces] = useState(null); const [payIn, setPayIn] = useState(null); const [actLog, setActLog] = useState(null);
   const [hist, setHist] = useState([]); const [mem, setMem] = useState([]); const [imm, setImm] = useState(null);
   const [pasted, setPasted] = useState('');
-  const [items, setItems] = useState([]); const [busy, setBusy] = useState(false);
+  const [items, setItems] = useState([]); const [busy, setBusy] = useState(false); const [prog, setProg] = useState('');
   const [extra, setExtra] = useState({ A: null, D: null }); const [incoming, setIncoming] = useState(null);
   useEffect(() => { if (at) setExtra((e) => (e.A ? { ...e, A: null } : e)); }, [at]); useEffect(() => { if (dt) setExtra((e) => (e.D ? { ...e, D: null } : e)); }, [dt]);
   const arP = useMemo(() => { const p = parseReport(at, 'A'); return extra.A ? { ...p, recs: extra.A } : p; }, [at, extra.A]); const drP = useMemo(() => { const p = parseReport(dt, 'D'); return extra.D ? { ...p, recs: extra.D } : p; }, [dt, extra.D]);
@@ -768,11 +768,11 @@ export function HubApp() {
     setItems((old) => [...out, ...old].slice(0, 12)); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
   };
   const onFiles = async (files) => {
-    setBusy(true); const out = []; let go = ''; let hasLog = false;
+    setBusy(true); globalThis.__hubProg = setProg; const out = []; let go = ''; let hasLog = false;
     out.push({ name: `${files.length} file${files.length === 1 ? '' : 's'} received`, label: files.map((f) => `${f.name} (${Math.round(f.size / 1024)} KB)`).join(', ') });
     for (const f of files) {
       try {
-        const r = await loadAny(f);
+        const r = await loadAny(f); if (globalThis.__pdfDiag && /\.pdf$/i.test(f.name)) { const d = globalThis.__pdfDiag; globalThis.__pdfDiag = null; if (d.ocrPages) r.label = (r.label || '') + ` (read by OCR: ${d.ocrPages} of ${d.pages} pages had no text layer)`; }
         const g = apply(r); if (g === '#log') hasLog = true; else if (g) go = g;
         out.push({ name: f.name, label: r.label });
       } catch (e) { out.push({ name: f.name, error: e && e.message ? e.message : 'could not be read' }); }
@@ -786,7 +786,7 @@ export function HubApp() {
   const toTop = () => setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   return <FileCard><div className="hubx">
     <Banner />
-    <Drop onFiles={onFiles} busy={busy} loaded={items.length > 0} />
+    <Drop onFiles={onFiles} busy={busy} loaded={items.length > 0} />{prog ? <p className="st-m" role="status" aria-live="polite">{prog}</p> : null}
     <details className="hub-more hub-pastebox"><summary>Or paste report text</summary><PasteMany onRead={onPasteMany} /><Paste at={at} setAt={setAt} dt={dt} setDt={setDt} ar={ar} dr={dr} setItems={setItems} /></details>
     {incoming ? <div className="op-card"><div className="op-h"><b>OPERA list received</b></div><p className="st-m">{incoming.rows.length} reservations. The page type was not recognised. What is this list?</p><div className="st-btns">{[['arrivals', 'Arrivals'], ['departures', 'Departures'], ['inhouse', 'In-house']].map(([k, l]) => <button key={k} className="pri" onClick={() => { const p = incoming; setIncoming(null); applyList(p, k); }}>{l}</button>)}<button onClick={() => setIncoming(null)}>Discard</button></div></div> : null}
     <Loaded items={items} />

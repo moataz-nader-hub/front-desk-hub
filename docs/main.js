@@ -36026,6 +36026,7 @@ This typically indicates that your device does not have a healthy Internet conne
       name: sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
+      locked: r.locked === true ? true : void 0,
       adults: Number(r.adults) || 0,
       children: Number(r.children) || 0,
       balance: sstr(r.balance, 20),
@@ -37054,7 +37055,11 @@ This typically indicates that your device does not have a healthy Internet conne
           x4.etd ? " \xB7 ETD " + x4.etd : "",
           x4.eta ? " \xB7 ETA " + x4.eta : "",
           x4.roomType ? " \xB7 Type " + x4.roomType : "",
-          x4.queue ? " \xB7 Queue " + x4.queue : ""
+          x4.queue ? " \xB7 Queue " + x4.queue : "",
+          x4.resType ? " \xB7 " + x4.resType : "",
+          x4.roomStatus ? " \xB7 Room " + x4.roomStatus : "",
+          x4.locked ? " \xB7 Room locked" : "",
+          x4.rateIcon ? " \xB7 Rate changed" : ""
         ] }),
         chips(x4)
       ] }),
@@ -43532,7 +43537,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
         return "string" == typeof t6 && /\.pdf$/i.test(t6);
       };
       e6.isValidFetchUrl = isValidFetchUrl;
-      e6.loadScript = function loadScript(t6) {
+      e6.loadScript = function loadScript2(t6) {
         let e10 = arguments.length > 1 && void 0 !== arguments[1] && arguments[1];
         return new Promise(((n6, i6) => {
           const r6 = document.createElement("script");
@@ -96058,6 +96063,77 @@ ${S}
 
   // src/extract.ts
   var pick = (ns2, key2) => ns2 && ns2[key2] || ns2 && ns2.default && ns2.default[key2] || null;
+  var prog = (m) => {
+    try {
+      if (typeof globalThis.__hubProg === "function") globalThis.__hubProg(m);
+    } catch (e6) {
+    }
+  };
+  var BASE = () => new URL("ocr/", document.baseURI).href;
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const el = document.createElement("script");
+      el.src = src;
+      el.onload = res;
+      el.onerror = () => rej(new Error("OCR files did not load"));
+      document.head.appendChild(el);
+    });
+  }
+  var ocrWorker = null;
+  async function getOcr() {
+    if (ocrWorker) return ocrWorker;
+    if (!globalThis.Tesseract) await loadScript(BASE() + "tesseract.min.js");
+    const T3 = globalThis.Tesseract;
+    if (!T3) throw new Error("OCR engine did not load");
+    const base = BASE();
+    ocrWorker = await T3.createWorker("eng", 1, { workerPath: base + "worker.min.js", corePath: base, langPath: base, gzip: true, workerBlobURL: false, cacheMethod: "none", logger: () => {
+    } });
+    try {
+      await ocrWorker.setParameters({ preserve_interword_spaces: "1" });
+    } catch (e6) {
+    }
+    return ocrWorker;
+  }
+  var OCR_SCALE = 4;
+  async function ocrPage(pgo, w) {
+    const vp2 = pgo.getViewport({ scale: OCR_SCALE });
+    const cv = document.createElement("canvas");
+    cv.width = Math.ceil(vp2.width);
+    cv.height = Math.ceil(vp2.height);
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    await pgo.render({ canvasContext: ctx, viewport: vp2 }).promise;
+    const r = await w.recognize(cv);
+    cv.width = 1;
+    cv.height = 1;
+    const words = r && r.data && r.data.words || [];
+    return words.filter((x4) => x4.text && x4.text.trim() && x4.confidence > 20).map((x4) => ({ s: x4.text, x: x4.bbox.x0 / OCR_SCALE, y: -((x4.bbox.y0 + x4.bbox.y1) / 2) / OCR_SCALE, w: (x4.bbox.x1 - x4.bbox.x0) / OCR_SCALE }));
+  }
+  var DT = "\\d\\d-\\d\\d-\\d\\d";
+  function ocrFixLine(l) {
+    const m = l.match(new RegExp("^(.*?" + DT + "\\s+" + DT + "\\s+[A-Z]{2,4}\\s+)(.*)$"));
+    if (!m) return l;
+    const t = m[2].split(/\s+/);
+    const o = [];
+    const dig = (x4) => x4.replace(/[\[\]()|!]/g, (c) => c === "[" || c === "]" || c === "(" || c === ")" ? "" : "1").replace(/[Il]/g, "1").replace(/[oO]/g, "0");
+    for (let i = 0; i < t.length; i++) {
+      let x4 = t[i];
+      if (o.length < 3) {
+        const g = x4.match(/^([\[\](){}|!+iIlLoO0-9]{1,3})([A-Z]{2,3})$/);
+        if (g && /[0-9iIl|!oO\[\]+]/.test(g[1])) {
+          o.push(/^[\[({].*[\])}]$/.test(g[1]) || /^\+$/.test(g[1]) ? "0" : dig(g[1]));
+          x4 = g[2];
+          o.push(x4);
+          continue;
+        }
+        if (/^[\[({].{0,2}[\])}]$/.test(x4) || x4 === "+") x4 = "0";
+        else if (/^[iIl|!oO0-9]{1,3}$/.test(x4)) x4 = dig(x4);
+      }
+      o.push(x4);
+    }
+    return m[1] + o.join(" ");
+  }
   async function pdfToText(buf) {
     const G10 = globalThis;
     const lib = pick(pdf_min_exports, "getDocument") ? void 0 ? pdf_min_exports : void 0 : G10.pdfjsLib && G10.pdfjsLib.getDocument ? G10.pdfjsLib : null;
@@ -96066,24 +96142,71 @@ ${S}
     globalThis.pdfjsWorker = { WorkerMessageHandler: wm2 };
     const doc2 = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, isOffscreenCanvasSupported: false }).promise;
     const pages2 = [];
-    for (let p = 1; p <= doc2.numPages; p++) {
-      const pgo = await doc2.getPage(p);
-      const tc2 = await pgo.getTextContent();
-      try {
-        pgo.cleanup();
-      } catch (x4) {
+    const diag = { pages: doc2.numPages, textPages: 0, ocrPages: 0, items: 0, retried: 0, ocrMs: 0 };
+    let w = null;
+    const toItems = (tc2) => tc2.items.filter((i) => i.str && i.str.trim() !== "" || i.str && i.str.length).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width }));
+    const real = (a) => a.filter((i) => i.s.trim()).join("").replace(/\s/g, "").length;
+    try {
+      for (let p = 1; p <= doc2.numPages; p++) {
+        const pgo = await doc2.getPage(p);
+        let items = toItems(await pgo.getTextContent());
+        if (real(items) < 10) {
+          diag.retried++;
+          try {
+            items = toItems(await pgo.getTextContent({ includeMarkedContent: false, disableNormalization: true }));
+          } catch (x4) {
+          }
+        }
+        if (real(items) >= 10) {
+          diag.textPages++;
+          diag.items += items.length;
+          pages2.push({ items, ocr: false });
+        } else {
+          const t02 = Date.now();
+          prog("Reading page " + p + " of " + doc2.numPages + " with OCR (no text layer in this PDF). This runs on your device and takes a few seconds per page.");
+          if (!w) {
+            prog("Starting the OCR engine on your device...");
+            w = await getOcr();
+            prog("Reading page " + p + " of " + doc2.numPages + " with OCR...");
+          }
+          const its = await ocrPage(pgo, w);
+          diag.ocrPages++;
+          diag.ocrMs += Date.now() - t02;
+          pages2.push({ items: its, ocr: true });
+        }
+        try {
+          pgo.cleanup();
+        } catch (x4) {
+        }
+        if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
       }
-      if (p % 5 === 0) await new Promise((r) => setTimeout(r, 0));
-      pages2.push(tc2.items.filter((i) => i.str && i.str.trim() !== "" || i.str && i.str.length).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
+    } finally {
+      if (w) {
+        try {
+          await w.terminate();
+        } catch (x4) {
+        }
+        ocrWorker = null;
+      }
+      prog("");
     }
-    const ws = pages2.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
+    globalThis.__pdfDiag = diag;
+    const ws = pages2.flatMap((q3) => q3.items).filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
     const cw2 = ws.length ? ws[Math.floor(ws.length / 2)] : 5;
     const out = [];
-    for (const items of pages2) {
+    for (const pg2 of pages2) {
+      const items = pg2.items;
+      const tol = pg2.ocr ? 3.5 : 2.5;
+      if (pg2.ocr && items.length) {
+        const mx2 = Math.min(...items.map((i) => i.x));
+        items.forEach((i) => {
+          i.x -= mx2;
+        });
+      }
       items.sort((a, b) => b.y - a.y || a.x - b.x);
       const lines = [];
       for (const it3 of items) {
-        const l = lines.find((q3) => Math.abs(q3.y - it3.y) <= 2.5);
+        const l = lines.find((q3) => Math.abs(q3.y - it3.y) <= tol);
         if (l) l.items.push(it3);
         else lines.push({ y: it3.y, items: [it3] });
       }
@@ -96094,10 +96217,11 @@ ${S}
         for (const it3 of l.items) {
           const col2 = Math.round(it3.x / cw2);
           if (col2 > s.length) s += " ".repeat(col2 - s.length);
+          else if (pg2.ocr && s && !/\s$/.test(s)) s += " ";
           else if (s && !/\s$/.test(s) && !/^\s/.test(it3.s) && it3.x - 0 > 0 && col2 <= s.length && s.length - col2 < 1) s += " ";
           s += it3.s;
         }
-        out.push(s.replace(/\s+$/, ""));
+        out.push(pg2.ocr ? ocrFixLine(s.replace(/\s+$/, "")) : s.replace(/\s+$/, ""));
       }
       out.push("");
     }
@@ -96302,22 +96426,22 @@ ${S}
     COMPANY_PREFIX: /^C-/i
     // Company column prefix that marks company-billed rooms
   };
-  var DT = "(\\d\\d)-(\\d\\d)-(\\d\\d)";
+  var DT2 = "(\\d\\d)-(\\d\\d)-(\\d\\d)";
   var toDate = (s) => {
-    const m = String(s).match(new RegExp(DT));
+    const m = String(s).match(new RegExp(DT2));
     return m ? new Date(Date.UTC(2e3 + +m[3], +m[2] - 1, +m[1])) : null;
   };
   var dayDiff = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
   var num2 = (s) => parseFloat(String(s).replace(/,/g, ""));
   var rk3 = (s) => String(s).replace(/^0+(?=\d)/, "");
   function reportDate(text) {
-    const m = text.slice(0, 1500).match(new RegExp(DT));
+    const m = text.slice(0, 1500).match(new RegExp(DT2));
     return m ? m[0] : "";
   }
   function parsePayRows(text) {
     const rows = [];
     const lines = text.split("\n");
-    const re = new RegExp(`^\\s*(\\d{3,4})\\s+(.*?)\\s*(${DT})\\s*(${DT})\\s*[A-Z]+\\s+(\\d+)\\s+(\\d+)\\s+([A-Z]{2,4})\\s+(\\S+)\\s+([\\d,.]+)\\s+(-\\s*)?([\\d,.]+)\\s+([\\d,.]+)\\s*$`);
+    const re = new RegExp(`^\\s*(\\d{3,4})\\s+(.*?)\\s*(${DT2})\\s*(${DT2})\\s*[A-Z]+\\s+(\\d+)\\s+(\\d+)\\s+([A-Z]{2,4})\\s+(\\S+)\\s+([\\d,.]+)\\s+(-\\s*)?([\\d,.]+)\\s+([\\d,.]+)\\s*$`);
     lines.forEach((l, i) => {
       const m = l.match(re);
       if (!m) return;
@@ -96346,7 +96470,7 @@ ${S}
     const lines = text.split("\n");
     const rows = [];
     lines.forEach((l, i) => {
-      const m = l.match(new RegExp(`(\\d\\d:\\d\\d)\\s+${DT}\\s+CHECK IN\\s+(.*?)\\s+has checked in\\s+\\w+\\s+room\\s+(\\d{3,4})\\s+on\\s+${DT}`));
+      const m = l.match(new RegExp(`(\\d\\d:\\d\\d)\\s+${DT2}\\s+CHECK IN\\s+(.*?)\\s+has checked in\\s+\\w+\\s+room\\s+(\\d{3,4})\\s+on\\s+${DT2}`));
       if (!m) return;
       let conf = "";
       for (let k3 = i + 1; k3 < Math.min(i + 4, lines.length) && !conf; k3++) {
@@ -96946,9 +97070,9 @@ ${S}
   }
 
   // src/ratecheck.ts
-  var DT2 = "(\\d\\d)-(\\d\\d)-(\\d\\d)";
+  var DT3 = "(\\d\\d)-(\\d\\d)-(\\d\\d)";
   var AMT = "(-\\s*)?([\\d,]+\\.\\d\\d)";
-  var ROW = new RegExp(`^\\s*(\\d{3,4})\\s+(.+?)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(?:(\\S+)\\s+)??([A-Z0-9][A-Z0-9_-]*)\\s+([\\d,]+\\.\\d\\d)\\s+([\\d,]+\\.\\d\\d)\\s+${AMT}\\s+${DT2}\\s+${DT2}\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)\\s*$`);
+  var ROW = new RegExp(`^\\s*(\\d{3,4})\\s+(.+?)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(?:(\\S+)\\s+)??([A-Z0-9][A-Z0-9_-]*)\\s+([\\d,]+\\.\\d\\d)\\s+([\\d,]+\\.\\d\\d)\\s+${AMT}\\s+${DT3}\\s+${DT3}\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)\\s*$`);
   var num4 = (s) => parseFloat(String(s).replace(/,/g, ""));
   var rk4 = (s) => String(s).replace(/^0+(?=\d)/, "");
   var iso2 = (d) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`;
@@ -97018,7 +97142,7 @@ ${S}
       else if (kind === "prof") cur.prof += " " + l;
     }
     const printedPages = (text.match(/Page\s+\d+\s+of\s+(\d+)/) || [])[1];
-    const repDate = (text.slice(0, 1500).match(new RegExp(DT2)) || [""])[0];
+    const repDate = (text.slice(0, 1500).match(new RegExp(DT3)) || [""])[0];
     for (const r of rows) {
       const c = clean3(r.res);
       const p = clean3(r.prof);
@@ -97181,7 +97305,7 @@ ${S}
       text = sheetsToText(sheets);
     } else if (low.endsWith(".pdf")) {
       try {
-        text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error("timed out after 3 minutes. The file is very large")), 18e4))]);
+        text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error("timed out after 40 minutes. The file is very large")), 24e5))]);
       } catch (e6) {
         throw new Error(`Could not read this PDF here (${e6 && e6.message ? e6.message : e6}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`);
       }
@@ -97191,7 +97315,7 @@ ${S}
     return loadText(name4, text);
   }
   function loadText(name4, text) {
-    if (!text.trim()) throw new Error("No text found in this file. Scanned or image-only PDFs cannot be read.");
+    if (!text.trim()) throw new Error("No text found in this file. Even the OCR step found nothing. Check that the PDF is a readable report.");
     if (isRateCheckText(text)) {
       const res = parseRateCheck(text);
       if (!res.rows.length) throw new Error("Recognised as the Guests In House Rate Check but no room lines could be read. Send the PDF to be checked.");
@@ -100550,6 +100674,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const [pasted, setPasted] = (0, import_react13.useState)("");
     const [items, setItems] = (0, import_react13.useState)([]);
     const [busy, setBusy] = (0, import_react13.useState)(false);
+    const [prog2, setProg] = (0, import_react13.useState)("");
     const [extra, setExtra] = (0, import_react13.useState)({ A: null, D: null });
     const [incoming, setIncoming] = (0, import_react13.useState)(null);
     (0, import_react13.useEffect)(() => {
@@ -100735,6 +100860,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const onFiles = async (files) => {
       setBusy(true);
+      globalThis.__hubProg = setProg;
       const out = [];
       let go2 = "";
       let hasLog = false;
@@ -100742,6 +100868,11 @@ ${note.trim()}`].filter(Boolean).join("\n");
       for (const f of files) {
         try {
           const r = await loadAny(f);
+          if (globalThis.__pdfDiag && /\.pdf$/i.test(f.name)) {
+            const d = globalThis.__pdfDiag;
+            globalThis.__pdfDiag = null;
+            if (d.ocrPages) r.label = (r.label || "") + ` (read by OCR: ${d.ocrPages} of ${d.pages} pages had no text layer)`;
+          }
           const g = apply(r);
           if (g === "#log") hasLog = true;
           else if (g) go2 = g;
@@ -100765,6 +100896,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hubx", children: [
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Banner, {}),
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Drop, { onFiles, busy, loaded: items.length > 0 }),
+      prog2 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "st-m", role: "status", "aria-live": "polite", children: prog2 }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("details", { className: "hub-more hub-pastebox", children: [
         /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("summary", { children: "Or paste report text" }),
         /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PasteMany, { onRead: onPasteMany }),
