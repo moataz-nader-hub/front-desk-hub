@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, ROLES } from './fb';
+import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
 import { OperaSettings } from './opera';
 
@@ -21,7 +21,7 @@ export function SettingsPane() {
   };
   const importData = (f: File) => { const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(String(r.result)); Object.keys(o).forEach((k) => localStorage.setItem(P + k, o[k])); say('Imported. Reloading...'); setTimeout(() => location.reload(), 700); } catch (e) { say('Not a valid backup file'); } }; r.readAsText(f); };
   const syncNow = async () => { const ch = await pullAll(); if (ch) location.reload(); else say('Up to date'); };
-  const [isAdm, setIsAdm] = useState(false); const [adm, setAdm] = useState(false);
+  const [isAdm, setIsAdm] = useState(false); const [adm, setAdm] = useState(!!(window as any).__admDemo);
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
@@ -60,6 +60,9 @@ function AdminPanel({ back, me }: { back: () => void; me: string }) {
   const load = async () => { try { setUsers(await adminProfiles()); setLogs(await adminLogs()); setErr(''); } catch (e) { setErr('Could not load. Check your connection.'); } };
   useEffect(() => { load(); }, []);
   const set = async (uid: string, patch: any) => { try { await adminSet(uid, patch); setUsers((a) => a.map((x) => (x.uid === uid ? { ...x, ...patch } : x))); } catch (e) { setErr('Change was refused.'); } };
+  const remove = async (uid: string) => { try { await adminRemove(uid); setUsers((a) => a.filter((x) => x.uid !== uid)); } catch (e) { setErr('Change was refused.'); } };
+  const [sure, setSure] = useState('');
+  const pending = users.filter((x) => x.approved === false && !x.disabled);
   const day = Date.now() - 86400000, week = Date.now() - 7 * 86400000;
   const list = users.filter((x) => !q || (x.email + ' ' + x.name).toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
   return <div className="st-wrap">
@@ -67,16 +70,18 @@ function AdminPanel({ back, me }: { back: () => void; me: string }) {
     <div className="st-tabs">{(['users', 'stats', 'log'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'users' ? 'Users' : t === 'stats' ? 'Stats' : 'Activity'}</button>)}</div>
     {err ? <div className="lg-err">{err}</div> : null}
     {tab === 'users' ? <><input className="st-in" placeholder="Search email or name" value={q} onChange={(e) => setQ(e.target.value)} />
-      {list.map((x) => <section key={x.uid} className="st-card"><div className="st-row"><b>{x.email || x.uid}</b><span>{ago(x.lastSeen)}</span></div>
+      {pending.length ? <section className="st-card"><h3>Waiting for approval ({pending.length})</h3>{pending.map((x) => <div key={x.uid} className="st-row" style={{ flexWrap: 'wrap', gap: 8 }}><span><b>{String(x.email || '').replace('@users.front-desk-hub.app', ' (username)') || x.uid}</b><br /><small>{ago(x.createdAt)}</small></span><span className="st-btns"><button className="pri" onClick={() => set(x.uid, { approved: true, disabled: false })}>Approve</button><button className="warn" onClick={() => set(x.uid, { approved: false, disabled: true })}>Reject</button></span></div>)}</section> : <p className="st-m">No one is waiting for approval.</p>}
+      {list.map((x) => <section key={x.uid} className="st-card"><div className="st-row"><b>{String(x.email || x.uid).replace('@users.front-desk-hub.app', ' (username)')}</b><span>{ago(x.lastSeen)}</span></div>
         <div className="st-row"><span>Role</span><select className="st-sel" value={x.role || 'staff'} onChange={(e) => set(x.uid, { role: e.target.value })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></div>
-        <div className="st-row"><span>Status</span><b className={x.disabled ? 'st-pill error' : 'st-pill ok'}>{x.disabled ? 'Disabled' : 'Active'}</b></div>
-        {x.uid !== me ? <div className="st-btns"><button className={x.disabled ? 'pri' : 'warn'} onClick={() => set(x.uid, { disabled: !x.disabled })}>{x.disabled ? 'Enable account' : 'Disable account'}</button></div> : <p className="st-m">This is you.</p>}</section>)}
+        <div className="st-row"><span>Status</span><b className={x.disabled || x.approved === false ? 'st-pill error' : 'st-pill ok'}>{x.disabled ? (x.approved === false ? 'Rejected' : 'Disabled') : x.approved === false ? 'Waiting' : 'Approved'}</b></div>
+        {x.uid !== me ? <div className="st-btns"><button className={x.disabled ? 'pri' : 'warn'} onClick={() => set(x.uid, x.disabled ? { disabled: false, approved: true } : { disabled: true })}>{x.disabled ? 'Enable account' : 'Disable account'}</button><button className="warn" onClick={() => { if (sure === x.uid) { remove(x.uid); setSure(''); } else setSure(x.uid); }}>{sure === x.uid ? 'Tap again to remove' : 'Remove'}</button></div> : <p className="st-m">This is you.</p>}</section>)}
       {!list.length ? <p className="st-m">No users yet.</p> : null}</> : null}
     {tab === 'stats' ? <section className="st-card"><h3>App stats</h3>
       <div className="st-row"><span>Total users</span><b>{users.length}</b></div>
       <div className="st-row"><span>Active, last 24 h</span><b>{users.filter((x) => x.lastSeen > day).length}</b></div>
       <div className="st-row"><span>Active, last 7 days</span><b>{users.filter((x) => x.lastSeen > week).length}</b></div>
       <div className="st-row"><span>Disabled</span><b>{users.filter((x) => x.disabled).length}</b></div>
+      <div className="st-row"><span>Waiting for approval</span><b>{users.filter((x) => x.approved === false && !x.disabled).length}</b></div>
       <div className="st-row"><span>New, last 7 days</span><b>{users.filter((x) => x.createdAt > week).length}</b></div>
       <div className="st-row"><span>Sign-ins today (log)</span><b>{logs.filter((x) => x.ts > day && x.action === 'sign-in').length}</b></div>
       <p className="st-m">Guest data and notes are private to each account and are not visible here.</p></section> : null}

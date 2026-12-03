@@ -7,27 +7,34 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['momo.na78901@gmail.com'];
     }
-    function blocked(uid) {
-      return exists(/databases/$(database)/documents/profiles/$(uid))
-        && get(/databases/$(database)/documents/profiles/$(uid)).data.get('disabled', false) == true;
+    // A signed-in user may use the app only after the admin approved the profile.
+    // Profiles made before approval existed have no approved field and count as approved.
+    function allowed(uid) {
+      return isAdmin()
+        || (exists(/databases/$(database)/documents/profiles/$(uid))
+          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('approved', true) == true
+          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('disabled', false) == false);
     }
-    // Private per-user hub data. Disabled accounts lose access.
+    // Private per-user hub data. Pending, rejected and disabled accounts have no access.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid && !blocked(uid);
+      allow read, write: if request.auth != null && request.auth.uid == uid && allowed(uid);
     }
-    // Profiles: owner sets basic fields only; role and disabled can only be changed by an admin.
+    // Profiles: a new profile starts unapproved (only the admin's own starts approved).
+    // The owner cannot change approved, role or disabled. Only the admin can.
     match /profiles/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'lastSeen', 'role', 'disabled'])
-        && request.resource.data.role == 'staff' && request.resource.data.disabled == false;
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'lastSeen', 'role', 'disabled', 'approved'])
+        && request.resource.data.role == 'staff' && request.resource.data.disabled == false
+        && request.resource.data.approved == isAdmin();
       allow update: if (request.auth != null && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'lastSeen']))
-        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'disabled']));
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'disabled', 'approved']));
+      allow delete: if isAdmin();
     }
-    // Activity log: users add entries about themselves, only admins read.
+    // Activity log: approved users add entries about themselves, only admins read.
     match /logs/{id} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && allowed(request.auth.uid)
         && request.resource.data.keys().hasOnly(['uid', 'email', 'action', 'ts']);
       allow read, delete: if isAdmin();
     }

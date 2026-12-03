@@ -35030,6 +35030,9 @@ This typically indicates that your device does not have a healthy Internet conne
     (t = getModularInstance(t)) || t instanceof FieldPath ? __PRIVATE_parseUpdateVarargs(s, "updateDoc", e6._key, t, n, r) : __PRIVATE_parseUpdateData(s, "updateDoc", e6._key, t);
     return executeWrite(i, [o.toMutation(e6._key, Precondition.exists(true))]);
   }
+  function deleteDoc(e6) {
+    return executeWrite(__PRIVATE_cast(e6.firestore, Firestore), [new __PRIVATE_DeleteMutation(e6._key, Precondition.none())]);
+  }
   function addDoc(e6, t) {
     const n = __PRIVATE_cast(e6.firestore, Firestore), r = doc(e6), i = __PRIVATE_applyFirestoreDataConverter(e6.converter, t);
     return executeWrite(n, [__PRIVATE_parseSetData(__PRIVATE_newUserDataReader(e6.firestore), "addDoc", r._key, i, null !== e6.converter, {}).toMutation(r._key, Precondition.exists(false))]).then((() => r));
@@ -35182,7 +35185,8 @@ This typically indicates that your device does not have a healthy Internet conne
     const snap = await getDoc(r);
     const now = Date.now();
     if (!snap.exists()) {
-      const p = { email: (u.email || "").toLowerCase(), name: u.displayName || "", createdAt: now, lastSeen: now, role: "staff", disabled: false };
+      const em2 = (u.email || "").toLowerCase();
+      const p = { email: em2, name: u.displayName || "", createdAt: now, lastSeen: now, role: "staff", disabled: false, approved: em2 === "momo.na78901@gmail.com" && u.emailVerified === true };
       await setDoc(r, p);
       return p;
     }
@@ -35198,6 +35202,7 @@ This typically indicates that your device does not have a healthy Internet conne
     }
   }
   async function probeAdmin() {
+    if (window.__admDemo) return true;
     try {
       await getDocs(query(collection(db2, "logs"), limit(1)));
       return true;
@@ -35206,13 +35211,20 @@ This typically indicates that your device does not have a healthy Internet conne
     }
   }
   async function adminProfiles() {
+    if (window.__admDemo) return window.__admDemo;
     const s = await getDocs(collection(db2, "profiles"));
     return s.docs.map((d) => ({ uid: d.id, ...d.data() }));
   }
   async function adminLogs() {
+    if (window.__admDemo) return [];
     const s = await getDocs(query(collection(db2, "logs"), orderBy("ts", "desc"), limit(60)));
     return s.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
+  async function myProfile(uid) {
+    const s = await getDoc(doc(db2, "profiles", uid));
+    return s.exists() ? s.data() : null;
+  }
+  var adminRemove = (uid) => deleteDoc(doc(db2, "profiles", uid));
   var adminSet = (uid, patch) => updateDoc(doc(db2, "profiles", uid), patch);
 
   // src/sync.tsx
@@ -37562,7 +37574,7 @@ This typically indicates that your device does not have a healthy Internet conne
       else say("Up to date");
     };
     const [isAdm, setIsAdm] = (0, import_react5.useState)(false);
-    const [adm, setAdm] = (0, import_react5.useState)(false);
+    const [adm, setAdm] = (0, import_react5.useState)(!!window.__admDemo);
     (0, import_react5.useEffect)(() => {
       if (u) probeAdmin().then(setIsAdm);
     }, [u && u.uid]);
@@ -37672,6 +37684,16 @@ This typically indicates that your device does not have a healthy Internet conne
         setErr("Change was refused.");
       }
     };
+    const remove = async (uid) => {
+      try {
+        await adminRemove(uid);
+        setUsers((a) => a.filter((x4) => x4.uid !== uid));
+      } catch (e6) {
+        setErr("Change was refused.");
+      }
+    };
+    const [sure, setSure] = (0, import_react5.useState)("");
+    const pending2 = users.filter((x4) => x4.approved === false && !x4.disabled);
     const day3 = Date.now() - 864e5, week = Date.now() - 7 * 864e5;
     const list = users.filter((x4) => !q3 || (x4.email + " " + x4.name).toLowerCase().includes(q3.toLowerCase())).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
     return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-wrap", children: [
@@ -37683,9 +37705,27 @@ This typically indicates that your device does not have a healthy Internet conne
       err ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "lg-err", children: err }) : null,
       tab === "users" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-in", placeholder: "Search email or name", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+        pending2.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h3", { children: [
+            "Waiting for approval (",
+            pending2.length,
+            ")"
+          ] }),
+          pending2.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", style: { flexWrap: "wrap", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: String(x4.email || "").replace("@users.front-desk-hub.app", " (username)") || x4.uid }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: ago2(x4.createdAt) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "st-btns", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "pri", onClick: () => set(x4.uid, { approved: true, disabled: false }), children: "Approve" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "warn", onClick: () => set(x4.uid, { approved: false, disabled: true }), children: "Reject" })
+            ] })
+          ] }, x4.uid))
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "No one is waiting for approval." }),
         list.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "st-card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: x4.email || x4.uid }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: String(x4.email || x4.uid).replace("@users.front-desk-hub.app", " (username)") }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: ago2(x4.lastSeen) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
@@ -37694,9 +37734,17 @@ This typically indicates that your device does not have a healthy Internet conne
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Status" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: x4.disabled ? "st-pill error" : "st-pill ok", children: x4.disabled ? "Disabled" : "Active" })
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { className: x4.disabled || x4.approved === false ? "st-pill error" : "st-pill ok", children: x4.disabled ? x4.approved === false ? "Rejected" : "Disabled" : x4.approved === false ? "Waiting" : "Approved" })
           ] }),
-          x4.uid !== me3 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: x4.disabled ? "pri" : "warn", onClick: () => set(x4.uid, { disabled: !x4.disabled }), children: x4.disabled ? "Enable account" : "Disable account" }) }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "This is you." })
+          x4.uid !== me3 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-btns", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: x4.disabled ? "pri" : "warn", onClick: () => set(x4.uid, x4.disabled ? { disabled: false, approved: true } : { disabled: true }), children: x4.disabled ? "Enable account" : "Disable account" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "warn", onClick: () => {
+              if (sure === x4.uid) {
+                remove(x4.uid);
+                setSure("");
+              } else setSure(x4.uid);
+            }, children: sure === x4.uid ? "Tap again to remove" : "Remove" })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "This is you." })
         ] }, x4.uid)),
         !list.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-m", children: "No users yet." }) : null
       ] }) : null,
@@ -37717,6 +37765,10 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Disabled" }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.disabled).length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Waiting for approval" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: users.filter((x4) => x4.approved === false && !x4.disabled).length })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "New, last 7 days" }),
@@ -101454,37 +101506,50 @@ ${note.trim()}`].filter(Boolean).join("\n");
   ] });
   function AuthGate({ children }) {
     const [user, setUser] = (0, import_react15.useState)(void 0);
+    const [gate, setGate] = (0, import_react15.useState)("ok");
     const [guest, setGuest] = (0, import_react15.useState)(() => localStorage.getItem("hub.guest") === "1");
     (0, import_react15.useEffect)(() => {
       finishRedirect();
       return onUser(async (u) => {
         setUser(u);
         if (u) {
-          let blocked = false;
+          let st3 = "ok";
           try {
             const pr2 = await ensureProfile(u);
             window.__profile = pr2;
-            if (pr2.disabled) blocked = true;
+            if (pr2.disabled) st3 = "off";
+            else if (pr2.approved === false) st3 = "wait";
             else if (!sessionStorage.getItem("hub.logged")) {
               sessionStorage.setItem("hub.logged", "1");
               logAct("sign-in");
             }
           } catch (e6) {
+            st3 = "wait";
           }
-          if (blocked) {
-            alert("This account has been disabled by an admin.");
-            signOut2();
-            return;
-          }
+          setGate(st3);
+          if (st3 !== "ok") return;
           const ch = await pullAll();
           if (ch && !sessionStorage.getItem("hub.reloaded")) {
             sessionStorage.setItem("hub.reloaded", "1");
             location.reload();
           }
-        }
+        } else setGate("ok");
       });
     }, []);
+    (0, import_react15.useEffect)(() => {
+      if (!user || gate !== "wait") return;
+      const t = setInterval(async () => {
+        try {
+          const pr2 = await myProfile(user.uid);
+          if (pr2 && pr2.approved !== false && !pr2.disabled) location.reload();
+          else if (pr2 && pr2.disabled) setGate("off");
+        } catch (e6) {
+        }
+      }, 15e3);
+      return () => clearInterval(t);
+    }, [user && user.uid, gate]);
     if (user === void 0 && !guest) return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-spin" }) });
+    if (user && gate !== "ok") return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Waiting, { off: gate === "off", email: user.email || "" });
     if (user || guest) return children;
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Login, { onGuest: () => {
       localStorage.setItem("hub.guest", "1");
@@ -101498,6 +101563,20 @@ ${note.trim()}`].filter(Boolean).join("\n");
   };
   var okUser = (v) => /^[a-zA-Z0-9._-]{3,30}$/.test(v.trim());
   var MINPW = 8;
+  function Waiting({ off, email }) {
+    const uname = email.endsWith("@users.front-desk-hub.app") ? email.split("@")[0] : email;
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "lg-card", style: { textAlign: "center" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M12 7v5l3 2" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h1", { children: off ? "Access not granted" : "Waiting for approval" }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "lg-sub", children: off ? "The admin has not approved this account, or access was removed. Ask the admin if you think this is a mistake." : "Your account was created. The admin must approve it before you can use the Hub. This page checks automatically." }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "lg-sub", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: uname }) }),
+      !off ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-cta", type: "button", onClick: () => location.reload(), children: "Check again" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "lg-guest", type: "button", onClick: () => signOut2(), children: "Sign out" })
+    ] }) });
+  }
   function Login({ onGuest }) {
     const [mode, setMode] = (0, import_react15.useState)("in");
     const [email, setEmail] = (0, import_react15.useState)("");
