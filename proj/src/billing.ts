@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { lists } from './opera';
+import { recordReport } from './reports';
 // Billing screen read by the extension (opera-billing). On this device only (localStorage, 3 days).
 // Kept: room, confirmation, totals, counts. NOT kept: posting descriptions, references, names, emails.
 const BK = 'hub.billing.v1'; const BDAYS = 3;
@@ -15,7 +16,7 @@ export function acceptBilling(p: any): boolean {
   if (!room && !conf) return false;
   const read = n(p.postingsRead), tot = n(p.postingsTotal);
   billStore.rows[conf || 'r' + room] = { room, conf, status: String(p.status || '').slice(0, 24), balance: n(p.balanceNum), paid: n(p.paymentsTotal), charges: n(p.chargesTotal), payCount: n(p.paymentCount) || 0, last: p.lastPayment && typeof p.lastPayment === 'object' ? { date: String(p.lastPayment.date || '').slice(0, 12), amount: n(p.lastPayment.amount) } : null, read, tot, partial: tot != null && read != null && read < tot, windows: Array.isArray(p.windows) ? p.windows.length : 0, got: Date.now() };
-  persist(); window.dispatchEvent(new Event('hub-page')); return true;
+  persist(); recordReport({ type: 'billing', label: Object.keys(billStore.rows).length + ' billing screens read' }); window.dispatchEvent(new Event('hub-page')); return true;
 }
 export const billFor = (room: any, conf?: any) => { const c = String(conf || '').replace(/\D/g, ''); const r = rn(room); return (c && billStore.rows[c]) || Object.values(billStore.rows).find((x: any) => r && x.room === r) || null; };
 const money = (v: any) => { const x = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(x) ? NaN : x; };

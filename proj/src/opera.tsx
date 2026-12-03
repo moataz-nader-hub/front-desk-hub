@@ -71,7 +71,7 @@ function acceptList(p: any): boolean {
   }).filter((c: any) => c.key);
   if (lt !== 'unknown') listCols[lt] = cols;
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
-    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), checkedIn: r.checkedIn === true ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
+    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: LABELWORD.test(sstr(r.name).trim()) ? '' : sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), checkedIn: r.checkedIn === true ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), queue: sstr(r.queuePriority !== undefined && r.queuePriority !== '' ? r.queuePriority : r.priority !== undefined && r.priority !== '' ? r.priority : r.queue, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
     email: sstr(r.email, 120), purposeOfStay: sstr(r.purposeOfStay, 40), payment: sstr(r.payment, 60), phone: sstr(r.phone, 30), specialRequests: sstr(r.specialRequests, 140), membership: sstr(r.membership, 40), country: sstr(r.country, 40), nat: sstr(r.nat, 40), market: sstr(r.market, 40),
   }));
@@ -138,6 +138,7 @@ let pendingRates: any = null;
 export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
+const LABELWORD = /^(status|name|room|rooms?\s*no\.?|balance|confirmation|arrival|departure|rate|guest|date|type|code|amount)$/i;
 const fileRecs: any = {};
 const digits = (v: any) => String(v || '').replace(/\D/g, '');
 const FILL: [string, string][] = [['name', 'name'], ['room', 'room'], ['company', 'company'], ['roomType', 'roomType'], ['source', 'source'], ['arrival', 'arrival'], ['departure', 'departure'], ['nights', 'nights'], ['etd', 'etd'], ['rate', 'rate'], ['payment', 'pay'], ['balance', 'balance']];

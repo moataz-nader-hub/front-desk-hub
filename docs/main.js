@@ -36290,7 +36290,7 @@ This typically indicates that your device does not have a healthy Internet conne
     } catch (e6) {
     }
   };
-  var NAMES = { inhouse: "In House (Guests INH - By Room)", arrivals_detail: "Arrivals Detailed (res_detail)", arrivals: "Arrivals", departures: "Departures", credit: "Credit Limit (gi_authlimit)", actlog: "User Activity Log (check-ins)", vicas: "VICAS in-house", ratecheck: "Rate Check", journal: "Journal", traces: "Reservation Traces", immigration: "Immigration", checklog: "Check-in log (Excel)", td: "Transaction report", rooms: "Rooms file" };
+  var NAMES = { inhouse: "In House (Guests INH - By Room)", arrivals_detail: "Arrivals Detailed (res_detail)", arrivals: "Arrivals", departures: "Departures", credit: "Credit Limit (gi_authlimit)", actlog: "User Activity Log (check-ins)", vicas: "VICAS in-house", ratecheck: "Rate Check", journal: "Journal", traces: "Reservation Traces", billing: "Billing screens (payments posted)", immigration: "Immigration", checklog: "Check-in log (Excel)", td: "Transaction report", rooms: "Rooms file" };
   var EXPECT = ["inhouse", "arrivals_detail", "departures", "credit", "actlog"];
   function kindOf(r) {
     const t = r && r.type;
@@ -36412,6 +36412,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const read = n(p.postingsRead), tot = n(p.postingsTotal);
     billStore.rows[conf || "r" + room] = { room, conf, status: String(p.status || "").slice(0, 24), balance: n(p.balanceNum), paid: n(p.paymentsTotal), charges: n(p.chargesTotal), payCount: n(p.paymentCount) || 0, last: p.lastPayment && typeof p.lastPayment === "object" ? { date: String(p.lastPayment.date || "").slice(0, 12), amount: n(p.lastPayment.amount) } : null, read, tot, partial: tot != null && read != null && read < tot, windows: Array.isArray(p.windows) ? p.windows.length : 0, got: Date.now() };
     persist2();
+    recordReport({ type: "billing", label: Object.keys(billStore.rows).length + " billing screens read" });
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
@@ -36559,7 +36560,7 @@ This typically indicates that your device does not have a healthy Internet conne
       conf: sstr(r.conf, 20),
       key: sstr(r.key, 16),
       rateIcon: !!r.rateIcon,
-      name: sstr(r.name),
+      name: LABELWORD.test(sstr(r.name).trim()) ? "" : sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
       checkedIn: r.checkedIn === true ? true : void 0,
@@ -36776,6 +36777,7 @@ This typically indicates that your device does not have a healthy Internet conne
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
   }
+  var LABELWORD = /^(status|name|room|rooms?\s*no\.?|balance|confirmation|arrival|departure|rate|guest|date|type|code|amount)$/i;
   var fileRecs = {};
   var digits = (v) => String(v || "").replace(/\D/g, "");
   var FILL = [["name", "name"], ["room", "room"], ["company", "company"], ["roomType", "roomType"], ["source", "source"], ["arrival", "arrival"], ["departure", "departure"], ["nights", "nights"], ["etd", "etd"], ["rate", "rate"], ["payment", "pay"], ["balance", "balance"]];

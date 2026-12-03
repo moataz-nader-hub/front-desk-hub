@@ -8,7 +8,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const rd = () => { try { const o = JSON.parse(localStorage.getItem(RK) || '{}'); const now = Date.now(); const k: any = {}; Object.keys(o.k || {}).forEach((x) => { if (now - o.k[x].t < 3 * 86400000) k[x] = o.k[x]; }); return { k, u: (o.u || []).filter((x: any) => now - x.t < 3 * 86400000) }; } catch (e) { return { k: {}, u: [] }; } };
 const wr = (o: any) => { try { localStorage.setItem(RK, JSON.stringify(o)); } catch (e) {} window.dispatchEvent(new Event('hub-page')); };
 export const clearReports = () => { try { localStorage.removeItem(RK); } catch (e) {} };
-const NAMES: any = { inhouse: 'In House (Guests INH - By Room)', arrivals_detail: 'Arrivals Detailed (res_detail)', arrivals: 'Arrivals', departures: 'Departures', credit: 'Credit Limit (gi_authlimit)', actlog: 'User Activity Log (check-ins)', vicas: 'VICAS in-house', ratecheck: 'Rate Check', journal: 'Journal', traces: 'Reservation Traces', immigration: 'Immigration', checklog: 'Check-in log (Excel)', td: 'Transaction report', rooms: 'Rooms file' };
+const NAMES: any = { inhouse: 'In House (Guests INH - By Room)', arrivals_detail: 'Arrivals Detailed (res_detail)', arrivals: 'Arrivals', departures: 'Departures', credit: 'Credit Limit (gi_authlimit)', actlog: 'User Activity Log (check-ins)', vicas: 'VICAS in-house', ratecheck: 'Rate Check', journal: 'Journal', traces: 'Reservation Traces', billing: 'Billing screens (payments posted)', immigration: 'Immigration', checklog: 'Check-in log (Excel)', td: 'Transaction report', rooms: 'Rooms file' };
 const EXPECT = ['inhouse', 'arrivals_detail', 'departures', 'credit', 'actlog'];
 export function kindOf(r: any) {
   const t = r && r.type; if (!t) return '';
