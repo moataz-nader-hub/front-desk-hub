@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { lists } from './opera';
+import { creditFor, creditFlags } from './credit';
 
 // Checked in today, payment check. Runs on this device from the lists already loaded.
 // Rule (Moataz): required = (rate x 1.225 + 10 AED) x nights. A negative balance at or above required is paid enough;
@@ -22,7 +23,8 @@ export function computeWarnings(): { items: Warn[]; total: number; inhouseLoaded
     const req = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
     const key = (rn(a.room) || 'x') + '|' + (dg(a.conf) || '-'); const room = a.room ? 'Room ' + rn(a.room) : 'No room';
     const co = String(a.company || (h && h.company) || '');
-    const w = (state: Warn['state'], text: string): Warn => ({ key, room: rn(a.room), label: room, state, text });
+    const cf = a.room ? creditFor(a.room).flatMap((x) => creditFlags(x).filter((f) => f.k !== 'split').map((f) => f.t)) : [];
+    const w = (state: Warn['state'], text: string): Warn => ({ key, room: rn(a.room), label: room, state, text: text + (cf.length ? ' Credit Limit report: ' + cf.join('; ') + '.' : '') });
     const pay = String(a.payment || (h && h.payment) || '').trim(); const pt = pay ? ' Payment column: ' + pay + '.' : '';
     if (isNaN(bal)) return w('unknown', 'Unknown, not unpaid: no balance was read' + (H ? '' : ' (In house list not loaded)') + '.' + pt);
     if (/^C-/i.test(co) || /company|corporate/i.test(co)) return w('company', 'Company account, balance ' + bal.toFixed(2) + '. Check the billing instruction.' + pt);

@@ -4,6 +4,7 @@
 // it answers from the loaded and saved reports. No key, no internet, no cost.
 // It is NOT free-form AI and the UI says so honestly.
 import React, { useRef, useState } from 'react';
+import { creditFor, creditFlags } from './credit';
 import { Caption, CopyButton, FileButton, Group } from '@instinct/files';
 
 const rk = (s) => String(s || '').replace(/^0+(?=\d)/, '');
@@ -46,16 +47,18 @@ export function RoomAssistant({ A, D, traces, imm, actLog, checkin, payIn, td })
       pays: pays.filter(inRoom),
       imms: (imm ? imm.guests : []).filter((g) => rk(g.own) === room || rk(g.room) === room),
       chks: (checkin ? checkin.rows : []).filter(inRoom),
+      cr: creditFor(room),
       fees: (td ? td.rooms : []).filter((e) => rk(e.room) === room),
     };
   };
-  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.chks.length || c.fees.length;
+  const hasAny = (c) => c.arr.length || c.dep.length || c.tr.length || c.acts.length || c.pays.length || c.imms.length || c.cr.length || c.chks.length || c.fees.length;
 
   const fullSummary = (room, c) => {
     const L = [];
     c.arr.forEach((r) => L.push(`وصول: ${r.name}، من ${r.arr} لـ ${r.dep}${r.conf ? '، حجز ' + r.conf : ''}${r.rate ? '، سعر ' + r.rate : ''}${r.pay ? '، دفع ' + r.pay : ''}${r.status ? '، ' + r.status : ''}`));
     c.dep.forEach((r) => L.push(`مغادرة: ${r.name}، خروج ${r.dep}${r.depTime ? ' ' + r.depTime : ''}${r.rate ? '، سعر ' + r.rate : ''}${r.pay ? '، دفع ' + r.pay : ''}`));
     c.pays.forEach((p) => L.push(`دفع: ${[p.pay && 'طريقة الدفع ' + p.pay, p.rate && 'السعر ' + p.rate, p.bal != null && p.bal !== '' && 'الباقي ' + p.bal, p.auth && 'تصريح ' + p.auth].filter(Boolean).join('، ')}`));
+    c.cr.forEach((x) => L.push(`تقرير الكريدت ليمت: ${[x.pay && 'دفع ' + x.pay, !isNaN(x.balance) && 'الرصيد ' + x.balance.toFixed(2), !isNaN(x.variance) && 'الفارق ' + x.variance.toFixed(2), x.code && 'كود ' + x.code, ...creditFlags(x).map((f) => f.t)].filter(Boolean).join('، ')}`));
     c.imms.forEach((g) => L.push(`الجنسية (من الإيميجريشن): ${g.nat || 'مش مطبوعة'}`));
     c.acts.forEach((a) => L.push(`سجل تشيك إن: ${a.date || ''}${a.time ? ' ' + a.time : ''}${a.conf ? '، حجز ' + a.conf : ''}`));
     c.tr.forEach((t) => L.push(`ترايس${t.status ? ' (' + t.status + ')' : ''}: ${t.text}`));

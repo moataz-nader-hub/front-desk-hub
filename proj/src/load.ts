@@ -9,6 +9,7 @@ import { parseTd, parsePortalOnly } from './diff';
 import { isJournalText, parseJournal } from './journal';
 import { parseRoomWorkbook } from './roomcheck';
 import { isImmigrationText, parseImmigration } from './immigration';
+import { isCreditText, parseCredit } from './credit';
 import { isRateCheckText, parseRateCheck } from './ratecheck';
 import { isVicasText, isOperaInHouseText, parseVicas, parseOperaInHouse } from './inhouse';
 
@@ -50,6 +51,10 @@ export async function loadAny(file) {
 
 export function loadText(name, text) {
   if (!text.trim()) throw new Error('No text found in this file. Even the OCR step found nothing. Check that the PDF is a readable report.');
+  if (isCreditText(text)) {
+    const res = parseCredit(text); if (!res.rows.length) throw new Error('Recognised as the Credit Limit report but no room lines could be read. Send the PDF to be checked.');
+    return { type: 'credit', res, label: `Credit Limit report: ${res.rows.length} rooms${res.repDate ? ' for ' + res.repDate : ''}, ${res.rows.filter((r) => r.exceeded).length} over limit, ${res.rows.filter((r) => r.noPost).length} with No Post` };
+  }
   if (isRateCheckText(text)) {
     const res = parseRateCheck(text); if (!res.rows.length) throw new Error('Recognised as the Guests In House Rate Check but no room lines could be read. Send the PDF to be checked.');
     return { type: 'ratecheck', res, label: `Rate Check report: ${res.rows.length} room lines${res.repDate ? ' for ' + res.repDate : ''}, ${res.rows.filter((r) => r.varianceOn).length} with a rate variance` };
@@ -93,7 +98,7 @@ export function loadText(name, text) {
 
 // Several reports pasted into one box: cut at each report title, merge page headers of the same report.
 const MARKS = [
-  ['ratecheck', /Guests\s+In\s+House\s+Rate\s+Check/i], ['journal', /Journal by Cashier and Transaction Code/i], ['traces', /Reservation Traces/i], ['actlog', /User Activity Log/i],
+  ['credit', /Credit Limit/i], ['ratecheck', /Guests\s+In\s+House\s+Rate\s+Check/i], ['journal', /Journal by Cashier and Transaction Code/i], ['traces', /Reservation Traces/i], ['actlog', /User Activity Log/i],
   ['immigration', /Immigration Report/i], ['vicas', /In-House Guest Count Report/i], ['operaih', /Guests\s+INH\s*-\s*By Room/i],
   ['arrivals', /^\s*Arrivals?\s*:?\s*(Detailed)?\s*$/i], ['departures', /^\s*Departures\s*$/i],
 ];

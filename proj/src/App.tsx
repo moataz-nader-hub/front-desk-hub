@@ -33,6 +33,8 @@ import { AccorOffers, AccorMembership } from './accor';
 import { PAY, payRowsFor, matchLog } from './paycheck';
 import { nationalityFor } from './immigration';
 import { cleanLog, guestKey } from './clean';
+import { CreditView } from './creditview';
+import { saveCredit, store as creditStore } from './credit';
 import { RateCheck } from './ratecheckview';
 import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
 import { TranslatePanel } from './translate';
@@ -51,6 +53,7 @@ const TAB_INFO = {
   'Names': ['Name check', 'Portal name against OPERA name for each room.'],
   'Fees': ['Fee check', 'Portal fee against OPERA fee for each room.'],
   'Room check': ['Guest count check', 'Guests in OPERA against guests in VICAS for each room.'],
+  'Credit': ['Credit limit', 'OPERA Credit Limit report: rooms over their limit, No Post, split bills and payment pointers. Read on this device; no card digits kept.'],
   'Rate check': ['Rate check', 'In-house rates against the rate code: variance, virtual cards, do-not-charge, requests and missing emails. Can show only your own check-ins.'],
   'Payments': ['Payment check', 'In-house balance against what each room should have paid, for the guests in your check-in log.'],
   'Check-in log': ['Check-in log', 'The monthly check-in sheet, with odd rows flagged.'],
@@ -69,7 +72,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -693,6 +696,7 @@ function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
       <div><label className="hub-label">Checks</label>
         {rowBtn('Problems (fees, guest counts, names)', 'open', 'Problems', '')}
         {rowBtn('Payment check', pay ? `${pc('Paid enough')} ok, ${pc('Paid, not enough')} short, ${pc('Not paid')} not paid` : 'drop the in-house report', 'Payments', '')}
+        {rowBtn('Credit limit', creditStore.rows.length ? `${creditStore.rows.filter((r) => r.exceeded).length} over limit, ${creditStore.rows.filter((r) => r.noPost).length} No Post` : 'drop the Credit Limit report', 'Credit', '')}
         {rowBtn('Rate check', rateIn ? `${rateIn.rows.filter((r) => r.varianceOn).length} with variance` : 'drop the Rate Check report', 'Rate check', '')}
         {rowBtn('Check-in sheet rows', ar.recs.length ? `${ar.recs.length} arrivals` : 'drop the Arrivals report', 'Sheet', '')}
       </div>
@@ -707,7 +711,7 @@ export function HubApp() {
   const [ro, setRo] = useState(''); const [rv, setRv] = useState('');
   const [zeroOn, setZeroOn] = useState(false); const [zeroMode, setZeroMode] = useState(ZERO_MODES[0]);
   const [vicasIn, setVicasIn] = useState(null); const [operaIn, setOperaIn] = useState(null);
-  const [rateIn, setRateIn] = useState(null); const [traces, setTraces] = useState(null); const [payIn, setPayIn] = useState(null); const [actLog, setActLog] = useState(null);
+  const [rateIn, setRateIn] = useState(null); const [creditIn, setCreditIn] = useState(null); const [traces, setTraces] = useState(null); const [payIn, setPayIn] = useState(null); const [actLog, setActLog] = useState(null);
   const [hist, setHist] = useState([]); const [mem, setMem] = useState([]); const [imm, setImm] = useState(null);
   const [pasted, setPasted] = useState('');
   const [items, setItems] = useState([]); const [busy, setBusy] = useState(false); const [prog, setProg] = useState('');
@@ -756,6 +760,7 @@ export function HubApp() {
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
         else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); return 'Problems'; }
+        else if (r.type === 'credit') { setCreditIn(r.res); saveCredit(r.res); return 'Credit'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
     return '';
@@ -818,6 +823,7 @@ export function HubApp() {
     {tab === 'Names' && <Names td={td} />}
     {tab === 'Fees' && <Fees td={tdView} zero={zero} />}
     {tab === 'Room check' && <RoomCheck fileRes={roomsRes} ro={ro} setRo={setRo} rv={rv} setRv={setRv} />}
+    {tab === 'Credit' && <CreditView cr={creditIn} />}
     {tab === 'Rate check' && <RateCheck rc={rateIn} log={actLog} checkin={checkin} />}
     {tab === 'Payments' && <Payments inh={payIn} log={actLog} />}
     {tab === 'Check-in log' && <CheckinLog res={checkin} />}
