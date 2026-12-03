@@ -36139,13 +36139,29 @@ This typically indicates that your device does not have a healthy Internet conne
   var listCols = {};
   var NKEY = "hub.names.v1";
   var NDAYS = 3;
+  var clickStore = { items: [] };
+  function takeClicks(p) {
+    try {
+      const e6 = p && p.ext;
+      if (e6 && e6.clickLog && typeof e6.clickLog === "object") {
+        clickStore.on = !!e6.clickLog.on;
+        clickStore.count = typeof e6.clickLog.count === "number" ? e6.clickLog.count : clickStore.count;
+      }
+      if (p && Array.isArray(p.clicks)) {
+        clickStore.items = p.clicks.slice(-100).filter((c) => c && typeof c === "object").map((c) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === "number" ? c.at : sstr(c.at, 30) }));
+        if (typeof clickStore.count !== "number") clickStore.count = clickStore.items.length;
+      } else return;
+      persistNames();
+    } catch (x4) {
+    }
+  }
   function persistNames() {
     try {
       const keep = {};
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) }));
+      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) }));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
@@ -36155,6 +36171,8 @@ This typically indicates that your device does not have a healthy Internet conne
     guestPurpose.clear();
     guestEdit.clear();
     guestManual.clear();
+    clickStore.items = [];
+    clickStore.count = clickStore.items.length;
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
       chatData.cur = null;
@@ -36510,6 +36528,7 @@ This typically indicates that your device does not have a healthy Internet conne
   (function loadGuests() {
     try {
       const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (o && Array.isArray(o.clk)) clickStore.items = o.clk.slice(-100);
       if (o && Array.isArray(o.man)) o.man.slice(0, 400).forEach((e6) => {
         if (Array.isArray(e6) && typeof e6[1] === "boolean") guestManual.set(String(e6[0]), e6[1]);
       });
@@ -36746,6 +36765,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const ok = d.source === "opera-bm" && origin === OPERA_ORIGIN || d.source === "opera-ext" && origin === location.origin;
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
+        takeClicks(d.payload);
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : false;
         if (good) {
           window.__opGot = true;
@@ -37503,13 +37523,14 @@ This typically indicates that your device does not have a healthy Internet conne
     }
     if (e6.mh !== void 0 && e6.hc !== void 0) parts.push("headers matched " + e6.mh + " of " + e6.hc);
     if (e6.sf) parts.push(e6.sf.error ? "check-in status: " + e6.sf.error : "check-in status: " + (e6.sf.checkedIn || 0) + " checked in (from status text " + (e6.sf.statusText || 0) + ", from badge " + (e6.sf.badge || 0) + ")");
+    if (clickStore.on !== void 0) parts.push("Click log: " + (clickStore.on ? "on" : "off") + ", " + (clickStore.count || 0) + " logged");
     return parts.join(" \xB7 ");
   };
   var diagText = (lt3) => {
     const e6 = listExt[lt3];
     if (!e6) return "";
     const L3 = lists[lt3];
-    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : "", e6.bd ? "Badge diagnostics: " + e6.bd : "", lt3 === "arrivals" && L3 && L3.sig ? "Check-in split: " + ciFoot(L3) : ""].filter(Boolean).join("\n");
+    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : "", e6.bd ? "Badge diagnostics: " + e6.bd : "", clickStore.on !== void 0 ? "Click log: " + (clickStore.on ? "on" : "off") + ", " + (clickStore.count || 0) + " logged (labels stay on this device, not in this report)" : "", lt3 === "arrivals" && L3 && L3.sig ? "Check-in split: " + ciFoot(L3) : ""].filter(Boolean).join("\n");
   };
   var extMore = (lt3) => {
     const e6 = listExt[lt3];
