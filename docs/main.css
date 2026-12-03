@@ -3438,3 +3438,36 @@ body {
     sans-serif;
   z-index: 80;
 }
+.st-tabs {
+  display: flex;
+  gap: 6px;
+}
+.st-tabs button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid #2a3347;
+  background: #121826;
+  color: #a9b2c6;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+}
+.st-tabs button.on {
+  background: #ebbc4b;
+  color: #1b1405;
+  border-color: #ebbc4b;
+}
+.st-sel {
+  background: #0b101a;
+  color: #eef1f8;
+  border: 1px solid #2a3347;
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  font:
+    600 14px Inter,
+    system-ui,
+    sans-serif;
+}

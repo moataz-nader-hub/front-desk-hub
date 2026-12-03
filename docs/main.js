@@ -16774,7 +16774,7 @@ Error generating stack: ` + i.message + `
           };
         }
       }
-      const query = querystring(Object.assign({ key: auth2.config.apiKey }, params)).slice(1);
+      const query2 = querystring(Object.assign({ key: auth2.config.apiKey }, params)).slice(1);
       const headers = await auth2._getAdditionalHeaders();
       headers[
         "Content-Type"
@@ -16796,7 +16796,7 @@ Error generating stack: ` + i.message + `
       if (auth2.emulatorConfig && isCloudWorkstation(auth2.emulatorConfig.host)) {
         fetchArgs.credentials = "include";
       }
-      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query), fetchArgs);
+      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query2), fetchArgs);
     });
   }
   async function _performFetchWithErrorHandling(auth2, customErrorMap, fetchFn) {
@@ -16848,8 +16848,8 @@ Error generating stack: ` + i.message + `
     }
     return serverResponse;
   }
-  async function _getFinalTarget(auth2, host, path, query) {
-    const base = `${host}${path}?${query}`;
+  async function _getFinalTarget(auth2, host, path, query2) {
+    const base = `${host}${path}?${query2}`;
     const authInternal = auth2;
     const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth2.config, base) : `${auth2.config.apiScheme}://${base}`;
     if (CookieAuthProxiedEndpoints.includes(path)) {
@@ -25799,6 +25799,9 @@ Error generating stack: ` + i.message + `
     }
     return e6;
   }
+  function __PRIVATE_validatePositiveNumber(e6, t) {
+    if (t <= 0) throw new FirestoreError(N.INVALID_ARGUMENT, `Function ${e6}() requires a positive number, but it was: ${t}.`);
+  }
   function property(e6, t) {
     const n = {
       typeString: e6
@@ -27037,6 +27040,11 @@ Error generating stack: ` + i.message + `
         });
     }
   }
+  function __PRIVATE_refValue(e6, t) {
+    return {
+      referenceValue: `projects/${e6.projectId}/databases/${e6.database}/documents/${t.path.canonicalString()}`
+    };
+  }
   function isInteger(e6) {
     return !!e6 && "integerValue" in e6;
   }
@@ -27652,6 +27660,10 @@ Error generating stack: ` + i.message + `
       const n = e6.endAt ? new Bound(e6.endAt.position, e6.endAt.inclusive) : null, r = e6.startAt ? new Bound(e6.startAt.position, e6.startAt.inclusive) : null;
       return __PRIVATE_newTarget(e6.path, e6.collectionGroup, t, e6.filters, e6.limit, n, r);
     }
+  }
+  function __PRIVATE_queryWithAddedFilter(e6, t) {
+    const n = e6.filters.concat([t]);
+    return new __PRIVATE_QueryImpl(e6.path, e6.collectionGroup, e6.explicitOrderBy.slice(), n, e6.limit, e6.limitType, e6.startAt, e6.endAt);
   }
   function __PRIVATE_queryWithLimit(e6, t, n) {
     return new __PRIVATE_QueryImpl(e6.path, e6.collectionGroup, e6.explicitOrderBy.slice(), e6.filters.slice(), t, n, e6.startAt, e6.endAt);
@@ -33301,6 +33313,32 @@ This typically indicates that your device does not have a healthy Internet conne
     const t = await __PRIVATE_ensureOnlineComponents(e6), n = t.eventManager;
     return n.onListen = __PRIVATE_syncEngineListen.bind(null, t.syncEngine), n.onUnlisten = __PRIVATE_syncEngineUnlisten.bind(null, t.syncEngine), n.onFirstRemoteStoreListen = __PRIVATE_triggerRemoteStoreListen.bind(null, t.syncEngine), n.onLastRemoteStoreUnlisten = __PRIVATE_triggerRemoteStoreUnlisten.bind(null, t.syncEngine), n;
   }
+  function __PRIVATE_firestoreClientGetDocumentViaSnapshotListener(e6, t, n = {}) {
+    const r = new __PRIVATE_Deferred();
+    return e6.asyncQueue.enqueueAndForget((async () => (function __PRIVATE_readDocumentViaSnapshotListener(e10, t6, n6, r6, i) {
+      const s = new __PRIVATE_AsyncObserver({
+        next: (_) => {
+          s.Ou(), t6.enqueueAndForget((() => __PRIVATE_eventManagerUnlisten(e10, o)));
+          const a = _.docs.has(n6);
+          !a && _.fromCache ? (
+            // TODO(dimond): If we're online and the document doesn't
+            // exist then we resolve with a doc.exists set to false. If
+            // we're offline however, we reject the Promise in this
+            // case. Two options: 1) Cache the negative response from
+            // the server so we can deliver that even when you're
+            // offline 2) Actually reject the Promise in the online case
+            // if the document doesn't exist.
+            i.reject(new FirestoreError(N.UNAVAILABLE, "Failed to get document because the client is offline."))
+          ) : a && _.fromCache && r6 && "server" === r6.source ? i.reject(new FirestoreError(N.UNAVAILABLE, 'Failed to get document from server. (However, this document does exist in the local cache. Run again without setting source to "server" to retrieve the cached document.)')) : i.resolve(_);
+        },
+        error: (e11) => i.reject(e11)
+      }), o = new __PRIVATE_QueryListener(__PRIVATE_newQueryForPath(n6.path), s, {
+        includeMetadataChanges: true,
+        ka: true
+      });
+      return __PRIVATE_eventManagerListen(e10, o);
+    })(await __PRIVATE_getEventManager(e6), e6.asyncQueue, t, n, r))), r.promise;
+  }
   function __PRIVATE_firestoreClientGetDocumentsViaSnapshotListener(e6, t, n = {}) {
     const r = new __PRIVATE_Deferred();
     return e6.asyncQueue.enqueueAndForget((async () => (function __PRIVATE_executeQueryViaSnapshotListener(e10, t6, n6, r6, i) {
@@ -34030,6 +34068,14 @@ This typically indicates that your device does not have a healthy Internet conne
       return null !== this.fieldMask ? new __PRIVATE_PatchMutation(e6, this.data, this.fieldMask, t, this.fieldTransforms) : new __PRIVATE_SetMutation(e6, this.data, t, this.fieldTransforms);
     }
   };
+  var ParsedUpdateData = class {
+    constructor(e6, t, n) {
+      this.data = e6, this.fieldMask = t, this.fieldTransforms = n;
+    }
+    toMutation(e6, t) {
+      return new __PRIVATE_PatchMutation(e6, this.data, this.fieldMask, t, this.fieldTransforms);
+    }
+  };
   function __PRIVATE_isWrite(e6) {
     switch (e6) {
       case 0:
@@ -34154,6 +34200,56 @@ This typically indicates that your device does not have a healthy Internet conne
       a = new FieldMask(e10), u = o.fieldTransforms.filter(((e11) => a.covers(e11.field)));
     } else a = null, u = o.fieldTransforms;
     return new ParsedSetData(new ObjectValue(_), a, u);
+  }
+  var __PRIVATE_DeleteFieldValueImpl = class ___PRIVATE_DeleteFieldValueImpl extends FieldValue {
+    _toFieldTransform(e6) {
+      if (2 !== e6.Ec) throw 1 === e6.Ec ? e6.wc(`${this._methodName}() can only appear at the top level of your update data`) : e6.wc(`${this._methodName}() cannot be used with set() unless you pass {merge:true}`);
+      return e6.fieldMask.push(e6.path), null;
+    }
+    isEqual(e6) {
+      return e6 instanceof ___PRIVATE_DeleteFieldValueImpl;
+    }
+  };
+  function __PRIVATE_parseUpdateData(e6, t, n, r) {
+    const i = e6.Dc(1, t, n);
+    __PRIVATE_validatePlainObject("Data must be an object, but it was:", i, r);
+    const s = [], o = ObjectValue.empty();
+    forEach(r, ((e10, r6) => {
+      const _3 = __PRIVATE_fieldPathFromDotSeparatedString(t, e10, n);
+      r6 = getModularInstance(r6);
+      const a = i.gc(_3);
+      if (r6 instanceof __PRIVATE_DeleteFieldValueImpl)
+        s.push(_3);
+      else {
+        const e11 = __PRIVATE_parseData(r6, a);
+        null != e11 && (s.push(_3), o.set(_3, e11));
+      }
+    }));
+    const _ = new FieldMask(s);
+    return new ParsedUpdateData(o, _, i.fieldTransforms);
+  }
+  function __PRIVATE_parseUpdateVarargs(e6, t, n, r, i, s) {
+    const o = e6.Dc(1, t, n), _ = [__PRIVATE_fieldPathFromArgument$1(t, r, n)], a = [i];
+    if (s.length % 2 != 0) throw new FirestoreError(N.INVALID_ARGUMENT, `Function ${t}() needs to be called with an even number of arguments that alternate between field names and values.`);
+    for (let e10 = 0; e10 < s.length; e10 += 2) _.push(__PRIVATE_fieldPathFromArgument$1(t, s[e10])), a.push(s[e10 + 1]);
+    const u = [], c = ObjectValue.empty();
+    for (let e10 = _.length - 1; e10 >= 0; --e10) if (!__PRIVATE_fieldMaskContains(u, _[e10])) {
+      const t6 = _[e10];
+      let n6 = a[e10];
+      n6 = getModularInstance(n6);
+      const r6 = o.gc(t6);
+      if (n6 instanceof __PRIVATE_DeleteFieldValueImpl)
+        u.push(t6);
+      else {
+        const e11 = __PRIVATE_parseData(n6, r6);
+        null != e11 && (u.push(t6), c.set(t6, e11));
+      }
+    }
+    const l = new FieldMask(u);
+    return new ParsedUpdateData(c, l, o.fieldTransforms);
+  }
+  function __PRIVATE_parseQueryValue(e6, t, n, r = false) {
+    return __PRIVATE_parseData(n, e6.Dc(r ? 4 : 3, t));
   }
   function __PRIVATE_parseData(e6, t) {
     if (__PRIVATE_looksLikeJsonObject(
@@ -34417,6 +34513,188 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function __PRIVATE_validateHasExplicitOrderByForLimitToLast(e6) {
     if ("L" === e6.limitType && 0 === e6.explicitOrderBy.length) throw new FirestoreError(N.UNIMPLEMENTED, "limitToLast() queries require specifying at least one orderBy() clause");
+  }
+  var AppliableConstraint = class {
+  };
+  var QueryConstraint = class extends AppliableConstraint {
+  };
+  function query(e6, t, ...n) {
+    let r = [];
+    t instanceof AppliableConstraint && r.push(t), r = r.concat(n), (function __PRIVATE_validateQueryConstraintArray(e10) {
+      const t6 = e10.filter(((e11) => e11 instanceof QueryCompositeFilterConstraint)).length, n6 = e10.filter(((e11) => e11 instanceof QueryFieldFilterConstraint)).length;
+      if (t6 > 1 || t6 > 0 && n6 > 0) throw new FirestoreError(N.INVALID_ARGUMENT, "InvalidQuery. When using composite filters, you cannot use more than one filter at the top level. Consider nesting the multiple filters within an `and(...)` statement. For example: change `query(query, where(...), or(...))` to `query(query, and(where(...), or(...)))`.");
+    })(r);
+    for (const t6 of r) e6 = t6._apply(e6);
+    return e6;
+  }
+  var QueryFieldFilterConstraint = class _QueryFieldFilterConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e6, t, n) {
+      super(), this._field = e6, this._op = t, this._value = n, /** The type of this query constraint */
+      this.type = "where";
+    }
+    static _create(e6, t, n) {
+      return new _QueryFieldFilterConstraint(e6, t, n);
+    }
+    _apply(e6) {
+      const t = this._parse(e6);
+      return __PRIVATE_validateNewFieldFilter(e6._query, t), new Query(e6.firestore, e6.converter, __PRIVATE_queryWithAddedFilter(e6._query, t));
+    }
+    _parse(e6) {
+      const t = __PRIVATE_newUserDataReader(e6.firestore), n = (function __PRIVATE_newQueryFilter(e10, t6, n6, r, i, s, o) {
+        let _;
+        if (i.isKeyField()) {
+          if ("array-contains" === s || "array-contains-any" === s) throw new FirestoreError(N.INVALID_ARGUMENT, `Invalid Query. You can't perform '${s}' queries on documentId().`);
+          if ("in" === s || "not-in" === s) {
+            __PRIVATE_validateDisjunctiveFilterElements(o, s);
+            const t10 = [];
+            for (const n10 of o) t10.push(__PRIVATE_parseDocumentIdValue(r, e10, n10));
+            _ = {
+              arrayValue: {
+                values: t10
+              }
+            };
+          } else _ = __PRIVATE_parseDocumentIdValue(r, e10, o);
+        } else "in" !== s && "not-in" !== s && "array-contains-any" !== s || __PRIVATE_validateDisjunctiveFilterElements(o, s), _ = __PRIVATE_parseQueryValue(
+          n6,
+          t6,
+          o,
+          /* allowArrays= */
+          "in" === s || "not-in" === s
+        );
+        const a = FieldFilter.create(i, s, _);
+        return a;
+      })(e6._query, "where", t, e6.firestore._databaseId, this._field, this._op, this._value);
+      return n;
+    }
+  };
+  var QueryCompositeFilterConstraint = class _QueryCompositeFilterConstraint extends AppliableConstraint {
+    /**
+     * @internal
+     */
+    constructor(e6, t) {
+      super(), this.type = e6, this._queryConstraints = t;
+    }
+    static _create(e6, t) {
+      return new _QueryCompositeFilterConstraint(e6, t);
+    }
+    _parse(e6) {
+      const t = this._queryConstraints.map(((t6) => t6._parse(e6))).filter(((e10) => e10.getFilters().length > 0));
+      return 1 === t.length ? t[0] : CompositeFilter.create(t, this._getOperator());
+    }
+    _apply(e6) {
+      const t = this._parse(e6);
+      return 0 === t.getFilters().length ? e6 : ((function __PRIVATE_validateNewFilter(e10, t6) {
+        let n = e10;
+        const r = t6.getFlattenedFilters();
+        for (const e11 of r) __PRIVATE_validateNewFieldFilter(n, e11), n = __PRIVATE_queryWithAddedFilter(n, e11);
+      })(e6._query, t), new Query(e6.firestore, e6.converter, __PRIVATE_queryWithAddedFilter(e6._query, t)));
+    }
+    _getQueryConstraints() {
+      return this._queryConstraints;
+    }
+    _getOperator() {
+      return "and" === this.type ? "and" : "or";
+    }
+  };
+  var QueryOrderByConstraint = class _QueryOrderByConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e6, t) {
+      super(), this._field = e6, this._direction = t, /** The type of this query constraint */
+      this.type = "orderBy";
+    }
+    static _create(e6, t) {
+      return new _QueryOrderByConstraint(e6, t);
+    }
+    _apply(e6) {
+      const t = (function __PRIVATE_newQueryOrderBy(e10, t6, n) {
+        if (null !== e10.startAt) throw new FirestoreError(N.INVALID_ARGUMENT, "Invalid query. You must not call startAt() or startAfter() before calling orderBy().");
+        if (null !== e10.endAt) throw new FirestoreError(N.INVALID_ARGUMENT, "Invalid query. You must not call endAt() or endBefore() before calling orderBy().");
+        const r = new OrderBy(t6, n);
+        return r;
+      })(e6._query, this._field, this._direction);
+      return new Query(e6.firestore, e6.converter, (function __PRIVATE_queryWithAddedOrderBy(e10, t6) {
+        const n = e10.explicitOrderBy.concat([t6]);
+        return new __PRIVATE_QueryImpl(e10.path, e10.collectionGroup, n, e10.filters.slice(), e10.limit, e10.limitType, e10.startAt, e10.endAt);
+      })(e6._query, t));
+    }
+  };
+  function orderBy(e6, t = "asc") {
+    const n = t, r = __PRIVATE_fieldPathFromArgument("orderBy", e6);
+    return QueryOrderByConstraint._create(r, n);
+  }
+  var QueryLimitConstraint = class _QueryLimitConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e6, t, n) {
+      super(), this.type = e6, this._limit = t, this._limitType = n;
+    }
+    static _create(e6, t, n) {
+      return new _QueryLimitConstraint(e6, t, n);
+    }
+    _apply(e6) {
+      return new Query(e6.firestore, e6.converter, __PRIVATE_queryWithLimit(e6._query, this._limit, this._limitType));
+    }
+  };
+  function limit(e6) {
+    return __PRIVATE_validatePositiveNumber("limit", e6), QueryLimitConstraint._create(
+      "limit",
+      e6,
+      "F"
+      /* LimitType.First */
+    );
+  }
+  function __PRIVATE_parseDocumentIdValue(e6, t, n) {
+    if ("string" == typeof (n = getModularInstance(n))) {
+      if ("" === n) throw new FirestoreError(N.INVALID_ARGUMENT, "Invalid query. When querying with documentId(), you must provide a valid document ID, but it was an empty string.");
+      if (!__PRIVATE_isCollectionGroupQuery(t) && -1 !== n.indexOf("/")) throw new FirestoreError(N.INVALID_ARGUMENT, `Invalid query. When querying a collection by documentId(), you must provide a plain document ID, but '${n}' contains a '/' character.`);
+      const r = t.path.child(ResourcePath.fromString(n));
+      if (!DocumentKey.isDocumentKey(r)) throw new FirestoreError(N.INVALID_ARGUMENT, `Invalid query. When querying a collection group by documentId(), the value provided must result in a valid document path, but '${r}' is not because it has an odd number of segments (${r.length}).`);
+      return __PRIVATE_refValue(e6, new DocumentKey(r));
+    }
+    if (n instanceof DocumentReference) return __PRIVATE_refValue(e6, n._key);
+    throw new FirestoreError(N.INVALID_ARGUMENT, `Invalid query. When querying with documentId(), you must provide a valid string or a DocumentReference, but it was: ${__PRIVATE_valueDescription(n)}.`);
+  }
+  function __PRIVATE_validateDisjunctiveFilterElements(e6, t) {
+    if (!Array.isArray(e6) || 0 === e6.length) throw new FirestoreError(N.INVALID_ARGUMENT, `Invalid Query. A non-empty array is required for '${t.toString()}' filters.`);
+  }
+  function __PRIVATE_validateNewFieldFilter(e6, t) {
+    const n = (function __PRIVATE_findOpInsideFilters(e10, t6) {
+      for (const n6 of e10) for (const e11 of n6.getFlattenedFilters()) if (t6.indexOf(e11.op) >= 0) return e11.op;
+      return null;
+    })(e6.filters, (function __PRIVATE_conflictingOps(e10) {
+      switch (e10) {
+        case "!=":
+          return [
+            "!=",
+            "not-in"
+            /* Operator.NOT_IN */
+          ];
+        case "array-contains-any":
+        case "in":
+          return [
+            "not-in"
+            /* Operator.NOT_IN */
+          ];
+        case "not-in":
+          return [
+            "array-contains-any",
+            "in",
+            "not-in",
+            "!="
+            /* Operator.NOT_EQUAL */
+          ];
+        default:
+          return [];
+      }
+    })(t.op));
+    if (null !== n)
+      throw n === t.op ? new FirestoreError(N.INVALID_ARGUMENT, `Invalid query. You cannot use more than one '${t.op.toString()}' filter.`) : new FirestoreError(N.INVALID_ARGUMENT, `Invalid query. You cannot use '${t.op.toString()}' filters with '${n.toString()}' filters.`);
   }
   var AbstractUserDataWriter = class {
     convertValue(e6, t = "none") {
@@ -34727,6 +35005,11 @@ This typically indicates that your device does not have a healthy Internet conne
         });
     }
   }
+  function getDoc(e6) {
+    e6 = __PRIVATE_cast(e6, DocumentReference);
+    const t = __PRIVATE_cast(e6.firestore, Firestore);
+    return __PRIVATE_firestoreClientGetDocumentViaSnapshotListener(ensureFirestoreConfigured(t), e6._key).then(((n) => __PRIVATE_convertToDocSnapshot(t, e6, n)));
+  }
   QuerySnapshot._jsonSchemaVersion = "firestore/querySnapshot/1.0", QuerySnapshot._jsonSchema = {
     type: property("string", QuerySnapshot._jsonSchemaVersion),
     bundleSource: property("string", "QuerySnapshot"),
@@ -34760,11 +35043,28 @@ This typically indicates that your device does not have a healthy Internet conne
     const r = __PRIVATE_cast(e6.firestore, Firestore), i = __PRIVATE_applyFirestoreDataConverter(e6.converter, t, n);
     return executeWrite(r, [__PRIVATE_parseSetData(__PRIVATE_newUserDataReader(r), "setDoc", e6._key, i, null !== e6.converter, n).toMutation(e6._key, Precondition.none())]);
   }
+  function updateDoc(e6, t, n, ...r) {
+    e6 = __PRIVATE_cast(e6, DocumentReference);
+    const i = __PRIVATE_cast(e6.firestore, Firestore), s = __PRIVATE_newUserDataReader(i);
+    let o;
+    o = "string" == typeof // For Compat types, we have to "extract" the underlying types before
+    // performing validation.
+    (t = getModularInstance(t)) || t instanceof FieldPath ? __PRIVATE_parseUpdateVarargs(s, "updateDoc", e6._key, t, n, r) : __PRIVATE_parseUpdateData(s, "updateDoc", e6._key, t);
+    return executeWrite(i, [o.toMutation(e6._key, Precondition.exists(true))]);
+  }
+  function addDoc(e6, t) {
+    const n = __PRIVATE_cast(e6.firestore, Firestore), r = doc(e6), i = __PRIVATE_applyFirestoreDataConverter(e6.converter, t);
+    return executeWrite(n, [__PRIVATE_parseSetData(__PRIVATE_newUserDataReader(e6.firestore), "addDoc", r._key, i, null !== e6.converter, {}).toMutation(r._key, Precondition.exists(false))]).then((() => r));
+  }
   function executeWrite(e6, t) {
     return (function __PRIVATE_firestoreClientWrite(e10, t6) {
       const n = new __PRIVATE_Deferred();
       return e10.asyncQueue.enqueueAndForget((async () => __PRIVATE_syncEngineWrite(await __PRIVATE_getSyncEngine(e10), t6, n))), n.promise;
     })(ensureFirestoreConfigured(e6), t);
+  }
+  function __PRIVATE_convertToDocSnapshot(e6, t, n) {
+    const r = n.docs.get(t._key), i = new __PRIVATE_ExpUserDataWriter(e6);
+    return new DocumentSnapshot(e6, i, t._key, r, new SnapshotMetadata(n.hasPendingWrites, n.fromCache), t.converter);
   }
   !(function __PRIVATE_registerFirestore(e6, t = true) {
     !(function __PRIVATE_setSDKVersion(e10) {
@@ -34901,6 +35201,44 @@ This typically indicates that your device does not have a healthy Internet conne
     }
     return changed;
   }
+  var ROLES = ["staff", "manager", "viewer"];
+  async function ensureProfile(u) {
+    const r = doc(db2, "profiles", u.uid);
+    const snap = await getDoc(r);
+    const now = Date.now();
+    if (!snap.exists()) {
+      const p = { email: (u.email || "").toLowerCase(), name: u.displayName || "", createdAt: now, lastSeen: now, role: "staff", disabled: false };
+      await setDoc(r, p);
+      return p;
+    }
+    await updateDoc(r, { email: (u.email || "").toLowerCase(), name: u.displayName || "", lastSeen: now });
+    return { ...snap.data(), lastSeen: now };
+  }
+  async function logAct(action) {
+    const u = auth.currentUser;
+    if (!u) return;
+    try {
+      await addDoc(collection(db2, "logs"), { uid: u.uid, email: (u.email || "").toLowerCase(), action, ts: Date.now() });
+    } catch (e6) {
+    }
+  }
+  async function probeAdmin() {
+    try {
+      await getDocs(query(collection(db2, "logs"), limit(1)));
+      return true;
+    } catch (e6) {
+      return false;
+    }
+  }
+  async function adminProfiles() {
+    const s = await getDocs(collection(db2, "profiles"));
+    return s.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  }
+  async function adminLogs() {
+    const s = await getDocs(query(collection(db2, "logs"), orderBy("ts", "desc"), limit(60)));
+    return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  var adminSet = (uid, patch) => updateDoc(doc(db2, "profiles", uid), patch);
 
   // src/sync.tsx
   var import_react2 = __toESM(require_react(), 1);
@@ -35373,7 +35711,13 @@ This typically indicates that your device does not have a healthy Internet conne
       if (ch) location.reload();
       else say("Up to date");
     };
+    const [isAdm, setIsAdm] = (0, import_react3.useState)(false);
+    const [adm, setAdm] = (0, import_react3.useState)(false);
+    (0, import_react3.useEffect)(() => {
+      if (u) probeAdmin().then(setIsAdm);
+    }, [u && u.uid]);
     const st3 = syncState.status;
+    if (adm) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(AdminPanel, { back: () => setAdm(false), me: u && u.uid });
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-wrap", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "Account" }),
@@ -35401,6 +35745,11 @@ This typically indicates that your device does not have a healthy Internet conne
           }, children: "Sign in or create account" }) })
         ] })
       ] }),
+      isAdm ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "Admin" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "You are an admin. Manage users, roles and see activity." }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "pri", onClick: () => setAdm(true), children: "Open admin panel" }) })
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "App" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
@@ -35439,6 +35788,107 @@ This typically indicates that your device does not have a healthy Internet conne
         }, children: "Save key" }) })
       ] }),
       note ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-toast", children: note }) : null
+    ] });
+  }
+  var ago = (t) => {
+    if (!t) return "never";
+    const m = Math.round((Date.now() - t) / 6e4);
+    return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
+  };
+  function AdminPanel({ back, me: me3 }) {
+    const [tab, setTab] = (0, import_react3.useState)("users");
+    const [users, setUsers] = (0, import_react3.useState)([]);
+    const [logs, setLogs] = (0, import_react3.useState)([]);
+    const [err, setErr] = (0, import_react3.useState)("");
+    const [q3, setQ] = (0, import_react3.useState)("");
+    const load = async () => {
+      try {
+        setUsers(await adminProfiles());
+        setLogs(await adminLogs());
+        setErr("");
+      } catch (e6) {
+        setErr("Could not load. Check your connection.");
+      }
+    };
+    (0, import_react3.useEffect)(() => {
+      load();
+    }, []);
+    const set = async (uid, patch) => {
+      try {
+        await adminSet(uid, patch);
+        setUsers((a) => a.map((x4) => x4.uid === uid ? { ...x4, ...patch } : x4));
+      } catch (e6) {
+        setErr("Change was refused.");
+      }
+    };
+    const day2 = Date.now() - 864e5, week = Date.now() - 7 * 864e5;
+    const list = users.filter((x4) => !q3 || (x4.email + " " + x4.name).toLowerCase().includes(q3.toLowerCase())).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-btns", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: back, children: "Back" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { onClick: load, children: "Refresh" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-tabs", children: ["users", "stats", "log"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: tab === t ? "on" : "", onClick: () => setTab(t), children: t === "users" ? "Users" : t === "stats" ? "Stats" : "Activity" }, t)) }),
+      err ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "lg-err", children: err }) : null,
+      tab === "users" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { className: "st-in", placeholder: "Search email or name", value: q3, onChange: (e6) => setQ(e6.target.value) }),
+        list.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.email || x4.uid }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: ago(x4.lastSeen) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Role" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("select", { className: "st-sel", value: x4.role || "staff", onChange: (e6) => set(x4.uid, { role: e6.target.value }), children: ROLES.map((r) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { children: r }, r)) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Status" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { className: x4.disabled ? "st-pill error" : "st-pill ok", children: x4.disabled ? "Disabled" : "Active" })
+          ] }),
+          x4.uid !== me3 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: x4.disabled ? "pri" : "warn", onClick: () => set(x4.uid, { disabled: !x4.disabled }), children: x4.disabled ? "Enable account" : "Disable account" }) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "This is you." })
+        ] }, x4.uid)),
+        !list.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No users yet." }) : null
+      ] }) : null,
+      tab === "stats" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "App stats" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Total users" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: users.length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Active, last 24 h" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: users.filter((x4) => x4.lastSeen > day2).length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Active, last 7 days" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: users.filter((x4) => x4.lastSeen > week).length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Disabled" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: users.filter((x4) => x4.disabled).length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "New, last 7 days" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: users.filter((x4) => x4.createdAt > week).length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Sign-ins today (log)" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: logs.filter((x4) => x4.ts > day2 && x4.action === "sign-in").length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Guest data and notes are private to each account and are not visible here." })
+      ] }) : null,
+      tab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "Recent activity" }),
+        logs.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: x4.email }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("b", { children: [
+            x4.action,
+            " \xB7 ",
+            ago(x4.ts)
+          ] })
+        ] }, x4.id)),
+        !logs.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Nothing logged yet." }) : null
+      ] }) : null
     ] });
   }
 
@@ -98982,6 +99432,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
       return onUser(async (u) => {
         setUser(u);
         if (u) {
+          let blocked = false;
+          try {
+            const pr2 = await ensureProfile(u);
+            window.__profile = pr2;
+            if (pr2.disabled) blocked = true;
+            else if (!sessionStorage.getItem("hub.logged")) {
+              sessionStorage.setItem("hub.logged", "1");
+              logAct("sign-in");
+            }
+          } catch (e6) {
+          }
+          if (blocked) {
+            alert("This account has been disabled by an admin.");
+            signOut2();
+            return;
+          }
           const ch = await pullAll();
           if (ch && !sessionStorage.getItem("hub.reloaded")) {
             sessionStorage.setItem("hub.reloaded", "1");
@@ -99204,7 +99670,6 @@ react-router-dom/dist/index.mjs:
 @firebase/util/dist/index.esm2017.js:
 @firebase/util/dist/index.esm2017.js:
 @firebase/logger/dist/esm/index.esm2017.js:
-@firebase/firestore/dist/index.esm2017.js:
 @firebase/firestore/dist/index.esm2017.js:
 @firebase/firestore/dist/index.esm2017.js:
 @firebase/firestore/dist/index.esm2017.js:
@@ -99922,7 +100387,7 @@ firebase/app/dist/esm/index.esm.js:
 @firebase/firestore/dist/index.esm2017.js:
   (**
    * @license
-   * Copyright 2025 Google LLC
+   * Copyright 2017 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
@@ -99938,7 +100403,7 @@ firebase/app/dist/esm/index.esm.js:
    *)
   (**
    * @license
-   * Copyright 2017 Google LLC
+   * Copyright 2025 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.

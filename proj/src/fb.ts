@@ -1,7 +1,7 @@
 // Firebase wrapper: auth + per-user key/value cloud sync (Firestore users/{uid}/kv/*).
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut as fbSignOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
-import { getFirestore, collection, getDocs, doc, setDoc } from 'firebase/firestore';
+import { getFirestore, collection, getDocs, doc, setDoc, getDoc, updateDoc, addDoc, query, orderBy, limit } from 'firebase/firestore';
 import { firebaseConfig } from './firebase-config';
 
 const app = initializeApp(firebaseConfig);
@@ -70,3 +70,24 @@ export async function pullAll(): Promise<boolean> {
   } catch (e) { syncState.status = 'error'; emit(); }
   return changed;
 }
+
+// ---- profiles, roles, admin ----
+export const ROLES = ['staff', 'manager', 'viewer'];
+export async function ensureProfile(u: any): Promise<any> {
+  const r = doc(db, 'profiles', u.uid);
+  const snap = await getDoc(r);
+  const now = Date.now();
+  if (!snap.exists()) { const p = { email: (u.email || '').toLowerCase(), name: u.displayName || '', createdAt: now, lastSeen: now, role: 'staff', disabled: false }; await setDoc(r, p); return p; }
+  await updateDoc(r, { email: (u.email || '').toLowerCase(), name: u.displayName || '', lastSeen: now });
+  return { ...snap.data(), lastSeen: now };
+}
+export async function logAct(action: string) {
+  const u = auth.currentUser; if (!u) return;
+  try { await addDoc(collection(db, 'logs'), { uid: u.uid, email: (u.email || '').toLowerCase(), action, ts: Date.now() }); } catch (e) {}
+}
+export async function probeAdmin(): Promise<boolean> {
+  try { await getDocs(query(collection(db, 'logs'), limit(1))); return true; } catch (e) { return false; }
+}
+export async function adminProfiles(): Promise<any[]> { const s = await getDocs(collection(db, 'profiles')); return s.docs.map((d) => ({ uid: d.id, ...(d.data() as any) })); }
+export async function adminLogs(): Promise<any[]> { const s = await getDocs(query(collection(db, 'logs'), orderBy('ts', 'desc'), limit(60))); return s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })); }
+export const adminSet = (uid: string, patch: any) => updateDoc(doc(db, 'profiles', uid), patch);

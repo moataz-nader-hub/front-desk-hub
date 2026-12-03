@@ -1,8 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Admins are identified by their Google-verified email in the auth token (cannot be self-assigned).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['momo.na78901@gmail.com'];
+    }
+    function blocked(uid) {
+      return exists(/databases/$(database)/documents/profiles/$(uid))
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.get('disabled', false) == true;
+    }
+    // Private per-user hub data. Disabled accounts lose access.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && request.auth.uid == uid && !blocked(uid);
+    }
+    // Profiles: owner sets basic fields only; role and disabled can only be changed by an admin.
+    match /profiles/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'lastSeen', 'role', 'disabled'])
+        && request.resource.data.role == 'staff' && request.resource.data.disabled == false;
+      allow update: if (request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'lastSeen']))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'disabled']));
+    }
+    // Activity log: users add entries about themselves, only admins read.
+    match /logs/{id} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'action', 'ts']);
+      allow read, delete: if isAdmin();
     }
     match /{document=**} {
       allow read, write: if false;

@@ -68,3 +68,4 @@ body{background:#080b12}
 .st-pill.ok{color:#6fd3a4}.st-pill.error{color:#ff9a93}.st-pill.syncing{color:#ebbc4b}
 .st-in{width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;border:1px solid #2a3347;background:#0b101a;color:#eef1f8;padding:0 12px;font:500 15px Inter,system-ui,sans-serif}
 .st-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:#eef1f8;color:#10151f;padding:10px 16px;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;z-index:80}
+.st-tabs{display:flex;gap:6px}.st-tabs button{flex:1;min-height:42px;border-radius:12px;border:1px solid #2a3347;background:#121826;color:#a9b2c6;font:600 13px Inter,system-ui,sans-serif}.st-tabs button.on{background:#ebbc4b;color:#1b1405;border-color:#ebbc4b}.st-sel{background:#0b101a;color:#eef1f8;border:1px solid #2a3347;border-radius:10px;min-height:38px;padding:0 10px;font:600 14px Inter,system-ui,sans-serif}
