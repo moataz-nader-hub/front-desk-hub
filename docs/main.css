@@ -4913,3 +4913,8 @@ body,
 .d-card .d-badge {
   color: #b3261e;
 }
+.d-tog {
+  margin-left: 8px;
+  align-self: center;
+  white-space: nowrap;
+}

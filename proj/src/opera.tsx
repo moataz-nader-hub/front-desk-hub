@@ -78,7 +78,7 @@ function acceptList(p: any): boolean {
   if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
   const emptyN = rows.filter(blank).length;
   if (lt !== 'unknown') listWarn[lt] = rows.length && emptyN === rows.length ? 'The ' + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + ' of ' + rows.length + ' rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again.' : '';
-  if (lt !== 'unknown' && p.ext && typeof p.ext === 'object') { const e = p.ext; const t = typeof e.readAt === 'number' ? e.readAt : Date.parse(e.readAt || ''); const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined); listExt[lt] = { v: sstr(e.version, 20), t: isNaN(t) ? 0 : t, name: n(e.filledName), room: n(e.filledRoom), total: rows.length, fill: (e.fill && typeof e.fill === 'object') ? Object.fromEntries(Object.entries(e.fill).slice(0, 20).filter(([k, v]: any) => typeof v === 'number').map(([k, v]: any) => [sstr(k, 20), v])) : null, pj: (e.partnerJoin && typeof e.partnerJoin === 'object') ? Object.fromEntries(Object.entries(e.partnerJoin).slice(0, 10).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 60)])) : null, hs: sstr(e.hscroll, 20), sf: (e.statusFill && typeof e.statusFill === 'object') ? Object.fromEntries(Object.entries(e.statusFill).slice(0, 8).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 80)])) : null, mh: typeof e.matchedHeaders === 'number' ? e.matchedHeaders : undefined, hc: typeof e.headerCount === 'number' ? e.headerCount : undefined, ht: Array.isArray(e.headerTexts) ? e.headerTexts.slice(0, 60).map((x: any) => sstr(x, 40)) : undefined }; } else if (lt !== 'unknown') delete listExt[lt];
+  if (lt !== 'unknown' && p.ext && typeof p.ext === 'object') { const e = p.ext; const t = typeof e.readAt === 'number' ? e.readAt : Date.parse(e.readAt || ''); const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined); listExt[lt] = { v: sstr(e.version, 20), t: isNaN(t) ? 0 : t, name: n(e.filledName), room: n(e.filledRoom), total: rows.length, fill: (e.fill && typeof e.fill === 'object') ? Object.fromEntries(Object.entries(e.fill).slice(0, 20).filter(([k, v]: any) => typeof v === 'number').map(([k, v]: any) => [sstr(k, 20), v])) : null, pj: (e.partnerJoin && typeof e.partnerJoin === 'object') ? Object.fromEntries(Object.entries(e.partnerJoin).slice(0, 10).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 60)])) : null, hs: sstr(e.hscroll, 20), bd: e.badgeDiag && typeof e.badgeDiag === 'object' ? JSON.stringify(e.badgeDiag).slice(0, 700) : undefined, sf: (e.statusFill && typeof e.statusFill === 'object') ? Object.fromEntries(Object.entries(e.statusFill).slice(0, 8).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 80)])) : null, mh: typeof e.matchedHeaders === 'number' ? e.matchedHeaders : undefined, hc: typeof e.headerCount === 'number' ? e.headerCount : undefined, ht: Array.isArray(e.headerTexts) ? e.headerTexts.slice(0, 60).map((x: any) => sstr(x, 40)) : undefined }; } else if (lt !== 'unknown') delete listExt[lt];
   const lrates = cleanRates(p.rates);
   if (lt === 'unknown') {
     const hs = cols.length ? cols.map((c: any) => c.label) : LH;
@@ -121,8 +121,8 @@ export const lists: any = {};
 const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
-function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
-export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
+export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
@@ -208,42 +208,55 @@ function ChatView({ go }: { go: (k: string) => void }) {
 // Arrivals who are already checked in leave the Arrivals list and show in In house.
 // Signals: the reservation status text from the extension (Checked in / In house), or the same confirmation number being on the In house list.
 const CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
+const mkey = (r: any) => digits(r.conf) || (r.room ? 'room:' + r.room : '');
 function reconcile() {
   const A = lists.arrivals; let H = lists.inhouse;
   if (H && H.baseRows) { H.rows = H.baseRows; H.movedNote = ''; }
   if (!A || !A.baseRows) return;
-  const hc = new Set<string>(); (H && H.baseRows ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) hc.add(digits(r.conf)); });
-  const isCI = (r: any) => r.checkedIn === true || CI_RE.test(r.status || '') || (!!digits(r.conf) && hc.has(digits(r.conf)));
-  const ci = A.baseRows.filter(isCI);
-  A.rows = A.baseRows.filter((r: any) => !isCI(r));
-  A.total = A.rawTotal ? Math.max(A.rawTotal - ci.length, A.rows.length) : A.rawTotal;
-  const byS = (r: any) => r.checkedIn === true || CI_RE.test(r.status || '');
-  A.movedNote = ci.length ? ci.length + ' checked-in guest' + (ci.length === 1 ? '' : 's') + ' moved to In house (' + ci.filter(byS).length + ' by check-in status, ' + ci.filter((r: any) => !byS(r)).length + ' because they are on the In house list).' : '';
-  if (!ci.length) return;
+  const hc = new Set<string>(), hr = new Set<string>(); (H && H.baseRows ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) hc.add(digits(r.conf)); if (r.room) hr.add(r.room); });
+  const hPartial = !H || (H.rawTotal && H.baseRows && H.rawTotal > H.baseRows.length);
+  const cnt: any = { ext: 0, inhouse: 0, reservation: 0, manual: 0, unknown: 0 };
+  const pend: any[] = [], done: any[] = [];
+  A.baseRows.forEach((r: any) => {
+    const m = guestManual.get(mkey(r)); let by = '';
+    if (m !== undefined) by = m ? 'manual' : 'manual-not';
+    else if (r.checkedIn === true || CI_RE.test(r.status || '')) by = 'ext';
+    else if (CI_RE.test(r.resStatus || '')) by = 'reservation';
+    else if ((digits(r.conf) && hc.has(digits(r.conf))) || (!digits(r.conf) && r.room && hr.has(r.room))) by = 'inhouse';
+    r.ciBy = by === 'manual-not' ? '' : by;
+    if (r.ciBy) { cnt[r.ciBy]++; done.push(r); }
+    else { pend.push(r); const known = by === 'manual-not' || r.status || r.statusSource || r.checkedIn === false || r.resStatus; if (!known && hPartial) { cnt.unknown++; r.ciUnknown = true; } else r.ciUnknown = false; }
+  });
+  A.rows = pend; A.ciRows = done; A.sig = { ...cnt, still: pend.length, ci: done.length };
+  A.total = A.rawTotal ? Math.max(A.rawTotal - done.length, pend.length) : A.rawTotal;
+  A.movedNote = '';
+  if (!done.length) return;
   if (!H) { H = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true }; }
   const have = new Set<string>(); (H.baseRows || []).forEach((r: any) => { if (digits(r.conf)) have.add(digits(r.conf)); });
-  const add = ci.filter((r: any) => !(digits(r.conf) && have.has(digits(r.conf)))).map((r: any) => ({ ...r, fromArrivals: true }));
+  const add = done.filter((r: any) => !(digits(r.conf) && have.has(digits(r.conf))) && !(!digits(r.conf) && r.room && hr.has(r.room))).map((r: any) => ({ ...r, fromArrivals: true }));
   H.rows = (H.baseRows || []).concat(add);
   H.movedNote = add.length ? add.length + ' checked-in guest' + (add.length === 1 ? '' : 's') + ' added from Arrivals (marked "Checked in from Arrivals").' : '';
 }
+function ciFoot(A: any) { const g = A && A.sig; if (!g) return ''; return 'Still arriving ' + g.still + ', checked in already ' + g.ci + '. Checked in by: extension status ' + g.ext + ', In house list ' + g.inhouse + ', opened reservation ' + g.reservation + ', marked by you ' + g.manual + '. Still arriving with no check-in signal: ' + g.unknown + '.'; }
+function setManual(r: any, v: boolean) { const k = mkey(r); if (!k) return; guestManual.set(k, v); if (guestManual.size > 400) guestManual.delete(guestManual.keys().next().value as string); reconcile(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Reservation pages the user opens in OPERA, attached to that guest's row. Like names, kept on this device only (localStorage, 3-day expiry, cleared by Clear saved names). Never sent anywhere.
-const guestMem = new Map<string, any>(); const guestPurpose = new Map<string, string>(); const guestEdit = new Map<string, any>();
+const guestMem = new Map<string, any>(); const guestPurpose = new Map<string, string>(); const guestEdit = new Map<string, any>(); const guestManual = new Map<string, boolean>();
 function applyGuests() {
   ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
     const L = lists[lt]; if (!L) return; const rows: any[] = L.baseRows || L.rows;
     rows.forEach((r: any) => {
       const cf = digits(r.conf); const g = cf ? guestMem.get(cf) : null; if (!g) return;
       const c: any = {}; if (g.email) c.email = g.email; if (g.nationality || g.countryCode) c.nationality = g.nationality || g.countryCode; if (g.phone) c.phone = g.phone;
-      if (Object.keys(c).length) r.contact = c;
+      if (Object.keys(c).length) r.contact = c; if (g.status) r.resStatus = g.status;
       r.fs = r.fs || [];
       [['name', g.guestName], ['room', g.room], ['company', g.company], ['roomType', g.roomType], ['source', g.source], ['arrival', g.arrival], ['departure', g.departure], ['nights', g.nights], ['etd', g.etd], ['rate', g.rate]].forEach(([k, v]: any) => { if (v && (r[k] === undefined || r[k] === '' || r[k] === null)) { r[k] = String(v); if (!r.fs.includes(k)) r.fs.push(k); } });
     });
   });
   reconcile();
 }
-(function loadGuests() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (o && Array.isArray(o.edit)) o.edit.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestEdit.set(String(e[0]), { src: typeof e[1].src === 'string' ? e[1].src.slice(0, 80) : undefined, heard: typeof e[1].heard === 'string' ? e[1].heard.slice(0, 80) : undefined }); }); if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && typeof e[1] === 'string') guestPurpose.set(String(e[0]), e[1].slice(0, 80)); }); if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestMem.set(String(e[0]), e[1]); }); } catch (x) {} })();
-function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'nights', 'etd', 'rate'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
+(function loadGuests() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (o && Array.isArray(o.man)) o.man.slice(0, 400).forEach((e: any) => { if (Array.isArray(e) && typeof e[1] === 'boolean') guestManual.set(String(e[0]), e[1]); }); if (o && Array.isArray(o.edit)) o.edit.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestEdit.set(String(e[0]), { src: typeof e[1].src === 'string' ? e[1].src.slice(0, 80) : undefined, heard: typeof e[1].heard === 'string' ? e[1].heard.slice(0, 80) : undefined }); }); if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && typeof e[1] === 'string') guestPurpose.set(String(e[0]), e[1].slice(0, 80)); }); if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestMem.set(String(e[0]), e[1]); }); } catch (x) {} })();
+function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'status', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'nights', 'etd', 'rate'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Guest sheet: one row per guest whose reservation was read. Copy as tab-separated text to paste into Excel or Sheets.
 const SHEET_H = ['Day', 'Date', 'Room', 'Confirmation No.', 'Name', 'Purpose of Stay', 'Night of Stay', 'Nationality', 'Origin of Travel', 'Email', 'Booking Source', 'How you hear about us'];
@@ -607,13 +620,13 @@ const roomsOf = (rows: any[], n = 4) => rows.slice(0, n).map((x) => x.room).filt
 const chips = (x: any) => { const f = flagsOf(x); const c: string[] = []; if (f.vip) c.push('VIP ' + x.vip); if (f.early) c.push('Early check-in'); if (f.late) c.push('Late check-out'); if (f.noShow) c.push('No-show'); const sp = x.specials && !(f.early || f.late || f.noShow) ? String(x.specials).slice(0, 60) : ''; const via = [x.source && 'Via ' + x.source, x.rateCode && 'Rate code ' + x.rateCode, x.agent && 'Agent ' + x.agent].filter(Boolean) as string[]; return c.length || sp || via.length ? <span className="d-chips">{c.map((t) => <i key={t}>{t}</i>)}{via.map((t) => <i key={t} className="via">{t}</i>)}{sp ? <i className="sp">{sp}</i> : null}</span> : null; };
 const FLBL: any = { name: 'names', room: 'rooms', company: 'company', source: 'source', rateCode: 'rate code', agent: 'agent', balance: 'balance', rate: 'rate', eta: 'ETA', etd: 'ETD', arrival: 'arrival', departure: 'departure' };
 const extLine = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const hm = e.t ? new Date(e.t).toTimeString().slice(0, 5) : ''; const parts = ['Read by extension ' + (e.v || '?') + (hm ? ' at ' + hm : '')]; if (e.fill) { const tot = e.fill.rows !== undefined ? e.fill.rows : e.total; ['name', 'room', 'company', 'source', 'rateCode', 'agent'].forEach((k) => { if (e.fill[k] !== undefined) parts.push(FLBL[k] + ' ' + e.fill[k] + '/' + tot); }); } else { if (e.name !== undefined) parts.push('names ' + e.name + '/' + e.total); if (e.room !== undefined) parts.push('rooms ' + e.room + '/' + e.total); } if (e.mh !== undefined && e.hc !== undefined) parts.push('headers matched ' + e.mh + ' of ' + e.hc); if (e.sf) parts.push(e.sf.error ? 'check-in status: ' + e.sf.error : 'check-in status: ' + (e.sf.checkedIn || 0) + ' checked in (from status text ' + (e.sf.statusText || 0) + ', from badge ' + (e.sf.badge || 0) + ')'); return parts.join(' · '); };
-const diagText = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const L = lists[lt]; return ['Front Desk Hub extension diagnostics (no guest data)', 'List: ' + lt, 'Extension: ' + (e.v || '?'), 'Rows: ' + (L ? L.rows.length : e.total) + (L && L.total ? ' of ' + L.total : ''), extLine(lt), extMore(lt), e.ht ? 'Header texts: ' + e.ht.join(' | ') : ''].filter(Boolean).join('\n'); };
+const diagText = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const L = lists[lt]; return ['Front Desk Hub extension diagnostics (no guest data)', 'List: ' + lt, 'Extension: ' + (e.v || '?'), 'Rows: ' + (L ? L.rows.length : e.total) + (L && L.total ? ' of ' + L.total : ''), extLine(lt), extMore(lt), e.ht ? 'Header texts: ' + e.ht.join(' | ') : '', e.bd ? 'Badge diagnostics: ' + e.bd : '', lt === 'arrivals' && L && L.sig ? 'Check-in split: ' + ciFoot(L) : ''].filter(Boolean).join('\n'); };
 const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const p: string[] = []; if (e.fill) { const tot = e.fill.rows !== undefined ? e.fill.rows : e.total; ['balance', 'rate', 'eta', 'etd', 'arrival', 'departure'].forEach((k) => { if (e.fill[k] !== undefined) p.push(FLBL[k] + ' ' + e.fill[k] + '/' + tot); }); } if (e.pj) p.push('room join: ' + Object.entries(e.pj).map(([k, v]) => k + ' ' + v).join(', ')); if (e.hs) p.push('side scroll: ' + e.hs); return p.join(' · '); };
-function ListRow({ x }: { x: any }) {
+function ListRow({ x, tog }: { x: any; tog?: { label: string; on: () => void } }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
     <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.contact ? <small>{[x.contact.nationality, x.contact.phone, x.contact.email].filter(Boolean).join(' · ')}</small> : null}{x.fromArrivals ? <small className="d-src">Checked in from Arrivals</small> : null}{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'Filled in: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
-    <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
+    <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div>{tog ? <button type="button" className="op-x d-tog" onClick={tog.on}>{tog.label}</button> : null}{x.ciBy && x.ciBy !== 'manual' ? <small className="d-src">Checked in: {x.ciBy === 'ext' ? 'extension status' : x.ciBy === 'inhouse' ? 'on In house list' : 'opened reservation'}</small> : x.ciBy === 'manual' ? <small className="d-src">Checked in: marked by you</small> : null}{x.ciUnknown ? <small className="d-src">No check-in signal</small> : null}</div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
   const r: any[] = l.rows; const [tbl, setTbl] = useState(false); const [more, setMore] = useState(false);
@@ -630,6 +643,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {lt === 'arrivals' && l.sig ? <p className="st-m">{ciFoot(l)}</p> : null}
     {l.movedNote ? <p className="st-m">{l.movedNote}</p> : null}
     {l.mergeNote ? <p className="st-m">{l.mergeNote}</p> : null}
     {extLine(lt) ? <div className="d-ext">{extLine(lt)}<button type="button" className="op-more" onClick={() => { try { navigator.clipboard.writeText(diagText(lt)); } catch (x) {} }}>Copy diagnostics</button>{extMore(lt) ? <details><summary>More</summary>{extMore(lt)}</details> : null}</div> : null}
@@ -637,9 +651,9 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour], ...(nFlag ? [['flag', 'Requests', nFlag]] : [])].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
     {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>
-      {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} />)}</div> : null}
-      {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} />)}</div> : null}
-      {!shownRows.length ? <p className="st-m">Nothing matches this filter.</p> : null}</div>}
+      {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
+      {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
+      {!shownRows.length ? <p className="st-m">Nothing matches this filter.</p> : null}      {lt === 'arrivals' && l.ciRows ? <details className="hub-more"><summary>Checked in already {l.ciRows.length}</summary>{l.ciRows.length ? l.ciRows.map((x: any, i: number) => <ListRow key={'c' + i} x={x} tog={{ label: 'Mark not checked in', on: () => setManual(x, false) }} />) : <p className="st-m">None yet.</p>}</details> : null}</div>}
     <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p>
     <button className="op-x" onClick={close}>Close this list</button></section>;
 }

@@ -204,3 +204,4 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-src{color:#c9a14a!important;font-size:11.5px!important}
 .d-chat{padding:8px 0;border-top:1px solid #1d2a47}.d-chat p{margin:2px 0 4px;white-space:pre-wrap;word-break:break-word;color:#f3efe4}.d-chat small{color:#9aa7c4}.d-cchips{display:flex;flex-wrap:wrap;gap:6px}.d-tg{font-size:11.5px;color:#c9a14a;border:1px solid #c9a14a55;border-radius:10px;padding:1px 7px}
 .d-card .d-chat{border-top-color:#d9deea}.d-card .d-chat p{color:#141b2e}.d-card .d-chat small{color:#5a6480}.d-card .d-badge{color:#b3261e}
+.d-tog{margin-left:8px;align-self:center;white-space:nowrap}

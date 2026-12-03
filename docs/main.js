@@ -36070,7 +36070,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const e6 = p.ext;
       const t = typeof e6.readAt === "number" ? e6.readAt : Date.parse(e6.readAt || "");
       const n = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
-      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20), sf: e6.statusFill && typeof e6.statusFill === "object" ? Object.fromEntries(Object.entries(e6.statusFill).slice(0, 8).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 80)])) : null, mh: typeof e6.matchedHeaders === "number" ? e6.matchedHeaders : void 0, hc: typeof e6.headerCount === "number" ? e6.headerCount : void 0, ht: Array.isArray(e6.headerTexts) ? e6.headerTexts.slice(0, 60).map((x4) => sstr(x4, 40)) : void 0 };
+      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20), bd: e6.badgeDiag && typeof e6.badgeDiag === "object" ? JSON.stringify(e6.badgeDiag).slice(0, 700) : void 0, sf: e6.statusFill && typeof e6.statusFill === "object" ? Object.fromEntries(Object.entries(e6.statusFill).slice(0, 8).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 80)])) : null, mh: typeof e6.matchedHeaders === "number" ? e6.matchedHeaders : void 0, hc: typeof e6.headerCount === "number" ? e6.headerCount : void 0, ht: Array.isArray(e6.headerTexts) ? e6.headerTexts.slice(0, 60).map((x4) => sstr(x4, 40)) : void 0 };
     } else if (lt3 !== "unknown") delete listExt[lt3];
     const lrates = cleanRates(p.rates);
     if (lt3 === "unknown") {
@@ -36145,7 +36145,7 @@ This typically indicates that your device does not have a healthy Internet conne
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()) }));
+      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) }));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
@@ -36154,6 +36154,7 @@ This typically indicates that your device does not have a healthy Internet conne
     guestMem.clear();
     guestPurpose.clear();
     guestEdit.clear();
+    guestManual.clear();
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
       chatData.cur = null;
@@ -36408,6 +36409,7 @@ This typically indicates that your device does not have a healthy Internet conne
     ] });
   }
   var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
+  var mkey = (r) => digits(r.conf) || (r.room ? "room:" + r.room : "");
   function reconcile() {
     const A = lists.arrivals;
     let H6 = lists.inhouse;
@@ -36416,17 +36418,40 @@ This typically indicates that your device does not have a healthy Internet conne
       H6.movedNote = "";
     }
     if (!A || !A.baseRows) return;
-    const hc2 = /* @__PURE__ */ new Set();
+    const hc2 = /* @__PURE__ */ new Set(), hr = /* @__PURE__ */ new Set();
     (H6 && H6.baseRows ? H6.baseRows : []).forEach((r) => {
       if (digits(r.conf)) hc2.add(digits(r.conf));
+      if (r.room) hr.add(r.room);
     });
-    const isCI = (r) => r.checkedIn === true || CI_RE.test(r.status || "") || !!digits(r.conf) && hc2.has(digits(r.conf));
-    const ci = A.baseRows.filter(isCI);
-    A.rows = A.baseRows.filter((r) => !isCI(r));
-    A.total = A.rawTotal ? Math.max(A.rawTotal - ci.length, A.rows.length) : A.rawTotal;
-    const byS = (r) => r.checkedIn === true || CI_RE.test(r.status || "");
-    A.movedNote = ci.length ? ci.length + " checked-in guest" + (ci.length === 1 ? "" : "s") + " moved to In house (" + ci.filter(byS).length + " by check-in status, " + ci.filter((r) => !byS(r)).length + " because they are on the In house list)." : "";
-    if (!ci.length) return;
+    const hPartial = !H6 || H6.rawTotal && H6.baseRows && H6.rawTotal > H6.baseRows.length;
+    const cnt = { ext: 0, inhouse: 0, reservation: 0, manual: 0, unknown: 0 };
+    const pend = [], done = [];
+    A.baseRows.forEach((r) => {
+      const m = guestManual.get(mkey(r));
+      let by = "";
+      if (m !== void 0) by = m ? "manual" : "manual-not";
+      else if (r.checkedIn === true || CI_RE.test(r.status || "")) by = "ext";
+      else if (CI_RE.test(r.resStatus || "")) by = "reservation";
+      else if (digits(r.conf) && hc2.has(digits(r.conf)) || !digits(r.conf) && r.room && hr.has(r.room)) by = "inhouse";
+      r.ciBy = by === "manual-not" ? "" : by;
+      if (r.ciBy) {
+        cnt[r.ciBy]++;
+        done.push(r);
+      } else {
+        pend.push(r);
+        const known = by === "manual-not" || r.status || r.statusSource || r.checkedIn === false || r.resStatus;
+        if (!known && hPartial) {
+          cnt.unknown++;
+          r.ciUnknown = true;
+        } else r.ciUnknown = false;
+      }
+    });
+    A.rows = pend;
+    A.ciRows = done;
+    A.sig = { ...cnt, still: pend.length, ci: done.length };
+    A.total = A.rawTotal ? Math.max(A.rawTotal - done.length, pend.length) : A.rawTotal;
+    A.movedNote = "";
+    if (!done.length) return;
     if (!H6) {
       H6 = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true };
     }
@@ -36434,13 +36459,28 @@ This typically indicates that your device does not have a healthy Internet conne
     (H6.baseRows || []).forEach((r) => {
       if (digits(r.conf)) have.add(digits(r.conf));
     });
-    const add = ci.filter((r) => !(digits(r.conf) && have.has(digits(r.conf)))).map((r) => ({ ...r, fromArrivals: true }));
+    const add = done.filter((r) => !(digits(r.conf) && have.has(digits(r.conf))) && !(!digits(r.conf) && r.room && hr.has(r.room))).map((r) => ({ ...r, fromArrivals: true }));
     H6.rows = (H6.baseRows || []).concat(add);
     H6.movedNote = add.length ? add.length + " checked-in guest" + (add.length === 1 ? "" : "s") + ' added from Arrivals (marked "Checked in from Arrivals").' : "";
+  }
+  function ciFoot(A) {
+    const g = A && A.sig;
+    if (!g) return "";
+    return "Still arriving " + g.still + ", checked in already " + g.ci + ". Checked in by: extension status " + g.ext + ", In house list " + g.inhouse + ", opened reservation " + g.reservation + ", marked by you " + g.manual + ". Still arriving with no check-in signal: " + g.unknown + ".";
+  }
+  function setManual(r, v) {
+    const k3 = mkey(r);
+    if (!k3) return;
+    guestManual.set(k3, v);
+    if (guestManual.size > 400) guestManual.delete(guestManual.keys().next().value);
+    reconcile();
+    persistNames();
+    window.dispatchEvent(new Event("hub-page"));
   }
   var guestMem = /* @__PURE__ */ new Map();
   var guestPurpose = /* @__PURE__ */ new Map();
   var guestEdit = /* @__PURE__ */ new Map();
+  var guestManual = /* @__PURE__ */ new Map();
   function applyGuests() {
     ["arrivals", "departures", "inhouse"].forEach((lt3) => {
       const L3 = lists[lt3];
@@ -36455,6 +36495,7 @@ This typically indicates that your device does not have a healthy Internet conne
         if (g.nationality || g.countryCode) c.nationality = g.nationality || g.countryCode;
         if (g.phone) c.phone = g.phone;
         if (Object.keys(c).length) r.contact = c;
+        if (g.status) r.resStatus = g.status;
         r.fs = r.fs || [];
         [["name", g.guestName], ["room", g.room], ["company", g.company], ["roomType", g.roomType], ["source", g.source], ["arrival", g.arrival], ["departure", g.departure], ["nights", g.nights], ["etd", g.etd], ["rate", g.rate]].forEach(([k3, v]) => {
           if (v && (r[k3] === void 0 || r[k3] === "" || r[k3] === null)) {
@@ -36469,6 +36510,9 @@ This typically indicates that your device does not have a healthy Internet conne
   (function loadGuests() {
     try {
       const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (o && Array.isArray(o.man)) o.man.slice(0, 400).forEach((e6) => {
+        if (Array.isArray(e6) && typeof e6[1] === "boolean") guestManual.set(String(e6[0]), e6[1]);
+      });
       if (o && Array.isArray(o.edit)) o.edit.slice(0, 300).forEach((e6) => {
         if (Array.isArray(e6) && e6[1] && typeof e6[1] === "object") guestEdit.set(String(e6[0]), { src: typeof e6[1].src === "string" ? e6[1].src.slice(0, 80) : void 0, heard: typeof e6[1].heard === "string" ? e6[1].heard.slice(0, 80) : void 0 });
       });
@@ -36485,7 +36529,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const cf = digits(res && res.confirmation);
     if (!cf) return;
     const keepF = {};
-    ["confirmation", "purposeOfStay", "travelAgent", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
+    ["confirmation", "status", "purposeOfStay", "travelAgent", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
       if (res[k3]) keepF[k3] = String(res[k3]).slice(0, 120);
     });
     guestMem.set(cf, keepF);
@@ -37465,7 +37509,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const e6 = listExt[lt3];
     if (!e6) return "";
     const L3 = lists[lt3];
-    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : ""].filter(Boolean).join("\n");
+    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : "", e6.bd ? "Badge diagnostics: " + e6.bd : "", lt3 === "arrivals" && L3 && L3.sig ? "Check-in split: " + ciFoot(L3) : ""].filter(Boolean).join("\n");
   };
   var extMore = (lt3) => {
     const e6 = listExt[lt3];
@@ -37481,7 +37525,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (e6.hs) p.push("side scroll: " + e6.hs);
     return p.join(" \xB7 ");
   };
-  function ListRow({ x: x4 }) {
+  function ListRow({ x: x4, tog }) {
     const due = dueRow(x4);
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-row", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-rn" + (due ? " due" : ""), children: x4.room || "-" }),
@@ -37509,7 +37553,13 @@ This typically indicates that your device does not have a healthy Internet conne
           "Over limit",
           x4.creditLimit ? " " + x4.creditLimit : ""
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: x4.rate || "" })
-      ] })
+      ] }),
+      tog ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "op-x d-tog", onClick: tog.on, children: tog.label }) : null,
+      x4.ciBy && x4.ciBy !== "manual" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { className: "d-src", children: [
+        "Checked in: ",
+        x4.ciBy === "ext" ? "extension status" : x4.ciBy === "inhouse" ? "on In house list" : "opened reservation"
+      ] }) : x4.ciBy === "manual" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: "Checked in: marked by you" }) : null,
+      x4.ciUnknown ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: "No check-in signal" }) : null
     ] });
   }
   function ListView({ lt: lt3, l, close, flt, setFlt, go: go2 }) {
@@ -37546,6 +37596,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
+      lt3 === "arrivals" && l.sig ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: ciFoot(l) }) : null,
       l.movedNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.movedNote }) : null,
       l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
       extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-ext", children: [
@@ -37587,16 +37638,24 @@ This typically indicates that your device does not have a healthy Internet conne
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Balance due" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: due.length })
           ] }),
-          due.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4 }, "d" + i))
+          due.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4, tog: lt3 === "arrivals" ? { label: "Mark checked in", on: () => setManual(x4, true) } : void 0 }, "d" + i))
         ] }) : null,
         rest.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-grp", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: due.length ? "Everyone else" : "All" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: rest.length })
           ] }),
-          rest.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4 }, "r" + i))
+          rest.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4, tog: lt3 === "arrivals" ? { label: "Mark checked in", on: () => setManual(x4, true) } : void 0 }, "r" + i))
         ] }) : null,
-        !shownRows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Nothing matches this filter." }) : null
+        !shownRows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Nothing matches this filter." }) : null,
+        "      ",
+        lt3 === "arrivals" && l.ciRows ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "hub-more", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("summary", { children: [
+            "Checked in already ",
+            l.ciRows.length
+          ] }),
+          l.ciRows.length ? l.ciRows.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ListRow, { x: x4, tog: { label: "Mark not checked in", on: () => setManual(x4, false) } }, "c" + i)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "None yet." })
+        ] }) : null
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
         "Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. ",
