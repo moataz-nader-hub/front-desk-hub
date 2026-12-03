@@ -5237,3 +5237,314 @@ body,
 .gr-share p {
   font-size: 12px;
 }
+.look-hot {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  z-index: 9990;
+  background: transparent;
+}
+body[data-covered] .sai-fab,
+body[data-covered] .sai-panel {
+  display: none !important;
+}
+.look-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.look-opt {
+  text-align: left;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-hairline);
+  background: transparent;
+  color: var(--ds-ink);
+  cursor: pointer;
+}
+.look-opt b {
+  display: block;
+}
+.look-opt small {
+  opacity: .7;
+}
+.look-opt.on {
+  border-color: #d6a84a;
+  box-shadow: 0 0 0 1px #d6a84a;
+}
+.look-set select {
+  width: 100%;
+  padding: 9px;
+  border-radius: 9px;
+  border: 1px solid var(--ds-hairline);
+  background: var(--ds-page);
+  color: var(--ds-ink);
+  margin: 4px 0;
+}
+.look-cover {
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 0;
+  background: #17345b;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+body[data-look=chat] .shg-top b,
+body[data-look=notes] .shg-top b,
+body[data-look=sheet] .shg-top b {
+  font-size: 0;
+}
+body[data-look=chat] .shg-top b::after,
+body[data-look=notes] .shg-top b::after,
+body[data-look=sheet] .shg-top b::after {
+  content: var(--look-head);
+  font-size: 17px;
+}
+body[data-look=chat] .shg-top small,
+body[data-look=notes] .shg-top small,
+body[data-look=sheet] .shg-top small {
+  display: none;
+}
+body[data-look=chat] .shg-top .lg svg,
+body[data-look=notes] .shg-top .lg svg,
+body[data-look=sheet] .shg-top .lg svg {
+  display: none;
+}
+body[data-look=chat],
+body[data-look=chat] .shg-wrap,
+body[data-look=chat] .shg-hub,
+body[data-look=chat] .shg-sh,
+body[data-look=chat] .st-wrap,
+body[data-look=chat] .sai-panel,
+body[data-look=chat] .gr-panel {
+  --bg:#e8eee9;
+  --card:#fff;
+  --ink:#1d2b26;
+  --ink2:#46564f;
+  --ink3:#6c7c75;
+  --line:#d3ddd6;
+  --fill:#f2f6f3;
+  --pri:#2f7d6d;
+  --pri2:rgba(47,125,109,.14);
+  --ds-page:#fff;
+  --ds-raised:#f2f6f3;
+  --ds-ink:#1d2b26;
+  --ds-ink-2:#46564f;
+  --ds-ink-3:#6c7c75;
+  --ds-ink-4:#9aa9a2;
+  --ds-hairline:#d3ddd6;
+  --ds-teal:#2f7d6d;
+  color-scheme: light;
+}
+body[data-look=chat],
+body[data-look=chat] .shg-wrap {
+  background: #e8eee9 !important;
+  color: #1d2b26;
+}
+body[data-look=chat] .shg-top {
+  background: #2f7d6d !important;
+  border-bottom: 0;
+}
+body[data-look=chat] .shg-top b::after {
+  color: #fff;
+}
+.shg-top .lg {
+}
+body[data-look=chat] .shg-top .lg {
+  background: #fff;
+  border-radius: 50%;
+}
+body[data-look=chat] .shg-bar {
+  background: #fff !important;
+  border-top: 1px solid #d3ddd6;
+}
+body[data-look=notes],
+body[data-look=notes] .shg-wrap,
+body[data-look=notes] .shg-hub,
+body[data-look=notes] .shg-sh,
+body[data-look=notes] .st-wrap,
+body[data-look=notes] .sai-panel,
+body[data-look=notes] .gr-panel {
+  --bg:#fffdf4;
+  --card:#fffef9;
+  --ink:#33301f;
+  --ink2:#5c5738;
+  --ink3:#857f5c;
+  --line:#e7dfb8;
+  --fill:#fbf6df;
+  --pri:#8a6d1a;
+  --pri2:rgba(138,109,26,.14);
+  --ds-page:#fffef9;
+  --ds-raised:#fbf6df;
+  --ds-ink:#33301f;
+  --ds-ink-2:#5c5738;
+  --ds-ink-3:#857f5c;
+  --ds-ink-4:#b0a876;
+  --ds-hairline:#e7dfb8;
+  --ds-teal:#8a6d1a;
+  color-scheme: light;
+}
+body[data-look=notes],
+body[data-look=notes] .shg-wrap {
+  background: #fffdf4 !important;
+  color: #33301f;
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+}
+body[data-look=notes] .shg-top {
+  background: #f5e6a8 !important;
+  border-bottom: 1px solid #e0cf86;
+}
+body[data-look=notes] .shg-top b::after {
+  color: #33301f;
+}
+body[data-look=notes] .shg-top .lg {
+  background: #fffef9;
+  border-radius: 6px;
+}
+body[data-look=notes] .shg-bar {
+  background: #fbf6df !important;
+  border-top: 1px solid #e7dfb8;
+}
+body[data-look=sheet],
+body[data-look=sheet] .shg-wrap,
+body[data-look=sheet] .shg-hub,
+body[data-look=sheet] .shg-sh,
+body[data-look=sheet] .st-wrap,
+body[data-look=sheet] .sai-panel,
+body[data-look=sheet] .gr-panel {
+  --bg:#fff;
+  --card:#fff;
+  --ink:#202020;
+  --ink2:#444;
+  --ink3:#707070;
+  --line:#cfcfcf;
+  --fill:#f3f3f3;
+  --pri:#444;
+  --pri2:rgba(0,0,0,.08);
+  --ds-page:#fff;
+  --ds-raised:#f3f3f3;
+  --ds-ink:#202020;
+  --ds-ink-2:#444;
+  --ds-ink-3:#707070;
+  --ds-ink-4:#a0a0a0;
+  --ds-hairline:#cfcfcf;
+  --ds-teal:#444;
+  color-scheme: light;
+}
+body[data-look=sheet],
+body[data-look=sheet] .shg-wrap {
+  background: #fff !important;
+  color: #202020;
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+  font-size: 13px;
+}
+body[data-look=sheet] .shg-top {
+  background: #f3f3f3 !important;
+  border-bottom: 1px solid #cfcfcf;
+}
+body[data-look=sheet] .shg-top b::after {
+  color: #202020;
+  font-size: 14px;
+}
+body[data-look=sheet] .shg-top .lg {
+  background: #fff;
+  border: 1px solid #cfcfcf;
+  border-radius: 0;
+}
+body[data-look=sheet] .shg-bar {
+  background: #f3f3f3 !important;
+  border-top: 1px solid #cfcfcf;
+}
+body[data-look=sheet] * {
+  border-radius: 0 !important;
+}
+body:not([data-look=normal])[data-look] .d-banner,
+body:not([data-look=normal])[data-look] .d-art {
+  display: none !important;
+}
+body:not([data-look=normal])[data-look] .d-role,
+body:not([data-look=normal])[data-look] .d-kpi,
+body:not([data-look=normal])[data-look] .hub-drop,
+body:not([data-look=normal])[data-look] .hub-pastebox,
+body:not([data-look=normal])[data-look] .hub-card,
+body:not([data-look=normal])[data-look] .hub-tile,
+body:not([data-look=normal])[data-look] .hub-ticker,
+body:not([data-look=normal])[data-look] .hub-lrow,
+body:not([data-look=normal])[data-look] .hub-nav,
+body:not([data-look=normal])[data-look] .st-card,
+body:not([data-look=normal])[data-look] .file-card {
+  background: var(--card) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+body:not([data-look=normal])[data-look] .d-role *,
+body:not([data-look=normal])[data-look] .d-kpi *,
+body:not([data-look=normal])[data-look] .hub-card *,
+body:not([data-look=normal])[data-look] .hub-tile *,
+body:not([data-look=normal])[data-look] .st-card *,
+body:not([data-look=normal])[data-look] .file-card *,
+body:not([data-look=normal])[data-look] .hub-lrow *,
+body:not([data-look=normal])[data-look] .hub-ticker * {
+  color: var(--ink);
+}
+body:not([data-look=normal])[data-look] .hub-g,
+body:not([data-look=normal])[data-look] .st-in,
+body:not([data-look=normal])[data-look] textarea.hub-box,
+body:not([data-look=normal])[data-look] .d-room-in,
+body:not([data-look=normal])[data-look] .row,
+body:not([data-look=normal])[data-look] .b.g,
+body:not([data-look=normal])[data-look] select {
+  background: var(--fill) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+body:not([data-look=normal])[data-look] .shg-bar button[aria-pressed=true],
+body:not([data-look=normal])[data-look] .hub-g[aria-current],
+body:not([data-look=normal])[data-look] .file-button,
+body:not([data-look=normal])[data-look] .b:not(.g),
+body:not([data-look=normal])[data-look] .look-cover,
+body:not([data-look=normal])[data-look] .sai-fab,
+body:not([data-look=normal])[data-look] .gr-go {
+  background: var(--pri) !important;
+  color: #fff !important;
+  border-color: var(--pri) !important;
+  background-image: none !important;
+}
+body:not([data-look=normal])[data-look] .shg-bar button[aria-pressed=true] * {
+  color: #fff !important;
+  fill: #fff;
+}
+body:not([data-look=normal])[data-look] .shg-bar button svg {
+  stroke: var(--ink2);
+}
+body:not([data-look=normal])[data-look] .shg-hub,
+body:not([data-look=normal])[data-look] .shg-sh,
+body:not([data-look=normal])[data-look] .shg-hub > * {
+  background-color: transparent;
+}
+body:not([data-look=normal])[data-look] .d-role button,
+body:not([data-look=normal])[data-look] .hub-tile button,
+body:not([data-look=normal])[data-look] .hub-card button {
+  background: var(--pri) !important;
+  color: #fff !important;
+  background-image: none !important;
+}
+body:not([data-look=normal])[data-look] .d-kpi {
+  color: var(--ink) !important;
+}
+body:not([data-look=normal])[data-look] .shg-hub {
+  background: none !important;
+}

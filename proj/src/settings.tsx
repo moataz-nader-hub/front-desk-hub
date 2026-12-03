@@ -1,3 +1,4 @@
+import { LookSettings } from './look';
 import React, { useEffect, useState } from 'react';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
@@ -25,7 +26,7 @@ export function SettingsPane() {
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
-  return <div className="st-wrap">
+  return <div className="st-wrap"><LookSettings />
     <section className="st-card"><h3>Account</h3>
       {u ? <><div className="st-row"><span>Signed in as</span><b>{u.email}</b></div>
         <div className="st-row"><span>Cloud sync</span><b className={'st-pill ' + st}>{st === 'syncing' ? 'Syncing...' : st === 'ok' ? 'Synced' : st === 'error' ? 'Error' : 'Ready'}</b></div>
@@ -65,7 +66,7 @@ function AdminPanel({ back, me }: { back: () => void; me: string }) {
   const pending = users.filter((x) => x.approved === false && !x.disabled);
   const day = Date.now() - 86400000, week = Date.now() - 7 * 86400000;
   const list = users.filter((x) => !q || (x.email + ' ' + x.name).toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-  return <div className="st-wrap">
+  return <div className="st-wrap"><LookSettings />
     <div className="st-btns"><button onClick={back}>Back</button><button onClick={load}>Refresh</button></div>
     <div className="st-tabs">{(['users', 'stats', 'log'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'users' ? 'Users' : t === 'stats' ? 'Stats' : 'Activity'}</button>)}</div>
     {err ? <div className="lg-err">{err}</div> : null}
