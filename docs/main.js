@@ -36494,7 +36494,16 @@ This typically indicates that your device does not have a healthy Internet conne
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
   }
-  var SHEET_H = ["Room", "Confirmation No", "Name", "Purpose of Stay", "Nights", "Nationality", "Origin of Travel", "Email", "Booking Source", "How you heard about us"];
+  var SHEET_H = ["Day", "Date", "Room", "Confirmation No.", "Name", "Purpose of Stay", "Night of Stay", "Nationality", "Origin of Travel", "Email", "Booking Source", "How you hear about us"];
+  var dubaiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit" }).format(/* @__PURE__ */ new Date());
+  var dayName = (iso3) => {
+    const [y, m, d] = iso3.split("-").map(Number);
+    return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(Date.UTC(y, m - 1, d)).getUTCDay()] || "";
+  };
+  var ddmmyyyy = (iso3) => {
+    const [y, m, d] = iso3.split("-");
+    return d + "/" + m + "/" + y;
+  };
   var PURPOSES = ["Leisure", "Business"];
   var ONLINE_RE = /booking\.com|expedia|agoda|trip\.com|tripadvisor|hotels\.com|airbnb|kayak|trivago|hotelbeds|webbeds|despegar|ctrip|makemytrip|\bota\b|online|website|brand\.com|all\.accor|accor\.com|gds|amadeus|sabre|galileo/i;
   var srcOf = (g) => {
@@ -36523,12 +36532,16 @@ This typically indicates that your device does not have a healthy Internet conne
   function GuestSheet({ go: go2 }) {
     const [, bump] = (0, import_react4.useState)(0);
     const [msg, setMsg] = (0, import_react4.useState)("");
+    const [day3, setDay] = (0, import_react4.useState)(dubaiToday());
     const rows = sheetRows();
-    const text = () => [SHEET_H, ...rows.map((r) => [r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard])].map((l) => l.map(tsvCell).join("	")).join("\n");
+    const okDay = /^\d{4}-\d{2}-\d{2}$/.test(day3);
+    const dn = okDay ? dayName(day3) : "";
+    const dd2 = okDay ? ddmmyyyy(day3) : "";
+    const text = () => [SHEET_H, ...rows.map((r) => [dn, dd2, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard])].map((l) => l.map(tsvCell).join("	")).join("\n");
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(text());
-        setMsg("Copied " + rows.length + " guest" + (rows.length === 1 ? "" : "s") + " with the headers. In Excel, click the first empty cell of your day tab and use Paste Special, Values.");
+        setMsg("Copied " + rows.length + " guest" + (rows.length === 1 ? "" : "s") + " with the headers. In Excel, click the first empty Day cell of your day tab and use Paste Special, Values.");
       } catch (e6) {
         setMsg("Copy was blocked by the browser. Try again after tapping the page.");
       }
@@ -36546,13 +36559,25 @@ This typically indicates that your device does not have a healthy Internet conne
         "Guest sheet \xB7 ",
         rows.length
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Choose Leisure or Business (or type it). Booking Source and How you heard about us are filled from the reservation and you can edit them." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Day and Date are filled with the date below (today in Dubai). Choose Leisure or Business (or type it). Booking Source and How you heard about us are filled from the reservation and you can edit them." }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: copy, disabled: !rows.length, children: "Copy sheet" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-m", children: [
+        "Date for these rows ",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "date", className: "d-room-in", style: { width: "auto" }, value: day3, onChange: (e6) => setDay(e6.target.value) })
+      ] }),
+      " ",
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-m", children: [
+        dn,
+        " ",
+        dd2
+      ] }),
       msg ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", role: "status", children: msg }) : null,
       !rows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No guests yet. Open a guest's reservation in OPERA with the extension on and it appears here." }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-scroll", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tr", { children: SHEET_H.map((h) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: h }, h)) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: dn }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: dd2 }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.room }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.conf }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.name }),
@@ -97045,8 +97070,8 @@ ${S}
         const iso3 = toIso(get("date"));
         if (!iso3) flags.push("Date missing or unreadable");
         else if (iso3 !== sheetIso) flags.push(`Date ${txt(get("date"))} differs from the sheet name`);
-        const dayName = val.day;
-        if (dayName && iso3 && WEEK2[(/* @__PURE__ */ new Date(iso3 + "T00:00:00Z")).getUTCDay()].toLowerCase() !== norm(dayName)) flags.push(`Day name ${dayName} does not match the date`);
+        const dayName2 = val.day;
+        if (dayName2 && iso3 && WEEK2[(/* @__PURE__ */ new Date(iso3 + "T00:00:00Z")).getUTCDay()].toLowerCase() !== norm(dayName2)) flags.push(`Day name ${dayName2} does not match the date`);
         rows.push({ sheet: sh.name.trim(), sheetIso, rowNo: i + 1, ...val, dateText: txt(get("date")) || "", flags, walkin: /walk/i.test(val.source) });
         count3++;
       });
