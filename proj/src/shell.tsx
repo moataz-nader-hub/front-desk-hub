@@ -297,6 +297,7 @@ function useNotesPull(upd, Sref) {
   }, []);
 }
 
+import { ShoghliAI } from './shoghliai';
 export function Shell() {
   const { S, upd, saved } = useShellState();
   const Sref = useRef(S); useEffect(() => { Sref.current = S; });
@@ -322,5 +323,13 @@ export function Shell() {
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
     {S.tab === 4 ? <div dir="ltr"><SettingsPane /></div> : null}
+    <ShoghliAI S={S} cfg={{ kinds: KINDS, upsell: UT, tasks: TASKS, tabs: TABS }} api={{
+      note: (k, t) => upd((s) => ({ ...s, notes: [...s.notes, { id: Date.now(), kind: k, text: t, done: false }] })),
+      upsell: (i, r, n) => { const tn = Date.now(); upd((s) => ({ ...s, ups: [{ id: tn, uid: 'web-' + tn, date: today(), room: r, type: i, amt: n }, ...s.ups] })); upsPush(); },
+      counter: (k, d) => upd((s) => ({ ...s, counts: { ...s.counts, [k]: Math.max(0, s.counts[k] + d) } })),
+      check: (i, on) => upd((s) => ({ ...s, checks: on ? (s.checks.includes(i) ? s.checks : [...s.checks, i]) : s.checks.filter((x) => x !== i) })),
+      book: (r, t) => { const tn = Date.now(); upd((s) => ({ ...s, book: [{ id: tn, uid: 'web-' + tn, date: today(), room: r, text: t }, ...s.book] })); notesPush(); },
+      job: (c, r, n) => { upd((s) => ({ ...s, jobs: [{ id: Date.now(), company: c, role: r, status: 'Applied', date: today(), note: n }, ...s.jobs] })); jobsPush(); },
+      open: (i) => upd((s) => ({ ...s, tab: i })) }} />
   </div>;
 }

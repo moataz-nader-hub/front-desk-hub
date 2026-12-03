@@ -4959,3 +4959,107 @@ body,
   padding: 10px;
   border-radius: 10px;
 }
+.sai-fab {
+  position: fixed;
+  right: 14px;
+  bottom: 84px;
+  z-index: 60;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #d6a84a;
+  background: #0a1730;
+  color: #f1d58b;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: 0 4px 14px #0006;
+}
+.sai-panel {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 144px;
+  max-height: 70vh;
+  z-index: 60;
+  background: #fff;
+  color: #10203a;
+  border-radius: 16px;
+  border: 1px solid #d6a84a;
+  box-shadow: 0 8px 30px #0007;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 6px;
+}
+.sai-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sai-log {
+  overflow: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 80px;
+}
+.sai-m {
+  padding: 8px 10px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  max-width: 94%;
+}
+.sai-m.me {
+  align-self: flex-end;
+  background: #c9a24a;
+}
+.sai-m.bot {
+  align-self: flex-start;
+  background: #e8edf5;
+}
+.sai-tag {
+  display: block;
+  opacity: .7;
+  margin-top: 4px;
+}
+.sai-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.sai-acts button {
+  text-align: left;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #0a1730;
+  background: #fff;
+  font-size: 13px;
+}
+.sai-acts button:disabled {
+  opacity: .5;
+}
+.sai-share pre {
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow: auto;
+  font-size: 11px;
+}
+.sai-share p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+.sai-key,
+.sai-in input {
+  padding: 9px;
+  border-radius: 10px;
+  border: 1px solid #9aa;
+  width: 100%;
+  box-sizing: border-box;
+}
+.sai-in {
+  display: flex;
+  gap: 6px;
+}

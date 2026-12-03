@@ -38397,7 +38397,7 @@ This typically indicates that your device does not have a healthy Internet conne
   }
 
   // src/shell.tsx
-  var import_react15 = __toESM(require_react(), 1);
+  var import_react16 = __toESM(require_react(), 1);
 
   // src/sheetrows.ts
   var SHEET_COLS = ["Day", "Date", "Room", "Confirmation No.", "Name", "Purpose of Stay", "Night of Stay", "Nationality", "Origin of Travel", "Email", "Booking Source", "How you hear about us"];
@@ -100044,7 +100044,7 @@ ${S}
       const fs = [...list2 || []];
       if (fs.length) onFiles(fs);
     };
-    const pick2 = /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
+    const pick3 = /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
       loaded ? "Choose files" : "Upload",
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "file", multiple: true, accept: ".pdf,.xlsx,.xlsm,.csv,.txt", "aria-label": "Choose report files", onChange: (e6) => {
         const l = e6.target.files;
@@ -100069,11 +100069,11 @@ ${S}
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Import PDF / Excel report" }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "hub-meta", children: "Upload guest list or bookings to update today. Everything is read in this page, nothing is uploaded." })
       ] }),
-      pick2
+      pick3
     ] });
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "hub-drop is-compact" + (over ? " is-over" : ""), ...drag, children: [
       /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "hub-drop-title", children: busy ? "Reading\u2026" : "Drop more reports" }),
-      pick2
+      pick3
     ] });
   }
   var dInitials = (nm2) => {
@@ -100853,7 +100853,7 @@ ${S}
   function SavedPanel({ st: st3, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }) {
     const [sure, setSure] = (0, import_react14.useState)(false);
     const today2 = todayIso();
-    const pick2 = (t, d) => {
+    const pick3 = (t, d) => {
       const ns2 = { ...st3, ["active" + t]: d };
       persist(ns2);
     };
@@ -100881,7 +100881,7 @@ ${S}
           days.length,
           "."
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "hub-seg", style: { marginTop: 6 }, children: days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", "aria-pressed": d === act, onClick: () => pick2(t, d), children: d.slice(5) }, d)) })
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "hub-seg", style: { marginTop: 6 }, children: days.map((d) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", "aria-pressed": d === act, onClick: () => pick3(t, d), children: d.slice(5) }, d)) })
       ] });
     };
     return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(Group, { label: "Saved on this device", children: [
@@ -101649,8 +101649,242 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] }) });
   }
 
-  // src/shell.tsx
+  // src/shoghliai.tsx
+  var import_react15 = __toESM(require_react(), 1);
   var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var GM = "gemini-3.5-flash-lite";
+  var rm3 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
+  var nameTokens = () => {
+    const s = /* @__PURE__ */ new Set();
+    ["arrivals", "inhouse", "departures"].forEach((k3) => {
+      const L3 = lists[k3];
+      if (!L3) return;
+      (L3.baseRows || L3.rows || []).concat(L3.ciRows || []).forEach((r) => String(r.name || r.nameRaw || "").toLowerCase().split(/[^a-z\u0600-\u06ff]+/).filter((w) => w.length >= 2).forEach((w) => s.add(w)));
+    });
+    return s;
+  };
+  function scrub2(t) {
+    let o = String(t || "").replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]").replace(/\+?\d[\d\s().-]{7,}\d/g, "[number]");
+    const nt2 = nameTokens();
+    if (nt2.size) o = o.replace(/[A-Za-z\u0600-\u06ff]{2,}/g, (w) => nt2.has(w.toLowerCase()) && (w.length >= 3 || /^[A-Z]/.test(w)) ? "[name]" : w);
+    return o.slice(0, 600);
+  }
+  var pick2 = (r, ci) => {
+    const o = {};
+    if (r.room) o.room = rm3(r.room);
+    if (r.roomType) o.type = String(r.roomType).slice(0, 12);
+    if (typeof r.balanceNum === "number") o.balance = r.balanceNum;
+    if (typeof r.creditLimitNum === "number") o.limit = r.creditLimitNum;
+    if (r.overLimit === true) o.overLimit = true;
+    if (r.rate) o.rate = String(r.rate).slice(0, 12);
+    if (r.nights) o.nights = String(r.nights).slice(0, 4);
+    if (r.etd) o.etd = String(r.etd).slice(0, 8);
+    if (r.eta) o.eta = String(r.eta).slice(0, 8);
+    if (ci !== void 0) o.checkedIn = ci;
+    return o;
+  };
+  function roomContext() {
+    const c = {};
+    const A = lists.arrivals, H6 = lists.inhouse, D = lists.departures;
+    if (A) {
+      c.arrivalsTotal = (A.rows || []).length + (A.ciRows || []).length;
+      c.stillArriving = (A.rows || []).length;
+      c.checkedInAlready = (A.ciRows || []).length;
+      c.arrivals = (A.rows || []).map((r) => pick2(r, false)).concat((A.ciRows || []).map((r) => pick2(r, true))).slice(0, 150);
+    }
+    if (H6) {
+      c.inHouseTotal = H6.rawTotal || (H6.baseRows || []).length;
+      c.inHouse = (H6.baseRows || H6.rows || []).map((r) => pick2(r)).slice(0, 150);
+    }
+    if (D) {
+      c.departuresTotal = D.rawTotal || (D.baseRows || []).length;
+      c.departures = (D.baseRows || D.rows || []).map((r) => pick2(r)).slice(0, 150);
+    }
+    return c;
+  }
+  function buildPrompt(q3, cfg, S) {
+    return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + 10 AED) x nights; a negative balance at or above required means paid enough. Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): {"type":"handover_note","kind":one of ' + JSON.stringify(cfg.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg.tabs) + "}.\nShift counters now: " + JSON.stringify(S.counts) + "\nRoom data (no names): " + JSON.stringify(roomContext()) + "\nQuestion: " + q3;
+  }
+  var gtext = (j6) => {
+    const out = [];
+    const w = (o) => {
+      if (!o) return;
+      if (Array.isArray(o)) {
+        o.forEach(w);
+        return;
+      }
+      if (typeof o === "object") {
+        if (typeof o.text === "string") out.push(o.text);
+        Object.keys(o).forEach((k3) => {
+          if (k3 !== "text" && typeof o[k3] === "object") w(o[k3]);
+        });
+      }
+    };
+    if (j6 && typeof j6.output_text === "string") return j6.output_text;
+    ["outputs", "steps", "candidates", "output"].forEach((k3) => {
+      if (j6 && j6[k3]) w(j6[k3]);
+    });
+    return out.length ? out[out.length - 1] : "";
+  };
+  var post = (u, key2, body) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key2 }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: "" }));
+  async function callGemini(key2, prompt) {
+    const f1 = await post("https://generativelanguage.googleapis.com/v1beta/interactions", key2, JSON.stringify({ model: GM, input: prompt }));
+    let j6 = null;
+    try {
+      j6 = JSON.parse(f1.t);
+    } catch (e6) {
+    }
+    const x4 = f1.st === 200 && j6 ? String(gtext(j6)).trim() : "";
+    if (x4) return { text: x4 };
+    let st3 = f1.st;
+    if (st3 === 200 || st3 === 404 || st3 === 400 && !/API key/i.test(f1.t || "")) {
+      const f22 = await post("https://generativelanguage.googleapis.com/v1beta/models/" + GM + ":generateContent", key2, JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }));
+      let j22 = null;
+      try {
+        j22 = JSON.parse(f22.t);
+      } catch (e6) {
+      }
+      const y = f22.st === 200 && j22 ? String(gtext(j22)).trim() : "";
+      if (y) return { text: y };
+      st3 = f22.st;
+    }
+    return { err: st3 === 0 ? "No internet or the connection dropped" : st3 === 400 || st3 === 403 ? "The key was not accepted (" + st3 + ")" : st3 === 429 ? "Free limit reached, try later" : "Gemini error " + st3 };
+  }
+  function parseReply(t) {
+    let s = t.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    const a = s.indexOf("{"), b = s.lastIndexOf("}");
+    try {
+      const j6 = JSON.parse(a >= 0 && b > a ? s.slice(a, b + 1) : s);
+      return { reply: String(j6.reply || "").slice(0, 2e3), actions: Array.isArray(j6.actions) ? j6.actions.slice(0, 3) : [] };
+    } catch (e6) {
+      return { reply: t.slice(0, 2e3), actions: [] };
+    }
+  }
+  function checkAction(a, cfg, api) {
+    if (!a || typeof a !== "object") return null;
+    const str2 = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+    const clean4 = (v, n) => scrub2(str2(v, n));
+    if (a.type === "handover_note") {
+      const k3 = cfg.kinds.includes(a.kind) ? a.kind : cfg.kinds[0];
+      const t = clean4(a.text, 300);
+      if (!t) return null;
+      return { label: "Add handover note (" + k3 + "): " + t, run: () => api.note(k3, t) };
+    }
+    if (a.type === "upsell") {
+      const i = cfg.upsell.indexOf(a.kind);
+      const n = Number(a.amount);
+      if (i < 0 || !(n >= 0) || !isFinite(n)) return null;
+      const r = str2(a.room, 8).replace(/\D/g, "");
+      return { label: "Log upsell: " + cfg.upsell[i] + ", room " + (r || "-") + ", AED " + n, run: () => api.upsell(i, r, n) };
+    }
+    if (a.type === "counter") {
+      if (!["checkin", "checkout", "upsell"].includes(a.key)) return null;
+      const d = a.delta === -1 ? -1 : 1;
+      return { label: (d > 0 ? "Add 1 to " : "Subtract 1 from ") + a.key + " counter", run: () => api.counter(a.key, d) };
+    }
+    if (a.type === "checklist") {
+      const i = cfg.tasks.indexOf(a.item);
+      if (i < 0) return null;
+      const dn = a.done !== false;
+      return { label: (dn ? "Tick: " : "Untick: ") + cfg.tasks[i], run: () => api.check(i, dn) };
+    }
+    if (a.type === "notebook_note") {
+      const t = clean4(a.text, 400);
+      if (!t) return null;
+      const r = str2(a.room, 8).replace(/\D/g, "");
+      return { label: "Save notebook note (room " + (r || "-") + "): " + t, run: () => api.book(r, t) };
+    }
+    if (a.type === "job") {
+      const c = str2(a.company, 60);
+      if (!c) return null;
+      const r = str2(a.role, 60), n = str2(a.note, 120);
+      return { label: "Add job application: " + c + (r ? ", " + r : ""), run: () => api.job(c, r, n) };
+    }
+    if (a.type === "open") {
+      const i = cfg.tabs.indexOf(a.tab);
+      if (i < 0) return null;
+      return { label: "Open " + cfg.tabs[i], run: () => api.open(i) };
+    }
+    return null;
+  }
+  function ShoghliAI({ S, cfg, api }) {
+    const [open, setOpen] = (0, import_react15.useState)(false);
+    const [key2, setKey] = (0, import_react15.useState)("");
+    const [q3, setQ] = (0, import_react15.useState)("");
+    const [busy, setBusy] = (0, import_react15.useState)(false);
+    const [msgs, setMsgs] = (0, import_react15.useState)([{ who: "bot", text: "Hi, I am Shoghli AI. Ask about the loaded reports, or tell me to add a note, log an upsell, tick the checklist or open a page. Every change needs your tap." }]);
+    const idn = (0, import_react15.useRef)(0);
+    const prompt = q3.trim() ? buildPrompt(scrub2(q3), cfg, S) : "";
+    const push = (m) => setMsgs((o) => o.concat([{ ...m, id: ++idn.current }]));
+    const send = async (txt4) => {
+      const raw = (txt4 || q3).trim();
+      if (!raw || busy) return;
+      const sq = scrub2(raw);
+      setQ("");
+      push({ who: "me", text: sq });
+      if (!key2.trim()) {
+        push({ who: "bot", text: answer(sq), tag: "Offline mode (no key): answered on this device, nothing sent. Actions need Gemini." });
+        return;
+      }
+      setBusy(true);
+      const p = buildPrompt(sq, cfg, S);
+      const r = await callGemini(key2.trim(), p);
+      setBusy(false);
+      if (!r.text) {
+        push({ who: "bot", text: answer(sq), tag: (r.err || "Gemini failed") + ". Answered offline on this device instead." });
+        return;
+      }
+      const pr2 = parseReply(r.text);
+      const acts = pr2.actions.map((a) => checkAction(a, cfg, api)).filter(Boolean);
+      push({ who: "bot", text: pr2.reply || "Done.", acts: acts.map((a) => ({ label: a.label, run: a.run, st: "ask" })), tag: "Sent to Google: " + p.length + " characters, no names." });
+    };
+    const doAct = (mid, i) => setMsgs((o) => o.map((m) => m.id === mid ? { ...m, acts: m.acts.map((a, j6) => {
+      if (j6 === i && a.st === "ask") {
+        try {
+          a.run();
+        } catch (e6) {
+        }
+        return { ...a, st: "done" };
+      }
+      return a;
+    }) } : m));
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "sai-fab", "aria-label": "Open Shoghli AI", onClick: () => setOpen(!open), children: open ? "\xD7" : "AI" }),
+      open ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sai-panel", role: "dialog", "aria-label": "Shoghli AI", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sai-h", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: "Shoghli AI" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: key2.trim() ? "Gemini on" : "Offline mode" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sai-log", role: "log", children: [
+          msgs.map((m, k3) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "sai-m " + m.who, children: [
+            m.text,
+            m.tag ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { className: "sai-tag", children: m.tag }) : null,
+            m.acts && m.acts.length ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sai-acts", children: m.acts.map((a, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", disabled: a.st === "done", onClick: () => doAct(m.id, i), children: [
+              a.st === "done" ? "Done: " : "Confirm: ",
+              a.label
+            ] }, i)) }) : null
+          ] }, k3)),
+          busy ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "sai-m bot", children: "Thinking..." }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("details", { className: "sai-share", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("summary", { children: "What is shared with Google" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { children: "Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products." }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("pre", { children: prompt ? prompt.slice(prompt.indexOf("Shift counters")) : "Type a question to preview exactly what will be sent." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { className: "sai-key", type: "password", value: key2, onChange: (e6) => setKey(e6.target.value), placeholder: "Gemini key (free, kept in memory only)", "aria-label": "Gemini key", autoComplete: "off" }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("form", { className: "sai-in", onSubmit: (e6) => {
+          e6.preventDefault();
+          send();
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { value: q3, onChange: (e6) => setQ(e6.target.value), placeholder: "Ask or tell me what to do", "aria-label": "Message" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "submit", disabled: busy, children: "Send" })
+        ] })
+      ] }) : null
+    ] });
+  }
+
+  // src/shell.tsx
+  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
   var K3 = ["Check-in", "Check-out", "Upsell"];
   var KEYS = ["checkin", "checkout", "upsell"];
   var KINDS = ["Handover", "Guest", "Maintenance", "Follow-up"];
@@ -101661,7 +101895,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var IT = ["Complaint", "Maintenance", "Request", "Billing", "Other"];
   var IE2 = ["complaint", "maintenance issue", "request", "billing query", "issue"];
   var SUBS = ["Upsell log", "Incident notes", "Shift notebook", "Guest cases"];
-  var GM = "gemini-3.5-flash-lite";
+  var GM2 = "gemini-3.5-flash-lite";
   var TABS2 = ["Hub", "Shift", "Notebook", "Jobs", "Settings"];
   var ICONS = ["M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6", "M4 8h16v11H4zM9 8V5h6v3", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z"];
   var SUBT = ["Drop reports, see what matters", "Counters, checklist, handover", "Upsell, incidents, notes", "Your applications in one place", "Account, sync and app options"];
@@ -101685,10 +101919,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var emptyS = () => ({ tab: 0, notes: [], counts: { checkin: 0, checkout: 0, upsell: 0 }, checks: [], jobs: [], ups: [], book: [], sub: 0, uk: 0, ik: 0, kind: KINDS[0], filter: "All", seed708: false });
   function useShellState() {
     const [raw, setRaw, saved] = useLocalState("shg.shell.v1", "");
-    const [S, setS] = (0, import_react15.useState)(emptyS);
-    const hyd = (0, import_react15.useRef)(false);
-    const dirty3 = (0, import_react15.useRef)(false);
-    (0, import_react15.useEffect)(() => {
+    const [S, setS] = (0, import_react16.useState)(emptyS);
+    const hyd = (0, import_react16.useRef)(false);
+    const dirty3 = (0, import_react16.useRef)(false);
+    (0, import_react16.useEffect)(() => {
       if (!saved.ready || hyd.current) return;
       hyd.current = true;
       if (dirty3.current) {
@@ -101742,16 +101976,16 @@ ${note.trim()}`].filter(Boolean).join("\n");
     return { S, upd, saved };
   }
   function Pills({ opts, cur, onPick }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "pills", children: opts.map((o) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "p", "aria-pressed": o === cur, onClick: () => onPick(o), children: o }, o)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "pills", children: opts.map((o) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "p", "aria-pressed": o === cur, onClick: () => onPick(o), children: o }, o)) });
   }
   function Field({ id: id2, label: label2, value, onChange, placeholder, area, numeric, password, dir }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("label", { htmlFor: id2, children: label2 }),
-      area ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("textarea", { id: id2, dir: dir || "auto", placeholder, value, onChange: (e6) => onChange(e6.target.value) }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { id: id2, type: password ? "password" : "text", dir, inputMode: numeric, placeholder, value, autoComplete: "off", onChange: (e6) => onChange(e6.target.value) })
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("label", { htmlFor: id2, children: label2 }),
+      area ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("textarea", { id: id2, dir: dir || "auto", placeholder, value, onChange: (e6) => onChange(e6.target.value) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { id: id2, type: password ? "password" : "text", dir, inputMode: numeric, placeholder, value, autoComplete: "off", onChange: (e6) => onChange(e6.target.value) })
     ] });
   }
   function ShiftPane({ S, upd }) {
-    const [kindNote, setKindNote] = (0, import_react15.useState)("");
+    const [kindNote, setKindNote] = (0, import_react16.useState)("");
     const handover = () => {
       const o = S.notes.filter((n) => !n.done);
       let t = "Handover " + today();
@@ -101761,56 +101995,56 @@ ${note.trim()}`].filter(Boolean).join("\n");
       });
       return t + "\n\nCheck-in: " + S.counts.checkin + " | Check-out: " + S.counts.checkout + " | Upsell: " + S.counts.upsell;
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Shift counter" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "cs", children: KEYS.map((k3, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "c", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: K3[i] }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "r", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: s.counts[k3] + 1 } })), children: "+" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: S.counts[k3] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: Math.max(0, s.counts[k3] - 1) } })), children: "\u2212" })
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Shift counter" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "cs", children: KEYS.map((k3, i) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "c", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: K3[i] }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "r", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: s.counts[k3] + 1 } })), children: "+" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: S.counts[k3] }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K3[i], onClick: () => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: Math.max(0, s.counts[k3] - 1) } })), children: "\u2212" })
         ] })
       ] }, k3)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Shift checklist" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Shift checklist" }),
       TASKS.map((t, i) => {
         const on2 = S.checks.includes(i);
-        return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((s) => ({ ...s, checks: on2 ? s.checks.filter((x4) => x4 !== i) : [...s.checks, i] })), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "t", children: t })
+        return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((s) => ({ ...s, checks: on2 ? s.checks.filter((x4) => x4 !== i) : [...s.checks, i] })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "t", children: t })
         ] }) }, t);
       }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, checks: [] })), children: "Reset the list" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Handover notes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pills, { opts: KINDS, cur: S.kind, onPick: (v) => upd((s) => ({ ...s, kind: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-nt", label: "Note", value: kindNote, onChange: setKindNote, placeholder: "Example: room 1412 asked for extra pillows" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Write the room number only, no guest name." }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, checks: [] })), children: "Reset the list" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Handover notes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Pills, { opts: KINDS, cur: S.kind, onPick: (v) => upd((s) => ({ ...s, kind: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-nt", label: "Note", value: kindNote, onChange: setKindNote, placeholder: "Example: room 1412 asked for extra pillows" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Write the room number only, no guest name." }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: () => {
         const t = kindNote.trim();
         if (!t) return;
         upd((s) => ({ ...s, notes: [...s.notes, { id: Date.now(), kind: s.kind, text: t, done: false }] }));
         setKindNote("");
       }, children: "Add" }),
-      !S.notes.length && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "No notes yet." }),
-      S.notes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", className: "chk" + (n.done ? " on" : ""), onClick: () => upd((s) => ({ ...s, notes: s.notes.map((x4) => x4.id === n.id ? { ...x4, done: !x4.done } : x4) })), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "box", children: n.done ? "\u2713" : "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "t", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "tag", children: n.kind }),
+      !S.notes.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "No notes yet." }),
+      S.notes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { type: "button", className: "chk" + (n.done ? " on" : ""), onClick: () => upd((s) => ({ ...s, notes: s.notes.map((x4) => x4.id === n.id ? { ...x4, done: !x4.done } : x4) })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "box", children: n.done ? "\u2713" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "t", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tag", children: n.kind }),
             " ",
             n.text
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((x4) => x4.id !== n.id) })), children: "\xD7" })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((x4) => x4.id !== n.id) })), children: "\xD7" })
       ] }, n.id)),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy handover", text: handover() }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((n) => !n.done) })), children: "Clear the done ones" })
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy handover", text: handover() }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s) => ({ ...s, notes: s.notes.filter((n) => !n.done) })), children: "Clear the done ones" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DeskGuides, {})
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DeskGuides, {})
     ] });
   }
   function JobsPane({ S, upd, onSync: onSync2 }) {
-    const [d, setD] = (0, import_react15.useState)({ co: "", role: "", jn: "", imp: "", msg: "" });
+    const [d, setD] = (0, import_react16.useState)({ co: "", role: "", jn: "", imp: "", msg: "" });
     const parseImport = (t) => {
       const out = [];
       t = String(t || "").trim();
@@ -101851,31 +102085,31 @@ ${note.trim()}`].filter(Boolean).join("\n");
       setD((o) => ({ ...o, msg: l.length ? "Added " + add + " application(s)" + (dup ? ", " + dup + " already existed" : "") : "Nothing was read. Check the text or the file.", imp: add ? "" : o.imp }));
     };
     const list2 = S.jobs.filter((j6) => S.filter === "All" || j6.status === S.filter);
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Summary" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "cs", style: { gridTemplateColumns: "repeat(" + ST.length + ",minmax(0,1fr))" }, children: ST.map((s) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "c", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: s }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: S.jobs.filter((j6) => j6.status === s).length })
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Summary" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "cs", style: { gridTemplateColumns: "repeat(" + ST.length + ",minmax(0,1fr))" }, children: ST.map((s) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "c", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: s }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: S.jobs.filter((j6) => j6.status === s).length })
       ] }, s)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Applications the assistant sends arrive here by themselves. Only the hotel, role, date, status and city/link travel, nothing personal." }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "New application" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-co", label: "Company or hotel", value: d.co, onChange: (v) => setD((o) => ({ ...o, co: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-ro", label: "Role", value: d.role, onChange: (v) => setD((o) => ({ ...o, role: v })), placeholder: "Front Office Supervisor" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-jn", label: "Note", value: d.jn, onChange: (v) => setD((o) => ({ ...o, jn: v })) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Applications the assistant sends arrive here by themselves. Only the hotel, role, date, status and city/link travel, nothing personal." }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "New application" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-co", label: "Company or hotel", value: d.co, onChange: (v) => setD((o) => ({ ...o, co: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-ro", label: "Role", value: d.role, onChange: (v) => setD((o) => ({ ...o, role: v })), placeholder: "Front Office Supervisor" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-jn", label: "Note", value: d.jn, onChange: (v) => setD((o) => ({ ...o, jn: v })) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: () => {
         if (!d.co.trim()) return;
         upd((s) => ({ ...s, jobs: [{ id: Date.now(), company: d.co.trim(), role: d.role.trim(), status: "Applied", date: today(), note: d.jn.trim() }, ...s.jobs] }));
         setD((o) => ({ ...o, co: "", role: "", jn: "" }));
         if (onSync2) onSync2();
       }, children: "Add" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Import applications" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "After each application round, the assistant sends you a file or text. Paste it here or choose the file, and the applications are added without duplicates." }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-im", label: "", value: d.imp, onChange: (v) => setD((o) => ({ ...o, imp: v })), placeholder: "Hotel | Role | 2026-12-01", area: true }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: () => doImport(d.imp), children: "Import" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "b g", style: { display: "inline-flex", alignItems: "center", margin: "10px 0 0" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Import applications" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "After each application round, the assistant sends you a file or text. Paste it here or choose the file, and the applications are added without duplicates." }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-im", label: "", value: d.imp, onChange: (v) => setD((o) => ({ ...o, imp: v })), placeholder: "Hotel | Role | 2026-12-01", area: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: () => doImport(d.imp), children: "Import" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "b g", style: { display: "inline-flex", alignItems: "center", margin: "10px 0 0" }, children: [
           "Choose file",
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { type: "file", accept: ".json,.txt,text/plain,application/json", style: { display: "none" }, onChange: (e6) => {
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "file", accept: ".json,.txt,text/plain,application/json", style: { display: "none" }, onChange: (e6) => {
             const f = e6.target.files && e6.target.files[0];
             if (!f) return;
             const fr = new FileReader();
@@ -101885,22 +102119,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
           } })
         ] })
       ] }),
-      d.msg && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: d.msg }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Applications" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pills, { opts: ["All", ...ST], cur: S.filter, onPick: (v) => upd((s) => ({ ...s, filter: v })) }),
-      !list2.length && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "No applications here yet." }),
-      list2.map((j6) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "job", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "jh", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: j6.company }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "m", dir: "ltr", children: j6.date }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+      d.msg && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: d.msg }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Applications" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Pills, { opts: ["All", ...ST], cur: S.filter, onPick: (v) => upd((s) => ({ ...s, filter: v })) }),
+      !list2.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "No applications here yet." }),
+      list2.map((j6) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "job", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: j6.company }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "m", dir: "ltr", children: j6.date }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
             upd((s) => ({ ...s, jobs: s.jobs.filter((x4) => x4.id !== j6.id) }));
             if (onSync2) onSync2();
           }, children: "\xD7" })
         ] }),
-        j6.role ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "m", dir: "auto", children: j6.role }) : null,
-        j6.note ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "m", children: j6.note }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "pills", children: ST.map((st3) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === j6.status, onClick: () => {
+        j6.role ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "m", dir: "auto", children: j6.role }) : null,
+        j6.note ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "m", children: j6.note }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "pills", children: ST.map((st3) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === j6.status, onClick: () => {
           upd((s) => ({ ...s, jobs: s.jobs.map((x4) => x4.id === j6.id ? { ...x4, status: st3 } : x4) }));
           if (onSync2) onSync2();
         }, children: st3 }, st3)) })
@@ -101908,7 +102142,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] });
   }
   function NotebookPane({ S, upd, onSync: onSync2 }) {
-    const [d, setD] = (0, import_react15.useState)({ ur: "", ua: "", um: "", ik: S.ik, ir: "", id: "", ia: "", ifu: "", ai: "", out: "", key: "", q: "", br: "", bt: "" });
+    const [d, setD] = (0, import_react16.useState)({ ur: "", ua: "", um: "", ik: S.ik, ir: "", id: "", ia: "", ifu: "", ai: "", out: "", key: "", q: "", br: "", bt: "" });
     const set = (k3) => (v) => setD((o) => ({ ...o, [k3]: v }));
     const upsum = (m) => {
       const l = S.ups.filter((u) => ym2(u.date) === m);
@@ -101941,7 +102175,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       if (f) t += " Follow-up: " + f.replace(/[.\s]+$/, "") + ".";
       return t;
     };
-    const gtext = (j6) => {
+    const gtext2 = (j6) => {
       const out = [];
       const w = (o) => {
         if (!o) return;
@@ -101982,26 +102216,26 @@ ${note.trim()}`].filter(Boolean).join("\n");
       setD((o) => ({ ...o, ai: "busy" }));
       const fin = (txt4, msg) => setD((o) => ({ ...o, out: txt4, ai: msg }));
       const off = (why) => fin(mkNote(), why + ". Made the plain note instead (no AI).");
-      const post = (u, body) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": d.key.trim() }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: "" }));
-      post("https://generativelanguage.googleapis.com/v1beta/interactions", JSON.stringify({ model: GM, input: aiPrompt() })).then(({ st: st3, t }) => {
+      const post2 = (u, body) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": d.key.trim() }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: "" }));
+      post2("https://generativelanguage.googleapis.com/v1beta/interactions", JSON.stringify({ model: GM2, input: aiPrompt() })).then(({ st: st3, t }) => {
         let j6 = null;
         try {
           j6 = JSON.parse(t);
         } catch (e6) {
         }
-        const x4 = st3 === 200 && j6 ? String(gtext(j6)).trim() : "";
+        const x4 = st3 === 200 && j6 ? String(gtext2(j6)).trim() : "";
         if (x4) {
           fin(x4, "Written with AI. Review it before copying.");
           return;
         }
         if (st3 === 200 || st3 === 404 || st3 === 400 && !/API key/i.test(t || "")) {
-          post("https://generativelanguage.googleapis.com/v1beta/models/" + GM + ":generateContent", JSON.stringify({ contents: [{ parts: [{ text: aiPrompt() }] }] })).then(({ st: s22, t: t22 }) => {
+          post2("https://generativelanguage.googleapis.com/v1beta/models/" + GM2 + ":generateContent", JSON.stringify({ contents: [{ parts: [{ text: aiPrompt() }] }] })).then(({ st: s22, t: t22 }) => {
             let j22 = null;
             try {
               j22 = JSON.parse(t22);
             } catch (e6) {
             }
-            const y = s22 === 200 && j22 ? String(gtext(j22)).trim() : "";
+            const y = s22 === 200 && j22 ? String(gtext2(j22)).trim() : "";
             if (y) fin(y, "Written with AI. Review it before copying.");
             else off(aiErr(s22));
           });
@@ -102012,22 +102246,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const sub0 = () => {
       const m = today().slice(0, 7), r = upsum(m);
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "c", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: "Upsells this month" }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: r.l.length })
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "c", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: "Upsells this month" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: r.l.length })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "c", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: "Total (AED)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: money5(r.t) })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "c", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: "Total (AED)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: money5(r.t) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "New upsell" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "pills", children: UT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.uk, onClick: () => upd((s) => ({ ...s, uk: i })), children: n }, n)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-ur", label: "Room number", value: d.ur, onChange: set("ur"), numeric: "numeric" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-ua", label: "Amount (AED)", value: d.ua, onChange: set("ua"), numeric: "decimal" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "New upsell" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "pills", children: UT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.uk, onClick: () => upd((s) => ({ ...s, uk: i })), children: n }, n)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-ur", label: "Room number", value: d.ur, onChange: set("ur"), numeric: "numeric" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-ua", label: "Amount (AED)", value: d.ua, onChange: set("ua"), numeric: "decimal" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: () => {
           const n = parseFloat(String(d.ua).replace(/[^\d.]/g, ""));
           if (!(n >= 0) || d.ua.trim() === "") {
             setD((o) => ({ ...o, um: "Enter the amount first." }));
@@ -102038,65 +102272,65 @@ ${note.trim()}`].filter(Boolean).join("\n");
           setD((o) => ({ ...o, ur: "", ua: "", um: "Saved \u2713" }));
           if (onSync2) onSync2();
         }, children: "Save" }),
-        d.um && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: d.um }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Upsells sync between this page and the phone app by themselves. Only the room, type, amount and date travel, never a guest name." }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "By type (this month)" }),
+        d.um && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: d.um }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Upsells sync between this page and the phone app by themselves. Only the room, type, amount and date travel, never a guest name." }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "By type (this month)" }),
         UT.map((n, i) => {
           const c = r.l.filter((u) => u.type === i);
           let x4 = 0;
           c.forEach((u) => {
             x4 += u.amt;
           });
-          return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { style: { flex: 1 }, children: n }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "m", dir: "ltr", children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { style: { flex: 1 }, children: n }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "m", dir: "ltr", children: [
               c.length,
               " \xD7 | AED ",
               money5(x4)
             ] })
           ] }, n);
         }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy monthly summary", text: upText(m) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Latest entries" }),
-        !S.ups.length && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "No upsells yet." }),
-        S.ups.slice(0, 40).map((u) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "job", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "jh", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("strong", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy monthly summary", text: upText(m) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Latest entries" }),
+        !S.ups.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "No upsells yet." }),
+        S.ups.slice(0, 40).map((u) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "job", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("strong", { children: [
             UT[u.type],
             u.room ? " \xB7 Room " + u.room : ""
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "m", dir: "ltr", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "m", dir: "ltr", children: [
             u.date,
             " | AED ",
             money5(u.amt)
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
             upd((s) => ({ ...s, ups: s.ups.filter((x4) => x4.id !== u.id) }));
             if (onSync2) onSync2();
           }, children: "\xD7" })
         ] }) }, u.id))
       ] });
     };
-    const sub1 = () => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Type or dictate with the keyboard mic. With AI you get a ready English note to copy. Without a key or internet it just tidies what you wrote. Write the room number only, no guest name." }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "pills", children: IT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "p", "aria-pressed": i === d.ik, onClick: () => setD((o) => ({ ...o, ik: i })), children: n }, n)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-ir", label: "Room number", value: d.ir, onChange: set("ir"), numeric: "numeric" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-id", label: "What happened", value: d.id, onChange: set("id"), area: true, placeholder: "Pillows were missing from the room" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-ia", label: "Action taken", value: d.ia, onChange: set("ia"), placeholder: "Sent housekeeping, delivered in 10 minutes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-if", label: "Follow-up (optional)", value: d.ifu, onChange: set("ifu") }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "acts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: runAi, children: "Write it with AI" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b g", onClick: () => setD((o) => ({ ...o, out: mkNote(), ai: "" })), children: "Plain note (offline)" })
+    const sub1 = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Type or dictate with the keyboard mic. With AI you get a ready English note to copy. Without a key or internet it just tidies what you wrote. Write the room number only, no guest name." }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "pills", children: IT.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "p", "aria-pressed": i === d.ik, onClick: () => setD((o) => ({ ...o, ik: i })), children: n }, n)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-ir", label: "Room number", value: d.ir, onChange: set("ir"), numeric: "numeric" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-id", label: "What happened", value: d.id, onChange: set("id"), area: true, placeholder: "Pillows were missing from the room" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-ia", label: "Action taken", value: d.ia, onChange: set("ia"), placeholder: "Sent housekeeping, delivered in 10 minutes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-if", label: "Follow-up (optional)", value: d.ifu, onChange: set("ifu") }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: runAi, children: "Write it with AI" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b g", onClick: () => setD((o) => ({ ...o, out: mkNote(), ai: "" })), children: "Plain note (offline)" })
       ] }),
-      d.ai === "busy" ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Writing the note..." }) : d.ai ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: d.ai }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "AI settings" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey." }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-gk", label: "Gemini API key", value: d.key, onChange: set("key"), password: true, placeholder: "AIza..." }),
-      d.out ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "The note" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("textarea", { dir: "ltr", style: { minHeight: 130 }, readOnly: true, value: d.out }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "acts", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy note", text: d.out }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b g", onClick: () => {
+      d.ai === "busy" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Writing the note..." }) : d.ai ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: d.ai }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "AI settings" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey." }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-gk", label: "Gemini API key", value: d.key, onChange: set("key"), password: true, placeholder: "AIza..." }),
+      d.out ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "The note" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("textarea", { dir: "ltr", style: { minHeight: 130 }, readOnly: true, value: d.out }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "acts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CopyButton, { variant: "secondary", compact: true, label: "Copy note", text: d.out }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b g", onClick: () => {
             const tn3 = Date.now();
             upd((s) => ({ ...s, book: [{ id: tn3, uid: "web-" + tn3, date: today(), room: d.ir.trim(), text: d.out }, ...s.book] }));
             if (onSync2) onSync2();
@@ -102106,44 +102340,44 @@ ${note.trim()}`].filter(Boolean).join("\n");
     ] });
     const sub2 = () => {
       const q3 = norm5(d.q);
-      const hint = /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: "Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name." });
+      const hint = /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: "Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name." });
       const l = S.book.filter((n) => !q3 || norm5((n.room || "") + " " + n.date + " " + n.text).includes(q3));
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
         hint,
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-q", label: "Search (room, date, word)", value: d.q, onChange: set("q") }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "New note" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-br", label: "Room number (optional)", value: d.br, onChange: set("br"), numeric: "numeric" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Field, { id: "shg-bt", label: "Note", value: d.bt, onChange: set("bt"), area: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "b", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-q", label: "Search (room, date, word)", value: d.q, onChange: set("q") }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "New note" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-br", label: "Room number (optional)", value: d.br, onChange: set("br"), numeric: "numeric" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Field, { id: "shg-bt", label: "Note", value: d.bt, onChange: set("bt"), area: true }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "b", onClick: () => {
           if (!d.bt.trim()) return;
           const tn3 = Date.now();
           upd((s) => ({ ...s, book: [{ id: tn3, uid: "web-" + tn3, date: today(), room: d.br.trim(), text: d.bt.trim() }, ...s.book] }));
           setD((o) => ({ ...o, br: "", bt: "" }));
           if (onSync2) onSync2();
         }, children: "Save" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { children: "Notes" }),
-        !l.length && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", children: S.book.length ? "No results." : "The notebook is empty." }),
-        l.map((n) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "job", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "jh", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: n.room ? "Room " + n.room : "General" }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "m", dir: "ltr", children: n.date }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Notes" }),
+        !l.length && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", children: S.book.length ? "No results." : "The notebook is empty." }),
+        l.map((n) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "job", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "jh", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: n.room ? "Room " + n.room : "General" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "m", dir: "ltr", children: n.date }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "x", "aria-label": "Delete", onClick: () => {
               upd((s) => ({ ...s, book: s.book.filter((x4) => x4.id !== n.id) }));
               if (onSync2) onSync2();
             }, children: "\xD7" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { dir: "auto", style: { whiteSpace: "pre-wrap" }, children: n.text })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { dir: "auto", style: { whiteSpace: "pre-wrap" }, children: n.text })
         ] }, n.id))
       ] });
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "pills", children: SUBS.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.sub, onClick: () => upd((s) => ({ ...s, sub: i })), children: n }, n)) }),
-      S.sub === 3 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(ComplaintCases, {}) : [sub0, sub1, sub2][S.sub]()
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "pills", children: SUBS.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "p", "aria-pressed": i === S.sub, onClick: () => upd((s) => ({ ...s, sub: i })), children: n }, n)) }),
+      S.sub === 3 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComplaintCases, {}) : [sub0, sub1, sub2][S.sub]()
     ] });
   }
   function useJobsPull(upd, Sref) {
-    const ref = (0, import_react15.useRef)({ lastPull: 0 });
-    (0, import_react15.useEffect)(() => {
+    const ref = (0, import_react16.useRef)({ lastPull: 0 });
+    (0, import_react16.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const pull = async () => {
@@ -102184,8 +102418,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
     }, []);
   }
   function useUpsPull(upd, Sref) {
-    const ref = (0, import_react15.useRef)({ lastPull: 0 });
-    (0, import_react15.useEffect)(() => {
+    const ref = (0, import_react16.useRef)({ lastPull: 0 });
+    (0, import_react16.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const upKey = (u) => u.uid || u.date + "|" + String(u.room || "").toLowerCase() + "|" + u.type + "|" + u.amt;
@@ -102225,8 +102459,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
     }, []);
   }
   function useNotesPull(upd, Sref) {
-    const ref = (0, import_react15.useRef)({ lastPull: 0 });
-    (0, import_react15.useEffect)(() => {
+    const ref = (0, import_react16.useRef)({ lastPull: 0 });
+    (0, import_react16.useEffect)(() => {
       const cfg = loadSync();
       if (!cfg.url || !cfg.key) return;
       const contentKey = (n) => n.date + "|" + String(n.room || "").toLowerCase() + "|" + String(n.text || "").slice(0, 80);
@@ -102269,14 +102503,14 @@ ${note.trim()}`].filter(Boolean).join("\n");
   }
   function Shell() {
     const { S, upd, saved } = useShellState();
-    const Sref = (0, import_react15.useRef)(S);
-    (0, import_react15.useEffect)(() => {
+    const Sref = (0, import_react16.useRef)(S);
+    (0, import_react16.useEffect)(() => {
       Sref.current = S;
     });
-    (0, import_react15.useEffect)(() => {
+    (0, import_react16.useEffect)(() => {
       upd((s) => s.tab ? { ...s, tab: 0 } : s);
     }, []);
-    const jtimer = (0, import_react15.useRef)(null);
+    const jtimer = (0, import_react16.useRef)(null);
     const jobsPush = () => {
       clearTimeout(jtimer.current);
       jtimer.current = setTimeout(() => {
@@ -102284,12 +102518,12 @@ ${note.trim()}`].filter(Boolean).join("\n");
         });
       }, 1500);
     };
-    (0, import_react15.useEffect)(() => {
+    (0, import_react16.useEffect)(() => {
       const f = () => upd((s) => s.tab ? { ...s, tab: 0 } : s);
       window.addEventListener("hub-reslist", f);
       return () => window.removeEventListener("hub-reslist", f);
     }, []);
-    (0, import_react15.useEffect)(() => {
+    (0, import_react16.useEffect)(() => {
       const f = (e6) => {
         const d = e6.detail || {};
         upd((s) => ({ ...s, tab: d.tab, sub: d.sub === void 0 ? s.sub : d.sub }));
@@ -102303,7 +102537,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       return () => window.removeEventListener("hub-nav", f);
     }, []);
     useJobsPull(upd, Sref);
-    const utimer = (0, import_react15.useRef)(null);
+    const utimer = (0, import_react16.useRef)(null);
     const upsPush = () => {
       clearTimeout(utimer.current);
       utimer.current = setTimeout(() => {
@@ -102312,7 +102546,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 1500);
     };
     useUpsPull(upd, Sref);
-    const ntimer = (0, import_react15.useRef)(null);
+    const ntimer = (0, import_react16.useRef)(null);
     const notesPush = () => {
       clearTimeout(ntimer.current);
       ntimer.current = setTimeout(() => {
@@ -102321,55 +102555,75 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 1500);
     };
     useNotesPull(upd, Sref);
-    const pane = (c) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "shg-sh", dir: "ltr", children: [
+    const pane = (c) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "shg-sh", dir: "ltr", children: [
       c,
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m", style: { textAlign: "center" }, children: "Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device." })
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "m", style: { textAlign: "center" }, children: "Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device." })
     ] }) });
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "shg-wrap", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "shg-top", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "lg", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { viewBox: "0 0 48 48", "aria-hidden": "true", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("circle", { cx: "24", cy: "24", r: "22", fill: "#0a1730", stroke: "#d6a84a", strokeWidth: "2.5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6", fill: "none", stroke: "#d6a84a", strokeWidth: "2.4", strokeLinecap: "round" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M13 35h22", stroke: "#f1d58b", strokeWidth: "2.4", strokeLinecap: "round" })
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "shg-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "shg-top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { viewBox: "0 0 48 48", "aria-hidden": "true", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("circle", { cx: "24", cy: "24", r: "22", fill: "#0a1730", stroke: "#d6a84a", strokeWidth: "2.5" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6", fill: "none", stroke: "#d6a84a", strokeWidth: "2.4", strokeLinecap: "round" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M13 35h22", stroke: "#f1d58b", strokeWidth: "2.4", strokeLinecap: "round" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Front Desk Hub" : TABS2[S.tab] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: TABS2[S.tab] === "Hub" ? "PLAN \xB7 OPERATE \xB7 DELIGHT" : SUBT[S.tab] })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Front Desk Hub" : TABS2[S.tab] }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: TABS2[S.tab] === "Hub" ? "PLAN \xB7 OPERATE \xB7 DELIGHT" : SUBT[S.tab] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", "aria-pressed": S.tab === i, onClick: () => upd((s) => ({ ...s, tab: i })), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: ICONS[i] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: t })
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { type: "button", "aria-pressed": S.tab === i, onClick: () => upd((s) => ({ ...s, tab: i })), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: ICONS[i] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t })
       ] }, t)) }),
-      saved.message ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Caption, { children: saved.message }) : null,
-      S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(OperaPanel, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(HubApp, {})
+      saved.message ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Caption, { children: saved.message }) : null,
+      S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(OperaPanel, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(HubApp, {})
       ] }) : null,
-      S.tab === 1 ? pane(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)(ShiftPane, { S, upd })) : null,
-      S.tab === 2 ? pane(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)(NotebookPane, { S, upd, onSync: () => {
+      S.tab === 1 ? pane(/* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ShiftPane, { S, upd })) : null,
+      S.tab === 2 ? pane(/* @__PURE__ */ (0, import_jsx_runtime20.jsx)(NotebookPane, { S, upd, onSync: () => {
         upsPush();
         notesPush();
       } })) : null,
-      S.tab === 3 ? pane(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)(JobsPane, { S, upd, onSync: jobsPush })) : null,
-      S.tab === 4 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { dir: "ltr", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SettingsPane, {}) }) : null
+      S.tab === 3 ? pane(/* @__PURE__ */ (0, import_jsx_runtime20.jsx)(JobsPane, { S, upd, onSync: jobsPush })) : null,
+      S.tab === 4 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { dir: "ltr", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SettingsPane, {}) }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ShoghliAI, { S, cfg: { kinds: KINDS, upsell: UT, tasks: TASKS, tabs: TABS2 }, api: {
+        note: (k3, t) => upd((s) => ({ ...s, notes: [...s.notes, { id: Date.now(), kind: k3, text: t, done: false }] })),
+        upsell: (i, r, n) => {
+          const tn3 = Date.now();
+          upd((s) => ({ ...s, ups: [{ id: tn3, uid: "web-" + tn3, date: today(), room: r, type: i, amt: n }, ...s.ups] }));
+          upsPush();
+        },
+        counter: (k3, d) => upd((s) => ({ ...s, counts: { ...s.counts, [k3]: Math.max(0, s.counts[k3] + d) } })),
+        check: (i, on2) => upd((s) => ({ ...s, checks: on2 ? s.checks.includes(i) ? s.checks : [...s.checks, i] : s.checks.filter((x4) => x4 !== i) })),
+        book: (r, t) => {
+          const tn3 = Date.now();
+          upd((s) => ({ ...s, book: [{ id: tn3, uid: "web-" + tn3, date: today(), room: r, text: t }, ...s.book] }));
+          notesPush();
+        },
+        job: (c, r, n) => {
+          upd((s) => ({ ...s, jobs: [{ id: Date.now(), company: c, role: r, status: "Applied", date: today(), note: n }, ...s.jobs] }));
+          jobsPush();
+        },
+        open: (i) => upd((s) => ({ ...s, tab: i }))
+      } })
     ] });
   }
 
   // src/auth.tsx
-  var import_react16 = __toESM(require_react(), 1);
-  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
-  var GLogo = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { viewBox: "0 0 48 48", width: "20", height: "20", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { fill: "#EA4335", d: "M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { fill: "#4285F4", d: "M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { fill: "#FBBC05", d: "M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { fill: "#34A853", d: "M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" })
+  var import_react17 = __toESM(require_react(), 1);
+  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var GLogo = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { viewBox: "0 0 48 48", width: "20", height: "20", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { fill: "#EA4335", d: "M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { fill: "#4285F4", d: "M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { fill: "#FBBC05", d: "M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { fill: "#34A853", d: "M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" })
   ] });
   function AuthGate({ children }) {
-    const [user, setUser] = (0, import_react16.useState)(void 0);
-    const [gate, setGate] = (0, import_react16.useState)("ok");
-    const [guest, setGuest] = (0, import_react16.useState)(() => localStorage.getItem("hub.guest") === "1");
-    (0, import_react16.useEffect)(() => {
+    const [user, setUser] = (0, import_react17.useState)(void 0);
+    const [gate, setGate] = (0, import_react17.useState)("ok");
+    const [guest, setGuest] = (0, import_react17.useState)(() => localStorage.getItem("hub.guest") === "1");
+    (0, import_react17.useEffect)(() => {
       finishRedirect();
       return onUser(async (u) => {
         setUser(u);
@@ -102397,7 +102651,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
         } else setGate("ok");
       });
     }, []);
-    (0, import_react16.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       if (!user || gate !== "wait") return;
       const t = setInterval(async () => {
         try {
@@ -102409,10 +102663,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 15e3);
       return () => clearInterval(t);
     }, [user && user.uid, gate]);
-    if (user === void 0 && !guest) return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-spin" }) });
-    if (user && gate !== "ok") return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Waiting, { off: gate === "off", email: user.email || "" });
+    if (user === void 0 && !guest) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-spin" }) });
+    if (user && gate !== "ok") return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Waiting, { off: gate === "off", email: user.email || "" });
     if (user || guest) return children;
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Login, { onGuest: () => {
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Login, { onGuest: () => {
       localStorage.setItem("hub.guest", "1");
       setGuest(true);
     } });
@@ -102426,28 +102680,28 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var MINPW = 8;
   function Waiting({ off, email }) {
     const uname = email.endsWith("@users.front-desk-hub.app") ? email.split("@")[0] : email;
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "lg-card", style: { textAlign: "center" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { viewBox: "0 0 24 24", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M12 7v5l3 2" })
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "lg-card", style: { textAlign: "center" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M12 7v5l3 2" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h1", { children: off ? "Access not granted" : "Waiting for approval" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "lg-sub", children: off ? "The admin has not approved this account, or access was removed. Ask the admin if you think this is a mistake." : "Your account was created. The admin must approve it before you can use the Hub. This page checks automatically." }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "lg-sub", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: uname }) }),
-      !off ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-cta", type: "button", onClick: () => location.reload(), children: "Check again" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-guest", type: "button", onClick: () => signOut2(), children: "Sign out" })
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h1", { children: off ? "Access not granted" : "Waiting for approval" }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "lg-sub", children: off ? "The admin has not approved this account, or access was removed. Ask the admin if you think this is a mistake." : "Your account was created. The admin must approve it before you can use the Hub. This page checks automatically." }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "lg-sub", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("b", { children: uname }) }),
+      !off ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-cta", type: "button", onClick: () => location.reload(), children: "Check again" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-guest", type: "button", onClick: () => signOut2(), children: "Sign out" })
     ] }) });
   }
   function Login({ onGuest }) {
-    const [mode, setMode] = (0, import_react16.useState)("in");
-    const [email, setEmail] = (0, import_react16.useState)("");
-    const [pw2, setPw] = (0, import_react16.useState)("");
-    const [pw22, setPw2] = (0, import_react16.useState)("");
-    const [show2, setShow] = (0, import_react16.useState)(false);
-    const [stay, setStay] = (0, import_react16.useState)(true);
-    const [msg, setMsg] = (0, import_react16.useState)("");
-    const [ok, setOk] = (0, import_react16.useState)("");
-    const [busy, setBusy] = (0, import_react16.useState)(false);
+    const [mode, setMode] = (0, import_react17.useState)("in");
+    const [email, setEmail] = (0, import_react17.useState)("");
+    const [pw2, setPw] = (0, import_react17.useState)("");
+    const [pw22, setPw2] = (0, import_react17.useState)("");
+    const [show2, setShow] = (0, import_react17.useState)(false);
+    const [stay, setStay] = (0, import_react17.useState)(true);
+    const [msg, setMsg] = (0, import_react17.useState)("");
+    const [ok, setOk] = (0, import_react17.useState)("");
+    const [busy, setBusy] = (0, import_react17.useState)(false);
     const run = async (f) => {
       setBusy(true);
       setMsg("");
@@ -102496,72 +102750,72 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
       return run(() => mode === "in" ? emailIn(toEmail(email), pw2, stay) : emailUp(toEmail(email), pw2));
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "lg-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { viewBox: "0 0 24 24", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("rect", { x: "3", y: "7", width: "18", height: "13", rx: "3" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" })
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "lg-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-logo", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("rect", { x: "3", y: "7", width: "18", height: "13", rx: "3" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h1", { children: mode === "up" ? "Create account" : mode === "reset" ? "Reset password" : "Welcome back" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "lg-sub", children: mode === "up" ? "Your desk data will sync across your devices." : mode === "reset" ? "We will email you a reset link." : "Sign in to Front Desk Hub" }),
-      mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { className: "lg-g", type: "button", disabled: busy, onClick: () => run(google), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(GLogo, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h1", { children: mode === "up" ? "Create account" : mode === "reset" ? "Reset password" : "Welcome back" }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "lg-sub", children: mode === "up" ? "Your desk data will sync across your devices." : mode === "reset" ? "We will email you a reset link." : "Sign in to Front Desk Hub" }),
+      mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("button", { className: "lg-g", type: "button", disabled: busy, onClick: () => run(google), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(GLogo, {}),
           "Continue with Google"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-or", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: "or" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-or", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: "or" }) })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("form", { onSubmit: submit, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("form", { onSubmit: submit, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
           "Username or email",
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "text", autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: "username", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "username or you@example.com" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "text", autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: "username", value: email, onChange: (e6) => setEmail(e6.target.value), placeholder: "username or you@example.com" })
         ] }),
-        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { children: [
+        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
           "Password",
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: show2 ? "text" : "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: mode === "up" ? "At least " + MINPW + " characters" : "Your password" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: show2 ? "text" : "password", autoComplete: mode === "up" ? "new-password" : "current-password", value: pw2, onChange: (e6) => setPw(e6.target.value), placeholder: mode === "up" ? "At least " + MINPW + " characters" : "Your password" })
         ] }) : null,
-        mode === "up" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { children: [
+        mode === "up" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
           "Repeat password",
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: show2 ? "text" : "password", autoComplete: "new-password", value: pw22, onChange: (e6) => setPw2(e6.target.value), placeholder: "Same password again" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: show2 ? "text" : "password", autoComplete: "new-password", value: pw22, onChange: (e6) => setPw2(e6.target.value), placeholder: "Same password again" })
         ] }) : null,
-        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "lg-chk", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "checkbox", checked: show2, onChange: (e6) => setShow(e6.target.checked) }),
+        mode !== "reset" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { className: "lg-chk", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "checkbox", checked: show2, onChange: (e6) => setShow(e6.target.checked) }),
           "Show password"
         ] }) : null,
-        mode === "up" && isUser ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "lg-sub", children: "Username accounts cannot reset the password by email. Write it down, or sign up with an email instead." }) : null,
-        mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "lg-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "lg-chk", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "checkbox", checked: stay, onChange: (e6) => setStay(e6.target.checked) }),
+        mode === "up" && isUser ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "lg-sub", children: "Username accounts cannot reset the password by email. Write it down, or sign up with an email instead." }) : null,
+        mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "lg-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { className: "lg-chk", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "checkbox", checked: stay, onChange: (e6) => setStay(e6.target.checked) }),
             "Stay signed in"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "lg-link", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "lg-link", onClick: () => {
             setMode("reset");
             setMsg("");
           }, children: "Forgot password?" })
         ] }) : null,
-        msg ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-err", role: "alert", children: msg }) : null,
-        ok ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-ok", children: ok }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-cta", type: "submit", disabled: busy, children: busy ? "Please wait..." : mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in" })
+        msg ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-err", role: "alert", children: msg }) : null,
+        ok ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-ok", children: ok }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-cta", type: "submit", disabled: busy, children: busy ? "Please wait..." : mode === "up" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "lg-foot", children: mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "lg-foot", children: mode === "in" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
         "No account? ",
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-link", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-link", onClick: () => {
           setMode("up");
           setMsg("");
         }, children: "Sign up" })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
         "Back to ",
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-link", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-link", onClick: () => {
           setMode("in");
           setMsg("");
           setOk("");
         }, children: "Sign in" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { className: "lg-guest", type: "button", onClick: onGuest, children: "Use on this device only, no account" })
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "lg-guest", type: "button", onClick: onGuest, children: "Use on this device only, no account" })
     ] }) });
   }
 
   // src/main.tsx
-  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var G6 = globalThis;
   if (!G6.structuredClone) G6.structuredClone = (v) => JSON.parse(JSON.stringify(v));
   if (!Array.prototype.at) Array.prototype.at = function(i) {
@@ -102582,7 +102836,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
   };
   startOperaReceiver();
   window.addEventListener("hub-write", (e6) => noteWrite(e6.detail));
-  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime21.jsx)(FileRouter, { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(AuthGate, { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Shell, {}) }) }));
+  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime22.jsx)(FileRouter, { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(AuthGate, { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Shell, {}) }) }));
 })();
 /*! Bundled license information:
 
