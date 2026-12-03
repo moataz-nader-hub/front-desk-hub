@@ -36053,8 +36053,32 @@ This typically indicates that your device does not have a healthy Internet conne
       resType: sstr(r.resType, 20),
       company: sstr(r.company),
       arrival: sstr(r.arrival, 20),
-      departure: sstr(r.departure, 20)
+      departure: sstr(r.departure, 20),
+      email: sstr(r.email, 120),
+      purposeOfStay: sstr(r.purposeOfStay, 40),
+      payment: sstr(r.payment, 60),
+      phone: sstr(r.phone, 30),
+      specialRequests: sstr(r.specialRequests, 140),
+      membership: sstr(r.membership, 40),
+      country: sstr(r.country, 40),
+      nat: sstr(r.nat, 40),
+      market: sstr(r.market, 40)
     }));
+    if (lt3 !== "unknown") rows.forEach((r) => {
+      const cf = digits(r.conf);
+      if (!cf) return;
+      const nat = r.nat || r.country;
+      if (!(r.email || r.purposeOfStay || nat || r.phone)) return;
+      const g = guestMem.get(cf) || { confirmation: cf };
+      if (!g.email && r.email) g.email = r.email;
+      if (!g.nationality && nat) g.nationality = nat;
+      if (!g.phone && r.phone) g.phone = r.phone;
+      if (!g.purposeOfStay && r.purposeOfStay) g.purposeOfStay = r.purposeOfStay;
+      if (!g.guestName && r.name) g.guestName = r.name;
+      if (!g.room && r.room) g.room = r.room;
+      guestMem.set(cf, g);
+      if (guestMem.size > 600) guestMem.delete(guestMem.keys().next().value);
+    });
     const prevL = lists[lt3];
     const blank = (r) => !(r.name || r.room || r.balance || r.rate);
     if (prevL && lt3 !== "unknown") {
@@ -36558,7 +36582,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e6) => {
         if (Array.isArray(e6) && typeof e6[1] === "string") guestPurpose.set(String(e6[0]), e6[1].slice(0, 80));
       });
-      if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e6) => {
+      if (o && Array.isArray(o.guests)) o.guests.slice(0, 600).forEach((e6) => {
         if (Array.isArray(e6) && e6[1] && typeof e6[1] === "object") guestMem.set(String(e6[0]), e6[1]);
       });
     } catch (x4) {
@@ -37546,11 +37570,18 @@ This typically indicates that your device does not have a healthy Internet conne
     if (clickStore.on !== void 0) parts.push("Click log: " + (clickStore.on ? "on" : "off") + ", " + (clickStore.count || 0) + " logged");
     return parts.join(" \xB7 ");
   };
+  var fillCounts = (lt3) => {
+    const L3 = lists[lt3];
+    if (!L3) return "";
+    const rs2 = L3.baseRows || L3.rows || [];
+    const c = (f) => rs2.filter((r) => f(r)).length;
+    return "Filled from list columns (counts of " + rs2.length + " rows): email " + c((r) => r.email) + ", purposeOfStay " + c((r) => r.purposeOfStay) + ", payment " + c((r) => r.payment) + ", nat " + c((r) => r.nat) + ", country " + c((r) => r.country) + ", vip " + c((r) => r.vip) + ", market " + c((r) => r.market) + ", notes " + c((r) => r.specialRequests || r.specials) + ", membership " + c((r) => r.membership);
+  };
   var diagText = (lt3) => {
     const e6 = listExt[lt3];
     if (!e6) return "";
     const L3 = lists[lt3];
-    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : "", e6.bd ? "Badge diagnostics: " + e6.bd : "", clickStore.on !== void 0 ? "Click log: " + (clickStore.on ? "on" : "off") + ", " + (clickStore.count || 0) + " logged (labels stay on this device, not in this report)" : "", lt3 === "arrivals" && L3 && L3.sig ? "Check-in split: " + ciFoot(L3) : ""].filter(Boolean).join("\n");
+    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : "", e6.bd ? "Badge diagnostics: " + e6.bd : "", fillCounts(lt3), clickStore.on !== void 0 ? "Click log: " + (clickStore.on ? "on" : "off") + ", " + (clickStore.count || 0) + " logged (labels stay on this device, not in this report)" : "", lt3 === "arrivals" && L3 && L3.sig ? "Check-in split: " + ciFoot(L3) : ""].filter(Boolean).join("\n");
   };
   var extMore = (lt3) => {
     const e6 = listExt[lt3];
@@ -38869,11 +38900,13 @@ This typically indicates that your device does not have a healthy Internet conne
       const room = a.room ? "Room " + rn2(a.room) : "No room";
       const co2 = String(a.company || h && h.company || "");
       const w = (state, text) => ({ key: key2, room: rn2(a.room), label: room, state, text });
-      if (isNaN(bal)) return w("unknown", "Unknown, not unpaid: no balance was read" + (H6 ? "" : " (In house list not loaded)"));
-      if (/^C-/i.test(co2) || /company|corporate/i.test(co2)) return w("company", "Company account, balance " + bal.toFixed(2) + ". Check the billing instruction.");
-      if (bal >= 0) return w("unpaid", "No payment posted, balance " + bal.toFixed(2) + (isNaN(req2) ? "" : ", required " + req2.toFixed(2)));
+      const pay = String(a.payment || h && h.payment || "").trim();
+      const pt2 = pay ? " Payment column: " + pay + "." : "";
+      if (isNaN(bal)) return w("unknown", "Unknown, not unpaid: no balance was read" + (H6 ? "" : " (In house list not loaded)") + "." + pt2);
+      if (/^C-/i.test(co2) || /company|corporate/i.test(co2)) return w("company", "Company account, balance " + bal.toFixed(2) + ". Check the billing instruction." + pt2);
+      if (bal >= 0) return w("unpaid", "No payment posted, balance " + bal.toFixed(2) + (isNaN(req2) ? "" : ", required " + req2.toFixed(2)) + "." + pt2);
       const paid = -bal;
-      if (isNaN(req2)) return w("unknown", "Paid " + paid.toFixed(2) + ", required unknown (rate or nights missing)");
+      if (isNaN(req2)) return w("unknown", "Paid " + paid.toFixed(2) + ", required unknown (rate or nights missing)." + pt2);
       if (paid + 0.5 >= req2) return w("full", "Collected in full: paid " + paid.toFixed(2) + " of " + req2.toFixed(2));
       return w("short", "Short by " + (req2 - paid).toFixed(2) + ": paid " + paid.toFixed(2) + " of " + req2.toFixed(2));
     });

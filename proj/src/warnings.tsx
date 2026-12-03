@@ -23,10 +23,11 @@ export function computeWarnings(): { items: Warn[]; total: number; inhouseLoaded
     const key = (rn(a.room) || 'x') + '|' + (dg(a.conf) || '-'); const room = a.room ? 'Room ' + rn(a.room) : 'No room';
     const co = String(a.company || (h && h.company) || '');
     const w = (state: Warn['state'], text: string): Warn => ({ key, room: rn(a.room), label: room, state, text });
-    if (isNaN(bal)) return w('unknown', 'Unknown, not unpaid: no balance was read' + (H ? '' : ' (In house list not loaded)'));
-    if (/^C-/i.test(co) || /company|corporate/i.test(co)) return w('company', 'Company account, balance ' + bal.toFixed(2) + '. Check the billing instruction.');
-    if (bal >= 0) return w('unpaid', 'No payment posted, balance ' + bal.toFixed(2) + (isNaN(req) ? '' : ', required ' + req.toFixed(2)));
-    const paid = -bal; if (isNaN(req)) return w('unknown', 'Paid ' + paid.toFixed(2) + ', required unknown (rate or nights missing)');
+    const pay = String(a.payment || (h && h.payment) || '').trim(); const pt = pay ? ' Payment column: ' + pay + '.' : '';
+    if (isNaN(bal)) return w('unknown', 'Unknown, not unpaid: no balance was read' + (H ? '' : ' (In house list not loaded)') + '.' + pt);
+    if (/^C-/i.test(co) || /company|corporate/i.test(co)) return w('company', 'Company account, balance ' + bal.toFixed(2) + '. Check the billing instruction.' + pt);
+    if (bal >= 0) return w('unpaid', 'No payment posted, balance ' + bal.toFixed(2) + (isNaN(req) ? '' : ', required ' + req.toFixed(2)) + '.' + pt);
+    const paid = -bal; if (isNaN(req)) return w('unknown', 'Paid ' + paid.toFixed(2) + ', required unknown (rate or nights missing).' + pt);
     if (paid + 0.5 >= req) return w('full', 'Collected in full: paid ' + paid.toFixed(2) + ' of ' + req.toFixed(2));
     return w('short', 'Short by ' + (req - paid).toFixed(2) + ': paid ' + paid.toFixed(2) + ' of ' + req.toFixed(2));
   });
