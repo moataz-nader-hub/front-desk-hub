@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
 import { lists, inhouseKeys } from './opera';
+import { noteStore } from './roomnotes';
+import { store as creditStore, creditFlags } from './credit';
+import { billLine } from './billing';
+import { evStore } from './cievents';
+import { reportStatus } from './reports';
+import { rulesFor, ruleForRow, teach } from './teach';
 
 // Rule-based, on-device assistant. No network calls, no AI service. It reads the lists already
 // loaded on this device and answers from them. Nothing typed or answered leaves the browser.
@@ -10,8 +16,27 @@ const lab = (r: any) => (r.room ? 'Room ' + rm(r.room) : 'No room') + (r.name ? 
 const list = (a: any[], n = 25) => a.slice(0, n).map(lab).join('\n') + (a.length > n ? '\n... and ' + (a.length - n) + ' more' : '');
 const need = (r: any) => { const rate = parseFloat(String(r.rate || '').replace(/[^0-9.]/g, '')); const ng = parseInt(String(r.nights || ''), 10); return rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN; };
 
+const tagRooms = (re: RegExp) => Object.keys(noteStore.rooms).filter((r) => noteStore.rooms[r][0] && (noteStore.rooms[r][0].tags.some((x: string) => re.test(x)) || re.test(noteStore.rooms[r][0].text)));
+function dataAnswer(t: string): string {
+  if (/what.?s missing|what is missing|missing report|which reports|reports? (loaded|missing)|not loaded/.test(t)) { const r = reportStatus(); return 'Loaded today: ' + (r.loaded.join('; ') || 'none') + '.\nMissing: ' + (r.missing.join('; ') || 'nothing') + '.' + (r.unknown.length ? '\nNot recognised: ' + r.unknown.join(', ') + '.' : ''); }
+  const tg: [RegExp, RegExp, string][] = [[/luggage|baggage/, /luggage/i, 'luggage'], [/dnd|do not disturb/, /dnd/i, 'DND'], [/package|parcel/, /package/i, 'package'], [/no guest|empty room/, /no guest/i, 'no guest'], [/clean (tom|tmrw)|clean tomorrow/, /clean tomorrow/i, 'clean tomorrow']];
+  for (const [q, re, name] of tg) if (q.test(t) && /room|which|who|chat|note|list|have|has/.test(t)) { if (!Object.keys(noteStore.rooms).length) return 'No chat notes loaded. Drop or paste the exported chat text first.'; const rs = tagRooms(re); return rs.length ? 'Rooms with ' + name + ' in the latest chat note (' + rs.length + '):\n' + rs.map((r) => 'Room ' + r + ': ' + noteStore.rooms[r][0].text).join('\n') : 'No room has ' + name + ' as its latest chat note.'; }
+  if (/chat note|room note/.test(t)) { const ks = Object.keys(noteStore.rooms); return ks.length ? 'Chat notes for ' + ks.length + ' rooms:\n' + ks.slice(0, 25).map((r) => 'Room ' + r + ': ' + noteStore.rooms[r][0].text).join('\n') : 'No chat notes loaded.'; }
+  if (/credit report|credit limit report|no.?post|exceed/.test(t)) { if (!creditStore.rows.length) return 'The Credit Limit report is not loaded (or older than 3 days).'; const f = creditStore.rows.map((r: any) => ({ r, f: creditFlags(r) })).filter((x: any) => x.f.some((y: any) => y.k !== 'split')); return 'Credit Limit report: ' + creditStore.rows.length + ' rooms, flagged ' + f.length + '.\n' + f.slice(0, 25).map((x: any) => 'Room ' + x.r.room + ': ' + x.f.filter((y: any) => y.k !== 'split').map((y: any) => y.t).join('; ')).join('\n') + '\nA pointer, not a verdict.'; }
+  if (/checked in today|check.?ins? today|clicked|who checked in|check.?in events?/.test(t)) { const ev: any[] = Object.values(evStore.rows); if (!ev.length) return 'No check-in events captured by the extension yet.'; return 'Check-in events ' + ev.length + ' (confirmed ' + ev.filter((e) => e.confirmed).length + '):\n' + ev.slice(0, 25).map((e) => 'Room ' + (e.room || '?') + (e.confirmed ? ' checked in' : ' clicked, verify') + ', purpose: ' + (e.purpose || 'not read')).join('\n'); }
+  if (/(who|which|rooms?).{0,30}(not|hasn.?t|haven.?t|didn.?t|no).{0,12}(paid|pay)|unpaid|not paid|hasn.?t paid/.test(t)) {
+    const src = lists.inhouse ? 'inhouse' : lists.arrivals ? 'arrivals' : ''; if (!src) return 'No In house or Arrivals list is loaded, so I cannot tell who has not paid.';
+    const rs = rowsOf(src); const out: string[] = []; let unk = 0;
+    rs.forEach((r: any) => { const bl = billLine(r.room, r.conf); const b = num(r.balanceNum); const rule = ruleForRow(r); if (isNaN(b) && !bl) { unk++; return; } const n = need(r); const unpaid = bl ? /Payments posted 0\.00/.test(bl) || (!isNaN(b) && b >= 0) : b >= 0; const short = !unpaid && !isNaN(n) && !isNaN(b) && b < 0 && -b + 0.5 < n; if (unpaid || short) out.push('Room ' + rm(r.room) + ': ' + (unpaid ? 'no payment posted' : 'short, paid ' + (-b).toFixed(2) + ' of ' + n.toFixed(2)) + (bl && /Not all postings/.test(bl) ? ' (billing only partly read)' : '') + (rule ? ' | your rule: ' + rule.text : '')); });
+    return 'From ' + src + ' (' + rs.length + ' rows): ' + out.length + ' to check, ' + unk + ' not read (unknown, not unpaid).\n' + out.slice(0, 30).join('\n') + '\nA pointer, not a verdict: company accounts, vouchers and points can look unpaid.'; }
+  return '';
+}
 export function answer(q: string): string {
-  const t = q.toLowerCase(); const A = lists.arrivals, H = lists.inhouse, D = lists.departures;
+  const base = answerBase(q); const rs = rulesFor(q);
+  return base + (rs.length ? '\n\nYour taught rules that match:\n' + rs.map((r: any) => '- ' + r.text).join('\n') : '');
+}
+function answerBase(q: string): string {
+  const t = q.toLowerCase(); { const d = dataAnswer(t); if (d) return d; } const A = lists.arrivals, H = lists.inhouse, D = lists.departures;
   if (!A && !H && !D) return 'No reports are loaded on this device yet. Open Arrivals, In house or Departures in OPERA with the extension on, then ask again.';
   const g = (k: string) => (lists[k] ? lists[k].rawTotal || rowsOf(k).length : 0);
   if (/draft|reply|write|message|email|sorry|apolog/.test(t)) return draftReply(t);

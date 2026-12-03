@@ -36447,6 +36447,13 @@ This typically indicates that your device does not have a healthy Internet conne
     o.u = [{ t: Date.now(), name: String(name4 || "").slice(0, 60) }, ...o.u.filter((x4) => x4.name !== name4)].slice(0, 6);
     wr2(o);
   }
+  function reportStatus() {
+    const { k: k3, u } = rd2();
+    const day3 = today();
+    const live = { inhouse: !!(lists.inhouse && !lists.inhouse.fromArr && (lists.inhouse.baseRows || lists.inhouse.rows || []).length), departures: !!(lists.departures && (lists.departures.rows || []).length), arrivals: !!(lists.arrivals && ((lists.arrivals.rows || []).length || (lists.arrivals.ciRows || []).length)) };
+    const has = (key2) => k3[key2] && k3[key2].day === day3 || live[key2] || key2 === "arrivals_detail" && k3.arrivals && k3.arrivals.day === day3;
+    return { missing: EXPECT.filter((x4) => !has(x4)).map((x4) => NAMES[x4]), loaded: EXPECT.filter((x4) => has(x4)).map((x4) => NAMES[x4]), unknown: u.map((x4) => x4.name) };
+  }
   function ReportsChecklist() {
     const [, bump] = (0, import_react7.useState)(0);
     (0, import_react7.useEffect)(() => {
@@ -38982,7 +38989,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const [logs, setLogs] = (0, import_react9.useState)([]);
     const [err, setErr] = (0, import_react9.useState)("");
     const [q3, setQ] = (0, import_react9.useState)("");
-    const load7 = async () => {
+    const load8 = async () => {
       try {
         setUsers(await adminProfiles());
         setLogs(await adminLogs());
@@ -38992,7 +38999,7 @@ This typically indicates that your device does not have a healthy Internet conne
       }
     };
     (0, import_react9.useEffect)(() => {
-      load7();
+      load8();
     }, []);
     const set = async (uid, patch) => {
       try {
@@ -39018,7 +39025,7 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(LookSettings, {}),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-btns", children: [
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { onClick: back, children: "Back" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { onClick: load7, children: "Refresh" })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { onClick: load8, children: "Refresh" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-tabs", children: ["users", "stats", "log"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: tab === t ? "on" : "", onClick: () => setTab(t), children: t === "users" ? "Users" : t === "stats" ? "Stats" : "Activity" }, t)) }),
       err ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "lg-err", children: err }) : null,
@@ -39434,6 +39441,61 @@ This typically indicates that your device does not have a healthy Internet conne
 
   // src/chatai.tsx
   var import_react10 = __toESM(require_react(), 1);
+
+  // src/teach.ts
+  var TK = "hub.teach.v1";
+  var MAX = 40;
+  var teach = { rules: [] };
+  var save3 = () => {
+    try {
+      if (teach.rules.length) localStorage.setItem(TK, JSON.stringify(teach.rules));
+      else localStorage.removeItem(TK);
+    } catch (e6) {
+    }
+  };
+  (function load7() {
+    try {
+      const o = JSON.parse(localStorage.getItem(TK) || "[]");
+      if (Array.isArray(o)) teach.rules = o.filter((r) => r && typeof r.text === "string").slice(0, MAX);
+    } catch (e6) {
+    }
+  })();
+  function addRule(text) {
+    const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 220);
+    if (!t) return false;
+    if (teach.rules.some((r) => r.text.toLowerCase() === t.toLowerCase())) return true;
+    teach.rules = [{ id: Date.now().toString(36), text: t, at: Date.now() }, ...teach.rules].slice(0, MAX);
+    save3();
+    window.dispatchEvent(new Event("hub-teach"));
+    return true;
+  }
+  function removeRule(id2) {
+    teach.rules = teach.rules.filter((r) => r.id !== id2);
+    save3();
+    window.dispatchEvent(new Event("hub-teach"));
+  }
+  function clearRules() {
+    teach.rules = [];
+    save3();
+    window.dispatchEvent(new Event("hub-teach"));
+  }
+  var STOP = new Set("the and for are was with that this from have has what when who how which any all not can does room rooms guest guests always never pay pays paid please about them they their will would should could than then there here into only also just over under".split(" "));
+  var words = (s6) => String(s6 || "").toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter((w) => w.length >= 3 && !STOP.has(w));
+  function rulesFor(q3, n6 = 3) {
+    const qw2 = new Set(words(q3));
+    if (!qw2.size) return [];
+    return teach.rules.map((r) => ({ r, s: words(r.text).filter((w) => qw2.has(w)).length })).filter((x4) => x4.s > 0).sort((a, b) => b.s - a.s).slice(0, n6).map((x4) => x4.r);
+  }
+  function ruleForRow(r) {
+    const co2 = String(r.company || "").toLowerCase().replace(/^[a-z]-\s*/, "").trim();
+    const rc2 = String(r.rateCode || (typeof r.rate === "string" && /^[A-Za-z][A-Za-z0-9]{2,}$/.test(r.rate) ? r.rate : "") || "").toLowerCase();
+    return teach.rules.find((x4) => {
+      const t = x4.text.toLowerCase();
+      return co2.length >= 4 && t.includes(co2) || rc2.length >= 4 && new RegExp("\\b" + rc2 + "\\b").test(t);
+    }) || null;
+  }
+
+  // src/chatai.tsx
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var num3 = (v) => typeof v === "number" && isFinite(v) ? v : NaN;
   var rm2 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
@@ -39445,8 +39507,66 @@ This typically indicates that your device does not have a healthy Internet conne
     const ng = parseInt(String(r.nights || ""), 10);
     return rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
   };
+  var tagRooms = (re) => Object.keys(noteStore.rooms).filter((r) => noteStore.rooms[r][0] && (noteStore.rooms[r][0].tags.some((x4) => re.test(x4)) || re.test(noteStore.rooms[r][0].text)));
+  function dataAnswer(t) {
+    if (/what.?s missing|what is missing|missing report|which reports|reports? (loaded|missing)|not loaded/.test(t)) {
+      const r = reportStatus();
+      return "Loaded today: " + (r.loaded.join("; ") || "none") + ".\nMissing: " + (r.missing.join("; ") || "nothing") + "." + (r.unknown.length ? "\nNot recognised: " + r.unknown.join(", ") + "." : "");
+    }
+    const tg = [[/luggage|baggage/, /luggage/i, "luggage"], [/dnd|do not disturb/, /dnd/i, "DND"], [/package|parcel/, /package/i, "package"], [/no guest|empty room/, /no guest/i, "no guest"], [/clean (tom|tmrw)|clean tomorrow/, /clean tomorrow/i, "clean tomorrow"]];
+    for (const [q3, re, name4] of tg) if (q3.test(t) && /room|which|who|chat|note|list|have|has/.test(t)) {
+      if (!Object.keys(noteStore.rooms).length) return "No chat notes loaded. Drop or paste the exported chat text first.";
+      const rs2 = tagRooms(re);
+      return rs2.length ? "Rooms with " + name4 + " in the latest chat note (" + rs2.length + "):\n" + rs2.map((r) => "Room " + r + ": " + noteStore.rooms[r][0].text).join("\n") : "No room has " + name4 + " as its latest chat note.";
+    }
+    if (/chat note|room note/.test(t)) {
+      const ks = Object.keys(noteStore.rooms);
+      return ks.length ? "Chat notes for " + ks.length + " rooms:\n" + ks.slice(0, 25).map((r) => "Room " + r + ": " + noteStore.rooms[r][0].text).join("\n") : "No chat notes loaded.";
+    }
+    if (/credit report|credit limit report|no.?post|exceed/.test(t)) {
+      if (!store.rows.length) return "The Credit Limit report is not loaded (or older than 3 days).";
+      const f = store.rows.map((r) => ({ r, f: creditFlags(r) })).filter((x4) => x4.f.some((y) => y.k !== "split"));
+      return "Credit Limit report: " + store.rows.length + " rooms, flagged " + f.length + ".\n" + f.slice(0, 25).map((x4) => "Room " + x4.r.room + ": " + x4.f.filter((y) => y.k !== "split").map((y) => y.t).join("; ")).join("\n") + "\nA pointer, not a verdict.";
+    }
+    if (/checked in today|check.?ins? today|clicked|who checked in|check.?in events?/.test(t)) {
+      const ev = Object.values(evStore.rows);
+      if (!ev.length) return "No check-in events captured by the extension yet.";
+      return "Check-in events " + ev.length + " (confirmed " + ev.filter((e6) => e6.confirmed).length + "):\n" + ev.slice(0, 25).map((e6) => "Room " + (e6.room || "?") + (e6.confirmed ? " checked in" : " clicked, verify") + ", purpose: " + (e6.purpose || "not read")).join("\n");
+    }
+    if (/(who|which|rooms?).{0,30}(not|hasn.?t|haven.?t|didn.?t|no).{0,12}(paid|pay)|unpaid|not paid|hasn.?t paid/.test(t)) {
+      const src = lists.inhouse ? "inhouse" : lists.arrivals ? "arrivals" : "";
+      if (!src) return "No In house or Arrivals list is loaded, so I cannot tell who has not paid.";
+      const rs2 = rowsOf(src);
+      const out = [];
+      let unk = 0;
+      rs2.forEach((r) => {
+        const bl2 = billLine(r.room, r.conf);
+        const b = num3(r.balanceNum);
+        const rule = ruleForRow(r);
+        if (isNaN(b) && !bl2) {
+          unk++;
+          return;
+        }
+        const n6 = need(r);
+        const unpaid = bl2 ? /Payments posted 0\.00/.test(bl2) || !isNaN(b) && b >= 0 : b >= 0;
+        const short = !unpaid && !isNaN(n6) && !isNaN(b) && b < 0 && -b + 0.5 < n6;
+        if (unpaid || short) out.push("Room " + rm2(r.room) + ": " + (unpaid ? "no payment posted" : "short, paid " + (-b).toFixed(2) + " of " + n6.toFixed(2)) + (bl2 && /Not all postings/.test(bl2) ? " (billing only partly read)" : "") + (rule ? " | your rule: " + rule.text : ""));
+      });
+      return "From " + src + " (" + rs2.length + " rows): " + out.length + " to check, " + unk + " not read (unknown, not unpaid).\n" + out.slice(0, 30).join("\n") + "\nA pointer, not a verdict: company accounts, vouchers and points can look unpaid.";
+    }
+    return "";
+  }
   function answer(q3) {
+    const base = answerBase(q3);
+    const rs2 = rulesFor(q3);
+    return base + (rs2.length ? "\n\nYour taught rules that match:\n" + rs2.map((r) => "- " + r.text).join("\n") : "");
+  }
+  function answerBase(q3) {
     const t = q3.toLowerCase();
+    {
+      const d = dataAnswer(t);
+      if (d) return d;
+    }
     const A = lists.arrivals, H6 = lists.inhouse, D = lists.departures;
     if (!A && !H6 && !D) return "No reports are loaded on this device yet. Open Arrivals, In house or Departures in OPERA with the extension on, then ask again.";
     const g = (k3) => lists[k3] ? lists[k3].rawTotal || rowsOf(k3).length : 0;
@@ -39713,10 +39833,19 @@ This typically indicates that your device does not have a healthy Internet conne
       c.departuresTotal = D.rawTotal || (D.baseRows || []).length;
       c.departures = (D.baseRows || D.rows || []).map((r) => pick(r)).slice(0, 150);
     }
+    const ks = Object.keys(noteStore.rooms);
+    if (ks.length) c.chatNotes = ks.slice(0, 120).map((r) => ({ room: r, tags: noteStore.rooms[r][0].tags, note: scrub2(noteStore.rooms[r][0].text).slice(0, 80) }));
+    if (store.rows.length) c.creditReport = store.rows.map((r) => ({ r, f: creditFlags(r) })).filter((x4) => x4.f.length).slice(0, 120).map((x4) => ({ room: x4.r.room, flags: x4.f.map((y) => y.k), pay: x4.r.pay, balance: x4.r.balance }));
+    const bs = Object.values(billStore.rows);
+    if (bs.length) c.billing = bs.slice(0, 120).map((b) => ({ room: b.room, paymentsPosted: b.paid, balance: b.balance, partialRead: b.partial }));
+    const ev = Object.values(evStore.rows);
+    if (ev.length) c.checkInEvents = ev.slice(0, 120).map((e6) => ({ room: e6.room, confirmed: e6.confirmed, purpose: e6.purpose }));
+    const rs2 = reportStatus();
+    c.reports = { loaded: rs2.loaded, missing: rs2.missing };
     return c;
   }
   function buildPrompt(q3, cfg, S) {
-    return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + 10 AED) x nights; a negative balance at or above required means paid enough. Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): {"type":"handover_note","kind":one of ' + JSON.stringify(cfg.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg.tabs) + "}.\nShift counters now: " + JSON.stringify(S.counts) + "\nRoom data (no names): " + JSON.stringify(roomContext()) + "\nQuestion: " + q3;
+    return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + 10 AED) x nights; a negative balance at or above required means paid enough. Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): {"type":"handover_note","kind":one of ' + JSON.stringify(cfg.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg.tabs) + "}.\n" + (teach.rules.length ? "Rules taught by the user (apply them, they override your guesses): " + JSON.stringify(teach.rules.slice(0, 25).map((r) => scrub2(r.text))) + "\n" : "") + "Shift counters now: " + JSON.stringify(S.counts) + "\nRoom data (no names): " + JSON.stringify(roomContext()) + "\nQuestion: " + q3;
   }
   var gtext = (j6) => {
     const out = [];
@@ -39830,14 +39959,28 @@ This typically indicates that your device does not have a healthy Internet conne
     const idn = (0, import_react12.useRef)(0);
     const prompt = q3.trim() ? buildPrompt(scrub2(q3), cfg, S) : "";
     const push = (m) => setMsgs((o) => o.concat([{ ...m, id: ++idn.current }]));
+    const [, bumpT] = (0, import_react12.useState)(0);
+    const lastQ = (0, import_react12.useRef)("");
+    import_react12.default.useEffect(() => {
+      const f = () => bumpT((n6) => n6 + 1);
+      window.addEventListener("hub-teach", f);
+      return () => window.removeEventListener("hub-teach", f);
+    }, []);
     const send = async (txt4) => {
       const raw = (txt4 || q3).trim();
       if (!raw || busy) return;
       const sq = scrub2(raw);
       setQ("");
       push({ who: "me", text: sq });
+      const tm2 = sq.match(/^(?:teach|remember|rule)\s*[:\-]\s*(.+)$/is);
+      if (tm2) {
+        const rt = tm2[1].trim().slice(0, 220);
+        push({ who: "bot", text: 'I will remember this and apply it next time (stored on this device only, no names):\n"' + rt + '"', acts: [{ label: "Remember: " + rt, run: () => addRule(rt), st: "ask" }], tag: "Tap to confirm. Nothing is saved until you do." });
+        return;
+      }
+      lastQ.current = sq;
       if (!key2.trim()) {
-        push({ who: "bot", text: answer(sq), tag: "Offline mode (no key): answered on this device, nothing sent. Actions need Gemini." });
+        push({ who: "bot", ask: sq, text: answer(sq), tag: "Offline mode (no key): answered on this device, nothing sent. Actions need Gemini." });
         return;
       }
       setBusy(true);
@@ -39845,12 +39988,12 @@ This typically indicates that your device does not have a healthy Internet conne
       const r = await callGemini(key2.trim(), p);
       setBusy(false);
       if (!r.text) {
-        push({ who: "bot", text: answer(sq), tag: (r.err || "Gemini failed") + ". Answered offline on this device instead." });
+        push({ who: "bot", ask: sq, text: answer(sq), tag: (r.err || "Gemini failed") + ". Answered offline on this device instead." });
         return;
       }
       const pr2 = parseReply(r.text);
       const acts = pr2.actions.map((a) => checkAction(a, cfg, api)).filter(Boolean);
-      push({ who: "bot", text: pr2.reply || "Done.", acts: acts.map((a) => ({ label: a.label, run: a.run, st: "ask" })), tag: "Sent to Google: " + p.length + " characters, no names." });
+      push({ who: "bot", ask: sq, text: pr2.reply || "Done.", acts: acts.map((a) => ({ label: a.label, run: a.run, st: "ask" })), tag: "Sent to Google: " + p.length + " characters, no names." });
     };
     const doAct = (mid, i) => setMsgs((o) => o.map((m) => m.id === mid ? { ...m, acts: m.acts.map((a, j6) => {
       if (j6 === i && a.st === "ask") {
@@ -39872,10 +40015,11 @@ This typically indicates that your device does not have a healthy Internet conne
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "sai-clear", onClick: () => setMsgs([{ who: "bot", text: GREET }]), disabled: busy, children: "New chat" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "sai-quick", children: ["Today arrivals", "In-house rooms", "Expected departures", "Rooms with balance"].map((v) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: () => send(v), disabled: busy, children: v }, v)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "sai-quick", children: ["Today arrivals", "In-house rooms", "Who has not paid", "What is missing", "Luggage rooms", "Teach a rule"].map((v) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: () => v === "Teach a rule" ? setQ("teach: ") : send(v), disabled: busy, children: v }, v)) }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "sai-log", role: "log", children: [
           msgs.map((m, k3) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "sai-m " + m.who, children: [
             m.text,
+            m.who === "bot" && m.ask ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "sai-fix", onClick: () => setQ('teach: When asked "' + m.ask.slice(0, 60) + '" the right answer is: '), children: "Wrong? Teach me" }) : null,
             m.tag ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { className: "sai-tag", children: m.tag }) : null,
             m.acts && m.acts.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "sai-acts", children: m.acts.map((a, i) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("button", { type: "button", disabled: a.st === "done", onClick: () => doAct(m.id, i), children: [
               a.st === "done" ? "Done: " : "Confirm: ",
@@ -39883,6 +40027,19 @@ This typically indicates that your device does not have a healthy Internet conne
             ] }, i)) }) : null
           ] }, k3)),
           busy ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "sai-m bot", children: "Thinking..." }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("details", { className: "sai-share", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("summary", { children: [
+            "What I learned (",
+            teach.rules.length,
+            ")"
+          ] }),
+          teach.rules.length ? teach.rules.map((r) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "sai-rule", children: [
+            r.text,
+            " ",
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: () => removeRule(r.id), children: "Delete" })
+          ] }, r.id)) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { children: 'Nothing yet. Type "teach: Company X always pays by voucher" or tap "Wrong? Teach me" under an answer. This is a rule memory on this device, not model training. No guest names please.' }),
+          teach.rules.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "sai-clear", onClick: () => clearRules(), children: "Forget all" }) : null
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("details", { className: "sai-share", children: [
           /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("summary", { children: "What is shared with Google" }),
@@ -97977,8 +98134,8 @@ ${S}
     const r = await w.recognize(cv);
     cv.width = 1;
     cv.height = 1;
-    const words = r && r.data && r.data.words || [];
-    return words.filter((x4) => x4.text && x4.text.trim() && x4.confidence > 20).map((x4) => ({ s: x4.text, x: x4.bbox.x0 / OCR_SCALE, y: -((x4.bbox.y0 + x4.bbox.y1) / 2) / OCR_SCALE, w: (x4.bbox.x1 - x4.bbox.x0) / OCR_SCALE }));
+    const words2 = r && r.data && r.data.words || [];
+    return words2.filter((x4) => x4.text && x4.text.trim() && x4.confidence > 20).map((x4) => ({ s: x4.text, x: x4.bbox.x0 / OCR_SCALE, y: -((x4.bbox.y0 + x4.bbox.y1) / 2) / OCR_SCALE, w: (x4.bbox.x1 - x4.bbox.x0) / OCR_SCALE }));
   }
   var DT2 = "\\d\\d-\\d\\d-\\d\\d";
   function ocrFixLine(l) {

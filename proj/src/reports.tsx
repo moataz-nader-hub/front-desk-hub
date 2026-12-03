@@ -17,6 +17,12 @@ export function kindOf(r: any) {
 }
 export function recordReport(r: any) { const k = kindOf(r); if (!k) return; const o = rd(); o.k[k] = { t: Date.now(), day: today(), label: String(r.label || '').slice(0, 120) }; wr(o); }
 export function recordUnknown(name: string) { const o = rd(); o.u = [{ t: Date.now(), name: String(name || '').slice(0, 60) }, ...o.u.filter((x: any) => x.name !== name)].slice(0, 6); wr(o); }
+export function reportStatus() {
+  const { k, u } = rd(); const day = today();
+  const live: any = { inhouse: !!(lists.inhouse && !lists.inhouse.fromArr && (lists.inhouse.baseRows || lists.inhouse.rows || []).length), departures: !!(lists.departures && (lists.departures.rows || []).length), arrivals: !!(lists.arrivals && ((lists.arrivals.rows || []).length || (lists.arrivals.ciRows || []).length)) };
+  const has = (key: string) => (k[key] && k[key].day === day) || live[key] || (key === 'arrivals_detail' && k.arrivals && k.arrivals.day === day);
+  return { missing: EXPECT.filter((x) => !has(x)).map((x) => NAMES[x]), loaded: EXPECT.filter((x) => has(x)).map((x) => NAMES[x]), unknown: u.map((x: any) => x.name) };
+}
 export function ReportsChecklist() {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
