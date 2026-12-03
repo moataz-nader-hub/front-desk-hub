@@ -36559,7 +36559,7 @@ This typically indicates that your device does not have a healthy Internet conne
         "Guest sheet \xB7 ",
         rows.length
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Day and Date are filled with the date below (today in Dubai). Choose Leisure or Business (or type it). Booking Source and How you heard about us are filled from the reservation and you can edit them." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Day and Date are filled with the date below (today in Dubai). Choose Leisure or Business (or type it). Booking Source and How you hear about us are filled from the reservation and you can edit them." }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: copy, disabled: !rows.length, children: "Copy sheet" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "st-m", children: [
         "Date for these rows ",

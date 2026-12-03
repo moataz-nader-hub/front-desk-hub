@@ -266,7 +266,7 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
   const lab = (r: any) => 'for ' + (r.name || r.room || r.conf);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">Guest sheet · {rows.length}</h1>
-    <p className="d-sub">One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Day and Date are filled with the date below (today in Dubai). Choose Leisure or Business (or type it). Booking Source and How you heard about us are filled from the reservation and you can edit them.</p>
+    <p className="d-sub">One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Day and Date are filled with the date below (today in Dubai). Choose Leisure or Business (or type it). Booking Source and How you hear about us are filled from the reservation and you can edit them.</p>
     <div className="st-btns"><button className="pri" onClick={copy} disabled={!rows.length}>Copy sheet</button></div>
     <label className="st-m">Date for these rows <input type="date" className="d-room-in" style={{ width: 'auto' }} value={day} onChange={(e) => setDay(e.target.value)} /></label> <span className="st-m">{dn} {dd}</span>
     {msg ? <p className="st-m" role="status">{msg}</p> : null}
