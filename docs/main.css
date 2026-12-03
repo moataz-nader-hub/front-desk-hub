@@ -4755,3 +4755,45 @@ body,
   background: rgba(107, 140, 255, .18);
   color: #9db3ff;
 }
+.d-find .d-room-in {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  border-radius: 14px;
+  border: 2px solid #d6a84a;
+  background: #f3f6fc;
+  color: #0a1730;
+  font:
+    700 32px Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: .08em;
+  padding: 0 16px;
+  text-align: center;
+}
+.d-find .d-room-in::placeholder {
+  font-size: 18px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #8a93ab;
+}
+.d-find .d-kv {
+  border-color: #e6eaf3;
+  color: #0a1730;
+}
+.d-find .d-kv span {
+  color: #5b6788;
+}
+.d-find .d-fh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 2px;
+}
+.d-find .d-fh b {
+  font-size: 24px;
+  color: #0a1730;
+}
+.d-find .d-btnrow button {
+  color: #1b1405;
+}

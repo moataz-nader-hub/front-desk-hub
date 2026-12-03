@@ -473,6 +473,44 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <button className="op-x" onClick={close}>Close this list</button></section>;
 }
 const ago = (t: number) => { const a = Date.now() - t; return a < 60000 ? 'just now' : a < 3600000 ? Math.round(a / 60000) + ' min ago' : a < 86400000 ? Math.round(a / 3600000) + ' h ago' : Math.round(a / 86400000) + ' d ago'; };
+
+const rnorm = (s: any) => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+function RoomLookup() {
+  const [q, setQ] = useState(''); const [msg, setMsg] = useState('');
+  const k = rnorm(q);
+  const LBL: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
+  const hits: any[] = []; if (k) ['arrivals', 'departures', 'inhouse'].forEach((lt) => { (lists[lt] ? lists[lt].rows : []).forEach((x: any) => { if (rnorm(x.room) === k) hits.push({ lt, x }); }); });
+  const resPages = pages.filter((x) => x.kind === 'reservation' && k && (rnorm(x.res.room) === k || hits.some((h) => h.x.conf && h.x.conf === x.res.confirmation)));
+  const confs = new Set<string>([...hits.map((h) => h.x.conf), ...resPages.map((x) => x.res.confirmation)].filter(Boolean));
+  const ratePages = pages.filter((x) => x.kind === 'rateinfo' && [...confs].some((c) => x.key === 'rate|' + c));
+  const res = resPages[0] ? resPages[0].res : null; const h0 = hits[0] ? hits[0].x : null;
+  const get = (...v: any[]) => v.find((y) => y !== undefined && y !== null && y !== '') || '';
+  const conf = get(h0 && h0.conf, res && res.confirmation);
+  const rows: [string, string][] = k && (hits.length || res) ? ([
+    ['Name', get(h0 && h0.name)], ['Confirmation', conf], ['Found in', hits.map((h) => LBL[h.lt]).concat(res ? ['Reservation view'] : []).concat(ratePages.length ? ['Rate info'] : []).join(', ')],
+    ['Stay', [get(res && res.arrival, h0 && h0.arrival), get(res && res.departure, h0 && h0.departure)].filter(Boolean).join(' to ') + (get(res && res.nights, h0 && h0.nights) ? ' · ' + get(res && res.nights, h0 && h0.nights) + ' nights' : '')],
+    ['Rate', [get(res && res.rate, h0 && h0.rate), get(res && res.rateCode, h0 && h0.rateCode) && 'code ' + get(res && res.rateCode, h0 && h0.rateCode)].filter(Boolean).join(' · ')],
+    ['Booked via', [get(res && res.source, h0 && h0.source), get(res && res.market)].filter(Boolean).join(' · ')], ['Company', get(res && res.company, h0 && h0.company)],
+    ['Arrival time', get(res && res.eta, h0 && h0.eta)], ['Departure time', get(res && res.etd, h0 && h0.etd)],
+    ['Balance', get(res && res.balance, h0 && h0.balance)], ['Credit limit', get(res && res.creditLimit, h0 && h0.creditLimit)],
+    ['Guests', (() => { const a = get(res && res.adults, h0 && h0.adults), c = get(res && res.children, h0 && h0.children); return a ? a + ' adults' + (c && String(c) !== '0' ? ', ' + c + ' children' : '') : ''; })()],
+    ['Room type', get(res && res.roomType, h0 && h0.roomType)], ['Status', get(res && res.status, h0 && h0.status)], ['VIP', get(res && res.vip, h0 && h0.vip)],
+    ['Membership', res ? [res.membership, res.membershipLevel].filter(Boolean).join(' · ') : ''], ['Special requests', get(res && res.specialRequests, h0 && h0.specials)],
+  ] as [string, string][]).filter((r) => r[1]) : [];
+  const days = ratePages[0] ? ratePages[0].days : null; const chg = days ? rateChanges(days).length : 0;
+  const cp = async (what: string, v: string) => setMsg((await copyText(v)) ? what + ' copied' : 'Copy failed');
+  const over = !!(res && typeof res.balanceNum === 'number' && typeof res.creditLimitNum === 'number' && res.creditLimitNum > 0 && res.balanceNum > res.creditLimitNum) || !!(h0 && isOver(h0));
+  const any = ['arrivals', 'departures', 'inhouse'].some((lt) => lists[lt]) || pages.some((x) => x.kind === 'reservation');
+  return <div className="d-card d-find"><h3>Find a room</h3>
+    <input className="d-room-in" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="Room number" aria-label="Room number" value={q} onChange={(e) => { setQ(e.target.value.replace(/\D/g, '').slice(0, 5)); setMsg(''); }} />
+    {k && rows.length ? <div className="d-found"><div className="d-fh"><b>Room {q}</b>{over ? <span className="d-badge">Over limit</span> : null}</div>
+      {rows.map(([a, b]) => <div className="d-kv" key={a}><span>{a}</span><b>{b}</b></div>)}
+      {days ? <div className="d-kv"><span>Rate info</span><b>{days.length} nights{chg ? ', changes ' + chg + (chg === 1 ? ' time' : ' times') : ', same rate'}</b></div> : null}
+      {res && (res.email || res.nationality) ? <div className="d-btnrow">{res.email ? <button onClick={() => cp('Email', res.email)}>Copy email</button> : null}{res.nationality ? <button onClick={() => cp('Nationality', res.nationality)}>Copy nationality</button> : null}</div> : null}
+      {msg ? <p className="st-m">{msg}</p> : null}</div>
+    : k ? <p className="st-m">{any ? 'Room ' + q + ' is not in any list or reservation read so far.' : 'Nothing has been read yet. Send an Arrivals, Departures or In house list from OPERA first.'}</p> : <p className="st-m">Type a room number to see its details from the lists and reservations you read. Kept in memory on this device only.</p>}
+  </div>;
+}
 export function OperaPanel() {
   const [, bump] = useState(0);
   const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'now'; });
@@ -579,7 +617,7 @@ export function OperaPanel() {
     <div className="d-btxt"><svg className="d-blogo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg>
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
-    {banner}{roles}
+    {banner}<RoomLookup />{roles}
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
     {kpis}

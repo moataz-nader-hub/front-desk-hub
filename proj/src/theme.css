@@ -186,3 +186,8 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-alert{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px;font-weight:600}.d-alert.r{background:rgba(255,93,93,.16);color:#ff9a93}.d-alert.a{background:rgba(245,184,61,.16);color:#f5c76b}.d-alert.g{background:rgba(74,210,149,.14);color:#6fd3a4}
 .d-btnrow{display:flex;gap:8px;margin:14px 0 4px}.d-btnrow button{flex:1;min-height:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#f1d58b,#d6a84a);color:#1b1405;font:700 13.5px Inter,system-ui,sans-serif}
 .d-chg{font-style:normal;font-size:11.5px;margin-left:8px;padding:2px 8px;border-radius:999px}.d-chg.up{background:rgba(245,184,61,.18);color:#f5c76b}.d-chg.dn{background:rgba(107,140,255,.18);color:#9db3ff}
+
+.d-find .d-room-in{width:100%;box-sizing:border-box;min-height:64px;border-radius:14px;border:2px solid #d6a84a;background:#f3f6fc;color:#0a1730;font:700 32px Inter,system-ui,sans-serif;letter-spacing:.08em;padding:0 16px;text-align:center}
+.d-find .d-room-in::placeholder{font-size:18px;letter-spacing:0;font-weight:500;color:#8a93ab}
+.d-find .d-kv{border-color:#e6eaf3;color:#0a1730}.d-find .d-kv span{color:#5b6788}.d-find .d-fh{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.d-find .d-fh b{font-size:24px;color:#0a1730}
+.d-find .d-btnrow button{color:#1b1405}
