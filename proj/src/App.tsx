@@ -1,0 +1,818 @@
+// @ts-nocheck
+import { sheetRows, sheetTsv, SHEET_COLS, ONLINE_WORDS, ORIGIN_SAME_AS_NATIONALITY } from './sheetrows';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
+import { parseReport, sharedNames, show } from './parse';
+import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
+import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
+import { Shell } from './shell';
+import { sampleArrivals, sampleDepartures } from './sample';
+import { loadAny, loadPasted } from './load';
+import { parseCheckins, summarize } from './checkin';
+import { annotateMoves } from './journal';
+import { buildTd, tdCopyText, RULES, nameRows, namesCopyText, ZERO_MODES, applyZero, feeSums, zeroKept, zeroHidden, zeroProblem } from './diff';
+import { buildXlsx, downloadBlob, toTsv } from './xlsxwrite';
+import { MySheet } from './mysheet';
+import { Needs } from './needsview';
+import { Replies } from './replies';
+import { Stats } from './stats';
+import { MonthSheet } from './monthsheet';
+import { MatterNow, FindRoom, Returning, EndShift, buildPast } from './extras';
+import { tdProblems } from './tdreport';
+import { Upgrades } from './upgrades';
+import { findTonight } from './tonight';
+import { Tonight, tonightText } from './tonightview';
+import { findNeeds } from './needs';
+import { TdReport } from './tdreport';
+import { AccorOffers, AccorMembership } from './accor';
+import { PAY, payRowsFor, matchLog } from './paycheck';
+import { nationalityFor } from './immigration';
+import { cleanLog, guestKey } from './clean';
+import { RateCheck } from './ratecheckview';
+import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
+import { TranslatePanel } from './translate';
+
+const TAB_INFO = {
+  'Sheet': ['Check-in sheet rows', 'Arrivals as rows in the column order of the monthly check-in sheet, ready to copy and paste.'],
+  'Overview': ['Overview', 'Today at a glance: what was read, what needs attention.'],
+  'Problems': ['Full problems', 'The detailed version: fees, guest counts and names, with the long-stay filters.'],
+  'Load': ['Paste reports', 'Paste Arrivals and Departures text here if you do not have the files.'],
+  'Details': ['Arrivals & departures', 'Every arriving and departing guest, with search.'],
+  'Shared names': ['Same-name guests', 'Guests whose name is in both Arrivals and Departures.'],
+  'Handover': ['Shift handover', 'Quick counts of arrivals and departures for the next shift.'],
+  'TD problems': ['TD problems', 'Only the rooms with a problem, and what the problem is.'],
+  'Names': ['Name check', 'Portal name against OPERA name for each room.'],
+  'Fees': ['Fee check', 'Portal fee against OPERA fee for each room.'],
+  'Room check': ['Guest count check', 'Guests in OPERA against guests in VICAS for each room.'],
+  'Rate check': ['Rate check', 'In-house rates against the rate code: variance, virtual cards, do-not-charge, requests and missing emails. Can show only your own check-ins.'],
+  'Payments': ['Payment check', 'In-house balance against what each room should have paid, for the guests in your check-in log.'],
+  'Check-in log': ['Check-in log', 'The monthly check-in sheet, with odd rows flagged.'],
+  'My sheet': ['My sheet', 'Your personal monthly analysis and cleaning. Separate from the hotel sheet.'],
+  'Accor offers': ['Accor offers', 'Current ALL Accor offers with booking and stay dates and source links.'],
+  'Membership': ['ALL membership', 'ALL Accor tiers, benefits and check-in rules, for example for Gold members.'],
+  'Upgrades': ['Today\'s upgrades', 'Arrivals marked upgrade eligible, best member tier first.'],
+  'Replies': ['Ready replies', 'Short English replies for common guest situations. Copy, then fill the brackets.'],
+  'Now': ['What matters now', 'The top 5 things for this shift.'],
+  'Find room': ['Find a room', 'Type a room number to see its guest, notes, traces and TD problems in one place.'],
+  'Monthly sheet': ['Monthly sheet', 'Add each day\'s rows, see the month\'s numbers, copy all to Excel.'],
+  'Stats': ['Statistics', 'Nights stayed, nationalities, repeat guests and more, from your check-in logs.'],
+  'Returning': ['Returning guests', 'Arrivals who stayed before, matched against your check-in logs and guest memory.'],
+  'End of shift': ['End of shift', 'A checklist that fills itself from open problems and requests.'],
+  'Tonight': ['Tonight', 'Who arrives late or after midnight, and who has an occasion.'],
+  'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
+  'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
+};
+const GROUPS = [['Home', ['Overview', 'Now', 'Find room']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const TABS = GROUPS.flatMap((g) => g[1]);
+const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
+const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+const sum = (l, k) => l.reduce((a, r) => a + r[k], 0);
+const who = (r) => `${r.name}${r.title ? ' ' + r.title : ''}`;
+
+function Status({ label, res, text }) {
+  if (!text.trim()) return <Caption>{label}: nothing pasted yet.</Caption>;
+  const bad = res.check.filter((c) => c.found !== c.printed);
+  return <div>
+    <div className={res.recs.length && !bad.length && res.hasTotals ? 'hub-ok' : 'hub-bad'}>{label}: {res.recs.length} reservations read{res.hasTotals ? (bad.length ? '. Totals do not match the report.' : ', totals match the report.') : '. No totals line found, so I could not cross-check.'}</div>
+    {bad.length > 0 && <Bullets items={bad.map((c) => `${c.label}: read ${c.found}, report says ${c.printed}`)} />}
+    {res.skipped.length > 0 && <details className="hub-more"><summary>{res.skipped.length} lines not read</summary><div className="hub-pre">{res.skipped.join('\n')}</div></details>}
+  </div>;
+}
+
+function Drop({ onFiles, busy, loaded }) {
+  const [over, setOver] = useState(false);
+  const take = (list) => { const fs = [...(list || [])]; if (fs.length) onFiles(fs); };
+  const pick = <label className="file-button hub-pick" data-variant="primary" data-compact="true">{loaded ? 'Choose files' : 'Upload'}
+    <input type="file" multiple accept=".pdf,.xlsx,.xlsm,.csv,.txt" aria-label="Choose report files" onChange={(e) => { const l = e.target.files; take(l); e.target.value = ''; }} />
+  </label>;
+  const drag = { onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files); } };
+  if (!loaded) return <div className={'hub-drop' + (over ? ' is-over' : '')} {...drag}>
+    <div className="hub-drop-ico"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4l4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
+    <div className="hub-drop-tx"><div className="hub-drop-title">{busy ? 'Reading…' : 'Import PDF / Excel report'}</div>
+    <div className="hub-meta">Upload guest list or bookings to update today. Everything is read in this page, nothing is uploaded.</div></div>
+    {pick}
+  </div>;
+  return <div className={'hub-drop is-compact' + (over ? ' is-over' : '')} {...drag}>
+    <div className="hub-drop-title">{busy ? 'Reading…' : 'Drop more reports'}</div>
+    {pick}
+  </div>;
+}
+
+// Mockup-style dashboard: greeting stats + Arrivals / Departures / Bookings
+// list cards, all computed from the reports saved on this device. No sample
+// data: empty sections say so in words. Names never leave the device.
+const dInitials = (nm) => { const w = String(nm || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+function Dashboard({ st, go }) {
+  const today = todayIso();
+  const arrT = st.A.filter((r) => r.arr === today);
+  const depT = st.D.filter((r) => r.dep === today);
+  const up = st.A.filter((r) => r.arr > today).sort((a, b) => (a.arr < b.arr ? -1 : 1));
+  const checkedIn = arrT.filter((r) => /arriv|check/i.test(r.status || '')).length;
+  const empty = !st.A.length && !st.D.length;
+  const row = (r, i, kind) => {
+    const time = kind === 'dep' ? r.depTime : r.arrTime;
+    const g = (+r.adl || 0) + (+r.chl || 0);
+    const meta = [r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : (r.lastRoom ? 'Was room ' + r.lastRoom : 'No room yet'), time, g ? g + ' guest' + (g > 1 ? 's' : '') : '', kind === 'book' ? show(r.arr) : ''].filter(Boolean).join(' · ');
+    return <div className="hub-lcard" key={i}>
+      <div className={'hub-ava a' + (i % 3)}>{dInitials(r.name || r.nameRaw)}</div>
+      <div className="hub-ltx"><b>{who(r)}</b><span>{meta}</span></div>
+      <span className={'hub-st-pill k-' + kind}>{r.status || (kind === 'arr' ? 'Arriving' : kind === 'dep' ? 'Departed' : 'Confirmed')}</span>
+    </div>;
+  };
+  const sec = (title, list, kind, emptyMsg) => <div className="hub-dsec" key={kind}>
+    <div className="hub-dsec-h"><h3>{title} · {list.length} {kind === 'book' ? 'upcoming' : 'today'}</h3>{list.length > 0 && <button type="button" className="hub-seeall" onClick={() => go('Details')}>See all</button>}</div>
+    {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
+  </div>;
+  return <Group label="Today at a glance">
+    <div className="hub-stats">
+      <div className="s0"><small>Checked-in</small><b>{checkedIn}</b></div>
+      <div className="s1"><small>Departures today</small><b>{depT.length}</b></div>
+      <div className="s2"><small>Bookings</small><b>{up.length}</b></div>
+    </div>
+    {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
+      : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.')}{sec('Departures', depT, 'dep', 'No departures saved for today.')}{sec('Bookings', up, 'book', 'No upcoming bookings saved.')}</>}
+  </Group>;
+}
+
+const HUB_VERSION = 69;
+function Banner() {
+  const [errs, setErrs] = useState([]);
+  const [env, setEnv] = useState('');
+  React.useEffect(() => {
+    const add = (m) => setErrs((o) => (o.includes(m) ? o : [...o, m].slice(-3)));
+    const a = (e) => add(`Page error: ${e.message || e}`); const b = (e) => add(`Page error: ${e.reason && e.reason.message ? e.reason.message : e.reason}`);
+    window.addEventListener('error', a); window.addEventListener('unhandledrejection', b);
+    const miss = ['structuredClone', 'DecompressionStream', 'Promise'].filter((k) => typeof window[k] === 'undefined');
+    setEnv(miss.length ? `This browser lacks: ${miss.join(', ')}. Use a current Chrome or Edge.` : '');
+    return () => { window.removeEventListener('error', a); window.removeEventListener('unhandledrejection', b); };
+  }, []);
+  return <div>
+    {env && <div className="hub-bad">{env}</div>}
+    {errs.map((m, i) => <div key={i} className="hub-bad">{m} (the page may need a reload, Ctrl+F5)</div>)}
+  </div>;
+}
+
+function Loaded({ items }) {
+  if (!items.length) return null;
+  return <div className="hub-loaded">{items.map((it, i) => <div key={i} className={'hub-chip' + (it.error ? ' is-bad' : '')}><b>{it.error ? '!' : '✓'}</b><span><i>{it.name}</i>{it.error ? it.error : it.label}</span></div>)}</div>;
+}
+
+function PasteMany({ onRead }) {
+  const [t, setT] = useState('');
+  return <div>
+    <Paragraph>Paste one report or several at once. The hub finds where each one starts and works out which is which.</Paragraph>
+    <label className="hub-label" htmlFor="hub-many">All reports</label>
+    <textarea id="hub-many" className="hub-box" spellCheck={false} value={t} onChange={(e) => setT(e.target.value)} placeholder="Paste Arrivals, Departures, Traces, In-house, Journal, Activity Log, Immigration, one after the other" />
+    <div className="hub-actions">
+      <FileButton variant="primary" compact onClick={() => { onRead(t); setT(''); }}>Read pasted reports</FileButton>
+      <FileButton variant="ghost" compact onClick={() => setT('')}>Clear box</FileButton>
+    </div>
+    <Caption>Excel files (transaction report, check-in log) cannot be pasted as text. Use the file drop for those.</Caption>
+  </div>;
+}
+
+function Paste({ at, setAt, dt, setDt, ar, dr, setItems }) {
+  return <div>
+    <Paragraph>Paste the report text in the boxes. Reading updates as you paste.</Paragraph>
+    <div className="hub-grid two">
+      <div><label className="hub-label" htmlFor="hub-a">Arrivals: Detailed</label>
+        <textarea id="hub-a" className="hub-box" spellCheck={false} value={at} onChange={(e) => setAt(e.target.value)} placeholder="Paste the Arrivals: Detailed report here" />
+        <Status label="Arrivals" res={ar} text={at} /></div>
+      <div><label className="hub-label" htmlFor="hub-d">Departures</label>
+        <textarea id="hub-d" className="hub-box" spellCheck={false} value={dt} onChange={(e) => setDt(e.target.value)} placeholder="Paste the Departures report here" />
+        <Status label="Departures" res={dr} text={dt} /></div>
+    </div>
+    <div className="hub-actions">
+      <FileButton variant="secondary" compact onClick={() => { setAt(sampleArrivals()); setDt(sampleDepartures()); }}>Load fake demo data</FileButton>
+      <FileButton variant="ghost" compact onClick={() => { setAt(''); setDt(''); setItems([]); }}>Clear both</FileButton>
+    </div>
+    <Caption>Reload or close this tab and everything loaded is gone. Names and companies are separated by spacing in the text, so check the totals line after each load. Excel versions of these reports are read cell by cell and may need a check.</Caption>
+  </div>;
+}
+
+const Seg = ({ value, set, options }) => <div className="hub-seg">{options.map((o) => <button key={o} type="button" aria-pressed={value === o} onClick={() => set(o)}>{o}</button>)}</div>;
+const Stat = ({ n, l }) => <div><b>{n}</b><span>{l}</span></div>;
+const Empty = ({ title, children }) => <Callout title={title} tone="note">{children}</Callout>;
+
+function ZeroToggle({ on, setOn, mode, setMode, hidden, dropped, kept }) {
+  return <div className="hub-zero">
+    <label className="hub-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Hide long stay rooms (rooms with 0 fee)</label>
+    {on && <Seg value={mode} set={setMode} options={ZERO_MODES} />}
+    {dropped.length > 0 && <Caption>{dropped.length} extra 0-fee rows removed beside a paid row in the same room ({dropped.map((x) => `${x.room} ${x.side}`).join(', ')}).</Caption>}
+    <Caption>{on ? `${hidden.length} rooms hidden: ${mode === ZERO_MODES[0] ? 'the fee is 0 in both the portal block and the OPERA block' : 'the fee is 0 in the portal block or in the OPERA block (this also hides rooms where OPERA shows 0 and the portal shows a fee)'}.${hidden.length ? ' Rooms: ' + hidden.map((e) => e.room).join(', ') + '.' : ''}` : 'Nothing is hidden. Long stay rooms are shown in their own section on the Problems tab.'}</Caption>
+  </div>;
+}
+
+const FEE_RULES = RULES.filter((r) => r.id !== 'name');
+function Fees({ td, zero }) {
+  const [f, setF] = useState('All');
+  if (!td) return <Group label="Fee check"><Empty title="No transaction report loaded">Drop the Hotel Transaction Report (Excel) above. It has the portal block on the left and the OPERA block on the right.</Empty><FeeRules /></Group>;
+  const ids = FEE_RULES.map((r) => r.id);
+  const issues = (e) => e.issues.filter((i) => ids.includes(i.id));
+  const count = (id) => td.rooms.filter((e) => e.issues.some((i) => i.id === id)).length;
+  const shown = td.rooms.filter((e) => issues(e).length && (f === 'All' || issues(e).some((i) => i.label === f)));
+  const totalsOk = td.printed.portal === undefined ? null : td.printed.portal === td.portalSum && td.printed.opera === td.operaSum;
+  const text = tdCopyText({ ...td, rooms: td.rooms.map((e) => ({ ...e, issues: issues(e) })) });
+  return <Group label="Fee check">
+    {zero}
+    <Paragraph>{td.period ? `Report date ${td.period}. ` : ''}Portal rows {td.portalRows}, OPERA rows {td.operaRows}. Fees add up to {td.portalSum} in the portal block and {td.operaSum} in the OPERA block.{totalsOk === null ? '' : totalsOk ? ' Both match the printed total.' : ` The printed totals are ${td.printed.portal} and ${td.printed.opera}, which do not match.`} Names are on the TD problems tab.</Paragraph>
+    <div className="hub-stat"><Stat n={td.rooms.filter((e) => issues(e).length).length} l="Rooms with a fee difference" /><Stat n={count('fee')} l="Fee mismatches" /><Stat n={count('onlyPortal')} l="Only in portal" /><Stat n={count('onlyOpera')} l="Only in OPERA" /></div>
+    <div className="hub-bar"><Seg value={f} set={setF} options={['All', ...FEE_RULES.map((r) => r.label)]} /></div>
+    <div className="hub-list">{shown.map((e) => <div className="hub-card" key={e.room}>
+      <div className="hub-card-top"><div className="hub-card-name">Room {e.room}{e.accountLike ? ' (looks like an account code)' : ''}</div></div>
+      {issues(e).map((i) => <div className="hub-meta" key={i.id}><span className="hub-tag">{i.label}</span> {i.text}</div>)}
+    </div>)}</div>
+    {!shown.length && <Caption>No rooms in this view.</Caption>}
+    <div className="hub-actions"><CopyButton text={text} label="Copy list of fee differences" variant="secondary" compact /></div>
+    <FeeRules />
+  </Group>;
+}
+function FeeRules() {
+  return <details className="hub-more"><summary>What counts as a fee difference</summary>
+    <Paragraph>These are my assumptions, one per rule. Tell Instinct to change, remove or add a rule.</Paragraph>
+    <Bullets items={FEE_RULES.map((r) => `${r.label}: ${r.how}`)} />
+    <Caption>Rooms are matched by room number. A row that only has an OPERA code such as 9004 (the code pattern is set in diff.ts) and no portal row is listed under Only in OPERA and marked as looking like an account code.</Caption>
+  </details>;
+}
+
+function Names({ td }) {
+  const [f, setF] = useState('To check');
+  const all = useMemo(() => (td ? td.rooms.flatMap(nameRows) : []), [td]);
+  if (!td) return <Group label="Name check"><Empty title="No transaction report loaded">Drop the Hotel Transaction Report (Excel) above. Each room's portal name is compared with its OPERA name.</Empty><NameRules /></Group>;
+  const n = (s) => all.filter((r) => r.status === s).length;
+  const accounts = n('Account row');
+  const rows = all.filter((r) => (f === 'All rooms' ? true : f === 'To check' ? r.status !== 'Match' && r.status !== 'Account row' : f === 'Close match' ? r.status === 'Close match' : f === 'Partial' ? r.status === 'Partial' : f === 'No match' ? r.status === 'No match' : false));
+  const cls = (s) => (s === 'Match' ? 'hub-ok' : s === 'Partial' || s === 'Close match' ? 'hub-warn' : s === 'Account row' ? 'hub-meta' : 'hub-bad');
+  return <Group label="Name check">
+    <Paragraph>Portal guest name against OPERA guest name for each room{td.period ? `, report date ${td.period}` : ''}. {all.length - accounts} names compared.</Paragraph>
+    <div className="hub-stat"><Stat n={n('Match')} l="Match" /><Stat n={n('Close match')} l="Close match" /><Stat n={n('Partial')} l="Partial: shares a word" /><Stat n={n('No match')} l="No match" /><Stat n={n('No portal name')} l="OPERA name, no portal name" /></div>
+    <div className="hub-bar"><Seg value={f} set={setF} options={['To check', 'Close match', 'Partial', 'No match', 'All rooms']} /></div>
+    <Caption>{rows.length} rows shown.{accounts ? ` ${accounts} account or group rows (9xxx codes) are left out, they have no guest name in the portal.` : ''}</Caption>
+    <div className="hub-list">{rows.map((r, i) => <div className="hub-card" key={i}>
+      <div className="hub-card-top"><div className="hub-card-name">Room {r.room}</div><div className={cls(r.status)}>{r.status}</div></div>
+      <div className="hub-meta">Portal: {r.portal || 'none'}</div>
+      <div className="hub-meta">OPERA: {r.opera || 'none'}</div>
+    </div>)}</div>
+    <div className="hub-actions"><CopyButton text={namesCopyText(td)} label="Copy list of names to check" variant="secondary" compact /></div>
+    <NameRules />
+  </Group>;
+}
+function NameRules() {
+  return <details className="hub-more" open><summary>How names are matched</summary>
+    <Bullets items={[
+      'Match: every word of the shorter name is found in the other name. Order does not matter, so "Saleh,Muqbel,Mr." matches "Muqbel Musleh Naji Musleh Saleh". Capital letters, commas, hyphens, accents and titles (Mr, Mrs, Ms, Dr) are ignored.',
+      'Close match: not exact, but every word of the shorter name has a near twin in the other name. A near twin is one letter different (Karifala / Karifalla), the start of the other word (Sale / Saleh, Matt / Matthew), or two words written as one (Abdul Rehman / Abdulrehman). Shown separately so you can still see it.',
+      'Partial: not exact or close, but at least one word is shared. Usually a spelling difference, a short or cut-off name, or a different guest in the same room. Worth a look.',
+      'No match: no word in common.',
+      'Exact Match stays strict. Close match is the looser tier and never hidden: it has its own count and filter, and is included in the copied list.',
+    ]} />
+    <Caption>Tell Instinct if the Close match tier is too loose or too strict and it will be changed.</Caption>
+  </details>;
+}
+
+function exportSheets({ td, tdAll, hidden, mode, money, moneyText, pax, paxText, names, nameText, rooms, longStay, longText }) {
+  const P = [['Front desk problems'], [td && td.period ? `Transaction report date ${td.period}` : '']];
+  const bold = new Set([0]);
+  const head = (t) => { P.push([]); bold.add(P.length); P.push([t]); bold.add(P.length - 1); };
+  head(td ? `Money: fee differences (${money.length} rooms)` : 'Money: transaction report not loaded');
+  if (td) { P.push(['Room', 'Reason']); bold.add(P.length - 1); money.forEach((e) => P.push([e.room, moneyText(e)])); if (hidden.length) P.push(['', `${hidden.length} rooms with 0 fee are hidden (${mode}). See the Hidden rooms sheet.`]); }
+  if (td) { head(`Long stay: 0 fee on both sides (${longStay.length} rooms)`); P.push(['Room', 'Reason']); bold.add(P.length - 1); longStay.forEach((e) => P.push([e.room, longText(e)])); }
+  head(rooms ? `Guest count: OPERA against VICAS (${pax.length} rooms)` : 'Guest count: not loaded');
+  if (rooms) { P.push(['Room', 'Reason', 'OPERA', 'VICAS', 'Status']); bold.add(P.length - 1); pax.forEach((r) => P.push([r.room, paxText(r), r.opera, r.vicas, r.status])); }
+  head(td ? `Names to check (${names.length})` : 'Names to check: not loaded');
+  if (td) { P.push(['Room', 'Portal name', 'OPERA name', 'Result']); bold.add(P.length - 1); names.forEach((r) => P.push([r.room, r.portal, r.opera, r.status])); }
+  const sheets = [{ name: 'Problems', rows: P, widths: [10, 70, 24, 10, 18], boldRows: bold }];
+  if (td) {
+    const T = [['Transaction ID', 'Room No', 'Guest Name', 'TD Fees', '', 'ROOM', 'GUEST_FULL_NAME', 'TD Fees', 'Code']]; let ps = 0; let os = 0;
+    td.rooms.forEach((e) => { const n = Math.max(e.p.length, e.o.length); for (let i = 0; i < n; i++) { const p = e.p[i]; const o = e.o[i]; if (p) ps += p.fee || 0; if (o) os += o.fee || 0; T.push([p ? p.tid : '', p ? p.room : '', p ? p.name : '', p ? p.fee : null, '', o ? o.room : '', o ? o.name : '', o ? o.fee : null, o ? o.code : '']); } });
+    T.push([]); T.push(['Total', '', '', ps, '', '', '', os, '']);
+    sheets.push({ name: 'Transaction report', rows: T, widths: [22, 10, 34, 9, 3, 9, 34, 9, 8], boldRows: new Set([0, T.length - 1]) });
+    const H = [['Room', 'Portal fee', 'OPERA fee', 'Reason hidden']]; hidden.forEach((e) => { const f = feeSums(e); H.push([e.room, f.p, f.o, mode]); });
+    (tdAll.dropped || []).forEach((x) => H.push([x.room, '', '', `0-fee row removed beside a paid row (${x.side}: ${x.name})`]));
+    sheets.push({ name: 'Hidden rooms', rows: hidden.length || (tdAll.dropped || []).length ? H : [['No rooms hidden']], widths: [10, 12, 12, 24], boldRows: new Set([0]) });
+  }
+  return sheets;
+}
+
+function Problems({ td, tdAll, rooms, half, zero, hidden, mode, longStay }) {
+  const feeIds = ['fee', 'onlyPortal', 'onlyOpera'];
+  const money = td ? td.rooms.filter((e) => !zeroHidden(e, ZERO_MODES[0]) && (e.issues.some((i) => feeIds.includes(i.id)) || zeroProblem(e))) : [];
+  const moneyText = (e) => (zeroProblem(e) && !e.issues.some((i) => feeIds.includes(i.id)) ? 'Fee is 0 on both sides but the names differ (see Names)' : '') || e.issues.filter((i) => feeIds.includes(i.id)).map((i) => (i.id === 'fee' ? i.text : i.id === 'onlyOpera' ? (e.accountLike ? 'In OPERA only, looks like an account or group code' : 'In OPERA only, not in the portal report') : 'In the portal report only, not in OPERA') + (e.moved ? (i.id === 'onlyOpera' ? ` (the OPERA Journal says the guest moved from room ${e.moved}, the portal has it under room ${e.moved})` : ` (the OPERA Journal says the guest moved, OPERA posted it under room ${e.moved})`) : '')).join('; ');
+  const longText = (e) => { const f = feeSums(e); return `Long stay: fee 0 (portal ${f.p}, OPERA ${f.o})${!e.p.length ? ', not in the portal report' : !e.o.length ? ', not in OPERA' : ', names match'}`; };
+  const pax = rooms ? rooms.rows.filter((r) => r.status !== 'OK') : [];
+  const paxText = (r) => (r.diff < 0 ? `VICAS has more guests than OPERA (OPERA ${r.opera}, VICAS ${r.vicas})` : `OPERA has more guests than VICAS (OPERA ${r.opera}, VICAS ${r.vicas})`);
+  const names = tdAll ? tdAll.rooms.flatMap(nameRows).filter((r) => r.status !== 'Match' && r.status !== 'Account row') : [];
+  const nameText = (r) => `Portal "${r.portal || '-'}", OPERA "${r.opera || '-'}" (${r.status.toLowerCase()})`;
+  const copy = [
+    td ? `MONEY: fee differences (${money.length} rooms${hidden.length ? `, ${hidden.length} rooms with 0 fee hidden (${mode})` : ''})` : 'MONEY: transaction report not loaded',
+    ...money.map((e) => `${e.room}: ${moneyText(e)}`),
+    '',
+    td ? `LONG STAY: 0 fee on both sides (${longStay.length} rooms)` : '',
+    ...longStay.map((e) => `${e.room}: ${longText(e)}`),
+    '',
+    rooms ? `GUEST COUNT: OPERA vs VICAS (${pax.length} rooms)` : 'GUEST COUNT: room count not loaded',
+    ...pax.map((r) => `${r.room}: ${paxText(r)}`),
+    '',
+    td ? `NAMES TO CHECK (${names.length})` : '',
+    ...names.map((r) => `${r.room}: ${nameText(r)}`),
+  ].join('\n').trim();
+  const Sec = ({ k, title, why, count, note, children }) => <details className="hub-sec hub-fold" data-k={k} open={count === null || count > 0 ? true : undefined}><summary className="hub-h3"><span className="hub-sum-t">{title}</span>{count === null || k !== 'long' ? '' : <span className={'hub-count' + (count > 0 ? ' has' : '')}>{count}</span>}</summary><div className="hub-fold-body">{why && <p className="hub-why">{why}</p>}{note && <Caption>{note}</Caption>}{children}</div></details>;
+  const Row = ({ room, text, tag }) => <div className="hub-row"><span className="hub-room">{room}</span><span className="hub-reason">{text}</span>{tag && <span className="hub-pill">{tag}</span>}</div>;
+  if (!td && !rooms) return <Group label="Problems"><Empty title="Nothing loaded yet">{half ? half : 'Drop the transaction report and the room count file above, or both in-house PDFs. Rooms with a problem will be listed here, with the reason for each.'}</Empty></Group>;
+  return <Group label="Problems">
+    <div className="hub-stat hub-stat3"><Stat n={td ? money.length : '–'} l="Fee problems" /><Stat n={rooms ? pax.length : '–'} l="Guest count" /><Stat n={td ? names.length : '–'} l="Names to check" /></div>
+    {td && <details className="hub-more"><summary>Options: hide long stay rooms</summary>{zero}</details>}
+    <div className="hub-actions"><CopyButton text={copy} label="Copy the whole list" variant="primary" compact />
+</div>
+    <Sec k="money" title="Fees that do not match" why="Rooms where the portal fee and the OPERA fee are different." count={td ? money.length : null} note={td ? '' : 'Drop the transaction report to see this.'}>
+      <div className="hub-list">{money.map((e) => <Row key={e.room} room={e.room} text={moneyText(e)} />)}</div>
+      {td && !money.length && <Caption>No fee differences.</Caption>}
+    </Sec>
+    {td && <Sec k="long" title="Long stay rooms" why="Rooms with 0 fee on both sides. Listed so none is lost." count={longStay.length} note="Shown here so none is lost. Rooms that total 0 on both sides: on one side only, or on both sides with matching names. Total 0 on both sides with names that differ is a problem and is listed under Money.">
+      <div className="hub-list">{longStay.map((e) => <Row key={e.room} room={e.room} text={longText(e)} tag="Long stay" />)}</div>
+      {!longStay.length && <Caption>No long stay rooms.</Caption>}
+    </Sec>}
+    <Sec k="guest" title="Guest count differences" why="Rooms where OPERA and VICAS show a different number of guests." count={rooms ? pax.length : null} note={rooms ? (rooms.outside.length ? `${rooms.outside.length} rooms are in the data but not in the ROOM_LIST sheet, so they are not checked here (${rooms.outside.map((o) => o.room).join(', ')}).` : '') : (half || 'Drop the room count file, or both in-house PDFs (VICAS and OPERA), to see this.')}>
+      <div className="hub-list">{pax.map((r) => <Row key={r.room} room={r.room} text={paxText(r)} />)}</div>
+      {rooms && !pax.length && <Caption>All guest counts match.</Caption>}
+    </Sec>
+    <Sec k="names" title="Guest names to check" why="Rooms where the portal name and the OPERA name are not the same." count={td ? names.length : null} note={td ? 'Only a hint. The name on the portal and in OPERA are not the same. Full detail is on the TD problems tab.' : 'Drop the transaction report to see this.'}>
+      <div className="hub-list">{names.map((r, i) => <Row key={i} room={r.room} text={nameText(r)} />)}</div>
+    </Sec>
+  </Group>;
+}
+
+function RoomCheck({ fileRes, ro, setRo, rv, setRv }) {
+  const [f, setF] = useState('Mismatches');
+  const res = useMemo(() => fileRes || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [fileRes, ro, rv]);
+  const bad = res ? res.rows.filter((r) => r.status !== 'OK') : [];
+  const shown = res ? (f === 'Mismatches' ? bad : res.rows) : [];
+  const n = (s) => (res ? res.rows.filter((r) => r.status === s).length : 0);
+  return <Group label="Guest count check">
+    <Paragraph>OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below.</Paragraph>
+    <div className="hub-grid two">
+      <div><label className="hub-label" htmlFor="hub-ro">OPERA: room, adults, children (one room per line)</label><textarea id="hub-ro" className="hub-box hub-note" spellCheck={false} value={ro} onChange={(e) => setRo(e.target.value)} placeholder={'301 3 0\n302 1 0'} /></div>
+      <div><label className="hub-label" htmlFor="hub-rv">VICAS: one room per person (one per line)</label><textarea id="hub-rv" className="hub-box hub-note" spellCheck={false} value={rv} onChange={(e) => setRv(e.target.value)} placeholder={'301\n301\n301\n302'} /></div>
+    </div>
+    {res && <>
+      <div className="hub-stat"><Stat n={res.rows.length} l="Rooms checked" /><Stat n={n('OK')} l="OK" /><Stat n={n('Missing in VICAS')} l="Missing in VICAS" /><Stat n={n('Extra in VICAS')} l="Extra in VICAS" /><Stat n={res.operaTotal} l="OPERA guests" /><Stat n={res.vicasTotal} l="VICAS guests" /></div>
+      {res.outside.length > 0 && <Callout title={`${res.outside.length} rooms are not in ROOM_LIST`} tone="warning">{res.outside.map((o) => `${o.room} (OPERA ${o.opera}, VICAS ${o.vicas})`).join(', ')}. They are not checked above, and the totals include them.</Callout>}
+      <div className="hub-bar"><Seg value={f} set={setF} options={['Mismatches', 'All rooms']} /></div>
+      <div className="hub-list">{shown.map((r) => <div className="hub-card" key={r.room}><div className="hub-card-top"><div className="hub-card-name">Room {r.room}</div><div className={r.status === 'OK' ? 'hub-ok' : 'hub-bad'}>{r.status}</div></div><div className="hub-meta">OPERA {r.opera} · VICAS {r.vicas} · Difference {r.diff}</div></div>)}</div>
+      {!shown.length && <Caption>No rooms in this view.</Caption>}
+      <div className="hub-actions"><CopyButton text={roomCopyText(res)} label="Copy list of mismatches" variant="secondary" compact /></div>
+    </>}
+    {!res && <Empty title="Nothing loaded">Results appear here as soon as a file or the lists are loaded.</Empty>}
+    <Caption>Difference is OPERA minus VICAS. Status wording is the one your FINAL_CHECK sheet uses: OK, Missing in VICAS, Extra in VICAS.</Caption>
+  </Group>;
+}
+
+
+const R4 = (r) => String(r).padStart(4, '0');
+const money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function Payments({ inh, log }) {
+  const [basis, setBasis] = useState(PAY.NIGHTS_BASIS === 'full' ? 'Full stay' : 'Remaining nights');
+  const [scope, setScope] = useState('');
+  const [noCo, setNoCo] = useState(false); const [only, setOnly] = useState('Needs attention');
+  const cfg = useMemo(() => ({ ...PAY, NIGHTS_BASIS: basis === 'Full stay' ? 'full' : 'remaining' }), [basis]);
+  const res = useMemo(() => (inh ? payRowsFor(inh, log, cfg) : null), [inh, log, cfg]);
+  if (!inh) return <Group label="Payment check"><Empty title="Drop the in-house report">Drop the OPERA "Guests INH - By Room" PDF (and the User Activity Log with Check In lines) in the box at the top.</Empty></Group>;
+  const sc = scope || (log ? 'Check-in log rooms' : 'All in-house');
+  const base = sc === 'All in-house' || !log ? res.all : res.logRows;
+  const rows = base.filter((r) => r.missing || !(noCo && r.companyBilled)).filter((r) => only === 'All' || r.missing || r.dateDiffers || r.status !== 'Paid enough');
+  const cnt = (st) => base.filter((r) => !r.missing && r.status === st && !(noCo && r.companyBilled)).length;
+  const tone = (r) => (r.missing || r.status === 'Not paid' ? 'hub-bad' : r.status === 'Paid, not enough' ? 'hub-warn' : 'hub-ok');
+  const text = rows.map((r) => r.missing ? `${R4(r.room)} checked in per log, not in the in-house list` : `${R4(r.room)} ${r.status}: balance ${money(r.bal)}, expected ${money(r.expected)} (${r.nights} nights)`).join('\n');
+  return <Group label="Payment check">
+    <Paragraph>{`Expected = (Rate Amount x ${PAY.MULTIPLIER} + ${PAY.PER_NIGHT_FEE}) x nights. A negative Balance is money the guest has paid. Paid enough means the negative balance covers the expected amount (within ${PAY.TOLERANCE}).`}</Paragraph>
+    <div className="hub-bar"><Seg value={basis} set={setBasis} options={['Remaining nights', 'Full stay']} /></div>
+    <Caption>{basis === 'Remaining nights' ? `Nights from the report date (${inh.repDate}) to departure, because the Balance already includes the nights stayed so far.` : 'Nights from Arrival to Departure as printed.'}</Caption>
+    {log && <div className="hub-bar"><Seg value={sc} set={setScope} options={['Check-in log rooms', 'All in-house']} /></div>}
+    <div className="hub-stat"><Stat n={base.filter((r) => !r.missing).length} l="Rooms" /><Stat n={cnt('Paid enough')} l="Paid enough" /><Stat n={cnt('Paid, not enough')} l="Paid, not enough" /><Stat n={cnt('Not paid')} l="Not paid" />{log && sc !== 'All in-house' && <Stat n={res.logRows.filter((r) => r.missing).length} l="Not in in-house" />}</div>
+    <div className="hub-bar"><Seg value={only} set={setOnly} options={['Needs attention', 'All']} /><label className="hub-check"><input type="checkbox" checked={noCo} onChange={(e) => setNoCo(e.target.checked)} /> Leave out company-billed rooms (C-)</label></div>
+    {log && sc !== 'All in-house' && res.notInLog.length > 0 && <Callout title={`${res.notInLog.length} in-house rooms arrived on the log date but are not in your log`} tone="note">{res.notInLog.map((r) => R4(r.room)).join(', ')}. Checked in by someone else, or not by this user.</Callout>}
+    <div className="hub-list">{rows.map((r, i) => <div className="hub-card" key={i + r.room}>
+      {r.missing ? <><div className="hub-card-top"><div className="hub-card-name">Room {R4(r.room)}</div><div className="hub-bad">Not in the in-house list</div></div><div className="hub-meta">Checked in {r.log.date} {r.log.time}, conf {r.log.conf || '?'}. No room with this number or name in the in-house report (moved, left, or a temporary room).</div></>
+      : <><div className="hub-card-top"><div className="hub-card-name">Room {R4(r.room)}</div><div className={tone(r)}>{r.status}</div></div>
+        <div className="hub-meta">{r.name} · {r.pay} · {r.company || 'no company'} · {r.arr} to {r.dep}{r.companyBilled ? ' · company-billed' : ''}</div>
+        <div className="hub-meta">{`Rate ${money(r.rate)} → ${money(r.perNight)} a night × ${r.nights} night${r.nights === 1 ? '' : 's'} = ${money(r.expected)} expected · Balance ${money(r.bal)} · ${r.status === 'Not paid' ? (r.bal > 0 ? `owes ${money(r.bal)}` : 'no payment') : `${r.diff >= 0 ? 'over by' : 'short by'} ${money(Math.abs(r.diff))}`}`}</div>
+        {r.log && <div className="hub-meta">{`Check-in log: ${r.log.date} ${r.log.time}, conf ${r.log.conf || '?'}${r.movedFrom ? `. Logged in room ${R4(r.movedFrom)}, matched by name to this room.` : ''}${r.dateDiffers ? '. Arrival date differs from the log.' : ''}`}</div>}</>}
+    </div>)}</div>
+    {!rows.length && <Caption>Nothing to show in this view.</Caption>}
+    <div className="hub-actions"><CopyButton text={text} label="Copy this list" variant="secondary" compact /></div>
+  </Group>;
+}
+
+function CheckinLog({ res }) {
+  const [view, setView] = useState('Summary'); const [q, setQ] = useState(''); const [clean, setClean] = useState(false);
+  const sum = useMemo(() => (res ? summarize(res.rows, clean) : null), [res, clean]);
+  if (!res) return <Group label="Check-in log"><Empty title="No monthly log loaded">Drop the monthly check-in workbook (one sheet per day) above.</Empty></Group>;
+  const flagged = res.rows.filter((r) => r.flags.length);
+  const kinds = {}; flagged.forEach((r) => r.flags.forEach((x) => { const k = x.replace(/:.*$/, '').replace(/\d+/g, 'N'); kinds[k] = (kinds[k] || 0) + 1; }));
+  const rows = (view === 'Flagged' ? flagged : res.rows).filter((r) => !q || [r.name, r.room, r.conf, r.nat, r.origin, r.email, r.source, r.heard, r.sheet].join(' ').toLowerCase().includes(q.toLowerCase()));
+  return <Group label="Check-in log">
+    <Paragraph>{res.rows.length} check-in rows from {res.perSheet.length} day sheets. {flagged.length} rows are flagged. Values are shown exactly as typed, nothing is moved or corrected.</Paragraph>
+    <div className="hub-bar"><Seg value={view} set={setView} options={['Summary', 'All rows', 'Flagged']} />
+      {view === 'Summary' ? <FileButton variant={clean ? 'primary' : 'secondary'} compact onClick={() => setClean(!clean)}>{clean ? 'Counting rows without flags only' : 'Counting all rows'}</FileButton> : <input aria-label="Search" placeholder="Search name, room, confirmation, country" value={q} onChange={(e) => setQ(e.target.value)} />}</div>
+    {view === 'Summary' && <>
+      <div className="hub-stat"><Stat n={sum.total} l="Check-ins" /><Stat n={sum.walk} l="Walk-ins" /><Stat n={sum.total ? Math.round((sum.walk / sum.total) * 1000) / 10 + '%' : '0%'} l="Walk-in share" /><Stat n={sum.distinctNats} l="Nationalities" /><Stat n={sum.heardCount} l="How-heard answers" /></div>
+      <Caption>Walk-in means the Booking Source says walk in, walk-in or walkin, in any case. Nationalities and how-heard answers are grouped by exact text ignoring case and spaces, so "Website" and "Web" stay separate.</Caption>
+      <div className="hub-grid two">
+        <div><label className="hub-label">Per day</label>{sum.days.map((d) => <div className="hub-meta" key={d.sheet}>{d.sheet}: {d.n} check-ins, {d.w} walk-ins</div>)}</div>
+        <div><label className="hub-label">Nationalities</label>{sum.nats.map((x) => <div className="hub-meta" key={x.label}>{x.label}: {x.n}</div>)}</div>
+        <div><label className="hub-label">How guests heard about us</label>{sum.heard.map((x) => <div className="hub-meta" key={x.label}>{x.label}: {x.n}</div>)}</div>
+        <div><label className="hub-label">What is flagged</label>{Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => <div className="hub-meta" key={k}>{k}: {n}</div>)}</div>
+      </div>
+    </>}
+    {view !== 'Summary' && <>
+      <Caption>{rows.length} rows shown.</Caption>
+      <div className="hub-cards">{rows.map((r, i) => <div className="hub-card" key={i}>
+        <div className="hub-card-top"><div className="hub-card-name">{r.name || 'No name'}</div><div className="hub-card-name">{r.room}</div></div>
+        <div className="hub-meta">{[r.sheet, r.conf && `Conf ${r.conf}`, r.purpose, r.nights && `${r.nights} nts`, r.nat, r.origin && `from ${r.origin}`, r.email, r.source, r.heard].filter(Boolean).join(' · ')}</div>
+        {r.flags.map((x, k) => <div className="hub-meta hub-bad" key={k}>{x}</div>)}
+      </div>)}</div>
+      <div className="hub-wide"><table className="hub-table"><thead><tr>{['Sheet', 'Row', 'Room', 'Conf', 'Name', 'Purpose', 'Nights', 'Nationality', 'Origin', 'Email', 'Source', 'Heard', 'Flags'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}><td>{r.sheet}</td><td>{r.rowNo}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}</td><td>{r.purpose}</td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.source}</td><td>{r.heard}</td><td className="hub-bad">{r.flags.join('; ')}</td></tr>)}</tbody></table></div>
+    </>}
+    <Caption>Flags: room is not a number, confirmation number not 9 digits or repeated, name missing or an email, Purpose of Stay and countries not in your Lists sheet, Night of Stay not a whole number, Email column without an email or N/A, empty Booking Source or how-heard, Date or Day not matching the sheet. Repeated header rows are skipped ({res.headerRows}) and empty template rows are ignored.</Caption>
+  </Group>;
+}
+
+function SheetTab({ ar, hist, mem, imm, log }) {
+  const [view, setView] = useState('My check-ins');
+  const [head, setHead] = useState(false); const [fill, setFill] = useState(true);
+  // Returning guests: the latest values from check-in logs loaded in this visit, matched by name. Never stored.
+  const known = useMemo(() => {
+    const m = new Map(); const ok = (v) => v && !/@/.test(v) && !/^\d+$/.test(v);
+    const put = (name, purpose, nat, last) => { const k = guestKey(name); if (!k || k.split(' ').length < 2) return; const e = m.get(k) || { name: String(name).replace(/^(mr|mrs|ms|miss|mstr|dr|prof)\.?\s+/i, '') }; if (ok(purpose)) e.purpose = purpose; if (ok(nat)) e.nat = nat; if (last) e.last = last; m.set(k, e); };
+    mem.forEach((r) => put(r.name, r.purpose, r.nat, r.last));
+    if (imm) imm.guests.forEach((g) => put(g.own, '', g.nat, g.arr));
+    [...hist].sort((a, b) => a.month.localeCompare(b.month)).forEach((h) => cleanLog(h.res.rows, h.res.lists).rows.forEach((r) => put(r.name, r.purpose, r.nat, r.sheetIso)));
+    return m;
+  }, [hist, mem, imm]);
+  const rows = useMemo(() => sheetRows(ar.recs).map((r, ri) => {
+    const rec = ar.recs[ri]; const cells = [...r.cells]; const notes = [...r.notes]; let sug = false; let immNat = null; let noNat = false;
+    if (imm) { const x = nationalityFor(rec, imm.guests); if (x && x.nat) { cells[7] = x.nat; immNat = x.how; notes.push(`Nationality from the Immigration report (matched by ${x.how}).`); sug = true; } else if (x && x.amb) notes.push('Immigration report: several guests in this room, nationality not guessed.'); else if (x && x.nat === '') noNat = true; }
+    if (fill && known.size) {
+      const e = known.get(guestKey(r.cells[4]));
+      if (e) { const got = []; [[5, 'purpose', 'Purpose'], [7, 'nat', 'Nationality']].forEach(([i, f, l]) => { if (!cells[i] && e[f]) { cells[i] = e[f]; got.push(l); } }); if (got.length) { notes.push(`Returning guest (last seen ${e.last}): ${got.join(', ')} suggested from your guest memory. Check before using.`); sug = true; } }
+    }
+    if (ORIGIN_SAME_AS_NATIONALITY && cells[7] && !cells[8]) cells[8] = cells[7];
+    return { cells, notes, sug, noNat: noNat && !cells[7] };
+  }), [ar, known, fill, imm]);
+  const noNatRooms = rows.filter((r) => r.noNat).map((r) => r.cells[2] || r.cells[4]);
+  const immHit = imm ? rows.filter((r) => r.notes.some((n) => n.startsWith('Nationality from the Immigration'))).length : 0;
+  const nSug = rows.filter((r) => r.sug).length;
+  if (!ar.recs.length) return <Group label="Check-in sheet rows"><Empty title="No Arrivals report loaded">Drop the Arrivals: Detailed report (PDF) in the box at the top.</Empty></Group>;
+  const lm = useMemo(() => (log ? matchLog(ar.recs, log) : null), [ar, log]);
+  const mine = !!lm && view === 'My check-ins';
+  const shown = mine ? rows.filter((r, i) => lm.by.has(i)) : rows;
+  const logDates = log ? [...new Set(log.rows.map((g) => g.date))].join(', ') : '';
+  const text = sheetTsv(shown, head);
+  const flagged = shown.filter((r) => r.notes.length).length;
+  return <Group label="Check-in sheet rows">
+    {log && <div className="hub-bar"><Seg value={view} set={setView} options={['My check-ins', 'All arrivals']} /></div>}
+    {lm && <Caption>{`Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm.by.size} matched to the Arrivals report (${['confirmation number', 'room and date', 'name'].map((h) => [...lm.by.values()].filter((x) => x.how === h).length + ' by ' + h).join(', ')}).${mine ? ' Showing only your check-ins.' : ''}`}</Caption>}
+    {lm && lm.unmatched.length > 0 && <Callout title={`${lm.unmatched.length} of your check-ins are not in the Arrivals report`} tone="warning">{lm.unmatched.map((g) => `room ${String(g.room).padStart(4, '0')} (conf ${g.conf || '?'}, checked in ${g.date})`).join('; ')}. {lm.by.size === 0 ? 'None matched: the Arrivals report is probably for a different day than the log. ' : ''}They are left out of the rows below. Temporary rooms or guests who arrived on another day will show here.</Callout>}
+    <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel is the same as Nationality when Nationality is filled. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>
+    <div className="hub-actions"><CopyButton text={text} label="Copy rows for Excel" variant="primary" compact />
+      <label className="hub-check"><input type="checkbox" checked={head} onChange={(e) => setHead(e.target.checked)} />Include the header row</label>
+      <label className="hub-check"><input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />Fill returning guests from earlier check-in logs</label></div>
+    <Caption>{known.size ? `${known.size} guests in memory (${mem.length} from a guest memory file, ${hist.length} check-in log${hist.length === 1 ? '' : 's'}): ${nSug} returning guests filled, marked as suggestions in the notes. Matched by name only.` : 'Nothing is remembered yet. Drop your guest memory file, or monthly check-in workbooks, in the box at the top. The hub stores nothing, so do this each visit.'}</Caption>
+    {noNatRooms.length > 0 && <Callout title="Nationality missing" tone="note">{`Nationality is not printed in the Immigration report for room${noNatRooms.length === 1 ? '' : 's'} ${noNatRooms.join(', ')}. Type it yourself.`}</Callout>}
+    {imm && <Caption>{`Immigration report: ${imm.guests.length} guests read. Nationality filled for ${immHit} of ${rows.length} arrivals. It only matches guests with the same arrival date, so arrivals who have not checked in yet are not in it.`}</Caption>}
+    {known.size > 0 && <div className="hub-actions"><CopyButton variant="secondary" compact label="Copy guest memory (paste into Excel)" text={toTsv([['Name', 'Purpose of Stay', 'Nationality', 'Last seen'], ...[...known.values()].sort((a, b) => a.name.localeCompare(b.name)).map((e) => [e.name, e.purpose || '', e.nat || '', e.last || ''])])} /></div>}
+    {known.size > 0 && <Caption>Keep this file on your own device. It holds guest names, so treat it like guest data. Drop it again next time.</Caption>}
+    <Caption>Click a cell in the sheet where the Day column starts, then paste. {flagged} rows have a note below.</Caption>
+    <div className="hub-cards">{shown.map((r, i) => <div className="hub-card" key={i}>
+      <div className="hub-card-top"><div className="hub-card-name">{r.cells[4] || 'No name'}</div><div className="hub-card-name">{r.cells[2] || 'No room'}</div></div>
+      <div className="hub-meta">{r.cells[0]} {r.cells[1]}, conf {r.cells[3] || '-'}, {r.cells[6]} nights{r.cells[10] ? `, ${r.cells[10]}` : ''}{r.cells[11] ? ` (${r.cells[11]})` : ''}</div>
+      {r.notes.length > 0 && <div className="hub-warn">{r.notes.join('. ')}</div>}</div>)}</div>
+    <div className="hub-wide"><table className="hub-table"><thead><tr>{SHEET_COLS.map((h) => <th key={h}>{h}</th>)}<th>Note</th></tr></thead>
+      <tbody>{shown.map((r, i) => <tr key={i}>{r.cells.map((c, j) => <td key={j}>{c}</td>)}<td className="hub-warn">{r.notes.join('. ')}</td></tr>)}</tbody></table></div>
+  </Group>;
+}
+function SavedPanel({ st, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }) {
+  const [sure, setSure] = useState(false);
+  const today = todayIso();
+  const pick = (t, d) => { const ns = { ...st, ['active' + t]: d }; persist(ns); };
+  const total = st.A.length + st.D.length;
+  const line = (t, name) => { const days = daysOf(st, t); const act = st['active' + t]; if (!days.length) return <div className="hub-meta">{name}: nothing saved yet.</div>; return <div className="hub-card"><div className="hub-card-top"><span className="hub-card-name">{name}</span><span className="hub-tag">{st[t].filter((r) => dayOf(t, r) === act).length} shown</span></div>
+    <div className="hub-meta">Showing {act}{act && act < today ? ' (older than today)' : ''}. Saved days: {days.length}.</div>
+    <div className="hub-seg" style={{ marginTop: 6 }}>{days.map((d) => <button key={d} type="button" aria-pressed={d === act} onClick={() => pick(t, d)}>{d.slice(5)}</button>)}</div></div>; };
+  return <Group label="Saved on this device">
+    <details className="hub-more hub-how"><summary>How saving works</summary><p className="hub-meta">Arrivals and Departures stay here after you close the page, in this browser only. A newer report for the same day is merged in: new bookings added, missing ones removed, changed ones updated. Other days stay as they are. Days older than 3 days are dropped. Guest names, notes and emails are never saved. Other report types are still read fresh each time. The web page keeps the newest day or two that fits; the app keeps more.</p></details>
+    {truncated && <Callout title="Storage full" tone="warning">This day is too big to save fully on the web page. What you see now is complete, but after reloading, part of it will be gone. The phone app keeps it all.</Callout>}
+    {storeMsg ? <Caption>{storeMsg}</Caption> : null}
+    {line('A', 'Arrivals')}{line('D', 'Departures')}
+    {diffs.length > 0 && <div className="hub-sec"><h3 className="hub-h3">Last uploads</h3>{diffs.map((d, i) => <div key={i} className="hub-card"><div className="hub-card-top"><span className="hub-card-name">{d.type === 'A' ? 'Arrivals' : 'Departures'} {d.day}</span><span className="hub-tag">{d.total} in report</span></div>
+      <div className="hub-meta">{d.same ? 'Same report again. Nothing new to merge. ' : d.first ? 'First time for this day. ' : ''}{d.added.length} added, {d.removed.length} removed, {d.changed.length} changed{d.pruned ? ', ' + d.pruned + ' old cleared' : ''}.</div>
+      {d.added.length > 0 && <div className="hub-meta"><b>Added:</b> {d.added.slice(0, 12).join(', ')}{d.added.length > 12 ? ' ...' : ''}</div>}
+      {d.removed.length > 0 && <div className="hub-meta"><b>Removed:</b> {d.removed.slice(0, 12).join(', ')}{d.removed.length > 12 ? ' ...' : ''}</div>}
+      {d.changed.slice(0, 10).map((c, j) => <div key={j} className="hub-meta"><b>Changed {c.label}:</b> {c.fields.join(', ')}</div>)}</div>)}</div>}
+    <div className="hub-actions"><FileButton variant={sure ? 'primary' : 'secondary'} compact disabled={!total} onClick={() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; } clearAll(); setDiffs([]); setSure(false); }}>{sure ? 'Tap again to delete all saved reports' : 'Clear all saved reports'}</FileButton></div>
+  </Group>;
+}
+
+function BookingLookup({ all, checkin, actLog, hist, payIn, traces }) {
+  const [q, setQ] = useState('');
+  const digits = q.replace(/\D/g, '');
+  const toIso = (x) => { const t = String(x || '').trim(); let m = t.match(/^(\d{4})-(\d\d)-(\d\d)/); if (m) return t.slice(0, 10); m = t.match(/^(\d\d)[-/.](\d\d)[-/.](\d{2,4})$/); if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2] + '-' + m[1]; return ''; };
+  const payRows = Array.isArray(payIn) ? payIn : (payIn && payIn.rows) || [];
+  const m = (c) => { const d = String(c || '').replace(/\D/g, ''); return d && (d === digits || (digits.length >= 6 && d.includes(digits))); };
+  const cards = [];
+  if (digits.length >= 4) {
+    all.filter((r) => r.type === 'A' && m(r.conf)).forEach((r) => {
+      const rows = [['Source', 'Arrivals report'], ['Room', r.room || 'not assigned yet'], ['Arrival', r.arr + (r.arrTime ? ' at ' + r.arrTime : '')], ['Departure', r.dep], ['Nights', r.nts], ['Room type', r.roomType], ['Guests', r.adl + ' adults' + (r.chl ? ', ' + r.chl + ' children' : '')], ['Rate code', r.rate], ['Market / source', [r.mkt, r.src].filter(Boolean).join(' / ')], ['Status', r.status], ['Company / agent', r.company], ['Block', r.block], ['Payment', r.pay]];
+      const room = r.room && r.room.replace(/^0+(?=\d)/, '');
+      if (room) {
+        const d = all.find((x) => x.type === 'D' && String(x.room).replace(/^0+(?=\d)/, '') === room && x.dep === r.dep);
+        if (d) { rows.push(['Departures report', 'listed']); if (d.depTime) rows.push(['Departure time', d.depTime]); if (d.rate) rows.push(['Rate code (dep.)', d.rate]); if (d.pay) rows.push(['Payment (dep.)', d.pay]); }
+        const p = payRows.find((x) => String(x.room).replace(/^0+(?=\d)/, '') === room && (!toIso(x.dep) || toIso(x.dep) === r.dep));
+        if (p) rows.push(['In-house report', 'Payment ' + (p.pay || '-') + ', rate ' + p.rate + ', balance ' + p.bal + ', authorised ' + p.auth]);
+        const tr = (traces ? traces.rows : []).filter((x) => String(x.room).replace(/^0+(?=\d)/, '') === room && (!toIso(x.dep) || toIso(x.dep) === r.dep));
+        tr.forEach((x) => rows.push(['Trace (' + (x.dept || '') + (x.status ? ', ' + x.status : '') + ')', x.text]));
+      }
+      (r.notes || []).forEach((n) => rows.push(['Notes', n.replace(/^\s*(?:\w+\s+)?Notes?:\s*/i, '')]));
+      (r.flags || []).forEach((f) => rows.push(['Flag', f]));
+      cards.push({ conf: r.conf, rows });
+    });
+    const seen = new Set();
+    [...(checkin ? checkin.rows : []), ...hist.flatMap((h) => h.res.rows)].filter((r) => m(r.conf)).forEach((r) => { const k = r.conf + r.sheetIso + r.room; if (seen.has(k)) return; seen.add(k); const rows = [['Source', 'Check-in sheet'], ['Checked in on', r.sheetIso], ['Room', r.room], ['Nights', r.nights], ['Purpose of stay', r.purpose], ['Booking source', r.source], ['Heard about us', r.heard]]; (r.flags || []).forEach((f) => rows.push(['Flag', f])); cards.push({ conf: r.conf, rows }); });
+    if (actLog) actLog.rows.filter((r) => m(r.conf)).forEach((r) => cards.push({ conf: r.conf, rows: [['Source', 'Check-in log'], ['Checked in', r.date + (r.time ? ' ' + r.time : '')], ['Room', r.room]] }));
+  }
+  const loaded = [all.some((r) => r.type === 'A') ? 'Arrivals' : '', all.some((r) => r.type === 'D') ? 'Departures' : '', checkin || hist.length ? 'Check-in sheet' : '', actLog ? 'Check-in log' : ''].filter(Boolean);
+  return <Group label="Find a booking">
+    <input aria-label="Confirmation number" inputMode="numeric" placeholder="Confirmation number (at least 4 digits)" value={q} onChange={(e) => setQ(e.target.value)} />
+    {digits.length > 0 && digits.length < 4 && <p className="hub-meta">Type at least 4 digits.</p>}
+    {digits.length >= 4 && cards.length === 0 && <Callout title="Not in the loaded reports" tone="warning">{loaded.length ? 'Looked in: ' + loaded.join(', ') + '. Only the Arrivals report, the check-in sheet and the check-in log carry confirmation numbers. Departures and in-house reports do not.' : 'No reports are loaded yet. Drop the Arrivals report or the check-in sheet first.'}</Callout>}
+    {cards.map((c, i) => <div key={i} className="hub-card"><div className="hub-card-top"><span className="hub-card-name">{c.conf}</span></div>{c.rows.filter((x) => x[1] !== '' && x[1] != null).map((x, j) => <div key={j} className="hub-meta"><b>{x[0]}:</b> {String(x[1])}</div>)}</div>)}
+    <p className="hub-meta">Guest names and emails are left out on purpose. Nothing is saved.</p>
+  </Group>;
+}
+
+function Details({ all }) {
+  const [kind, setKind] = useState('All'); const [q, setQ] = useState('');
+  const rows = all.filter((r) => (kind === 'All' || (kind === 'Arrivals') === (r.type === 'A')) && (!q || [r.name, r.nameRaw, r.room, r.lastRoom, r.company, r.conf, r.rate, r.mkt, r.src].join(' ').toLowerCase().includes(q.toLowerCase())));
+  if (!all.length) return <Group label="Arrivals & departures"><Callout title="No reservations yet" tone="note">Drop the Arrivals and Departures reports in the box at the top.</Callout></Group>;
+  return <Group label="Arrivals & departures">
+    <div className="hub-bar">
+      <div className="hub-seg">{['All', 'Arrivals', 'Departures'].map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}</div>
+      <input aria-label="Search" placeholder="Search name, room, company, confirmation" value={q} onChange={(e) => setQ(e.target.value)} />
+    </div>
+    <Caption>{rows.length} of {all.length} reservations.</Caption>
+    <div className="hub-cards">{rows.map((r, i) => <div className="hub-card" key={i}>
+      <div className="hub-card-top"><div className="hub-card-name">{who(r)}</div><div className="hub-card-name">{r.room || (r.lastRoom ? `Was ${r.lastRoom}` : 'No room')}</div></div>
+      <div className="hub-meta"><span className={'hub-tag' + (r.type === 'D' ? ' dep' : '')}>{r.type === 'A' ? 'Arrival' : 'Departure'}</span>{show(r.arr)} to {show(r.dep)}, {r.nts} nts, {r.adl} adl{r.chl ? ` + ${r.chl} chl` : ''}, {r.roomType}</div>
+      <div className="hub-meta">{[r.kind && `${r.kind}: ${r.company}`, r.rate && `Rate ${r.rate}`, r.mkt && `Mkt ${r.mkt}`, r.src && `Src ${r.src}`, r.status && `Status ${r.status}`, r.conf && `Conf ${r.conf}`, r.depTime && `Dep ${r.depTime}`, r.arrTime && `Arr ${r.arrTime}`, r.pay && `Pay ${r.pay}`, r.lastRoom && r.room && `Last room ${r.lastRoom}`].filter(Boolean).join(' · ')}</div>
+    </div>)}</div>
+    <div className="hub-wide"><table className="hub-table"><thead><tr>{['List', 'Room', 'Last room', 'Name', 'Company / agent', 'Arr', 'Dep', 'Nts', 'Adl', 'Chl', 'Type', 'Rate', 'Block', 'Mkt', 'Src', 'Status', 'Conf', 'Time', 'Pay'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}><td>{r.type === 'A' ? 'Arr' : 'Dep'}</td><td>{r.room}</td><td>{r.lastRoom}</td><td>{who(r)}</td><td>{r.company}</td><td>{show(r.arr)}</td><td>{show(r.dep)}</td><td>{r.nts}</td><td>{r.adl}</td><td>{r.chl}</td><td>{r.roomType}</td><td>{r.rate}</td><td>{r.block}</td><td>{r.mkt}</td><td>{r.src}</td><td>{r.status}</td><td>{r.conf}</td><td>{r.depTime || r.arrTime}</td><td>{r.pay}</td></tr>)}</tbody></table></div>
+    <Caption>Blank means the report did not show it. Company names are cut where the report cuts them.</Caption>
+  </Group>;
+}
+
+function Shared({ ar, dr }) {
+  const sh = useMemo(() => sharedNames(ar.recs, dr.recs), [ar, dr]);
+  const line = (r) => `${r.room || 'no room yet'}${r.lastRoom ? `, last room ${r.lastRoom}` : ''} · ${show(r.arr)} to ${show(r.dep)}${r.conf ? ` · conf ${r.conf}` : ''}${r.company ? ` · ${r.company}` : ''}`;
+  // Same guest leaving and arriving on the same day: a new reservation after a departure, so likely an extension.
+  const verdict = (s) => { const hit = s.dep.map((d) => [d, s.arr.find((a) => a.arr === d.dep)]).find((x) => x[1]); if (!hit) return 'Same name, but the dates do not line up (no arrival on the departure day).'; const [d, a] = hit; if (a.conf && d.conf && a.conf === d.conf) return 'Same confirmation number in both lists.'; return `Likely extension: leaves ${show(d.dep)} from room ${d.room || '?'}, new reservation${a.conf ? ' ' + a.conf : ''} arrives the same day${a.room ? ` in room ${a.room}` : ', no room yet'}.`; };
+  return <Group label="Same-name guests">
+    <Paragraph>Names that appear in both Arrivals and Departures. Word order, case and titles are ignored. A name in only one list is not shown.</Paragraph>
+    <Caption>{`Read: ${ar.recs.length} arrivals, ${dr.recs.length} departures.${[['Arrivals', ar], ['Departures', dr]].map(([n, r]) => { const bad = r.check.filter((c) => c.found !== c.printed); return r.recs.length && bad.length ? ` ${n}: totals do not match the report, some lines may not have been read.` : ''; }).join('')}`}</Caption>
+    {!ar.recs.length || !dr.recs.length ? <Callout title={ar.recs.length || dr.recs.length ? `No ${ar.recs.length ? 'departures' : 'arrivals'} read yet` : 'Drop both reports'} tone="note">This check needs both Arrivals and Departures. If you dropped both and one shows 0, its layout may have changed: send me that PDF.</Callout>
+      : !sh.length ? <Callout title="No shared names" tone="note">Both reports were read and no name appears in both lists, so nobody departing today has a new arrival.</Callout>
+      : <div className="hub-list">{sh.map((s) => <div className="hub-card" key={s.key}>
+        <div className="hub-card-name">{who(s.arr[0])}</div>
+        <div className="hub-warn">{verdict(s)}</div>
+        {s.arr.map((r, i) => <div className="hub-meta" key={'a' + i}><span className="hub-tag">Arrival</span>{who(r)} · {line(r)}</div>)}
+        {s.dep.map((r, i) => <div className="hub-meta" key={'d' + i}><span className="hub-tag dep">Departure</span>{who(r)} · {line(r)}</div>)}
+      </div>)}</div>}
+    {sh.length > 0 && <Caption>{sh.length} shared {sh.length === 1 ? 'name' : 'names'}.</Caption>}
+  </Group>;
+}
+
+// Pasted handover lines: "0105 late checkout 2pm" or "0105, 0221 need extra towels". Leading room numbers (3 or 4 digits) become the room, the rest is the note.
+const HANDOVER_ROOM_RE = /^\s*(?:rooms?\s*)?(\d{3,4}(?:\s*(?:,|&|\+|\/|and|\s)\s*\d{3,4})*)\s*[-:.,\u2013]?\s*(.*)$/i;
+const parseLines = (txt) => String(txt || '').split(/\r?\n/).map((l) => l.replace(/^\s*[-*\u2022]\s*/, '').trim()).filter(Boolean).map((l) => { const m = HANDOVER_ROOM_RE.exec(l); if (!m || !m[2]) return m ? { rooms: m[1].match(/\d{3,4}/g).map((x) => x.padStart(4, '0')), text: '' } : { rooms: [], text: l }; return { rooms: m[1].match(/\d{3,4}/g).map((x) => x.padStart(4, '0')), text: m[2] }; });
+const lineText = (x) => `${x.rooms.length ? 'Room ' + x.rooms.join(', ') + (x.text ? ' · ' : '') : ''}${x.text}`;
+
+function Handover({ ar, dr, traces, log, pasted, setPasted }) {
+  const [note, setNote] = useState('');
+  const pl = parseLines(pasted);
+  // Confirmation number is not printed in the Traces report: take it from Arrivals (room and arrival date), then the Check In log, then Departures.
+  const confFor = (t) => { const iso = (d) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`; const k = (x) => String(x).replace(/^0+(?=\d)/, '');
+    const a1 = ar.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); if (a1) return a1.conf;
+    const l1 = log && log.rows.find((g) => g.room === t.room && g.conf); if (l1) return l1.conf;
+    const d1 = dr.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); return d1 ? d1.conf : ''; };
+  const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)).map((t) => ({ ...t, conf: confFor(t) })) : [];
+  const traceLine = (t) => `Room ${String(t.room).padStart(4, '0')}${t.conf ? ` · conf ${t.conf}` : ' · conf not found'} · ${t.text}`;
+  const a = ar.recs; const d = dr.recs;
+  const unassigned = a.filter((r) => !r.room).length;
+  const date = ar.reportDate || dr.reportDate;
+  const needsL = findNeeds(ar.recs); const tn = findTonight(ar.recs);
+  const text = [`Handover${date ? ' ' + show(date) : ''}`, `Arrivals: ${a.length} reservations, ${sum(a, 'adl')} adults${sum(a, 'chl') ? `, ${sum(a, 'chl')} children` : ''}; ${unassigned} without a room yet`, `Departures: ${d.length} reservations, ${sum(d, 'adl')} adults${sum(d, 'chl') ? `, ${sum(d, 'chl')} children` : ''}`, needsL.length > 0 && `\nSpecial requests (${needsL.length}):\n${needsL.map((n) => `Room ${n.room || 'no room yet'} · ${n.text}`).join('\n')}`, (tn.late.length + tn.occ.length) > 0 && `\n${tonightText(ar)}`, traces && `\nOpen traces (${open.length}):\n${open.map(traceLine).join('\n') || 'None'}`, pl.length && `\nNotes from the team (${pl.length}):\n${pl.map(lineText).join('\n')}`, note.trim() && `\nNotes:\n${note.trim()}`].filter(Boolean).join('\n');
+  const stat = (n, l) => <div key={l}><b>{n}</b><span>{l}</span></div>;
+  return <Group label="Shift handover">
+    {!a.length && !d.length && !traces && <Callout title="No reports loaded" tone="note">Drop the Arrivals and Departures reports in the box at the top.</Callout>}
+    <div className="hub-actions"><CopyButton text={text} label="Copy handover sheet" variant="primary" compact /></div>
+    <Caption>One sheet: arrivals, departures, special requests, tonight, open traces and your notes. It shows rooms only, no guest names.</Caption>
+    <div className="hub-stat">{stat(a.length, 'Arrivals')}{stat(sum(a, 'adl') + sum(a, 'chl'), 'Arriving guests')}{stat(unassigned, 'Arrivals with no room')}{stat(d.length, 'Departures')}{stat(sum(d, 'adl') + sum(d, 'chl'), 'Departing guests')}</div>
+    <div className="hub-grid two">
+      <div><label className="hub-label">Arrivals by room type</label>{count(a, (r) => r.roomType).map(([k, n]) => <div className="hub-meta" key={k}>{k}: {n}</div>)}</div>
+      <div><label className="hub-label">Arrivals by source</label>{count(a, (r) => r.src).map(([k, n]) => <div className="hub-meta" key={k}>{k}: {n}</div>)}</div>
+      <div><label className="hub-label">Departures by room type</label>{count(d, (r) => r.roomType).map(([k, n]) => <div className="hub-meta" key={k}>{k}: {n}</div>)}</div>
+      <div><label className="hub-label">Departures by company or agent</label>{count(d, (r) => r.company).slice(0, 8).map(([k, n]) => <div className="hub-meta" key={k}>{k}: {n}</div>)}</div>
+    </div>
+    {traces && <div><label className="hub-label">{`Open traces (${open.length})`}</label>{open.map((t, i) => <div className="hub-card" key={i}><div className="hub-card-top"><div className="hub-card-name">Room {String(t.room).padStart(4, '0')}</div><div className="hub-meta">{t.conf ? `Conf ${t.conf}` : 'Conf not found'}</div></div><div className="hub-meta">{t.text}</div></div>)}{!open.length && <Caption>No open traces.</Caption>}{open.some((t) => !t.conf) && <Caption>The Traces report does not print the confirmation number. It is taken from the Arrivals report or the Check In log when the room matches; drop those too.</Caption>}</div>}
+    <label className="hub-label" htmlFor="hub-p">Paste notes with room numbers (one per line)</label>
+    <textarea id="hub-p" className="hub-box hub-note" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder={'0105 late checkout 2pm\n0221, 0222 extra towels\nKeys box is empty'} />
+    {pl.length > 0 && <div><label className="hub-label">{`Handover rows (${pl.length})`}</label>{pl.map((x, i) => <div className="hub-card" key={i}><div className="hub-card-top"><div className="hub-card-name">{x.rooms.length ? 'Room ' + x.rooms.join(', ') : 'General'}</div></div><div className="hub-meta">{x.text}</div></div>)}</div>}
+    <label className="hub-label" htmlFor="hub-n">Shift notes (typed by you)</label>
+    <textarea id="hub-n" className="hub-box hub-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add anything the next shift should know" />
+    <label className="hub-label">Handover text</label>
+    <div className="hub-pre">{text}</div>
+    <div className="hub-actions"><CopyButton text={text} label="Copy handover text" variant="secondary" compact /></div>
+  </Group>;
+}
+
+const Placeholder = ({ title, what }) => <Group label={title} heading>
+  <Callout title="Not set up yet" tone="note">{what} Tell Instinct in the chat what to include and it will be added here. Nothing is guessed in the meantime.</Callout>
+</Group>;
+
+const confOf = (t, ar, dr, log) => { const iso = (d) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`; const k = (x) => String(x).replace(/^0+(?=\d)/, '');
+  const a1 = ar.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); if (a1) return a1.conf;
+  const l1 = log && log.rows.find((g) => g.room === t.room && g.conf); if (l1) return l1.conf;
+  const d1 = dr.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); return d1 ? d1.conf : ''; };
+
+// Handover news ticker, fixed at the bottom: open traces (room, conf, what is required) and the counts. No guest names.
+function Ticker({ ar, dr, traces, log, go, pasted }) {
+  const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
+  const items = [...open.map((t) => `Room ${String(t.room).padStart(4, '0')} · conf ${confOf(t, ar, dr, log) || 'not found'} · ${t.text}`)];
+  parseLines(pasted).forEach((x) => items.push(lineText(x)));
+  if (ar.recs.length || dr.recs.length) items.push(`Arrivals ${ar.recs.length} · Departures ${dr.recs.length} · ${ar.recs.filter((r) => !r.room).length} arrivals without a room`);
+  if (!items.length) items.push('Handover: drop the Traces, Arrivals and Departures reports to see the open items here.');
+  const run = items.map((t, i) => <span key={i}>{t}</span>);
+  return <div className="hub-ticker" role="button" tabIndex={0} aria-label="Handover ticker, open the Shift handover page" onClick={() => go('Handover')} onKeyDown={(e) => { if (e.key === 'Enter') go('Handover'); }}><b>HANDOVER</b><div className="hub-ticker-track"><div className="hub-ticker-run">{run}{run}</div></div></div>;
+}
+
+function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
+  const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)).length : 0;
+  const noRoom = ar.recs.filter((r) => !r.room).length;
+  const shared = useMemo(() => sharedNames(ar.recs, dr.recs).length, [ar, dr]);
+  const pay = useMemo(() => (payIn ? payRowsFor(payIn, log, PAY).all : null), [payIn, log]);
+  const pc = (st) => (pay ? pay.filter((r) => r.status === st).length : 0);
+  const tile = (n, l, tone) => <div className="hub-tile" key={l}><b className={tone}>{n}</b><span>{l}</span></div>;
+  const rowBtn = (label, val, tab, tone) => <button type="button" className="hub-lrow" onClick={() => go(tab)} key={label}><span>{label}</span><span className={tone}>{val}</span></button>;
+  const nothing = !ar.recs.length && !dr.recs.length && !traces && !payIn;
+  return <Group label="Overview">
+    {nothing && <Empty title="Nothing loaded yet">Drop your reports in the box at the top. The hub works out which is which.</Empty>}
+    <div className="hub-tiles">{tile(ar.recs.length, 'Arrivals')}{tile(dr.recs.length, 'Departures')}{tile(noRoom, 'Arrivals with no room', noRoom ? 'hub-bad' : '')}{tile(open, 'Open traces', open ? 'hub-warn' : '')}{pay && tile(pc('Paid enough'), 'Paid enough', 'hub-ok')}</div>
+    <div className="hub-grid two">
+      <div><label className="hub-label">Needs attention</label>
+        {noRoom > 0 && rowBtn('Arrivals with no room yet', noRoom, 'Details', 'hub-bad')}
+        {shared > 0 && rowBtn('Same-name guests (likely extensions)', shared, 'Shared names', 'hub-warn')}
+        {open > 0 && rowBtn('Open traces', open, 'Handover', 'hub-warn')}
+        {pay && pc('Paid, not enough') > 0 && rowBtn('Paid, not enough', pc('Paid, not enough'), 'Payments', 'hub-warn')}
+        {pay && pc('Not paid') > 0 && rowBtn('Not paid', pc('Not paid'), 'Payments', 'hub-bad')}
+        {!nothing && !noRoom && !shared && !open && !(pay && (pc('Paid, not enough') || pc('Not paid'))) && <Caption>Nothing flagged from the reports loaded.</Caption>}
+      </div>
+      <div><label className="hub-label">Checks</label>
+        {rowBtn('Problems (fees, guest counts, names)', 'open', 'Problems', '')}
+        {rowBtn('Payment check', pay ? `${pc('Paid enough')} ok, ${pc('Paid, not enough')} short, ${pc('Not paid')} not paid` : 'drop the in-house report', 'Payments', '')}
+        {rowBtn('Rate check', rateIn ? `${rateIn.rows.filter((r) => r.varianceOn).length} with variance` : 'drop the Rate Check report', 'Rate check', '')}
+        {rowBtn('Check-in sheet rows', ar.recs.length ? `${ar.recs.length} arrivals` : 'drop the Arrivals report', 'Sheet', '')}
+      </div>
+    </div>
+  </Group>;
+}
+
+export function HubApp() {
+  const [tab, setTab] = useState('Overview');
+  const [at, setAt] = useState(''); const [dt, setDt] = useState('');
+  const [checkin, setCheckin] = useState(null); const [tdFull, setTd] = useState(null); const [portalIn, setPortalIn] = useState(null); const [journalIn, setJournalIn] = useState(null); const [roomFile, setRoomFile] = useState(null);
+  const [ro, setRo] = useState(''); const [rv, setRv] = useState('');
+  const [zeroOn, setZeroOn] = useState(false); const [zeroMode, setZeroMode] = useState(ZERO_MODES[0]);
+  const [vicasIn, setVicasIn] = useState(null); const [operaIn, setOperaIn] = useState(null);
+  const [rateIn, setRateIn] = useState(null); const [traces, setTraces] = useState(null); const [payIn, setPayIn] = useState(null); const [actLog, setActLog] = useState(null);
+  const [hist, setHist] = useState([]); const [mem, setMem] = useState([]); const [imm, setImm] = useState(null);
+  const [pasted, setPasted] = useState('');
+  const [items, setItems] = useState([]); const [busy, setBusy] = useState(false);
+  const arP = useMemo(() => parseReport(at, 'A'), [at]); const drP = useMemo(() => parseReport(dt, 'D'), [dt]);
+  const { st, setSt, stRef, persist, clearAll, storeMsg, truncated } = useHubStore(); const [diffs, setDiffs] = useState([]);
+  const [syncRaw, setSyncRaw] = useLocalState('shg.sync.v1', '');
+  const syncCfg = useMemo(() => { try { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY, ...(JSON.parse(syncRaw || '{}')) }; } catch (e) { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY }; } }, [syncRaw]);
+  const setSyncCfg = (c) => setSyncRaw(JSON.stringify(c));
+  const lastAbs = useRef({ A: '', D: '' });
+  const absorb = (t, P, text, quiet) => {
+    if (!P.recs.length) return;
+    if (text && lastAbs.current[t] === text) {
+      const dc = {}; P.recs.forEach((r) => { const d = dayOf(t, r); if (d) dc[d] = (dc[d] || 0) + 1; });
+      const day = Object.keys(dc).sort((a, b) => dc[b] - dc[a])[0] || '';
+      const have = day && stRef.current[t].some((r) => dayOf(t, r) === day);
+      if (have) {
+        if (!quiet) setDiffs((old) => [{ type: t, day, first: false, same: true, added: [], removed: [], changed: [], total: P.recs.length }, ...old].slice(0, 8));
+        return;
+      }
+    }
+    if (text) lastAbs.current[t] = text;
+    const res = mergeDay(stRef.current, t, P.recs); persist(res.store); setDiffs((old) => [...res.diffs.map((d) => ({ ...d, pruned: res.pruned })), ...old].slice(0, 8));
+  };
+  useEffect(() => { absorb('A', arP, at, true); }, [arP]); useEffect(() => { absorb('D', drP, dt, true); }, [drP]);
+  const view = (t, P, active) => { const fresh = new Map(P.recs.map((r) => [recKey(t, r), r])); return st[t].filter((r) => dayOf(t, r) === active).map((r) => hashed(fresh.get(recKey(t, r)) || r)); };
+  const ar = useMemo(() => ({ ...arP, recs: view('A', arP, st.activeA) }), [arP, st]); const dr = useMemo(() => ({ ...drP, recs: view('D', drP, st.activeD) }), [drP, st]);
+  const all = useMemo(() => [...ar.recs, ...dr.recs], [ar, dr]);
+  const td = useMemo(() => tdFull || (portalIn && journalIn ? annotateMoves(buildTd(portalIn.portal, journalIn.rows.map((r) => ({ room: r.room, name: r.name, fee: r.fee, code: r.code })), { sheet: 'Portal + OPERA Journal', period: portalIn.period || journalIn.period, printed: { portal: portalIn.printedPortal, opera: journalIn.grand ? journalIn.grand.debit - journalIn.grand.credit : undefined } }), journalIn.moves) : null), [tdFull, portalIn, journalIn]);
+  const past = useMemo(() => buildPast(hist, mem), [hist, mem]);
+  const { view: tdView, hidden: zeroList } = useMemo(() => applyZero(td, zeroOn, zeroMode), [td, zeroOn, zeroMode]);
+  const zero = <ZeroToggle on={zeroOn} setOn={setZeroOn} mode={zeroMode} setMode={setZeroMode} hidden={zeroList} dropped={td ? td.dropped : []} kept={td ? td.rooms.filter(zeroKept).length : 0} />;
+  const pdfRooms = useMemo(() => (vicasIn && operaIn ? computeRooms([], operaIn.rows, vicasIn.rooms) : null), [vicasIn, operaIn]);
+  const roomsRes = useMemo(() => roomFile || pdfRooms || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [roomFile, pdfRooms, ro, rv]);
+  const apply = (r) => {
+    if (r.type === 'arrivals') { setAt(r.text); absorb('A', parseReport(r.text, 'A'), r.text); return 'Details'; }
+        else if (r.type === 'departures') { setDt(r.text); absorb('D', parseReport(r.text, 'D'), r.text); return 'Details'; }
+        else if (r.type === 'checkin') { setCheckin(r.res); const mo = r.res.rows.length ? r.res.rows[0].sheetIso.slice(0, 7) : ''; if (mo) setHist((old) => [...old.filter((h) => h.month !== mo), { month: mo, res: r.res }]); return 'Check-in log'; }
+        else if (r.type === 'immigration') { setImm(r.res); return 'Sheet'; }
+        else if (r.type === 'memory') { setMem(r.res.rows); return 'Sheet'; }
+        else if (r.type === 'td') { setTd(r.res); return 'Problems'; }
+        else if (r.type === 'portal') { setPortalIn(r.res); setTd(null); return 'Problems'; }
+        else if (r.type === 'journal') { setJournalIn(r.res); return 'Problems'; }
+        else if (r.type === 'vicas') { setVicasIn(r.res); setRoomFile(null); return 'Problems'; }
+        else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
+        else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
+        else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); return 'Problems'; }
+        else if (r.type === 'ratecheck') { setRateIn(r.res); return 'Rate check'; }
+        else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
+    return '';
+  };
+  const onPasteMany = (text) => {
+    const res = loadPasted(text); const out = []; let go = ''; let hasLog = false;
+    for (const x of res) { if (x.error) { out.push({ name: x.name, error: x.error }); continue; } const g = apply(x.r); if (g === '#log') hasLog = true; else if (g) go = g; out.push({ name: x.name, label: x.r.label }); }
+    if (hasLog && go !== 'Rate check') go = out.some((o) => /^Arrivals report/.test(o.label || '')) && !out.some((o) => /^OPERA in-house/.test(o.label || '')) ? 'Sheet' : 'Payments';
+    if (!out.length) out.push({ name: 'Nothing pasted', error: 'The box is empty.' });
+    setItems((old) => [...out, ...old].slice(0, 12)); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
+  };
+  const onFiles = async (files) => {
+    setBusy(true); const out = []; let go = ''; let hasLog = false;
+    out.push({ name: `${files.length} file${files.length === 1 ? '' : 's'} received`, label: files.map((f) => `${f.name} (${Math.round(f.size / 1024)} KB)`).join(', ') });
+    for (const f of files) {
+      try {
+        const r = await loadAny(f);
+        const g = apply(r); if (g === '#log') hasLog = true; else if (g) go = g;
+        out.push({ name: f.name, label: r.label });
+      } catch (e) { out.push({ name: f.name, error: e && e.message ? e.message : 'could not be read' }); }
+    }
+    if (hasLog) go = out.some((o) => /^Arrivals report/.test(o.label || '')) && !out.some((o) => /^OPERA in-house/.test(o.label || '')) ? 'Sheet' : 'Payments';
+    if (!out.length) out.push({ name: 'No files', error: 'The browser gave no files. Try "Choose files" instead of dragging.' });
+    setItems((old) => [...out, ...old].slice(0, 12)); setBusy(false); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
+  };
+  const fact = [all.length && `${ar.recs.length} arrivals, ${dr.recs.length} departures`, td && 'transaction report', roomsRes && 'room count', checkin && 'check-in log'].filter(Boolean).join(' · ') || 'Nothing loaded yet';
+  const ICON = { Home: '\u2302', Accor: '\u2605', Guests: '\u263A', Shift: '\u25F7', Checks: '\u2713', Sheets: '\u25A4', Tools: '\u21C4' };
+  const toTop = () => setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  return <FileCard><div className="hubx">
+    <Banner />
+    <Drop onFiles={onFiles} busy={busy} loaded={items.length > 0} />
+    <details className="hub-more hub-pastebox"><summary>Or paste report text</summary><PasteMany onRead={onPasteMany} /><Paste at={at} setAt={setAt} dt={dt} setDt={setDt} ar={ar} dr={dr} setItems={setItems} /></details>
+    <Loaded items={items} />
+    <Dashboard st={st} go={setTab} />
+    <SavedPanel st={st} persist={persist} stRef={stRef} diffs={diffs} setDiffs={setDiffs} clearAll={clearAll} storeMsg={storeMsg} truncated={truncated} />
+    <SyncPanel origin="web" st={st} applyStore={persist} cfg={syncCfg} setCfg={setSyncCfg} />
+    <BookingLookup all={[...st.A, ...st.D]} checkin={checkin} actLog={actLog} hist={hist} payIn={payIn} traces={traces} />
+    <div className="hub-nav">
+      <nav className="hub-groups-row" aria-label="Main sections">{GROUPS.map(([g, ts]) => <button key={g} type="button" className={'hub-g' + (g === 'Accor' ? ' hub-g-accor' : '')} aria-current={groupOf(tab) === g ? 'page' : undefined} onClick={() => { setTab(groupOf(tab) === g ? tab : ts[0]); toTop(); }}><b>{ICON[g]}</b><span>{g}</span></button>)}</nav>
+      <nav className="hub-pages" aria-label="Section pages">{(GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); toTop(); }}>{TAB_INFO[t][0]}</button>)}</nav>
+    </div>
+    <p className="hub-purpose">{TAB_INFO[tab][1]}</p>
+    {tab === 'Overview' && <Overview ar={ar} dr={dr} traces={traces} log={actLog} payIn={payIn} rateIn={rateIn} go={setTab} items={items} />}
+    {tab === 'Problems' && <Problems longStay={td ? td.rooms.filter((e) => zeroHidden(e, ZERO_MODES[0])) : []} td={tdView} tdAll={td} zero={zero} hidden={zeroList} mode={zeroMode} rooms={roomsRes} half={vicasIn && !operaIn ? 'VICAS in-house report loaded. Now drop the OPERA in-house report (Guests INH - By Room).' : operaIn && !vicasIn ? 'OPERA in-house report loaded. Now drop the VICAS in-house report.' : ''} />}
+    {tab === 'Details' && <Details all={all} />}
+    {tab === 'Sheet' && <SheetTab ar={ar} hist={hist} mem={mem} imm={imm} log={actLog} />}
+    {tab === 'Shared names' && <Shared ar={ar} dr={dr} />}
+    {tab === 'Handover' && <Handover ar={ar} dr={dr} traces={traces} log={actLog} pasted={pasted} setPasted={setPasted} />}
+    {tab === 'TD problems' && <TdReport td={tdView} />}
+    {tab === 'Names' && <Names td={td} />}
+    {tab === 'Fees' && <Fees td={tdView} zero={zero} />}
+    {tab === 'Room check' && <RoomCheck fileRes={roomsRes} ro={ro} setRo={setRo} rv={rv} setRv={setRv} />}
+    {tab === 'Rate check' && <RateCheck rc={rateIn} log={actLog} checkin={checkin} />}
+    {tab === 'Payments' && <Payments inh={payIn} log={actLog} />}
+    {tab === 'Check-in log' && <CheckinLog res={checkin} />}
+    {tab === 'My sheet' && <MySheet />}
+    {tab === 'Accor offers' && <AccorOffers />}
+    {tab === 'Membership' && <AccorMembership />}
+    {tab === 'Needs' && <Needs ar={ar} />}
+    {tab === 'Upgrades' && <Group label="Today's upgrades"><Upgrades ar={ar} /></Group>}
+    {tab === 'Replies' && <Group label="Ready replies"><Replies /></Group>}
+    {tab === 'Now' && <Group label="What matters now"><MatterNow ar={ar} traces={traces} tdList={tdProblems(tdView)} /></Group>}
+    {tab === 'Find room' && <Group label="Find a room"><FindRoom ar={ar} dr={dr} traces={traces} tdList={tdProblems(tdView)} past={past} /></Group>}
+    {tab === 'Monthly sheet' && <Group label="Monthly sheet"><MonthSheet /></Group>}
+    {tab === 'Stats' && <Group label="Statistics"><Stats hist={hist} checkin={checkin} ar={ar} dr={dr} /></Group>}
+    {tab === 'Returning' && <Group label="Returning guests"><Returning ar={ar} past={past} /></Group>}
+    {tab === 'End of shift' && <Group label="End of shift"><EndShift ar={ar} traces={traces} tdList={tdProblems(tdView)} /></Group>}
+    {tab === 'Tonight' && <Group label="Tonight"><Tonight ar={ar} /></Group>}
+    {tab === 'Translate' && <TranslatePanel />}
+    <div className="hub-foot">Runs in your browser. No guest data is uploaded or saved. <span>{`Hub version ${HUB_VERSION}`}</span></div>
+    <Ticker ar={ar} dr={dr} traces={traces} log={actLog} go={setTab} pasted={pasted} />
+  </div></FileCard>;
+}
+
+export function App() { return <Shell />; }
