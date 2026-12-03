@@ -36190,7 +36190,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (p.pageKind === "reservation" && p.reservation && typeof p.reservation === "object") {
       const r = p.reservation;
       const s = (k3, m = 120) => lstr(r[k3], m);
-      const res = { confirmation: s("confirmation", 30), arrival: s("arrival", 30), departure: s("departure", 30), nights: s("nights", 6), adults: s("adults", 4), children: s("children", 4), roomType: s("roomType", 20), room: s("room", 8), rateCode: s("rateCode", 30), rate: s("rate", 30), rateNum: n(r.rateNum), balance: s("balance", 30), balanceNum: n(r.balanceNum), creditLimit: s("creditLimit", 30), creditLimitNum: n(r.creditLimitNum), payment: s("payment", 40), membership: s("membership", 40), membershipLevel: s("membershipLevel", 30), email: s("email", 120), specialRequests: s("specialRequests", 300), nationality: s("nationality", 60), vip: s("vip", 20), company: s("company", 80), source: s("source", 40), market: s("market", 40), status: s("status", 30), eta: s("eta", 12), etd: s("etd", 12) };
+      const res = { confirmation: s("confirmation", 30), arrival: s("arrival", 30), departure: s("departure", 30), nights: s("nights", 6), adults: s("adults", 4), children: s("children", 4), roomType: s("roomType", 20), room: s("room", 8), rateCode: s("rateCode", 30), rate: s("rate", 30), rateNum: n(r.rateNum), balance: s("balance", 30), balanceNum: n(r.balanceNum), creditLimit: s("creditLimit", 30), creditLimitNum: n(r.creditLimitNum), payment: s("payment", 40), membership: s("membership", 40), membershipLevel: s("membershipLevel", 30), email: s("email", 120), specialRequests: s("specialRequests", 300), nationality: s("nationality", 60), vip: s("vip", 20), company: s("company", 80), source: s("source", 40), market: s("market", 40), status: s("status", 30), eta: s("eta", 12), etd: s("etd", 12), guestName: s("guestName", 80), phone: s("phone", 40), countryCode: s("countryCode", 4), totalCost: s("totalCost", 30), totalCostNum: n(r.totalCostNum), depositPayments: s("depositPayments", 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s("travelAgent", 80), roomTypeToCharge: s("roomTypeToCharge", 20), fixedRate: s("fixedRate", 30), membershipType: s("membershipType", 40), membershipNumber: s("membershipNumber", 30), acdcCard: s("acdcCard", 30), tarsRef: s("tarsRef", 40), gdsLocator: s("gdsLocator", 40), mainCro: s("mainCro", 40), subCro: s("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s("arrivalDate", 12), departureDate: s("departureDate", 12) };
       const pg2 = { kind: "reservation", res, title: "Reservation" + (res.room ? " " + res.room : ""), key: "res|" + (res.confirmation || res.room || "x"), at: Date.now() };
       const ix2 = pages.findIndex((x4) => x4.key === pg2.key);
       if (ix2 >= 0) pages.splice(ix2, 1);
@@ -36228,7 +36228,10 @@ This typically indicates that your device does not have a healthy Internet conne
     const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300), type: lstr(x4 && x4.type, 10), dateColumn: !!(x4 && x4.dateColumn), repeat: !!(x4 && x4.repeat) })) })) : null;
     const rates = cleanRates(p.rates);
     const cr = p.credit && typeof p.credit === "object" ? { creditLimit: lstr(p.credit.creditLimit, 20), creditLimitNum: typeof p.credit.creditLimitNum === "number" ? p.credit.creditLimitNum : null, balance: lstr(p.credit.balance, 20), balanceNum: typeof p.credit.balanceNum === "number" ? p.credit.balanceNum : null, paymentType: lstr(p.credit.paymentType, 40), overLimit: p.credit.overLimit === true } : null;
-    pagePending = { credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
+    const gj = p.generic && typeof p.generic === "object" ? p.generic : null;
+    const gen = gj ? { segs: (Array.isArray(gj.segments) ? gj.segments : []).slice(0, 8).map((x4) => lstr(x4, 80)), bc: lstr(gj.breadcrumb, 200), tabs: (Array.isArray(gj.tabs) ? gj.tabs : []).slice(0, 12).map((x4) => lstr(x4, 40)), pairs: (Array.isArray(gj.pairs) ? gj.pairs : []).slice(0, 150).filter((x4) => x4 && x4.label).map((x4) => ({ label: lstr(x4.label, 120), value: lstr(x4.value, 300) })) } : null;
+    const gtitle = gen && gen.segs.length ? gen.segs.slice(-2).join(" \u203A ") : "";
+    pagePending = { gen, credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: gtitle || lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200) || (gen ? gen.bc : ""), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
     const key2 = pagePending.title + "|" + pagePending.breadcrumb;
     const ix2 = pages.findIndex((x4) => x4.key === key2);
     pagePending.key = key2;
@@ -36669,6 +36672,23 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PairGrid, { pairs: [{ label: "Credit limit", value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : "-"), type: "amount" }, { label: "Balance", value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : "-"), type: "amount" }, ...c.paymentType ? [{ label: "Payment type", value: c.paymentType }] : []] })
     ] });
   }
+  function GenBlock({ g }) {
+    if (!g) return null;
+    const seen2 = {};
+    const pairs = g.pairs.filter((x4) => {
+      const k3 = x4.label + "" + x4.value;
+      if (seen2[k3]) return false;
+      seen2[k3] = 1;
+      return true;
+    });
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-gen", children: [
+      g.tabs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-filters", children: g.tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-chip", children: t }, t)) }) : null,
+      pairs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { children: pairs.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: x4.label }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.value })
+      ] }, i)) }) : null
+    ] });
+  }
   function PageV2({ p, close }) {
     const seen2 = {};
     const names = p.sections.map((s) => s.title);
@@ -36682,6 +36702,7 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(GenBlock, { g: p.gen }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CreditBlock, { c: p.credit }),
       !p.credit && (() => {
         const all = p.sections.flatMap((s) => s.pairs);
@@ -36741,10 +36762,10 @@ This typically indicates that your device does not have a healthy Internet conne
   function ResView({ p, close }) {
     const r = p.res;
     const [msg, setMsg] = (0, import_react4.useState)("");
-    const over = typeof r.balanceNum === "number" && typeof r.creditLimitNum === "number" && r.creditLimitNum > 0 && r.balanceNum > r.creditLimitNum;
+    const over = r.overLimit || typeof r.balanceNum === "number" && typeof r.creditLimitNum === "number" && r.creditLimitNum > 0 && r.balanceNum > r.creditLimitNum;
     const rc2 = pages.find((x4) => x4.kind === "rateinfo");
     const ch = rc2 ? rateChanges(rc2.days) : [];
-    const rows = [["Stay", [r.arrival, r.departure].filter(Boolean).join(" to ") + (r.nights ? " \xB7 " + r.nights + " nights" : "")], ["Guests", (r.adults ? r.adults + " adults" : "") + (r.children && r.children !== "0" ? ", " + r.children + " children" : "")], ["Room type", r.roomType], ["Rate", [r.rate, r.rateCode && "code " + r.rateCode].filter(Boolean).join(" \xB7 ")], ["Booked via", [r.source, r.market].filter(Boolean).join(" \xB7 ")], ["Company", r.company], ["Status", r.status], ["Arrival time", r.eta], ["Departure time", r.etd], ["VIP", r.vip], ["Membership", [r.membership, r.membershipLevel].filter(Boolean).join(" \xB7 ")], ["Nationality", r.nationality], ["Email", r.email], ["Special requests", r.specialRequests], ["Payment type", r.payment]].filter((x4) => x4[1]);
+    const rows = [["Guest", r.guestName], ["Phone", r.phone], ["Stay", [r.arrivalDate || r.arrival, r.departureDate || r.departure].filter(Boolean).join(" to ") + (r.nights ? " \xB7 " + r.nights + " nights" : "")], ["Guests", (r.adults ? r.adults + " adults" : "") + (r.children && r.children !== "0" ? ", " + r.children + " children" : "")], ["Room type", r.roomType], ["Room type to charge", r.roomTypeToCharge && r.roomTypeToCharge !== r.roomType ? r.roomTypeToCharge : ""], ["Rate", [r.rate, r.rateCode && "code " + r.rateCode].filter(Boolean).join(" \xB7 ")], ["Fixed rate", r.fixedRate], ["Travel agent", r.travelAgent], ["Booked via", [r.source, r.market].filter(Boolean).join(" \xB7 ")], ["Company", r.company], ["Status", r.status], ["Arrival time", r.eta], ["Departure time", r.etd], ["VIP", r.vip], ["Membership", [r.membership, r.membershipLevel, r.membershipType, r.membershipNumber].filter(Boolean).join(" \xB7 ")], ["Nationality", r.nationality || r.countryCode], ["Email", r.email], ["ACDC card", r.acdcCard], ["TARS reference", r.tarsRef], ["GDS locator", r.gdsLocator], ["Main CRO", r.mainCro], ["Sub CRO", r.subCro], ["Special requests", r.specialRequests], ["Payment type", r.payment]].filter((x4) => x4[1]);
     const doCopy = async (what, v) => setMsg(await copyText(v) ? what + " copied" : "Copy failed. Press and hold the text instead.");
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-res", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-h", children: [
@@ -36769,7 +36790,7 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: k3 }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: v })
       ] }, k3)),
-      r.balance || r.creditLimit ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+      r.balance || r.creditLimit || r.totalCost || r.depositPayments ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Money" }) }),
         r.balance ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-kv", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Balance" }),
@@ -36778,9 +36799,18 @@ This typically indicates that your device does not have a healthy Internet conne
         r.creditLimit ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-kv", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Credit limit" }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: r.creditLimit })
+        ] }) : null,
+        r.totalCost ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Total cost of stay" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: r.totalCost })
+        ] }) : null,
+        r.depositPayments ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Deposit payments" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: r.depositPayments })
         ] }) : null
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-btnrow", children: [
+        r.phone ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => doCopy("Phone", r.phone), children: "Copy phone" }) : null,
         r.email ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => doCopy("Email", r.email), children: "Copy email" }) : null,
         r.nationality ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => doCopy("Nationality", r.nationality), children: "Copy nationality" }) : null
       ] }),
@@ -36859,6 +36889,7 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(GenBlock, { g: p.gen }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CreditBlock, { c: p.credit }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
       secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
@@ -37064,31 +37095,42 @@ This typically indicates that your device does not have a healthy Internet conne
     const get = (...v) => v.find((y) => y !== void 0 && y !== null && y !== "") || "";
     const conf = get(h0 && h0.conf, res && res.confirmation);
     const rows = k3 && (hits.length || res) ? [
-      ["Name", get(h0 && h0.name)],
+      ["Name", get(h0 && h0.name, res && res.guestName)],
+      ["Phone", get(res && res.phone)],
       ["Confirmation", conf],
       ["Found in", hits.map((h) => LBL[h.lt]).concat(res ? ["Reservation view"] : []).concat(ratePages.length ? ["Rate info"] : []).join(", ")],
-      ["Stay", [get(res && res.arrival, h0 && h0.arrival), get(res && res.departure, h0 && h0.departure)].filter(Boolean).join(" to ") + (get(res && res.nights, h0 && h0.nights) ? " \xB7 " + get(res && res.nights, h0 && h0.nights) + " nights" : "")],
+      ["Stay", [get(res && res.arrivalDate, res && res.arrival, h0 && h0.arrival), get(res && res.departureDate, res && res.departure, h0 && h0.departure)].filter(Boolean).join(" to ") + (get(res && res.nights, h0 && h0.nights) ? " \xB7 " + get(res && res.nights, h0 && h0.nights) + " nights" : "")],
       ["Rate", [get(res && res.rate, h0 && h0.rate), get(res && res.rateCode, h0 && h0.rateCode) && "code " + get(res && res.rateCode, h0 && h0.rateCode)].filter(Boolean).join(" \xB7 ")],
+      ["Fixed rate", get(res && res.fixedRate)],
+      ["Travel agent", get(res && res.travelAgent, h0 && h0.agent)],
       ["Booked via", [get(res && res.source, h0 && h0.source), get(res && res.market)].filter(Boolean).join(" \xB7 ")],
       ["Company", get(res && res.company, h0 && h0.company)],
       ["Arrival time", get(res && res.eta, h0 && h0.eta)],
       ["Departure time", get(res && res.etd, h0 && h0.etd)],
       ["Balance", get(res && res.balance, h0 && h0.balance)],
       ["Credit limit", get(res && res.creditLimit, h0 && h0.creditLimit)],
+      ["Total cost of stay", get(res && res.totalCost)],
+      ["Deposit payments", get(res && res.depositPayments)],
       ["Guests", (() => {
         const a = get(res && res.adults, h0 && h0.adults), c = get(res && res.children, h0 && h0.children);
         return a ? a + " adults" + (c && String(c) !== "0" ? ", " + c + " children" : "") : "";
       })()],
       ["Room type", get(res && res.roomType, h0 && h0.roomType)],
+      ["Room type to charge", res && res.roomTypeToCharge && res.roomTypeToCharge !== res.roomType ? res.roomTypeToCharge : ""],
       ["Status", get(res && res.status, h0 && h0.status)],
       ["VIP", get(res && res.vip, h0 && h0.vip)],
-      ["Membership", res ? [res.membership, res.membershipLevel].filter(Boolean).join(" \xB7 ") : ""],
+      ["Membership", res ? [res.membership, res.membershipLevel, res.membershipType, res.membershipNumber].filter(Boolean).join(" \xB7 ") : ""],
+      ["ACDC card", get(res && res.acdcCard)],
+      ["TARS reference", get(res && res.tarsRef)],
+      ["GDS locator", get(res && res.gdsLocator)],
+      ["Main CRO", get(res && res.mainCro)],
+      ["Sub CRO", get(res && res.subCro)],
       ["Special requests", get(res && res.specialRequests, h0 && h0.specials)]
     ].filter((r) => r[1]) : [];
     const days = ratePages[0] ? ratePages[0].days : null;
     const chg = days ? rateChanges(days).length : 0;
     const cp2 = async (what, v) => setMsg(await copyText(v) ? what + " copied" : "Copy failed");
-    const over = !!(res && typeof res.balanceNum === "number" && typeof res.creditLimitNum === "number" && res.creditLimitNum > 0 && res.balanceNum > res.creditLimitNum) || !!(h0 && isOver(h0));
+    const over = !!(res && res.overLimit) || !!(res && typeof res.balanceNum === "number" && typeof res.creditLimitNum === "number" && res.creditLimitNum > 0 && res.balanceNum > res.creditLimitNum) || !!(h0 && isOver(h0));
     const any = ["arrivals", "departures", "inhouse"].some((lt3) => lists[lt3]) || pages.some((x4) => x4.kind === "reservation");
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card d-find", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Find a room" }),
@@ -37116,7 +37158,8 @@ This typically indicates that your device does not have a healthy Internet conne
             chg ? ", changes " + chg + (chg === 1 ? " time" : " times") : ", same rate"
           ] })
         ] }) : null,
-        res && (res.email || res.nationality) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-btnrow", children: [
+        res && (res.email || res.nationality || res.phone) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-btnrow", children: [
+          res.phone ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => cp2("Phone", res.phone), children: "Copy phone" }) : null,
           res.email ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => cp2("Email", res.email), children: "Copy email" }) : null,
           res.nationality ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => cp2("Nationality", res.nationality), children: "Copy nationality" }) : null
         ] }) : null,

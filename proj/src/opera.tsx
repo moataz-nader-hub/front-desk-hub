@@ -147,7 +147,7 @@ function acceptSpecial(p: any): boolean {
   const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined);
   if (p.pageKind === 'reservation' && p.reservation && typeof p.reservation === 'object') {
     const r = p.reservation; const s = (k: string, m = 120) => lstr(r[k], m);
-    const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12) };
+    const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12), guestName: s('guestName', 80), phone: s('phone', 40), countryCode: s('countryCode', 4), totalCost: s('totalCost', 30), totalCostNum: n(r.totalCostNum), depositPayments: s('depositPayments', 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s('travelAgent', 80), roomTypeToCharge: s('roomTypeToCharge', 20), fixedRate: s('fixedRate', 30), membershipType: s('membershipType', 40), membershipNumber: s('membershipNumber', 30), acdcCard: s('acdcCard', 30), tarsRef: s('tarsRef', 40), gdsLocator: s('gdsLocator', 40), mainCro: s('mainCro', 40), subCro: s('subCro', 40), overLimit: r.overLimit === true, arrivalDate: s('arrivalDate', 12), departureDate: s('departureDate', 12) };
     const pg: any = { kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
     const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
     window.dispatchEvent(new Event('hub-page')); return true;
@@ -173,7 +173,10 @@ function acceptPage(p: any, noList?: boolean): boolean {
   const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s: any) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300), type: lstr(x && x.type, 10), dateColumn: !!(x && x.dateColumn), repeat: !!(x && x.repeat) })) })) : null;
   const rates = cleanRates(p.rates);
   const cr = p.credit && typeof p.credit === 'object' ? { creditLimit: lstr(p.credit.creditLimit, 20), creditLimitNum: typeof p.credit.creditLimitNum === 'number' ? p.credit.creditLimitNum : null, balance: lstr(p.credit.balance, 20), balanceNum: typeof p.credit.balanceNum === 'number' ? p.credit.balanceNum : null, paymentType: lstr(p.credit.paymentType, 40), overLimit: p.credit.overLimit === true } : null;
-  pagePending = { credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
+  const gj: any = p.generic && typeof p.generic === 'object' ? p.generic : null;
+  const gen = gj ? { segs: (Array.isArray(gj.segments) ? gj.segments : []).slice(0, 8).map((x: any) => lstr(x, 80)), bc: lstr(gj.breadcrumb, 200), tabs: (Array.isArray(gj.tabs) ? gj.tabs : []).slice(0, 12).map((x: any) => lstr(x, 40)), pairs: (Array.isArray(gj.pairs) ? gj.pairs : []).slice(0, 150).filter((x: any) => x && x.label).map((x: any) => ({ label: lstr(x.label, 120), value: lstr(x.value, 300) })) } : null;
+  const gtitle = gen && gen.segs.length ? gen.segs.slice(-2).join(' › ') : '';
+  pagePending = { gen, credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: gtitle || lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200) || (gen ? gen.bc : ''), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
   const key = pagePending.title + '|' + pagePending.breadcrumb; const ix = pages.findIndex((x) => x.key === key); pagePending.key = key;
   if (ix >= 0) { const old = pages[ix]; pagePending.prevDates = dateMap(old); pages.splice(ix, 1); } pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
   window.dispatchEvent(new Event('hub-page'));
@@ -356,6 +359,11 @@ function CreditBlock({ c }: { c: any }) {
   const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : '';
   return <div className="op-sec"><h4>Money</h4>{c.overLimit ? <p className="op-warn">Balance {c.balance || money(c.balanceNum || 0)} is over the credit limit {c.creditLimit || money(c.creditLimitNum || 0)}{diff ? ' by ' + diff + ' AED' : ''}.</p> : null}<PairGrid pairs={[{ label: 'Credit limit', value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : '-'), type: 'amount' }, { label: 'Balance', value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : '-'), type: 'amount' }, ...(c.paymentType ? [{ label: 'Payment type', value: c.paymentType }] : [])]} /></div>;
 }
+function GenBlock({ g }: { g: any }) {
+  if (!g) return null; const seen: any = {};
+  const pairs = g.pairs.filter((x: any) => { const k = x.label + '\u0001' + x.value; if (seen[k]) return false; seen[k] = 1; return true; });
+  return <div className="d-gen">{g.tabs.length ? <div className="d-filters">{g.tabs.map((t: string) => <span key={t} className="d-chip">{t}</span>)}</div> : null}{pairs.length ? <div>{pairs.map((x: any, i: number) => <div className="d-kv" key={i}><span>{x.label}</span><b>{x.value}</b></div>)}</div> : null}</div>;
+}
 function PageV2({ p, close }: { p: any; close: () => void }) {
   const seen: any = {};
   const names = p.sections.map((s: any) => s.title);
@@ -365,6 +373,7 @@ function PageV2({ p, close }: { p: any; close: () => void }) {
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    <GenBlock g={p.gen} />
     <CreditBlock c={p.credit} />
     {!p.credit && (() => { const all = p.sections.flatMap((s: any) => s.pairs); const f = (re: RegExp) => all.find((x: any) => re.test(x.label || '')); const b = pnum(f(/^balance$/i)?.value), c = pnum(f(/credit limit/i)?.value); return b !== null && c !== null && c > 0 && b > c ? <p className="op-warn">Balance {money(b)} is over the credit limit {money(c)} by {money(b - c)} AED.</p> : null; })()}
     {p.sections.map((s: any, si: number) => {
@@ -383,9 +392,9 @@ function PageV2({ p, close }: { p: any; close: () => void }) {
 const copyText = async (t: string) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; } catch (x) { return false; } } };
 function ResView({ p, close }: { p: any; close: () => void }) {
   const r = p.res; const [msg, setMsg] = useState('');
-  const over = typeof r.balanceNum === 'number' && typeof r.creditLimitNum === 'number' && r.creditLimitNum > 0 && r.balanceNum > r.creditLimitNum;
+  const over = r.overLimit || (typeof r.balanceNum === 'number' && typeof r.creditLimitNum === 'number' && r.creditLimitNum > 0 && r.balanceNum > r.creditLimitNum);
   const rc = pages.find((x) => x.kind === 'rateinfo'); const ch = rc ? rateChanges(rc.days) : [];
-  const rows: [string, string][] = ([['Stay', [r.arrival, r.departure].filter(Boolean).join(' to ') + (r.nights ? ' · ' + r.nights + ' nights' : '')], ['Guests', (r.adults ? r.adults + ' adults' : '') + (r.children && r.children !== '0' ? ', ' + r.children + ' children' : '')], ['Room type', r.roomType], ['Rate', [r.rate, r.rateCode && 'code ' + r.rateCode].filter(Boolean).join(' · ')], ['Booked via', [r.source, r.market].filter(Boolean).join(' · ')], ['Company', r.company], ['Status', r.status], ['Arrival time', r.eta], ['Departure time', r.etd], ['VIP', r.vip], ['Membership', [r.membership, r.membershipLevel].filter(Boolean).join(' · ')], ['Nationality', r.nationality], ['Email', r.email], ['Special requests', r.specialRequests], ['Payment type', r.payment]] as [string, string][]).filter((x) => x[1]);
+  const rows: [string, string][] = ([['Guest', r.guestName], ['Phone', r.phone], ['Stay', [r.arrivalDate || r.arrival, r.departureDate || r.departure].filter(Boolean).join(' to ') + (r.nights ? ' · ' + r.nights + ' nights' : '')], ['Guests', (r.adults ? r.adults + ' adults' : '') + (r.children && r.children !== '0' ? ', ' + r.children + ' children' : '')], ['Room type', r.roomType], ['Room type to charge', r.roomTypeToCharge && r.roomTypeToCharge !== r.roomType ? r.roomTypeToCharge : ''], ['Rate', [r.rate, r.rateCode && 'code ' + r.rateCode].filter(Boolean).join(' · ')], ['Fixed rate', r.fixedRate], ['Travel agent', r.travelAgent], ['Booked via', [r.source, r.market].filter(Boolean).join(' · ')], ['Company', r.company], ['Status', r.status], ['Arrival time', r.eta], ['Departure time', r.etd], ['VIP', r.vip], ['Membership', [r.membership, r.membershipLevel, r.membershipType, r.membershipNumber].filter(Boolean).join(' · ')], ['Nationality', r.nationality || r.countryCode], ['Email', r.email], ['ACDC card', r.acdcCard], ['TARS reference', r.tarsRef], ['GDS locator', r.gdsLocator], ['Main CRO', r.mainCro], ['Sub CRO', r.subCro], ['Special requests', r.specialRequests], ['Payment type', r.payment]] as [string, string][]).filter((x) => x[1]);
   const doCopy = async (what: string, v: string) => setMsg((await copyText(v)) ? what + ' copied' : 'Copy failed. Press and hold the text instead.');
   return <section className="d-res">
     <div className="op-h"><h1 className="d-h1">{r.room ? 'Room ' + r.room : 'Reservation'}</h1><button className="op-x" onClick={close}>Close</button></div>
@@ -394,8 +403,8 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
-    {(r.balance || r.creditLimit) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}</div> : null}
-    <div className="d-btnrow">{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
+    {(r.balance || r.creditLimit || r.totalCost || r.depositPayments) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}{r.totalCost ? <div className="d-kv"><span>Total cost of stay</span><b>{r.totalCost}</b></div> : null}{r.depositPayments ? <div className="d-kv"><span>Deposit payments</span><b>{r.depositPayments}</b></div> : null}</div> : null}
+    <div className="d-btnrow">{r.phone ? <button onClick={() => doCopy('Phone', r.phone)}>Copy phone</button> : null}{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
     {msg ? <p className="st-m">{msg}</p> : null}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload this page. Never uploaded, never saved to the cloud or in backups.</p>
   </section>;
@@ -423,6 +432,7 @@ function PageView({ p, close }: { p: any; close: () => void }) {
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
+    <GenBlock g={p.gen} />
     <CreditBlock c={p.credit} />
     <RatesCard r={p.rates} cmp={p.rateCmp} />
     {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><PairGrid pairs={its} /></div>)}
@@ -487,26 +497,26 @@ function RoomLookup() {
   const get = (...v: any[]) => v.find((y) => y !== undefined && y !== null && y !== '') || '';
   const conf = get(h0 && h0.conf, res && res.confirmation);
   const rows: [string, string][] = k && (hits.length || res) ? ([
-    ['Name', get(h0 && h0.name)], ['Confirmation', conf], ['Found in', hits.map((h) => LBL[h.lt]).concat(res ? ['Reservation view'] : []).concat(ratePages.length ? ['Rate info'] : []).join(', ')],
-    ['Stay', [get(res && res.arrival, h0 && h0.arrival), get(res && res.departure, h0 && h0.departure)].filter(Boolean).join(' to ') + (get(res && res.nights, h0 && h0.nights) ? ' · ' + get(res && res.nights, h0 && h0.nights) + ' nights' : '')],
+    ['Name', get(h0 && h0.name, res && res.guestName)], ['Phone', get(res && res.phone)], ['Confirmation', conf], ['Found in', hits.map((h) => LBL[h.lt]).concat(res ? ['Reservation view'] : []).concat(ratePages.length ? ['Rate info'] : []).join(', ')],
+    ['Stay', [get(res && res.arrivalDate, res && res.arrival, h0 && h0.arrival), get(res && res.departureDate, res && res.departure, h0 && h0.departure)].filter(Boolean).join(' to ') + (get(res && res.nights, h0 && h0.nights) ? ' · ' + get(res && res.nights, h0 && h0.nights) + ' nights' : '')],
     ['Rate', [get(res && res.rate, h0 && h0.rate), get(res && res.rateCode, h0 && h0.rateCode) && 'code ' + get(res && res.rateCode, h0 && h0.rateCode)].filter(Boolean).join(' · ')],
-    ['Booked via', [get(res && res.source, h0 && h0.source), get(res && res.market)].filter(Boolean).join(' · ')], ['Company', get(res && res.company, h0 && h0.company)],
+    ['Fixed rate', get(res && res.fixedRate)], ['Travel agent', get(res && res.travelAgent, h0 && h0.agent)], ['Booked via', [get(res && res.source, h0 && h0.source), get(res && res.market)].filter(Boolean).join(' · ')], ['Company', get(res && res.company, h0 && h0.company)],
     ['Arrival time', get(res && res.eta, h0 && h0.eta)], ['Departure time', get(res && res.etd, h0 && h0.etd)],
-    ['Balance', get(res && res.balance, h0 && h0.balance)], ['Credit limit', get(res && res.creditLimit, h0 && h0.creditLimit)],
+    ['Balance', get(res && res.balance, h0 && h0.balance)], ['Credit limit', get(res && res.creditLimit, h0 && h0.creditLimit)], ['Total cost of stay', get(res && res.totalCost)], ['Deposit payments', get(res && res.depositPayments)],
     ['Guests', (() => { const a = get(res && res.adults, h0 && h0.adults), c = get(res && res.children, h0 && h0.children); return a ? a + ' adults' + (c && String(c) !== '0' ? ', ' + c + ' children' : '') : ''; })()],
-    ['Room type', get(res && res.roomType, h0 && h0.roomType)], ['Status', get(res && res.status, h0 && h0.status)], ['VIP', get(res && res.vip, h0 && h0.vip)],
-    ['Membership', res ? [res.membership, res.membershipLevel].filter(Boolean).join(' · ') : ''], ['Special requests', get(res && res.specialRequests, h0 && h0.specials)],
+    ['Room type', get(res && res.roomType, h0 && h0.roomType)], ['Room type to charge', res && res.roomTypeToCharge && res.roomTypeToCharge !== res.roomType ? res.roomTypeToCharge : ''], ['Status', get(res && res.status, h0 && h0.status)], ['VIP', get(res && res.vip, h0 && h0.vip)],
+    ['Membership', res ? [res.membership, res.membershipLevel, res.membershipType, res.membershipNumber].filter(Boolean).join(' · ') : ''], ['ACDC card', get(res && res.acdcCard)], ['TARS reference', get(res && res.tarsRef)], ['GDS locator', get(res && res.gdsLocator)], ['Main CRO', get(res && res.mainCro)], ['Sub CRO', get(res && res.subCro)], ['Special requests', get(res && res.specialRequests, h0 && h0.specials)],
   ] as [string, string][]).filter((r) => r[1]) : [];
   const days = ratePages[0] ? ratePages[0].days : null; const chg = days ? rateChanges(days).length : 0;
   const cp = async (what: string, v: string) => setMsg((await copyText(v)) ? what + ' copied' : 'Copy failed');
-  const over = !!(res && typeof res.balanceNum === 'number' && typeof res.creditLimitNum === 'number' && res.creditLimitNum > 0 && res.balanceNum > res.creditLimitNum) || !!(h0 && isOver(h0));
+  const over = !!(res && res.overLimit) || !!(res && typeof res.balanceNum === 'number' && typeof res.creditLimitNum === 'number' && res.creditLimitNum > 0 && res.balanceNum > res.creditLimitNum) || !!(h0 && isOver(h0));
   const any = ['arrivals', 'departures', 'inhouse'].some((lt) => lists[lt]) || pages.some((x) => x.kind === 'reservation');
   return <div className="d-card d-find"><h3>Find a room</h3>
     <input className="d-room-in" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="Room number" aria-label="Room number" value={q} onChange={(e) => { setQ(e.target.value.replace(/\D/g, '').slice(0, 5)); setMsg(''); }} />
     {k && rows.length ? <div className="d-found"><div className="d-fh"><b>Room {q}</b>{over ? <span className="d-badge">Over limit</span> : null}</div>
       {rows.map(([a, b]) => <div className="d-kv" key={a}><span>{a}</span><b>{b}</b></div>)}
       {days ? <div className="d-kv"><span>Rate info</span><b>{days.length} nights{chg ? ', changes ' + chg + (chg === 1 ? ' time' : ' times') : ', same rate'}</b></div> : null}
-      {res && (res.email || res.nationality) ? <div className="d-btnrow">{res.email ? <button onClick={() => cp('Email', res.email)}>Copy email</button> : null}{res.nationality ? <button onClick={() => cp('Nationality', res.nationality)}>Copy nationality</button> : null}</div> : null}
+      {res && (res.email || res.nationality || res.phone) ? <div className="d-btnrow">{res.phone ? <button onClick={() => cp('Phone', res.phone)}>Copy phone</button> : null}{res.email ? <button onClick={() => cp('Email', res.email)}>Copy email</button> : null}{res.nationality ? <button onClick={() => cp('Nationality', res.nationality)}>Copy nationality</button> : null}</div> : null}
       {msg ? <p className="st-m">{msg}</p> : null}</div>
     : k ? <p className="st-m">{any ? 'Room ' + q + ' is not in any list or reservation read so far.' : 'Nothing has been read yet. Send an Arrivals, Departures or In house list from OPERA first.'}</p> : <p className="st-m">Type a room number to see its details from the lists and reservations you read. Kept in memory on this device only.</p>}
   </div>;

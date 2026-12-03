@@ -4797,3 +4797,17 @@ body,
 .d-find .d-btnrow button {
   color: #1b1405;
 }
+.d-gen .d-chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #0f1d3d;
+  color: #e7c26a;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 6px 6px 0;
+  border: 1px solid #c9a24b;
+}
+.d-gen {
+  margin: 8px 0;
+}
