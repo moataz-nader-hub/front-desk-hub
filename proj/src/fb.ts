@@ -47,7 +47,7 @@ export async function pushAll() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!; if (!k.startsWith(P)) continue;
-      const key = k.slice(P.length); const t = stamp(key); const v = localStorage.getItem(k) || '';
+      const key = k.slice(P.length); if (key.startsWith('shg.hub.')) continue; /* reservation data stays on the device */ const t = stamp(key); const v = localStorage.getItem(k) || '';
       if (v.length > 900000) continue;
       if (t && localStorage.getItem('hub.pushed.' + key) === String(t)) continue;
       await setDoc(doc(db, 'users', u.uid, 'kv', enc(key)), { key, v, t: t || Date.now() });

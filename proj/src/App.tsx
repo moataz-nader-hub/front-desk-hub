@@ -3,6 +3,8 @@ import { sheetRows, sheetTsv, SHEET_COLS, ONLINE_WORDS, ORIGIN_SAME_AS_NATIONALI
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
+import { rowsToRecs } from './reslist';
+import { takePendingList } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -698,7 +700,9 @@ export function HubApp() {
   const [hist, setHist] = useState([]); const [mem, setMem] = useState([]); const [imm, setImm] = useState(null);
   const [pasted, setPasted] = useState('');
   const [items, setItems] = useState([]); const [busy, setBusy] = useState(false);
-  const arP = useMemo(() => parseReport(at, 'A'), [at]); const drP = useMemo(() => parseReport(dt, 'D'), [dt]);
+  const [extra, setExtra] = useState({ A: null, D: null }); const [incoming, setIncoming] = useState(null);
+  useEffect(() => { if (at) setExtra((e) => (e.A ? { ...e, A: null } : e)); }, [at]); useEffect(() => { if (dt) setExtra((e) => (e.D ? { ...e, D: null } : e)); }, [dt]);
+  const arP = useMemo(() => { const p = parseReport(at, 'A'); return extra.A ? { ...p, recs: extra.A } : p; }, [at, extra.A]); const drP = useMemo(() => { const p = parseReport(dt, 'D'); return extra.D ? { ...p, recs: extra.D } : p; }, [dt, extra.D]);
   const { st, setSt, stRef, persist, clearAll, storeMsg, truncated } = useHubStore(); const [diffs, setDiffs] = useState([]);
   const [syncRaw, setSyncRaw] = useLocalState('shg.sync.v1', '');
   const syncCfg = useMemo(() => { try { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY, ...(JSON.parse(syncRaw || '{}')) }; } catch (e) { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY }; } }, [syncRaw]);
@@ -745,6 +749,15 @@ export function HubApp() {
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
     return '';
   };
+  const applyList = (p, lt) => {
+    const n = p.rows.length;
+    if (lt === 'inhouse') { const ad = p.rows.reduce((a, r) => a + (r.adults || 0), 0); const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0); setItems((old) => [{ name: 'OPERA in-house list', label: n + ' reservations, ' + ad + ' adults, ' + ch + ' children (kept in memory only)' }, ...old].slice(0, 12)); return; }
+    const type = lt === 'arrivals' ? 'A' : 'D'; const recs = rowsToRecs(p.rows, type, p.todayGuess);
+    if (type === 'A') { setAt(''); setExtra((e) => ({ ...e, A: recs })); } else { setDt(''); setExtra((e) => ({ ...e, D: recs })); }
+    setItems((old) => [{ name: 'OPERA ' + (type === 'A' ? 'arrivals' : 'departures') + ' list', label: recs.length + ' rows' + (p.totalResults && p.totalResults > p.rowsRead ? ' of ' + p.totalResults + ' (scroll OPERA to load the rest)' : '') + ', names kept in memory only' }, ...old].slice(0, 12)); setTab('Details');
+  };
+  const gotList = () => { const p = takePendingList(); if (!p) return; if (p.listType === 'unknown') setIncoming(p); else applyList(p, p.listType); };
+  useEffect(() => { gotList(); window.addEventListener('hub-reslist', gotList); return () => window.removeEventListener('hub-reslist', gotList); }, []);
   const onPasteMany = (text) => {
     const res = loadPasted(text); const out = []; let go = ''; let hasLog = false;
     for (const x of res) { if (x.error) { out.push({ name: x.name, error: x.error }); continue; } const g = apply(x.r); if (g === '#log') hasLog = true; else if (g) go = g; out.push({ name: x.name, label: x.r.label }); }
@@ -773,6 +786,7 @@ export function HubApp() {
     <Banner />
     <Drop onFiles={onFiles} busy={busy} loaded={items.length > 0} />
     <details className="hub-more hub-pastebox"><summary>Or paste report text</summary><PasteMany onRead={onPasteMany} /><Paste at={at} setAt={setAt} dt={dt} setDt={setDt} ar={ar} dr={dr} setItems={setItems} /></details>
+    {incoming ? <div className="op-card"><div className="op-h"><b>OPERA list received</b></div><p className="st-m">{incoming.rows.length} reservations. The page type was not recognised. What is this list?</p><div className="st-btns">{[['arrivals', 'Arrivals'], ['departures', 'Departures'], ['inhouse', 'In-house']].map(([k, l]) => <button key={k} className="pri" onClick={() => { const p = incoming; setIncoming(null); applyList(p, k); }}>{l}</button>)}<button onClick={() => setIncoming(null)}>Discard</button></div></div> : null}
     <Loaded items={items} />
     <Dashboard st={st} go={setTab} />
     <SavedPanel st={st} persist={persist} stRef={stRef} diffs={diffs} setDiffs={setDiffs} clearAll={clearAll} storeMsg={storeMsg} truncated={truncated} />

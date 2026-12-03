@@ -14253,18 +14253,18 @@ Error generating stack: ` + i.message + `
   var getDefaultsFromPostinstall = () => void 0;
 
   // ../node_modules/@firebase/util/dist/index.esm2017.js
-  var stringToByteArray$1 = function(str) {
+  var stringToByteArray$1 = function(str2) {
     const out = [];
     let p = 0;
-    for (let i = 0; i < str.length; i++) {
-      let c = str.charCodeAt(i);
+    for (let i = 0; i < str2.length; i++) {
+      let c = str2.charCodeAt(i);
       if (c < 128) {
         out[p++] = c;
       } else if (c < 2048) {
         out[p++] = c >> 6 | 192;
         out[p++] = c & 63 | 128;
-      } else if ((c & 64512) === 55296 && i + 1 < str.length && (str.charCodeAt(i + 1) & 64512) === 56320) {
-        c = 65536 + ((c & 1023) << 10) + (str.charCodeAt(++i) & 1023);
+      } else if ((c & 64512) === 55296 && i + 1 < str2.length && (str2.charCodeAt(i + 1) & 64512) === 56320) {
+        c = 65536 + ((c & 1023) << 10) + (str2.charCodeAt(++i) & 1023);
         out[p++] = c >> 18 | 240;
         out[p++] = c >> 12 & 63 | 128;
         out[p++] = c >> 6 & 63 | 128;
@@ -14486,16 +14486,16 @@ Error generating stack: ` + i.message + `
       this.name = "DecodeBase64StringError";
     }
   };
-  var base64Encode = function(str) {
-    const utf8Bytes = stringToByteArray$1(str);
+  var base64Encode = function(str2) {
+    const utf8Bytes = stringToByteArray$1(str2);
     return base64.encodeByteArray(utf8Bytes, true);
   };
-  var base64urlEncodeWithoutPadding = function(str) {
-    return base64Encode(str).replace(/\./g, "");
+  var base64urlEncodeWithoutPadding = function(str2) {
+    return base64Encode(str2).replace(/\./g, "");
   };
-  var base64Decode = function(str) {
+  var base64Decode = function(str2) {
     try {
-      return base64.decodeString(str, true);
+      return base64.decodeString(str2, true);
     } catch (e6) {
       console.error("base64Decode failed: ", e6);
     }
@@ -35136,6 +35136,7 @@ This typically indicates that your device does not have a healthy Internet conne
         const k3 = localStorage.key(i);
         if (!k3.startsWith(P)) continue;
         const key2 = k3.slice(P.length);
+        if (key2.startsWith("shg.hub.")) continue;
         const t = stamp(key2);
         const v = localStorage.getItem(k3) || "";
         if (v.length > 9e5) continue;
@@ -35633,7 +35634,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var import_react3 = __toESM(require_react(), 1);
 
   // src/opera-bookmarklet.ts
-  var BOOKMARKLET = "";
+  var BOOKMARKLET = `javascript: function parseDashboard(raw) { raw = String(raw).replace(/Expected%5Cs*%5Cn%5Cs*Arrivals/g,'Expected Arrivals'); var lines = String(raw).split(/%5Cr?%5Cn/).map(function (s) { return s.replace(/%5Cs+/g, ' ').trim(); }).filter(Boolean); var num = function (s) { if (s == null) return null; var m = String(s).replace(/,/g, '').match(/-?%5Cd+(%5C.%5Cd+)?/); return m ? parseFloat(m[0]) : null; }; var isNum = function (s) { return /^-?[%5Cd,]+(%5C.%5Cd+)?%25?$/.test(s) || /^AED%5Cs?[%5Cd,]+(%5C.%5Cd+)?$/.test(s); }; var idx = function (re, from) { for (var i = from || 0; i < lines.length; i++) if (re.test(lines[i])) return i; return -1; }; var after = function (re, from, win) { var i = idx(re, from); if (i < 0) return null; var tail = lines[i].replace(re, '').trim(); if (tail && isNum(tail)) return num(tail); for (var k = 1; k <= (win || 3); k++) { if (lines[i + k] != null && isNum(lines[i + k])) return num(lines[i + k]); } return null; }; var TITLES = /^(Daily Projections|Queue Reservations|Arrivals|In House|VIP Guests|Departures)%5Cb/i; var nextTitle = function (i) { for (var k = i + 1; k < lines.length; k++) if (TITLES.test(lines[k]) && !/^Arrivals$|^Departures$/i.test(lines[k]) || (/^(Arrivals|Departures)$/i.test(lines[k]) && /^HC%5Cw+$/.test(lines[k + 1] || ''))) return k; return lines.length; }; var labelled = function (from, to, keys, labelRe) { var labs = [], ns = []; for (var k = from + 1; k < to; k++) { var l = lines[k]; if (/^(Rooms|Adults|Children)$/i.test(l)) labs.push(l.toLowerCase()); else if (/^%5Cd+$/.test(l)) ns.push(+l); } var o = {}; labs.forEach(function (n, i) { if (ns[i] != null) o[n] = ns[i]; }); return o; }; var out = { type: 'opera-dashboard', v: 1, warnings: [] }; var d = lines.filter(function (l) { return /(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,%5Cs+%5Cw+%5Cs+%5Cd{1,2},%5Cs+%5Cd{4}/.test(l); })[0]; out.date = d || null; var pi = idx(/^Daily Projections/i); var proj = {}; if (pi >= 0) { var cols = ['individuals', 'blocks', 'occupiedTonight']; var heads = [idx(/^Individuals$/i, pi), idx(/^Blocks$/i, pi), idx(/^Occupied Tonight$/i, pi)]; var rows = lines.slice(pi); var seq = [], start = Math.max.apply(null, heads) - pi; for (var i = Math.max(start, 0); i < rows.length && seq.length < 9; i++) { var m = rows[i].match(/^(Rooms|Persons|VIP)%5Cs*(%5Cd+)?$/i); if (m) { var v = m[2] != null ? +m[2] : (isNum(rows[i + 1] || '') ? num(rows[i + 1]) : null); seq.push([m[1].toLowerCase(), v]); } } cols.forEach(function (c, ci) { var o = {}; for (var k = 0; k < 3; k++) { var e = seq[ci * 3 + k]; if (e) o[e[0]] = e[1]; } proj[c] = o; }); proj.blockRoomsNotPickedUp = after(/^Block Rooms not Picked Up/i, pi); proj.percentOccupied = after(/^Percent Rooms Occupied/i, pi); proj.minAvailableRooms = after(/^Minimum Available Rooms/i, pi); proj.roomRevenue = after(/^Room Revenue/i, pi); proj.totalRevenue = after(/^Total Revenue/i, pi); proj.adr = after(/^Average Daily Rate/i, pi); proj.revpar = after(/^RevPAR/i, pi); } else out.warnings.push('Daily Projections tile not found'); out.projections = proj; var qi = idx(/^Queue Reservations/i); if (qi >= 0) { var vac = [], vs = idx(/^Vacant Room Status/i, qi); for (var j = (vs < 0 ? qi : vs) + 1; j < lines.length && vac.length < 4; j++) { if (/^Room Type$/i.test(lines[j])) break; if (/^%5Cd+$/.test(lines[j]) && !/^(Queue)$/i.test(lines[j - 1] || '')) vac.push(+lines[j]); } out.queue = { count: after(/^Queue$/i, qi, 2), avgWait: (lines.filter(function (l) { return /^%5Cd%5Cd:%5Cd%5Cd$/.test(l); })[0]) || null, avgWaitToCheckIn: (lines.filter(function (l) { return /^%5Cd%5Cd:%5Cd%5Cd$/.test(l); })[1]) || null }; out.vacantByStatus = vac; var rt = [], ri = idx(/^Room Type$/i, qi); if (ri >= 0) for (var r = ri + 1; r < lines.length; r++) { var mm = lines[r].match(/^([A-Z0-9]{2,8})%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)%5Cs+(%5Cd+)$/); if (mm) rt.push({ roomType: mm[1], counts: mm.slice(2).map(Number) }); else if (/^(Arrivals|In House)/i.test(lines[r])) break; } out.byRoomType = rt; out.byRoomTypePartial = true; } else out.warnings.push('Queue Reservations tile not found'); var ai = idx(/^Arrivals/i); if (ai >= 0) { var nums = []; for (var a = ai + 1; a < lines.length && a < ai + 14; a++) { if (/^In House/i.test(lines[a])) break; if (/^%5Cd+$/.test(lines[a])) nums.push(+lines[a]); } var ei = idx(/^Expected%5Cs*Arrivals/i, ai); if (ei < 0 && nums.length >= 4) out.arrivals.expected = nums[3]; out.arrivals = { slider: nums, expected: ei >= 0 ? after(/^Expected%5Cs*Arrivals/i, ai, 2) : null }; if (out.arrivals.expected == null && nums.length >= 4) out.arrivals.expected = nums[3]; if (nums.length >= 3) { out.arrivals.arrived = nums[1]; out.arrivals.total = nums[2]; } if (out.arrivals.arrived != null && out.arrivals.expected != null && out.arrivals.total != null && out.arrivals.arrived + out.arrivals.expected !== out.arrivals.total) out.warnings.push('Arrivals do not add up (arrived + expected != total)'); } else out.warnings.push('Arrivals tile not found'); var hi = idx(/^In House/i); if (hi >= 0) out.inHouse = labelled(hi, nextTitle(hi), ['rooms','adults','children']); else out.warnings.push('In House tile not found'); var vi = idx(/^VIP Guests/i); if (vi >= 0) { var vn = []; for (var q = vi + 1; q < lines.length && q < vi + 12; q++) { if (/^Departures$/i.test(lines[q]) && /^HC/.test(lines[q + 1] || '')) break; if (/^%5Cd+$/.test(lines[q])) vn.push(+lines[q]); } out.vip = { arrivals: vn[0], departures: vn[1], total: vn[2] }; } else out.warnings.push('VIP Guests tile not found'); var di = -1; for (var z = 0; z < lines.length; z++) if (/^Departures$/i.test(lines[z]) && /^HC/.test(lines[z + 1] || '')) di = z; if (di >= 0) { var ce = idx(/^Checked Out$/i, di), ex = idx(/^Expected Departures$/i, di); var rs = []; for (var y = di + 1; y < lines.length; y++) if (/^Rooms$/i.test(lines[y])) rs.push(y); out.departures = { expected: rs[0] != null ? labelled(rs[0] - 1, rs[1] != null ? rs[1] : lines.length, []) : {}, checkedOut: rs[1] != null ? labelled(rs[1] - 1, lines.length, []) : {} }; } else out.warnings.push('Departures tile not found'); if (proj.occupiedTonight && out.inHouse && proj.occupiedTonight.rooms === out.inHouse.rooms) out.crossCheck = 'ok'; return out; } function readResList(doc) { var HEAD = { 'confirmation number': 'conf', 'name': 'name', 'room': 'room', 'adults': 'adults', 'children': 'children', 'balance': 'balance', 'rate': 'rate', 'etd': 'etd', 'travel agent': 'agent', 'nights': 'nights', 'source': 'source', 'rate code': 'rateCode', 'reservation type': 'resType', 'company': 'company', 'arrival': 'arrival', 'departure': 'departure', 'property': 'property' }; var clean = function (s) { return (s || '').replace(/%5Cs+/g, ' ').trim(); }; var out = { type: 'opera-reslist', listType: 'unknown', v: 1, warnings: [], rows: [], rowsRead: 0, totalResults: null }; var m = (doc.body.innerText || '').match(/(%5Cd[%5Cd,]*)%5Cs+results?/i); if (m) out.totalResults = +m[1].replace(/,/g, ''); var heads = Array.prototype.slice.call(doc.querySelectorAll('th, [role=columnheader]')); var best = null; heads.forEach(function (h) { var t = clean(h.textContent).toLowerCase(); if (t === 'confirmation number' || t === 'confirmation' ) best = h; }); if (!best) { out.warnings.push('Arrivals table header not found. Open Front Desk > Arrivals first.'); return out; } var hrow = best.closest('tr, [role=row]'); var hcells = Array.prototype.slice.call(hrow.querySelectorAll('th, td, [role=columnheader], [role=gridcell]')); var cols = hcells.map(function (c) { var t = clean(c.textContent).toLowerCase().replace(/^i want to.*/, ''); return HEAD[t] || (t.indexOf('confirmation') === 0 ? 'conf' : null); }); var table = hrow.closest('table, [role=grid], [role=table], [role=treegrid]') || doc; var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr, [role=row]')).filter(function (r) { return r !== hrow && !r.querySelector('th, [role=columnheader]'); }); rows.forEach(function (r) { var cells = Array.prototype.slice.call(r.querySelectorAll('td, [role=gridcell]')); if (cells.length < 5) return; var o = {}, off = cells.length - cols.length; cells.forEach(function (c, i) { var k = cols[i - off] || null; if (!k) return; var v = clean(c.textContent); if (k === 'room') { o.roomStatus = /dirty|clean|inspected/i.test((c.innerHTML.match(/(aria-label|title)="[^"]*"/i) || [''])[0]) ? (c.innerHTML.match(/(?:aria-label|title)="([^"]*)"/i) || [])[1] : undefined; o.locked = /lock/i.test(c.innerHTML); v = (v.match(/%5Cd{3,4}/) || [''])[0]; } if (/^(adults|children|nights)$/.test(k)) v = +v || 0; if (k === 'balance' || k === 'rate') { var n = parseFloat(v.replace(/[^%5Cd.]/g, '')); o[k + 'Num'] = isNaN(n) ? null : n; } o[k] = v; }); if (o.conf) out.rows.push(o); }); out.rowsRead = out.rows.length; var uniq = function (k) { var s = {}; out.rows.forEach(function (r) { if (r[k]) s[r[k]] = 1; }); return Object.keys(s); }; var head = (doc.body.innerText || '').slice(0, 4000); var bc = head.match(/Dashboard%5Cs*%5C/%5Cs*(Arrivals|Departures|In[- ]?House)/i); if (bc) out.listType = /^dep/i.test(bc[1]) ? 'departures' : /^arr/i.test(bc[1]) ? 'arrivals' : 'inhouse'; else if (out.rows.length > 1 && uniq('arrival').length === 1) out.listType = 'arrivals'; else if (out.rows.length > 1 && uniq('departure').length === 1) out.listType = 'departures'; out.todayGuess = out.listType === 'arrivals' ? uniq('arrival')[0] : out.listType === 'departures' ? uniq('departure')[0] : null; out.dayUse = out.rows.filter(function (r) { return /^9%5Cd{3}$/.test(r.room || '') ; }).length; if (out.totalResults != null && out.rowsRead < out.totalResults) out.warnings.push('Partial: ' + out.rowsRead + ' of ' + out.totalResults + ' rows are loaded. Scroll the list or raise "Show" and run again.'); return out; } (function () { var HUB = 'https://moataz-nader-hub.github.io/front-desk-hub/'; var txt = (document.body.innerText || ''); for (var i = 0; i < window.frames.length; i++) { try { txt += '%5Cn' + window.frames[i].document.body.innerText; } catch (e) {} } var data = readResList(document); if (!data.rows.length) { data = parseDashboard(txt); } var w = window.open(HUB, 'frontdeskhub'); if (!w) { alert('Allow pop-ups for this page, then tap again.'); return; } var tries = 0, t = setInterval(function () { tries++; try { w.postMessage({ source: 'opera-bm', payload: data }, HUB.replace(/%5C/front-desk-hub%5C/$/, '')); } catch (e) {} if (tries > 40) clearInterval(t); }, 500); window.addEventListener('message', function h(ev) { if (ev.origin === HUB.replace(/%5C/front-desk-hub%5C/$/, '') && ev.data && ev.data.ack) { clearInterval(t); window.removeEventListener('message', h); } }); })();`;
 
   // src/opera.tsx
   var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
@@ -35681,10 +35682,10 @@ This typically indicates that your device does not have a healthy Internet conne
     }, 60);
   }
   function accept(data) {
-    if (!data || typeof data !== "object" || typeof data.type !== "string") return;
+    if (!data || typeof data !== "object" || typeof data.type !== "string") return false;
     if (data.type === "opera-dashboard") {
       const p = clean(data);
-      if (!p || typeof p.projections !== "object") return;
+      if (!p || typeof p.projections !== "object") return false;
       p.type = "opera-dashboard";
       if (typeof p.capturedAt !== "string" && typeof p.capturedAt !== "number") p.capturedAt = Date.now();
       p.receivedAt = Date.now();
@@ -35693,9 +35694,43 @@ This typically indicates that your device does not have a healthy Internet conne
       } catch (e6) {
       }
       window.dispatchEvent(new Event(EVT));
+      return true;
     } else if (data.type === "text" && typeof data.text === "string" && data.text.length < 4e5) {
       injectText(data.text);
+      return true;
     }
+    return false;
+  }
+  var pendingList = null;
+  var takePendingList = () => {
+    const p = pendingList;
+    pendingList = null;
+    return p;
+  };
+  var sstr = (v, n = 80) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
+  function acceptList(p) {
+    if (!p || p.type !== "opera-reslist" || !Array.isArray(p.rows)) return false;
+    const lt3 = ["arrivals", "departures", "inhouse"].includes(p.listType) ? p.listType : "unknown";
+    const rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
+      conf: sstr(r.conf, 20),
+      name: sstr(r.name),
+      room: sstr(r.room, 8),
+      roomStatus: sstr(r.roomStatus, 20),
+      adults: Number(r.adults) || 0,
+      children: Number(r.children) || 0,
+      rate: sstr(r.rate, 20),
+      etd: sstr(r.etd, 8),
+      nights: r.nights,
+      source: sstr(r.source, 20),
+      rateCode: sstr(r.rateCode, 20),
+      resType: sstr(r.resType, 20),
+      company: sstr(r.company),
+      arrival: sstr(r.arrival, 20),
+      departure: sstr(r.departure, 20)
+    }));
+    pendingList = { listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+    window.dispatchEvent(new Event("hub-reslist"));
+    return true;
   }
   var started = false;
   function startOperaReceiver() {
@@ -35703,7 +35738,22 @@ This typically indicates that your device does not have a healthy Internet conne
     started = true;
     window.addEventListener("message", (e6) => {
       if (e6.origin !== OPERA_ORIGIN) return;
-      accept(e6.data);
+      const d = e6.data;
+      if (d && d.source === "opera-bm" && d.payload && d.payload.type === "opera-dashboard") {
+        if (accept(d.payload)) {
+          try {
+            e6.source.postMessage({ ack: true }, e6.origin);
+          } catch (x4) {
+          }
+        }
+      } else if (d && d.source === "opera-bm" && d.payload && d.payload.type === "opera-reslist") {
+        if (acceptList(d.payload)) {
+          try {
+            e6.source.postMessage({ ack: true }, e6.origin);
+          } catch (x4) {
+          }
+        }
+      } else if (d && d.type === "text") accept(d);
     });
     try {
       const raw = window.__dHash;
@@ -35743,28 +35793,34 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Today dashboard" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No OPERA data yet. Use the OPERA button on your OPERA dashboard (Settings, OPERA button)." })
     ] });
-    const cap3 = typeof d.capturedAt === "number" ? d.capturedAt : Date.parse(d.capturedAt);
+    const cap3 = typeof d.capturedAt === "number" ? d.capturedAt : d.capturedAt ? Date.parse(d.capturedAt) : d.receivedAt;
     const age = isFinite(cap3) ? Date.now() - cap3 : Infinity;
-    const stale = age > 2 * 36e5;
+    const stale = age > 3 * 36e5;
     const ago2 = !isFinite(age) ? "unknown time" : age < 6e4 ? "just now" : age < 36e5 ? Math.round(age / 6e4) + " min ago" : age < 864e5 ? Math.round(age / 36e5) + " h ago" : Math.round(age / 864e5) + " d ago";
     const p = d.projections || {};
     const occ = p.occupiedTonight || {};
     const a = d.arrivals || {};
     const h = d.inHouse || {};
+    const v = d.vip || {};
+    const dp2 = d.departures || {};
+    const q3 = d.queue || {};
+    const has = (x4) => typeof x4 === "number";
     const tiles = [
-      ["Occupancy", pc2(p.percentOccupied)],
-      ["Rooms tonight", nf(occ.rooms)],
-      ["Persons", nf(occ.persons)],
-      ["VIP", nf(occ.vip)],
-      ["Arrivals", a.total !== void 0 ? nf(a.done) + "/" + nf(a.total) : "-"],
-      ["Expected", nf(a.expected)],
-      ["In house rooms", nf(h.rooms)],
-      ["Adults / children", nf(h.adults) + " / " + nf(h.children)],
-      ["ADR", nf(p.adr)],
-      ["RevPAR", nf(p.revpar)],
-      ["Room revenue", nf(p.roomRevenue)],
-      ["Min available", nf(p.minAvailable)]
+      ["Occupancy", p.percentOccupied, pc2(p.percentOccupied)],
+      ["Rooms tonight", occ.rooms, nf(occ.rooms)],
+      ["Persons", occ.persons, nf(occ.persons)],
+      ["VIP tonight", occ.vip, nf(occ.vip)],
+      ["Arrived / total", a.total, nf(a.arrived) + "/" + nf(a.total)],
+      ["Still expected", a.expected, nf(a.expected)],
+      ["In house rooms", h.rooms, nf(h.rooms)],
+      ["Adults / children", h.adults, nf(h.adults) + " / " + nf(h.children)],
+      ["ADR", p.adr, nf(p.adr)],
+      ["RevPAR", p.revpar, nf(p.revpar)],
+      ["Room revenue", p.roomRevenue, nf(p.roomRevenue)],
+      ["Min available", p.minAvailableRooms, nf(p.minAvailableRooms)]
     ];
+    const miss = tiles.some((x4) => !has(x4[1]));
+    const grp = (o) => o && typeof o === "object" ? Object.keys(o).filter((k3) => has(o[k3])).map((k3) => label(k3) + " " + nf(o[k3])).join(" \xB7 ") : "-";
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Today dashboard" }),
@@ -35776,53 +35832,104 @@ This typically indicates that your device does not have a healthy Internet conne
         "Captured ",
         ago2
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: tiles.map(([k3, v]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: tiles.map(([k3, raw, txt4]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: k3 }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: v })
+        has(raw) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: txt4 }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { className: "op-na", children: "-" })
       ] }, k3)) }),
-      stale ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "This is older than 2 hours. Press the OPERA button again for fresh numbers." }) : null,
+      miss ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Some tiles are empty. On OPERA, scroll the dashboard so every tile loads, then press the button again." }) : null,
+      Array.isArray(d.warnings) && d.warnings.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        "Notes from capture: ",
+        d.warnings.length
+      ] }) : null,
+      stale ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "This is older than 3 hours. Press the OPERA button again for fresh numbers." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setOpen(!open), children: open ? "Hide all figures" : "Show all figures" }),
       open ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Projections" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: p }),
-        p.occupiedTonight ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: p.occupiedTonight }) : null,
-        d.vacant ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Vacant" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: d.vacant })
+        ["individuals", "blocks", "occupiedTonight"].map((k3) => p[k3] && typeof p[k3] === "object" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label(k3) }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(p[k3]) })
+        ] }, k3) : null),
+        Array.isArray(d.vacantByStatus) && d.vacantByStatus.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Vacant by status" }),
+          d.vacantByStatus.map((n, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+              "Status ",
+              i + 1
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: nf(n) })
+          ] }, i))
         ] }) : null,
         Array.isArray(d.byRoomType) && d.byRoomType.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "By room type" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h4", { children: [
+            "By room type",
+            d.byRoomTypePartial ? " (partial)" : ""
+          ] }),
           d.byRoomType.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: String(r.roomType || r.type || r.code || r.name || i + 1) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: Object.keys(r).filter((k3) => typeof r[k3] === "number").slice(0, 4).map((k3) => label(k3) + " " + nf(r[k3])).join(" \xB7 ") })
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: String(r.roomType || i + 1) }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: Array.isArray(r.counts) ? r.counts.map(nf).join(" \xB7 ") : "-" })
           ] }, i))
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Arrivals and in house" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: a }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: h })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: h }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "VIP" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: v }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Departures" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Expected" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(dp2.expected) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Checked out" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: grp(dp2.checkedOut) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Queue" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Flat, { o: q3 })
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Numbers only, kept on this device. Nothing is uploaded." })
     ] });
   }
   function OperaSettings() {
     const ref = import_react3.default.useRef(null);
+    const [msg, setMsg] = (0, import_react3.useState)("");
     (0, import_react3.useEffect)(() => {
       if (ref.current && BOOKMARKLET) ref.current.setAttribute("href", BOOKMARKLET);
     }, []);
-    const origin = location.origin + location.pathname;
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(BOOKMARKLET);
+        setMsg("Copied");
+      } catch (e6) {
+        const ta = document.createElement("textarea");
+        ta.value = BOOKMARKLET;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          setMsg("Copied");
+        } catch (x4) {
+          setMsg("Copy failed");
+        }
+        ta.remove();
+      }
+      setTimeout(() => setMsg(""), 2500);
+    };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "st-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "OPERA button" }),
-      BOOKMARKLET ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { ref, className: "op-bm", draggable: true, onClick: (e6) => e6.preventDefault(), children: "Send to Hub" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "The button code is not installed yet. It will appear here once added." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "Send to Hub (OPERA button)" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "pri", onClick: copy, children: msg || "Copy bookmarklet" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("ol", { className: "st-m op-steps", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: "Show the bookmarks bar in Chrome on your computer (Ctrl+Shift+B)." }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Drag the "Send to Hub" button above onto the bookmarks bar.' }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Open your OPERA dashboard, then click "Send to Hub". The Hub opens and shows Today dashboard.' })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: "On your PC in Microsoft Edge press Ctrl+Shift+O (Favorites), then Add favorite. Or press Ctrl+Shift+B to show the favorites bar, right-click it, and choose Add favorite." }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Name it "Send to Hub". Paste the copied code into the URL box. Save.' }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: "In OPERA open the dashboard (or a reservation list) and scroll down once so every tile or row loads." }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: 'Click the "Send to Hub" favorite. Allow pop-ups for OPERA the first time. The Hub opens with the data.' })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Chrome works the same way: Ctrl+Shift+O, Add new bookmark." }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
-        "Hub address used by the button: ",
-        origin,
-        ". Only the OPERA dashboard page can send data here, and only numbers are kept."
-      ] })
+        "On a PC you can also drag this button to the bookmarks bar: ",
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { ref, className: "op-bm", draggable: true, onClick: (e6) => e6.preventDefault(), children: "Send to Hub" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Only the OPERA page can send data here, and only numbers are kept on this device." })
     ] });
   }
 
@@ -36315,6 +36422,72 @@ This typically indicates that your device does not have a healthy Internet conne
     for (const [key2, ar2] of a) if (d.has(key2)) out.push({ key: key2, arr: ar2, dep: d.get(key2) });
     return out;
   }
+
+  // src/reslist.ts
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  var p22 = (n) => String(n).padStart(2, "0");
+  function normDate(s) {
+    if (!s) return "";
+    s = String(s).trim();
+    let m;
+    if (m = s.match(/^(\d{4})-(\d{2})-(\d{2})/)) return m[1] + "-" + m[2] + "-" + m[3];
+    if (m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)) {
+      const y = m[3].length === 2 ? "20" + m[3] : m[3];
+      return y + "-" + p22(m[2]) + "-" + p22(m[1]);
+    }
+    if ((m = s.match(/^(\d{1,2})[-\s ]([A-Za-z]{3})[a-z]*[-\s ,]+(\d{2,4})/)) && MON[m[2].toLowerCase()]) {
+      const y = m[3].length === 2 ? "20" + m[3] : m[3];
+      return y + "-" + p22(MON[m[2].toLowerCase()]) + "-" + p22(m[1]);
+    }
+    return "";
+  }
+  var str = (v, n = 80) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
+  var num = (v) => {
+    const n = Number(v);
+    return isFinite(n) ? n : 0;
+  };
+  function rowToRec(r, type, todayGuess) {
+    const today2 = normDate(todayGuess);
+    let arr = normDate(r.arrival), dep = normDate(r.departure);
+    if (type === "A" && !arr) arr = today2;
+    if (type === "D" && !dep) dep = today2;
+    const nameRaw = str(r.name, 80);
+    const n = splitName(nameRaw);
+    const co2 = str(r.company, 80);
+    const rec = {
+      type,
+      room: str(r.room, 8),
+      lastRoom: "",
+      nameRaw,
+      company: clean2(co2),
+      arr,
+      dep,
+      roomType: "",
+      adl: num(r.adults),
+      chl: num(r.children),
+      rms: 1,
+      nts: r.nights !== void 0 && r.nights !== "" ? num(r.nights) : null,
+      mkt: "",
+      src: str(r.source, 20),
+      status: str(r.resType || r.roomStatus, 20),
+      rate: str(r.rateCode || r.rate, 20),
+      block: "",
+      depTime: /^\d\d:\d\d$/.test(str(r.etd, 8)) ? str(r.etd, 8) : "",
+      pay: "",
+      conf: str(r.conf, 20).replace(/\D/g, ""),
+      arrTime: ""
+    };
+    rec.name = n.display;
+    rec.title = n.title;
+    rec.key = nameKey(nameRaw);
+    rec.kind = kindOf(co2);
+    rec.flags = [];
+    if (!rec.arr || !rec.dep) rec.flags.push("Dates missing");
+    if (!/,/.test(nameRaw)) rec.flags.push("Name format");
+    if (type === "A" && !rec.conf) rec.flags.push("No confirmation no.");
+    return rec;
+  }
+  var rowsToRecs = (rows, type, todayGuess) => rows.slice(0, 600).map((r) => rowToRec(r, type, todayGuess)).filter((r) => r.nameRaw || r.room);
 
   // src/sample.ts
   var pad = (s, n) => String(s).padEnd(n);
@@ -94460,7 +94633,7 @@ ${S}
     return m ? new Date(Date.UTC(2e3 + +m[3], +m[2] - 1, +m[1])) : null;
   };
   var dayDiff = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
-  var num = (s) => parseFloat(String(s).replace(/,/g, ""));
+  var num2 = (s) => parseFloat(String(s).replace(/,/g, ""));
   var rk3 = (s) => String(s).replace(/^0+(?=\d)/, "");
   function reportDate(text) {
     const m = text.slice(0, 1500).match(new RegExp(DT));
@@ -94475,7 +94648,7 @@ ${S}
       if (!m) return;
       const mid = m[2];
       const co2 = mid.match(/\s{2,}([A-Z]-\s?.*)$/);
-      rows.push({ room: rk3(m[1]), name: (co2 ? mid.slice(0, co2.index) : mid).trim(), company: co2 ? co2[1].trim() : "", arr: m[3], dep: m[7], pay: m[13], rate: num(m[15]), bal: (m[16] ? -1 : 1) * num(m[17]), auth: num(m[18]) });
+      rows.push({ room: rk3(m[1]), name: (co2 ? mid.slice(0, co2.index) : mid).trim(), company: co2 ? co2[1].trim() : "", arr: m[3], dep: m[7], pay: m[13], rate: num2(m[15]), bal: (m[16] ? -1 : 1) * num2(m[17]), auth: num2(m[18]) });
     });
     return rows;
   }
@@ -94691,7 +94864,7 @@ ${S}
   // src/diff.ts
   var norm2 = (s) => String(s ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   var txt2 = (v) => v == null ? "" : typeof v === "object" && v.d ? v.d : String(v).trim();
-  var num2 = (v) => v == null || v === "" ? null : typeof v === "number" ? v : Number.isFinite(+String(v).replace(/,/g, "")) ? +String(v).replace(/,/g, "") : null;
+  var num3 = (v) => v == null || v === "" ? null : typeof v === "number" ? v : Number.isFinite(+String(v).replace(/,/g, "")) ? +String(v).replace(/,/g, "") : null;
   var roomKey = (v) => {
     const s = txt2(v);
     return /^\d+(\.0+)?$/.test(s) ? String(parseInt(s, 10)) : s;
@@ -94782,8 +94955,8 @@ ${S}
       let printedPortal;
       sh.rows.slice(hi + 1).forEach((r) => {
         const room = roomKey(r[col2.room]);
-        if (txt2(r[col2.tid]) && room) portal.push({ tid: txt2(r[col2.tid]), room, name: txt2(r[col2.name]), fee: num2(r[col2.fee]) });
-        else if (!room && num2(r[col2.fee]) !== null) printedPortal = num2(r[col2.fee]);
+        if (txt2(r[col2.tid]) && room) portal.push({ tid: txt2(r[col2.tid]), room, name: txt2(r[col2.name]), fee: num3(r[col2.fee]) });
+        else if (!room && num3(r[col2.fee]) !== null) printedPortal = num3(r[col2.fee]);
       });
       return { sheet: sh.name, period, portal, printedPortal };
     }
@@ -94808,9 +94981,9 @@ ${S}
       sh.rows.slice(hi + 1).forEach((r) => {
         const room = roomKey(r[col2.room]);
         const rroom = roomKey(r[col2.rroom]);
-        if (txt2(r[col2.tid]) && room) portal.push({ tid: txt2(r[col2.tid]), room, name: txt2(r[col2.name]), fee: num2(r[col2.fee]) });
-        else if (!room && !rroom && num2(r[col2.fee]) !== null && num2(r[col2.rfee]) !== null) printed = { portal: num2(r[col2.fee]), opera: num2(r[col2.rfee]) };
-        if (rroom && txt2(r[col2.rname])) opera.push({ room: rroom, name: txt2(r[col2.rname]), fee: num2(r[col2.rfee]), code: txt2(r[col2.code]) });
+        if (txt2(r[col2.tid]) && room) portal.push({ tid: txt2(r[col2.tid]), room, name: txt2(r[col2.name]), fee: num3(r[col2.fee]) });
+        else if (!room && !rroom && num3(r[col2.fee]) !== null && num3(r[col2.rfee]) !== null) printed = { portal: num3(r[col2.fee]), opera: num3(r[col2.rfee]) };
+        if (rroom && txt2(r[col2.rname])) opera.push({ room: rroom, name: txt2(r[col2.rname]), fee: num3(r[col2.rfee]), code: txt2(r[col2.code]) });
       });
       return buildTd(portal, opera, { sheet: sh.name, period, printed });
     }
@@ -95101,7 +95274,7 @@ ${S}
   var DT2 = "(\\d\\d)-(\\d\\d)-(\\d\\d)";
   var AMT = "(-\\s*)?([\\d,]+\\.\\d\\d)";
   var ROW = new RegExp(`^\\s*(\\d{3,4})\\s+(.+?)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(?:(\\S+)\\s+)??([A-Z0-9][A-Z0-9_-]*)\\s+([\\d,]+\\.\\d\\d)\\s+([\\d,]+\\.\\d\\d)\\s+${AMT}\\s+${DT2}\\s+${DT2}\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)\\s*$`);
-  var num3 = (s) => parseFloat(String(s).replace(/,/g, ""));
+  var num4 = (s) => parseFloat(String(s).replace(/,/g, ""));
   var rk4 = (s) => String(s).replace(/^0+(?=\d)/, "");
   var iso2 = (d) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`;
   var dayDiff2 = (a, b) => Math.round((Date.UTC(+iso2(b).slice(0, 4), +iso2(b).slice(5, 7) - 1, +iso2(b).slice(8)) - Date.UTC(+iso2(a).slice(0, 4), +iso2(a).slice(5, 7) - 1, +iso2(a).slice(8))) / 864e5);
@@ -95142,7 +95315,7 @@ ${S}
     for (const raw of text.split("\n")) {
       const m = raw.match(ROW);
       if (m) {
-        cur = { room: rk4(m[1]), name: m[2].trim(), pax: +m[3], block: m[6] || "", code: m[7], codeAmt: num3(m[8]), rateAmt: num3(m[9]), variance: (m[10] ? -1 : 1) * num3(m[11]), arr: `${m[12]}-${m[13]}-${m[14]}`, dep: `${m[15]}-${m[16]}-${m[17]}`, roomType: m[18], rtc: m[19], status: m[20], res: "", prof: "" };
+        cur = { room: rk4(m[1]), name: m[2].trim(), pax: +m[3], block: m[6] || "", code: m[7], codeAmt: num4(m[8]), rateAmt: num4(m[9]), variance: (m[10] ? -1 : 1) * num4(m[11]), arr: `${m[12]}-${m[13]}-${m[14]}`, dep: `${m[15]}-${m[16]}-${m[17]}`, roomType: m[18], rtc: m[19], status: m[20], res: "", prof: "" };
         cur.nights = Math.max(1, dayDiff2(cur.arr, cur.dep));
         rows.push(cur);
         kind = "";
@@ -98676,8 +98849,22 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const [pasted, setPasted] = (0, import_react12.useState)("");
     const [items, setItems] = (0, import_react12.useState)([]);
     const [busy, setBusy] = (0, import_react12.useState)(false);
-    const arP = (0, import_react12.useMemo)(() => parseReport(at2, "A"), [at2]);
-    const drP = (0, import_react12.useMemo)(() => parseReport(dt3, "D"), [dt3]);
+    const [extra, setExtra] = (0, import_react12.useState)({ A: null, D: null });
+    const [incoming, setIncoming] = (0, import_react12.useState)(null);
+    (0, import_react12.useEffect)(() => {
+      if (at2) setExtra((e6) => e6.A ? { ...e6, A: null } : e6);
+    }, [at2]);
+    (0, import_react12.useEffect)(() => {
+      if (dt3) setExtra((e6) => e6.D ? { ...e6, D: null } : e6);
+    }, [dt3]);
+    const arP = (0, import_react12.useMemo)(() => {
+      const p = parseReport(at2, "A");
+      return extra.A ? { ...p, recs: extra.A } : p;
+    }, [at2, extra.A]);
+    const drP = (0, import_react12.useMemo)(() => {
+      const p = parseReport(dt3, "D");
+      return extra.D ? { ...p, recs: extra.D } : p;
+    }, [dt3, extra.D]);
     const { st: st3, setSt, stRef, persist, clearAll, storeMsg, truncated } = useHubStore();
     const [diffs, setDiffs] = (0, import_react12.useState)([]);
     const [syncRaw, setSyncRaw] = useLocalState("shg.sync.v1", "");
@@ -98785,6 +98972,37 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
       return "";
     };
+    const applyList = (p, lt3) => {
+      const n = p.rows.length;
+      if (lt3 === "inhouse") {
+        const ad2 = p.rows.reduce((a, r) => a + (r.adults || 0), 0);
+        const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0);
+        setItems((old) => [{ name: "OPERA in-house list", label: n + " reservations, " + ad2 + " adults, " + ch + " children (kept in memory only)" }, ...old].slice(0, 12));
+        return;
+      }
+      const type = lt3 === "arrivals" ? "A" : "D";
+      const recs = rowsToRecs(p.rows, type, p.todayGuess);
+      if (type === "A") {
+        setAt("");
+        setExtra((e6) => ({ ...e6, A: recs }));
+      } else {
+        setDt("");
+        setExtra((e6) => ({ ...e6, D: recs }));
+      }
+      setItems((old) => [{ name: "OPERA " + (type === "A" ? "arrivals" : "departures") + " list", label: recs.length + " rows" + (p.totalResults && p.totalResults > p.rowsRead ? " of " + p.totalResults + " (scroll OPERA to load the rest)" : "") + ", names kept in memory only" }, ...old].slice(0, 12));
+      setTab("Details");
+    };
+    const gotList = () => {
+      const p = takePendingList();
+      if (!p) return;
+      if (p.listType === "unknown") setIncoming(p);
+      else applyList(p, p.listType);
+    };
+    (0, import_react12.useEffect)(() => {
+      gotList();
+      window.addEventListener("hub-reslist", gotList);
+      return () => window.removeEventListener("hub-reslist", gotList);
+    }, []);
     const onPasteMany = (text) => {
       const res = loadPasted(text);
       const out = [];
@@ -98845,6 +99063,21 @@ ${note.trim()}`].filter(Boolean).join("\n");
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(PasteMany, { onRead: onPasteMany }),
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Paste, { at: at2, setAt, dt: dt3, setDt, ar: ar2, dr, setItems })
       ] }),
+      incoming ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "op-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "op-h", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: "OPERA list received" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "st-m", children: [
+          incoming.rows.length,
+          " reservations. The page type was not recognised. What is this list?"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "st-btns", children: [
+          [["arrivals", "Arrivals"], ["departures", "Departures"], ["inhouse", "In-house"]].map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { className: "pri", onClick: () => {
+            const p = incoming;
+            setIncoming(null);
+            applyList(p, k3);
+          }, children: l }, k3)),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { onClick: () => setIncoming(null), children: "Discard" })
+        ] })
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Loaded, { items }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Dashboard, { st: st3, go: setTab }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SavedPanel, { st: st3, persist, stRef, diffs, setDiffs, clearAll, storeMsg, truncated }),
@@ -99537,6 +99770,11 @@ ${note.trim()}`].filter(Boolean).join("\n");
         });
       }, 1500);
     };
+    (0, import_react13.useEffect)(() => {
+      const f = () => upd((s) => s.tab ? { ...s, tab: 0 } : s);
+      window.addEventListener("hub-reslist", f);
+      return () => window.removeEventListener("hub-reslist", f);
+    }, []);
     useJobsPull(upd, Sref);
     const utimer = (0, import_react13.useRef)(null);
     const upsPush = () => {

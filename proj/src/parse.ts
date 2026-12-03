@@ -46,8 +46,8 @@ export function nameKey(raw) {
   const toks = raw.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter((t) => t && !TITLES.has(t));
   return toks.sort().join(' ');
 }
-const kindOf = (c) => (/^C-/.test(c) ? 'Company' : /^T-/.test(c) ? 'Travel agent' : /^G-/.test(c) ? 'Group' : c ? 'Other' : '');
-const clean = (c) => c.replace(/^[A-Z]-\s?/, '');
+export const kindOf = (c) => (/^C-/.test(c) ? 'Company' : /^T-/.test(c) ? 'Travel agent' : /^G-/.test(c) ? 'Group' : c ? 'Other' : '');
+export const clean = (c) => c.replace(/^[A-Z]-\s?/, '');
 
 export function parseReport(text, type) {
   const lines = (text || '').replace(/\u00a0/g, ' ').replace(/\t/g, '    ').split(/\r?\n/);

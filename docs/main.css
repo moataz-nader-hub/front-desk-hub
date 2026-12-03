@@ -3568,3 +3568,13 @@ body {
 .op-card .st-row {
   font-size: 13px;
 }
+.shg-wrap a.op-bm {
+  color: #1b1405 !important;
+}
+.op-steps {
+  list-style: decimal !important;
+  padding-left: 22px !important;
+}
+.op-steps li {
+  margin: 6px 0;
+}

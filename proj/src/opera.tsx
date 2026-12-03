@@ -27,19 +27,37 @@ function injectText(text: string) {
   setTimeout(() => { const b = [...document.querySelectorAll('button')].find((x) => /Read pasted reports/.test(x.textContent || '')); b && (b as any).click(); }, 60);
 }
 
-function accept(data: any) {
-  if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
+function accept(data: any): boolean {
+  if (!data || typeof data !== 'object' || typeof data.type !== 'string') return false;
   if (data.type === 'opera-dashboard') {
     const p = clean(data);
-    if (!p || typeof p.projections !== 'object') return;
+    if (!p || typeof p.projections !== 'object') return false;
     p.type = 'opera-dashboard';
     if (typeof p.capturedAt !== 'string' && typeof p.capturedAt !== 'number') p.capturedAt = Date.now();
     p.receivedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     window.dispatchEvent(new Event(EVT));
+    return true;
   } else if (data.type === 'text' && typeof data.text === 'string' && data.text.length < 400000) {
-    injectText(data.text);
+    injectText(data.text); return true;
   }
+  return false;
+}
+
+// Reservation lists carry real names: held in memory only (never localStorage, never Firestore).
+let pendingList: any = null;
+export const takePendingList = () => { const p = pendingList; pendingList = null; return p; };
+const sstr = (v: any, n = 80) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
+function acceptList(p: any): boolean {
+  if (!p || p.type !== 'opera-reslist' || !Array.isArray(p.rows)) return false;
+  const lt = ['arrivals', 'departures', 'inhouse'].includes(p.listType) ? p.listType : 'unknown';
+  const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
+    conf: sstr(r.conf, 20), name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
+    rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
+  }));
+  pendingList = { listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+  window.dispatchEvent(new Event('hub-reslist'));
+  return true;
 }
 
 let started = false;
@@ -47,7 +65,12 @@ export function startOperaReceiver() {
   if (started) return; started = true;
   window.addEventListener('message', (e: MessageEvent) => {
     if (e.origin !== OPERA_ORIGIN) return; // ignore everything else
-    accept(e.data);
+    const d: any = e.data;
+    if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-dashboard') {
+      if (accept(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
+    } else if (d && d.source === 'opera-bm' && d.payload && d.payload.type === 'opera-reslist') {
+      if (acceptList(d.payload)) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
+    } else if (d && d.type === 'text') accept(d);
   });
   // Fallback: payload in the URL fragment, already moved out of the address bar by host.js
   try {
@@ -68,27 +91,36 @@ export function DashCard() {
   const [open, setOpen] = useState(false);
   useEffect(() => { const f = () => setD(loadDash()); window.addEventListener(EVT, f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); clearInterval(t); }; }, []);
   if (!d) return <section className="op-card"><div className="op-h"><b>Today dashboard</b></div><p className="st-m">No OPERA data yet. Use the OPERA button on your OPERA dashboard (Settings, OPERA button).</p></section>;
-  const cap = typeof d.capturedAt === 'number' ? d.capturedAt : Date.parse(d.capturedAt);
+  const cap = typeof d.capturedAt === 'number' ? d.capturedAt : d.capturedAt ? Date.parse(d.capturedAt) : d.receivedAt;
   const age = isFinite(cap) ? Date.now() - cap : Infinity;
-  const stale = age > 2 * 3600000;
+  const stale = age > 3 * 3600000;
   const ago = !isFinite(age) ? 'unknown time' : age < 60000 ? 'just now' : age < 3600000 ? Math.round(age / 60000) + ' min ago' : age < 86400000 ? Math.round(age / 3600000) + ' h ago' : Math.round(age / 86400000) + ' d ago';
-  const p = d.projections || {}; const occ = p.occupiedTonight || {}; const a = d.arrivals || {}; const h = d.inHouse || {};
-  const tiles: [string, string][] = [
-    ['Occupancy', pc(p.percentOccupied)], ['Rooms tonight', nf(occ.rooms)], ['Persons', nf(occ.persons)], ['VIP', nf(occ.vip)],
-    ['Arrivals', a.total !== undefined ? nf(a.done) + '/' + nf(a.total) : '-'], ['Expected', nf(a.expected)], ['In house rooms', nf(h.rooms)], ['Adults / children', nf(h.adults) + ' / ' + nf(h.children)],
-    ['ADR', nf(p.adr)], ['RevPAR', nf(p.revpar)], ['Room revenue', nf(p.roomRevenue)], ['Min available', nf(p.minAvailable)],
+  const p = d.projections || {}; const occ = p.occupiedTonight || {}; const a = d.arrivals || {}; const h = d.inHouse || {}; const v = d.vip || {}; const dp = d.departures || {}; const q = d.queue || {};
+  const has = (x: any) => typeof x === 'number';
+  const tiles: [string, any, string][] = [
+    ['Occupancy', p.percentOccupied, pc(p.percentOccupied)], ['Rooms tonight', occ.rooms, nf(occ.rooms)], ['Persons', occ.persons, nf(occ.persons)], ['VIP tonight', occ.vip, nf(occ.vip)],
+    ['Arrived / total', a.total, nf(a.arrived) + '/' + nf(a.total)], ['Still expected', a.expected, nf(a.expected)], ['In house rooms', h.rooms, nf(h.rooms)], ['Adults / children', h.adults, nf(h.adults) + ' / ' + nf(h.children)],
+    ['ADR', p.adr, nf(p.adr)], ['RevPAR', p.revpar, nf(p.revpar)], ['Room revenue', p.roomRevenue, nf(p.roomRevenue)], ['Min available', p.minAvailableRooms, nf(p.minAvailableRooms)],
   ];
+  const miss = tiles.some((x) => !has(x[1]));
+  const grp = (o: any) => o && typeof o === 'object' ? Object.keys(o).filter((k) => has(o[k])).map((k) => label(k) + ' ' + nf(o[k])).join(' · ') : '-';
   return <section className="op-card">
     <div className="op-h"><b>Today dashboard</b>{stale ? <span className="op-badge stale">Stale</span> : <span className="op-badge ok">Fresh</span>}</div>
     <p className="st-m">{d.property ? d.property + ' · ' : ''}{d.date ? d.date + ' · ' : ''}Captured {ago}</p>
-    <div className="op-grid">{tiles.map(([k, v]) => <div key={k} className="op-t"><small>{k}</small><b>{v}</b></div>)}</div>
-    {stale ? <p className="st-m">This is older than 2 hours. Press the OPERA button again for fresh numbers.</p> : null}
+    <div className="op-grid">{tiles.map(([k, raw, txt]) => <div key={k} className="op-t"><small>{k}</small>{has(raw) ? <b>{txt}</b> : <b className="op-na">-</b>}</div>)}</div>
+    {miss ? <p className="st-m">Some tiles are empty. On OPERA, scroll the dashboard so every tile loads, then press the button again.</p> : null}
+    {Array.isArray(d.warnings) && d.warnings.length ? <p className="st-m">Notes from capture: {d.warnings.length}</p> : null}
+    {stale ? <p className="st-m">This is older than 3 hours. Press the OPERA button again for fresh numbers.</p> : null}
     <button className="op-more" onClick={() => setOpen(!open)}>{open ? 'Hide all figures' : 'Show all figures'}</button>
     {open ? <div>
-      <h4>Projections</h4><Flat o={p} />{p.occupiedTonight ? <Flat o={p.occupiedTonight} /> : null}
-      {d.vacant ? <><h4>Vacant</h4><Flat o={d.vacant} /></> : null}
-      {Array.isArray(d.byRoomType) && d.byRoomType.length ? <><h4>By room type</h4>{d.byRoomType.map((r: any, i: number) => <div key={i} className="st-row"><span>{String(r.roomType || r.type || r.code || r.name || i + 1)}</span><b>{Object.keys(r).filter((k) => typeof r[k] === 'number').slice(0, 4).map((k) => label(k) + ' ' + nf(r[k])).join(' · ')}</b></div>)}</> : null}
+      <h4>Projections</h4><Flat o={p} />
+      {['individuals', 'blocks', 'occupiedTonight'].map((k) => p[k] && typeof p[k] === 'object' ? <div key={k} className="st-row"><span>{label(k)}</span><b>{grp(p[k])}</b></div> : null)}
+      {Array.isArray(d.vacantByStatus) && d.vacantByStatus.length ? <><h4>Vacant by status</h4>{d.vacantByStatus.map((n: any, i: number) => <div key={i} className="st-row"><span>Status {i + 1}</span><b>{nf(n)}</b></div>)}</> : null}
+      {Array.isArray(d.byRoomType) && d.byRoomType.length ? <><h4>By room type{d.byRoomTypePartial ? ' (partial)' : ''}</h4>{d.byRoomType.map((r: any, i: number) => <div key={i} className="st-row"><span>{String(r.roomType || i + 1)}</span><b>{Array.isArray(r.counts) ? r.counts.map(nf).join(' · ') : '-'}</b></div>)}</> : null}
       <h4>Arrivals and in house</h4><Flat o={a} /><Flat o={h} />
+      <h4>VIP</h4><Flat o={v} />
+      <h4>Departures</h4><div className="st-row"><span>Expected</span><b>{grp(dp.expected)}</b></div><div className="st-row"><span>Checked out</span><b>{grp(dp.checkedOut)}</b></div>
+      <h4>Queue</h4><Flat o={q} />
     </div> : null}
     <p className="st-m">Numbers only, kept on this device. Nothing is uploaded.</p>
   </section>;
@@ -96,15 +128,23 @@ export function DashCard() {
 
 export function OperaSettings() {
   const ref = React.useRef<HTMLAnchorElement>(null);
+  const [msg, setMsg] = useState('');
   useEffect(() => { if (ref.current && BOOKMARKLET) ref.current.setAttribute('href', BOOKMARKLET); }, []);
-  const origin = location.origin + location.pathname;
-  return <section className="st-card"><h3>OPERA button</h3>
-    {BOOKMARKLET ? <a ref={ref} className="op-bm" draggable onClick={(e) => e.preventDefault()}>Send to Hub</a> : <p className="st-m">The button code is not installed yet. It will appear here once added.</p>}
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(BOOKMARKLET); setMsg('Copied'); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = BOOKMARKLET; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); setMsg('Copied'); } catch (x) { setMsg('Copy failed'); } ta.remove(); }
+    setTimeout(() => setMsg(''), 2500);
+  };
+  return <section className="st-card"><h3>Send to Hub (OPERA button)</h3>
+    <div className="st-btns"><button className="pri" onClick={copy}>{msg || 'Copy bookmarklet'}</button></div>
     <ol className="st-m op-steps">
-      <li>Show the bookmarks bar in Chrome on your computer (Ctrl+Shift+B).</li>
-      <li>Drag the "Send to Hub" button above onto the bookmarks bar.</li>
-      <li>Open your OPERA dashboard, then click "Send to Hub". The Hub opens and shows Today dashboard.</li>
+      <li>On your PC in Microsoft Edge press Ctrl+Shift+O (Favorites), then Add favorite. Or press Ctrl+Shift+B to show the favorites bar, right-click it, and choose Add favorite.</li>
+      <li>Name it "Send to Hub". Paste the copied code into the URL box. Save.</li>
+      <li>In OPERA open the dashboard (or a reservation list) and scroll down once so every tile or row loads.</li>
+      <li>Click the "Send to Hub" favorite. Allow pop-ups for OPERA the first time. The Hub opens with the data.</li>
     </ol>
-    <p className="st-m">Hub address used by the button: {origin}. Only the OPERA dashboard page can send data here, and only numbers are kept.</p>
+    <p className="st-m">Chrome works the same way: Ctrl+Shift+O, Add new bookmark.</p>
+    <p className="st-m">On a PC you can also drag this button to the bookmarks bar: <a ref={ref} className="op-bm" draggable onClick={(e) => e.preventDefault()}>Send to Hub</a></p>
+    <p className="st-m">Only the OPERA page can send data here, and only numbers are kept on this device.</p>
   </section>;
 }

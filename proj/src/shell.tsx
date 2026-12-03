@@ -301,6 +301,7 @@ export function Shell() {
   useEffect(() => { upd((s) => (s.tab ? { ...s, tab: 0 } : s)); }, []); // always open on Hub
   const jtimer = useRef(null);
   const jobsPush = () => { clearTimeout(jtimer.current); jtimer.current = setTimeout(() => { pushJobs(loadSync(), 'web', Sref.current.jobs).catch(() => {}); }, 1500); };
+  useEffect(() => { const f = () => upd((s) => (s.tab ? { ...s, tab: 0 } : s)); window.addEventListener('hub-reslist', f); return () => window.removeEventListener('hub-reslist', f); }, []);
   useJobsPull(upd, Sref);
   const utimer = useRef(null);
   const upsPush = () => { clearTimeout(utimer.current); utimer.current = setTimeout(() => { pushUps(loadSync(), 'web', Sref.current.ups).catch(() => {}); }, 1500); };
