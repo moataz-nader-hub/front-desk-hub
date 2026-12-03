@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
-import { takePendingList, saveList, lists, mergeFile } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -105,11 +105,14 @@ function Drop({ onFiles, busy, loaded }) {
 // data: empty sections say so in words. Names never leave the device.
 const dInitials = (nm) => { const w = String(nm || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
 function Dashboard({ st, go }) {
+  const [, hb] = useState(0); useEffect(() => { const f = () => hb((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const ik = inhouseKeys(); const nr = (v) => String(v || '').replace(/^0+(?=\d)/, '');
+  const inH = (r) => { const c = String(r.conf || '').replace(/\D/g, ''); return (c && ik.conf.has(c)) || (!c && r.room && ik.room.has(nr(r.room))); };
   const today = todayIso();
   const arrT = st.A.filter((r) => r.arr === today);
   const depT = st.D.filter((r) => r.dep === today);
   const up = st.A.filter((r) => r.arr > today).sort((a, b) => (a.arr < b.arr ? -1 : 1));
-  const checkedIn = arrT.filter((r) => /arriv|check/i.test(r.status || '')).length;
+  const checkedIn = Math.max(arrT.filter((r) => /arriv|check/i.test(r.status || '') || inH(r)).length, ik.opCi);
   const empty = !st.A.length && !st.D.length;
   const row = (r, i, kind) => {
     const time = kind === 'dep' ? r.depTime : r.arrTime;
@@ -118,7 +121,7 @@ function Dashboard({ st, go }) {
     return <div className="hub-lcard" key={i}>
       <div className={'hub-ava a' + (i % 3)}>{dInitials(r.name || r.nameRaw)}</div>
       <div className="hub-ltx"><b>{who(r)}</b><span>{meta}</span></div>
-      <span className={'hub-st-pill k-' + kind}>{r.status || (kind === 'arr' ? 'Arriving' : kind === 'dep' ? 'Departed' : 'Confirmed')}</span>
+      <span className={'hub-st-pill k-' + kind}>{kind === 'arr' && inH(r) ? 'Checked in' : r.status || (kind === 'arr' ? 'Arriving' : kind === 'dep' ? 'Departed' : 'Confirmed')}</span>
     </div>;
   };
   const sec = (title, list, kind, emptyMsg) => <div className="hub-dsec" key={kind}>

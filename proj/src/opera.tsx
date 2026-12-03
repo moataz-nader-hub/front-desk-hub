@@ -215,7 +215,7 @@ function reconcile() {
   const A = lists.arrivals; let H = lists.inhouse;
   if (H && H.baseRows) { H.rows = H.baseRows; H.movedNote = ''; }
   if (!A || !A.baseRows) return;
-  const hc = new Set<string>(), hr = new Set<string>(); (H && H.baseRows ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) hc.add(digits(r.conf)); if (r.room) hr.add(r.room); });
+  const hc = new Set<string>(), hr = new Set<string>(), hrn = new Map<string, string[]>(); const nm = (v: any) => String(v || '').toLowerCase().replace(/[^a-z\u0600-\u06ff ]/g, ' ').split(/\s+/).filter((w) => w.length > 1); const rn = (v: any) => String(v || '').replace(/^0+(?=\d)/, ''); (H && H.baseRows ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) hc.add(digits(r.conf)); else if (r.room) hr.add(rn(r.room)); if (r.room) { const k = rn(r.room); hrn.set(k, (hrn.get(k) || []).concat(nm(r.name || r.nameRaw))); } });
   const hPartial = !H || (H.rawTotal && H.baseRows && H.rawTotal > H.baseRows.length);
   const cnt: any = { ext: 0, inhouse: 0, reservation: 0, manual: 0, unknown: 0 };
   const pend: any[] = [], done: any[] = [];
@@ -224,7 +224,7 @@ function reconcile() {
     if (m !== undefined) by = m ? 'manual' : 'manual-not';
     else if (r.checkedIn === true || CI_RE.test(r.status || '')) by = 'ext';
     else if (CI_RE.test(r.resStatus || '')) by = 'reservation';
-    else if ((digits(r.conf) && hc.has(digits(r.conf))) || (!digits(r.conf) && r.room && hr.has(r.room))) by = 'inhouse';
+    else if ((digits(r.conf) && hc.has(digits(r.conf))) || (r.room && hr.has(rn(r.room))) || (r.room && hrn.has(rn(r.room)) && (() => { const a = nm(r.name || r.nameRaw), b = hrn.get(rn(r.room)) || []; return !a.length || !b.length || a.some((w) => b.includes(w)); })())) by = 'inhouse';
     r.ciBy = by === 'manual-not' ? '' : by;
     if (r.ciBy) { cnt[r.ciBy]++; done.push(r); }
     else { pend.push(r); const known = by === 'manual-not' || r.status || r.statusSource || r.checkedIn === false || r.resStatus; if (!known && hPartial) { cnt.unknown++; r.ciUnknown = true; } else r.ciUnknown = false; }
@@ -235,10 +235,11 @@ function reconcile() {
   if (!done.length) return;
   if (!H) { H = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true }; }
   const have = new Set<string>(); (H.baseRows || []).forEach((r: any) => { if (digits(r.conf)) have.add(digits(r.conf)); });
-  const add = done.filter((r: any) => !(digits(r.conf) && have.has(digits(r.conf))) && !(!digits(r.conf) && r.room && hr.has(r.room))).map((r: any) => ({ ...r, fromArrivals: true }));
+  const add = done.filter((r: any) => !(digits(r.conf) && have.has(digits(r.conf))) && !(r.room && hr.has(rn(r.room))) && !(r.ciBy === 'inhouse')).map((r: any) => ({ ...r, fromArrivals: true }));
   H.rows = (H.baseRows || []).concat(add);
   H.movedNote = add.length ? add.length + ' checked-in guest' + (add.length === 1 ? '' : 's') + ' added from Arrivals (marked "Checked in from Arrivals").' : '';
 }
+export function inhouseKeys() { const H = lists.inhouse; const conf = new Set<string>(), room = new Set<string>(); (H && H.baseRows && !H.fromArr ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) conf.add(digits(r.conf)); if (r.room) room.add(String(r.room).replace(/^0+(?=\d)/, '')); }); const A = lists.arrivals; return { conf, room, n: conf.size || room.size ? (H.baseRows || []).length : 0, opCi: A && A.sig ? A.sig.ci : 0 }; }
 function ciFoot(A: any) { const g = A && A.sig; if (!g) return ''; return 'Still arriving ' + g.still + ', checked in already ' + g.ci + '. Checked in by: extension status ' + g.ext + ', In house list ' + g.inhouse + ', opened reservation ' + g.reservation + ', marked by you ' + g.manual + '. Still arriving with no check-in signal: ' + g.unknown + '.'; }
 function setManual(r: any, v: boolean) { const k = mkey(r); if (!k) return; guestManual.set(k, v); if (guestManual.size > 400) guestManual.delete(guestManual.keys().next().value as string); reconcile(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
 

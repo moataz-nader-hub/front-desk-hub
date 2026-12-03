@@ -36436,10 +36436,16 @@ This typically indicates that your device does not have a healthy Internet conne
       H6.movedNote = "";
     }
     if (!A || !A.baseRows) return;
-    const hc2 = /* @__PURE__ */ new Set(), hr = /* @__PURE__ */ new Set();
+    const hc2 = /* @__PURE__ */ new Set(), hr = /* @__PURE__ */ new Set(), hrn = /* @__PURE__ */ new Map();
+    const nm2 = (v) => String(v || "").toLowerCase().replace(/[^a-z\u0600-\u06ff ]/g, " ").split(/\s+/).filter((w) => w.length > 1);
+    const rn2 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
     (H6 && H6.baseRows ? H6.baseRows : []).forEach((r) => {
       if (digits(r.conf)) hc2.add(digits(r.conf));
-      if (r.room) hr.add(r.room);
+      else if (r.room) hr.add(rn2(r.room));
+      if (r.room) {
+        const k3 = rn2(r.room);
+        hrn.set(k3, (hrn.get(k3) || []).concat(nm2(r.name || r.nameRaw)));
+      }
     });
     const hPartial = !H6 || H6.rawTotal && H6.baseRows && H6.rawTotal > H6.baseRows.length;
     const cnt = { ext: 0, inhouse: 0, reservation: 0, manual: 0, unknown: 0 };
@@ -36450,7 +36456,10 @@ This typically indicates that your device does not have a healthy Internet conne
       if (m !== void 0) by = m ? "manual" : "manual-not";
       else if (r.checkedIn === true || CI_RE.test(r.status || "")) by = "ext";
       else if (CI_RE.test(r.resStatus || "")) by = "reservation";
-      else if (digits(r.conf) && hc2.has(digits(r.conf)) || !digits(r.conf) && r.room && hr.has(r.room)) by = "inhouse";
+      else if (digits(r.conf) && hc2.has(digits(r.conf)) || r.room && hr.has(rn2(r.room)) || r.room && hrn.has(rn2(r.room)) && (() => {
+        const a = nm2(r.name || r.nameRaw), b = hrn.get(rn2(r.room)) || [];
+        return !a.length || !b.length || a.some((w) => b.includes(w));
+      })()) by = "inhouse";
       r.ciBy = by === "manual-not" ? "" : by;
       if (r.ciBy) {
         cnt[r.ciBy]++;
@@ -36477,9 +36486,19 @@ This typically indicates that your device does not have a healthy Internet conne
     (H6.baseRows || []).forEach((r) => {
       if (digits(r.conf)) have.add(digits(r.conf));
     });
-    const add = done.filter((r) => !(digits(r.conf) && have.has(digits(r.conf))) && !(!digits(r.conf) && r.room && hr.has(r.room))).map((r) => ({ ...r, fromArrivals: true }));
+    const add = done.filter((r) => !(digits(r.conf) && have.has(digits(r.conf))) && !(r.room && hr.has(rn2(r.room))) && !(r.ciBy === "inhouse")).map((r) => ({ ...r, fromArrivals: true }));
     H6.rows = (H6.baseRows || []).concat(add);
     H6.movedNote = add.length ? add.length + " checked-in guest" + (add.length === 1 ? "" : "s") + ' added from Arrivals (marked "Checked in from Arrivals").' : "";
+  }
+  function inhouseKeys() {
+    const H6 = lists.inhouse;
+    const conf = /* @__PURE__ */ new Set(), room = /* @__PURE__ */ new Set();
+    (H6 && H6.baseRows && !H6.fromArr ? H6.baseRows : []).forEach((r) => {
+      if (digits(r.conf)) conf.add(digits(r.conf));
+      if (r.room) room.add(String(r.room).replace(/^0+(?=\d)/, ""));
+    });
+    const A = lists.arrivals;
+    return { conf, room, n: conf.size || room.size ? (H6.baseRows || []).length : 0, opCi: A && A.sig ? A.sig.ci : 0 };
   }
   function ciFoot(A) {
     const g = A && A.sig;
@@ -99961,11 +99980,23 @@ ${S}
     return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
   };
   function Dashboard({ st: st3, go: go2 }) {
+    const [, hb2] = (0, import_react13.useState)(0);
+    (0, import_react13.useEffect)(() => {
+      const f = () => hb2((n) => n + 1);
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const ik = inhouseKeys();
+    const nr2 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
+    const inH = (r) => {
+      const c = String(r.conf || "").replace(/\D/g, "");
+      return c && ik.conf.has(c) || !c && r.room && ik.room.has(nr2(r.room));
+    };
     const today2 = todayIso();
     const arrT = st3.A.filter((r) => r.arr === today2);
     const depT = st3.D.filter((r) => r.dep === today2);
     const up2 = st3.A.filter((r) => r.arr > today2).sort((a, b) => a.arr < b.arr ? -1 : 1);
-    const checkedIn = arrT.filter((r) => /arriv|check/i.test(r.status || "")).length;
+    const checkedIn = Math.max(arrT.filter((r) => /arriv|check/i.test(r.status || "") || inH(r)).length, ik.opCi);
     const empty2 = !st3.A.length && !st3.D.length;
     const row = (r, i, kind) => {
       const time = kind === "dep" ? r.depTime : r.arrTime;
@@ -99977,7 +100008,7 @@ ${S}
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: who(r) }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: meta })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-st-pill k-" + kind, children: r.status || (kind === "arr" ? "Arriving" : kind === "dep" ? "Departed" : "Confirmed") })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-st-pill k-" + kind, children: kind === "arr" && inH(r) ? "Checked in" : r.status || (kind === "arr" ? "Arriving" : kind === "dep" ? "Departed" : "Confirmed") })
       ] }, i);
     };
     const sec = (title, list, kind, emptyMsg) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-dsec", children: [
