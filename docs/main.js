@@ -20457,9 +20457,9 @@ Error generating stack: ` + i.message + `
     }
   };
   Receiver.receivers = [];
-  function _generateEventId(prefix = "", digits = 10) {
+  function _generateEventId(prefix = "", digits2 = 10) {
     let random = "";
-    for (let i = 0; i < digits; i++) {
+    for (let i = 0; i < digits2; i++) {
       random += Math.floor(Math.random() * 10);
     }
     return prefix + random;
@@ -36173,7 +36173,72 @@ This typically indicates that your device does not have a healthy Internet conne
   function saveList(lt3, rows, total, rates, refresh) {
     const had = !!lists[lt3];
     lists[lt3] = { rows, total, rates: rates || null, at: Date.now() };
+    if (fileRecs[lt3]) applyMerge(lt3);
     if (!had && !refresh) lastKind = lt3;
+    persistNames();
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  var fileRecs = {};
+  var digits = (v) => String(v || "").replace(/\D/g, "");
+  var FILL = [["name", "name"], ["room", "room"], ["company", "company"], ["roomType", "roomType"], ["source", "source"], ["arrival", "arrival"], ["departure", "departure"], ["nights", "nights"], ["etd", "etd"], ["rate", "rate"]];
+  function applyMerge(lt3) {
+    const f = fileRecs[lt3];
+    if (!f) return;
+    if (!lists[lt3]) lists[lt3] = { rows: [], total: 0, rates: null, at: Date.now(), fileOnly: true };
+    const rows = lists[lt3].rows;
+    const byConf = /* @__PURE__ */ new Map();
+    const byRoom = /* @__PURE__ */ new Map();
+    rows.forEach((r) => {
+      if (digits(r.conf)) byConf.set(digits(r.conf), r);
+      if (r.room && !byRoom.has(r.room)) byRoom.set(r.room, r);
+      r.fs = r.fileOnly ? r.fs : [];
+    });
+    let matched = 0, filled = 0, added = 0;
+    f.recs.forEach((q3) => {
+      const v = { name: sstr(q3.nameRaw || q3.name, 80), room: sstr(q3.room, 8), company: sstr(q3.company, 80), roomType: sstr(q3.roomType, 12), source: sstr(q3.src, 20), arrival: sstr(q3.arr, 20), departure: sstr(q3.dep, 20), nights: q3.nts == null ? "" : String(q3.nts), etd: sstr(q3.depTime, 8), rate: sstr(q3.rate, 20) };
+      const cf = digits(q3.conf);
+      let row = cf && byConf.get(cf) || !cf && v.room && byRoom.get(v.room) || null;
+      if (!row && cf && v.room) {
+        const c = byRoom.get(v.room);
+        if (c && !digits(c.conf)) row = c;
+      }
+      if (row) {
+        matched++;
+        row.fs = row.fs || [];
+        FILL.forEach(([k3, fk]) => {
+          const cur = row[k3];
+          if ((cur === void 0 || cur === "" || cur === null) && v[fk]) {
+            row[k3] = v[fk];
+            if (!row.fs.includes(k3)) {
+              row.fs.push(k3);
+              filled++;
+            }
+          }
+        });
+        if (!row.adults && q3.adl) {
+          row.adults = q3.adl;
+          if (!row.fs.includes("adults")) {
+            row.fs.push("adults");
+            filled++;
+          }
+        }
+      } else {
+        added++;
+        const nr2 = { conf: cf, key: "", rateIcon: false, name: v.name, room: v.room, roomStatus: "", adults: q3.adl || 0, children: q3.chl || 0, balance: "", rate: v.rate, etd: v.etd, company: v.company, roomType: v.roomType, source: v.source, nights: q3.nts == null ? void 0 : q3.nts, arrival: v.arrival, departure: v.departure, fileOnly: true, fs: ["all"] };
+        rows.push(nr2);
+        if (cf) byConf.set(cf, nr2);
+        if (nr2.room && !byRoom.has(nr2.room)) byRoom.set(nr2.room, nr2);
+      }
+    });
+    rows.forEach((r) => {
+      r.srcTag = r.fs && r.fs[0] === "all" ? "File only" : r.fs && r.fs.length ? "OPERA + file: " + r.fs.join(", ") : "OPERA";
+    });
+    lists[lt3].mergeNote = "Merged " + f.label + ": " + matched + " matched, " + filled + " fields filled" + (added ? ", " + added + " added from file only" : "") + ". OPERA values win when both have one.";
+  }
+  function mergeFile(lt3, recs, label2) {
+    if (!Array.isArray(recs) || !recs.length) return;
+    fileRecs[lt3] = { recs: recs.slice(0, 1500), label: sstr(label2, 60) || "file" };
+    applyMerge(lt3);
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
   }
@@ -37061,6 +37126,7 @@ This typically indicates that your device does not have a healthy Internet conne
           x4.locked ? " \xB7 Room locked" : "",
           x4.rateIcon ? " \xB7 Rate changed" : ""
         ] }),
+        x4.fs && x4.fs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: x4.fs[0] === "all" ? "From file only" : "From file: " + x4.fs.slice(0, 2).join(", ") + (x4.fs.length > 2 ? " +" + (x4.fs.length - 2) : "") }) : null,
         chips(x4)
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-am", children: [
@@ -37082,7 +37148,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
     const shown = cols ? cols.filter((c) => more || !c.more) : null;
     const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
-    const xc2 = [...r.some((x4) => x4.roomType) && !(shown || []).some((c) => c.key === "roomType") ? [{ key: "roomType", label: "Room Type" }] : [], ...r.some((x4) => x4.queue) && !(shown || []).some((c) => c.key === "queue") ? [{ key: "queue", label: "Queue" }] : []];
+    const xc2 = [...r.some((x4) => x4.roomType) && !(shown || []).some((c) => c.key === "roomType") ? [{ key: "roomType", label: "Room Type" }] : [], ...r.some((x4) => x4.srcTag && x4.srcTag !== "OPERA") ? [{ key: "srcTag", label: "Source" }] : [], ...r.some((x4) => x4.queue) && !(shown || []).some((c) => c.key === "queue") ? [{ key: "queue", label: "Queue" }] : []];
     if (shown) shown.push(...xc2);
     const tb2 = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: shownRows.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: [...hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), ...xc2.map((c) => c.label)], leadingExtraCols: 0, rows: shownRows.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property, ...xc2.map((c) => x4[c.key] || "")]) };
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
@@ -37106,6 +37172,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
+      l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
       extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-ext", children: [
         extLine(lt3),
         extMore(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
@@ -100290,7 +100357,7 @@ ${S}
   }
   function BookingLookup({ all, checkin, actLog, hist, payIn, traces }) {
     const [q3, setQ] = (0, import_react13.useState)("");
-    const digits = q3.replace(/\D/g, "");
+    const digits2 = q3.replace(/\D/g, "");
     const toIso2 = (x4) => {
       const t = String(x4 || "").trim();
       let m6 = t.match(/^(\d{4})-(\d\d)-(\d\d)/);
@@ -100302,10 +100369,10 @@ ${S}
     const payRows = Array.isArray(payIn) ? payIn : payIn && payIn.rows || [];
     const m = (c) => {
       const d = String(c || "").replace(/\D/g, "");
-      return d && (d === digits || digits.length >= 6 && d.includes(digits));
+      return d && (d === digits2 || digits2.length >= 6 && d.includes(digits2));
     };
     const cards = [];
-    if (digits.length >= 4) {
+    if (digits2.length >= 4) {
       all.filter((r) => r.type === "A" && m(r.conf)).forEach((r) => {
         const rows = [["Source", "Arrivals report"], ["Room", r.room || "not assigned yet"], ["Arrival", r.arr + (r.arrTime ? " at " + r.arrTime : "")], ["Departure", r.dep], ["Nights", r.nts], ["Room type", r.roomType], ["Guests", r.adl + " adults" + (r.chl ? ", " + r.chl + " children" : "")], ["Rate code", r.rate], ["Market / source", [r.mkt, r.src].filter(Boolean).join(" / ")], ["Status", r.status], ["Company / agent", r.company], ["Block", r.block], ["Payment", r.pay]];
         const room = r.room && r.room.replace(/^0+(?=\d)/, "");
@@ -100340,8 +100407,8 @@ ${S}
     const loaded = [all.some((r) => r.type === "A") ? "Arrivals" : "", all.some((r) => r.type === "D") ? "Departures" : "", checkin || hist.length ? "Check-in sheet" : "", actLog ? "Check-in log" : ""].filter(Boolean);
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Find a booking", children: [
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("input", { "aria-label": "Confirmation number", inputMode: "numeric", placeholder: "Confirmation number (at least 4 digits)", value: q3, onChange: (e6) => setQ(e6.target.value) }),
-      digits.length > 0 && digits.length < 4 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-meta", children: "Type at least 4 digits." }),
-      digits.length >= 4 && cards.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "Not in the loaded reports", tone: "warning", children: loaded.length ? "Looked in: " + loaded.join(", ") + ". Only the Arrivals report, the check-in sheet and the check-in log carry confirmation numbers. Departures and in-house reports do not." : "No reports are loaded yet. Drop the Arrivals report or the check-in sheet first." }),
+      digits2.length > 0 && digits2.length < 4 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "hub-meta", children: "Type at least 4 digits." }),
+      digits2.length >= 4 && cards.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Callout, { title: "Not in the loaded reports", tone: "warning", children: loaded.length ? "Looked in: " + loaded.join(", ") + ". Only the Arrivals report, the check-in sheet and the check-in log carry confirmation numbers. Departures and in-house reports do not." : "No reports are loaded yet. Drop the Arrivals report or the check-in sheet first." }),
       cards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "hub-card-top", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "hub-card-name", children: c.conf }) }),
         c.rows.filter((x4) => x4[1] !== "" && x4[1] != null).map((x4, j6) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-meta", children: [
@@ -100745,10 +100812,18 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const apply = (r) => {
       if (r.type === "arrivals") {
         setAt(r.text);
+        try {
+          mergeFile("arrivals", parseReport(r.text, "A").recs, "arrivals file");
+        } catch (e6) {
+        }
         absorb("A", parseReport(r.text, "A"), r.text);
         return "Details";
       } else if (r.type === "departures") {
         setDt(r.text);
+        try {
+          mergeFile("departures", parseReport(r.text, "D").recs, "departures file");
+        } catch (e6) {
+        }
         absorb("D", parseReport(r.text, "D"), r.text);
         return "Details";
       } else if (r.type === "checkin") {
@@ -100789,6 +100864,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
         return "Problems";
       } else if (r.type === "ratecheck") {
         setRateIn(r.res);
+        try {
+          mergeFile("inhouse", r.res.rows.map((x4) => ({ room: x4.room, nameRaw: x4.name, roomType: x4.roomType, arr: x4.arr, dep: x4.dep, adl: x4.pax, rate: "" })), "rate check file");
+        } catch (e6) {
+        }
         return "Rate check";
       } else if (r.type === "rooms") {
         setRoomFile(r.res);

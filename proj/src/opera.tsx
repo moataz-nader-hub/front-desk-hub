@@ -127,7 +127,40 @@ export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, total, rates: rates || null, at: Date.now() }; if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+
+// Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
+const fileRecs: any = {};
+const digits = (v: any) => String(v || '').replace(/\D/g, '');
+const FILL: [string, string][] = [['name', 'name'], ['room', 'room'], ['company', 'company'], ['roomType', 'roomType'], ['source', 'source'], ['arrival', 'arrival'], ['departure', 'departure'], ['nights', 'nights'], ['etd', 'etd'], ['rate', 'rate']];
+function applyMerge(lt: string) {
+  const f = fileRecs[lt]; if (!f) return;
+  if (!lists[lt]) lists[lt] = { rows: [], total: 0, rates: null, at: Date.now(), fileOnly: true };
+  const rows: any[] = lists[lt].rows; const byConf = new Map<string, any>(); const byRoom = new Map<string, any>();
+  rows.forEach((r) => { if (digits(r.conf)) byConf.set(digits(r.conf), r); if (r.room && !byRoom.has(r.room)) byRoom.set(r.room, r); r.fs = r.fileOnly ? r.fs : []; });
+  let matched = 0, filled = 0, added = 0;
+  f.recs.forEach((q: any) => {
+    const v: any = { name: sstr(q.nameRaw || q.name, 80), room: sstr(q.room, 8), company: sstr(q.company, 80), roomType: sstr(q.roomType, 12), source: sstr(q.src, 20), arrival: sstr(q.arr, 20), departure: sstr(q.dep, 20), nights: q.nts == null ? '' : String(q.nts), etd: sstr(q.depTime, 8), rate: sstr(q.rate, 20) };
+    const cf = digits(q.conf);
+    let row = (cf && byConf.get(cf)) || (!cf && v.room && byRoom.get(v.room)) || null;
+    if (!row && cf && v.room) { const c = byRoom.get(v.room); if (c && !digits(c.conf)) row = c; }
+    if (row) {
+      matched++; row.fs = row.fs || [];
+      FILL.forEach(([k, fk]) => { const cur = row[k]; if ((cur === undefined || cur === '' || cur === null) && v[fk]) { row[k] = v[fk]; if (!row.fs.includes(k)) { row.fs.push(k); filled++; } } });
+      if (!row.adults && q.adl) { row.adults = q.adl; if (!row.fs.includes('adults')) { row.fs.push('adults'); filled++; } }
+    } else {
+      added++; const nr: any = { conf: cf, key: '', rateIcon: false, name: v.name, room: v.room, roomStatus: '', adults: q.adl || 0, children: q.chl || 0, balance: '', rate: v.rate, etd: v.etd, company: v.company, roomType: v.roomType, source: v.source, nights: q.nts == null ? undefined : q.nts, arrival: v.arrival, departure: v.departure, fileOnly: true, fs: ['all'] };
+      rows.push(nr); if (cf) byConf.set(cf, nr); if (nr.room && !byRoom.has(nr.room)) byRoom.set(nr.room, nr);
+    }
+  });
+  rows.forEach((r) => { r.srcTag = r.fs && r.fs[0] === 'all' ? 'File only' : r.fs && r.fs.length ? 'OPERA + file: ' + r.fs.join(', ') : 'OPERA'; });
+  lists[lt].mergeNote = 'Merged ' + f.label + ': ' + matched + ' matched, ' + filled + ' fields filled' + (added ? ', ' + added + ' added from file only' : '') + '. OPERA values win when both have one.';
+}
+export function mergeFile(lt: string, recs: any[], label: string) {
+  if (!Array.isArray(recs) || !recs.length) return;
+  fileRecs[lt] = { recs: recs.slice(0, 1500), label: sstr(label, 60) || 'file' };
+  applyMerge(lt); persistNames(); window.dispatchEvent(new Event('hub-page'));
+}
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
 function pageAsList(p: any): any {
@@ -465,7 +498,7 @@ const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; cons
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
-    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{chips(x)}</div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'From file: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
     <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
@@ -475,7 +508,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
   const due = shownRows.filter(dueRow), rest = shownRows.filter((x) => !dueRow(x));
   const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
   const hasCL = r.some((x: any) => x.creditLimit || typeof x.creditLimitNum === 'number');
-  const xc: any[] = [...(r.some((x: any) => x.roomType) && !(shown || []).some((c: any) => c.key === 'roomType') ? [{ key: 'roomType', label: 'Room Type' }] : []), ...(r.some((x: any) => x.queue) && !(shown || []).some((c: any) => c.key === 'queue') ? [{ key: 'queue', label: 'Queue' }] : [])];
+  const xc: any[] = [...(r.some((x: any) => x.roomType) && !(shown || []).some((c: any) => c.key === 'roomType') ? [{ key: 'roomType', label: 'Room Type' }] : []), ...(r.some((x: any) => x.srcTag && x.srcTag !== 'OPERA') ? [{ key: 'srcTag', label: 'Source' }] : []), ...(r.some((x: any) => x.queue) && !(shown || []).some((c: any) => c.key === 'queue') ? [{ key: 'queue', label: 'Queue' }] : [])];
   if (shown) shown.push(...xc);
   const tb = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: shownRows.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key]) + (c.key === 'balance' && isOver(x) ? ' · Over limit' : '')))) } : { headers: [...(hasCL ? LH : LH.filter((h) => h !== 'Credit Limit')), ...xc.map((c: any) => c.label)], leadingExtraCols: 0, rows: shownRows.map((x: any) => [x.room, isOver(x) ? x.balance + ' · Over limit' : x.balance, ...(hasCL ? [x.creditLimit] : []), x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property, ...xc.map((c: any) => x[c.key] || '')]) };
   const sum = (k: string) => r.reduce((a, x) => a + (Number(x[k]) || 0), 0);
@@ -483,6 +516,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {l.mergeNote ? <p className="st-m">{l.mergeNote}</p> : null}
     {extLine(lt) ? <div className="d-ext">{extLine(lt)}{extMore(lt) ? <details><summary>More</summary>{extMore(lt)}</details> : null}</div> : null}
     {listWarn[lt] ? <p className="op-warn">{listWarn[lt]}{extLine(lt) ? ' (' + extLine(lt) + ')' : ''}</p> : null}
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}

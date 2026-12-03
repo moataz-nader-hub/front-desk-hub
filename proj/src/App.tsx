@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
-import { takePendingList, saveList, lists } from './opera';
+import { takePendingList, saveList, lists, mergeFile } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -735,8 +735,8 @@ export function HubApp() {
   const pdfRooms = useMemo(() => (vicasIn && operaIn ? computeRooms([], operaIn.rows, vicasIn.rooms) : null), [vicasIn, operaIn]);
   const roomsRes = useMemo(() => roomFile || pdfRooms || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [roomFile, pdfRooms, ro, rv]);
   const apply = (r) => {
-    if (r.type === 'arrivals') { setAt(r.text); absorb('A', parseReport(r.text, 'A'), r.text); return 'Details'; }
-        else if (r.type === 'departures') { setDt(r.text); absorb('D', parseReport(r.text, 'D'), r.text); return 'Details'; }
+    if (r.type === 'arrivals') { setAt(r.text); try { mergeFile('arrivals', parseReport(r.text, 'A').recs, 'arrivals file'); } catch (e) {} absorb('A', parseReport(r.text, 'A'), r.text); return 'Details'; }
+        else if (r.type === 'departures') { setDt(r.text); try { mergeFile('departures', parseReport(r.text, 'D').recs, 'departures file'); } catch (e) {} absorb('D', parseReport(r.text, 'D'), r.text); return 'Details'; }
         else if (r.type === 'checkin') { setCheckin(r.res); const mo = r.res.rows.length ? r.res.rows[0].sheetIso.slice(0, 7) : ''; if (mo) setHist((old) => [...old.filter((h) => h.month !== mo), { month: mo, res: r.res }]); return 'Check-in log'; }
         else if (r.type === 'immigration') { setImm(r.res); return 'Sheet'; }
         else if (r.type === 'memory') { setMem(r.res.rows); return 'Sheet'; }
@@ -747,7 +747,7 @@ export function HubApp() {
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
         else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); return 'Problems'; }
-        else if (r.type === 'ratecheck') { setRateIn(r.res); return 'Rate check'; }
+        else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
     return '';
   };
