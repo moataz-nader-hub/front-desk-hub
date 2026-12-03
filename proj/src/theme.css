@@ -199,3 +199,4 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .lg-logo{background:linear-gradient(135deg,#f1d58b,#c9a24b);box-shadow:0 10px 26px -8px rgba(214,168,74,.6)}
 .lg-logo svg{stroke:#0a1430}
 .lg-cta{background:linear-gradient(180deg,#f1d58b,#d6a84a)!important;color:#1a1305!important}
+.d-ext details{display:inline-block;margin-left:8px}.d-ext summary{cursor:pointer;color:#e7c26a;display:inline}.d-ext details[open]{display:block;margin:4px 0 0}

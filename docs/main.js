@@ -36053,7 +36053,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const e6 = p.ext;
       const t = typeof e6.readAt === "number" ? e6.readAt : Date.parse(e6.readAt || "");
       const n = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
-      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length };
+      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20) };
     } else if (lt3 !== "unknown") delete listExt[lt3];
     const lrates = cleanRates(p.rates);
     if (lt3 === "unknown") {
@@ -36960,14 +36960,36 @@ This typically indicates that your device does not have a healthy Internet conne
       sp2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "sp", children: sp2 }) : null
     ] }) : null;
   };
+  var FLBL = { name: "names", room: "rooms", company: "company", source: "source", rateCode: "rate code", agent: "agent", balance: "balance", rate: "rate", eta: "ETA", etd: "ETD", arrival: "arrival", departure: "departure" };
   var extLine = (lt3) => {
     const e6 = listExt[lt3];
     if (!e6) return "";
     const hm2 = e6.t ? new Date(e6.t).toTimeString().slice(0, 5) : "";
     const parts = ["Read by extension " + (e6.v || "?") + (hm2 ? " at " + hm2 : "")];
-    if (e6.name !== void 0) parts.push("names " + e6.name + "/" + e6.total);
-    if (e6.room !== void 0) parts.push("rooms " + e6.room + "/" + e6.total);
+    if (e6.fill) {
+      const tot = e6.fill.rows !== void 0 ? e6.fill.rows : e6.total;
+      ["name", "room", "company", "source", "rateCode", "agent"].forEach((k3) => {
+        if (e6.fill[k3] !== void 0) parts.push(FLBL[k3] + " " + e6.fill[k3] + "/" + tot);
+      });
+    } else {
+      if (e6.name !== void 0) parts.push("names " + e6.name + "/" + e6.total);
+      if (e6.room !== void 0) parts.push("rooms " + e6.room + "/" + e6.total);
+    }
     return parts.join(" \xB7 ");
+  };
+  var extMore = (lt3) => {
+    const e6 = listExt[lt3];
+    if (!e6) return "";
+    const p = [];
+    if (e6.fill) {
+      const tot = e6.fill.rows !== void 0 ? e6.fill.rows : e6.total;
+      ["balance", "rate", "eta", "etd", "arrival", "departure"].forEach((k3) => {
+        if (e6.fill[k3] !== void 0) p.push(FLBL[k3] + " " + e6.fill[k3] + "/" + tot);
+      });
+    }
+    if (e6.pj) p.push("room join: " + Object.entries(e6.pj).map(([k3, v]) => k3 + " " + v).join(", "));
+    if (e6.hs) p.push("side scroll: " + e6.hs);
+    return p.join(" \xB7 ");
   };
   function ListRow({ x: x4 }) {
     const due = dueRow(x4);
@@ -37023,7 +37045,13 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
-      extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-ext", children: extLine(lt3) }) : null,
+      extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-ext", children: [
+        extLine(lt3),
+        extMore(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "More" }),
+          extMore(lt3)
+        ] }) : null
+      ] }) : null,
       listWarn[lt3] ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
         listWarn[lt3],
         extLine(lt3) ? " (" + extLine(lt3) + ")" : ""

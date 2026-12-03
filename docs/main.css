@@ -4851,3 +4851,16 @@ body,
       #d6a84a) !important;
   color: #1a1305 !important;
 }
+.d-ext details {
+  display: inline-block;
+  margin-left: 8px;
+}
+.d-ext summary {
+  cursor: pointer;
+  color: #e7c26a;
+  display: inline;
+}
+.d-ext details[open] {
+  display: block;
+  margin: 4px 0 0;
+}
