@@ -102009,7 +102009,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { value: q3, onChange: (e6) => setQ(e6.target.value), placeholder: "Ask about rooms, shift or tasks...", "aria-label": "Message", autoComplete: "off" }),
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "submit", disabled: busy || !q3.trim(), children: busy ? "..." : "Send" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "st-m", children: "Review every suggested action before confirming it." })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { className: "sai-foot", children: "Review every suggested action before confirming it." })
       ] }) : null
     ] });
   }

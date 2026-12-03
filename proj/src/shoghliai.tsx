@@ -80,7 +80,7 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
       <details className="sai-share"><summary>What is shared with Google</summary><p>Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products.</p><pre>{prompt ? prompt.slice(prompt.indexOf('Shift counters')) : 'Type a question to preview exactly what will be sent.'}</pre></details>
       <input className="sai-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Gemini key (free, kept in memory only)" aria-label="Gemini key" autoComplete="off" />
       <form className="sai-in" onSubmit={(e) => { e.preventDefault(); send(); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about rooms, shift or tasks..." aria-label="Message" autoComplete="off" /><button type="submit" disabled={busy || !q.trim()}>{busy ? '...' : 'Send'}</button></form>
-      <p className="st-m">Review every suggested action before confirming it.</p>
+      <small className="sai-foot">Review every suggested action before confirming it.</small>
     </div> : null}
   </>;
 }

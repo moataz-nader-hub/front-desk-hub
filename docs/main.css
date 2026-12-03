@@ -4959,110 +4959,6 @@ body,
   padding: 10px;
   border-radius: 10px;
 }
-.sai-fab {
-  position: fixed;
-  right: 14px;
-  bottom: 84px;
-  z-index: 60;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 2px solid #d6a84a;
-  background: #0a1730;
-  color: #f1d58b;
-  font-weight: 800;
-  font-size: 16px;
-  box-shadow: 0 4px 14px #0006;
-}
-.sai-panel {
-  position: fixed;
-  left: 8px;
-  right: 8px;
-  bottom: 144px;
-  max-height: 70vh;
-  z-index: 60;
-  background: #fff;
-  color: #10203a;
-  border-radius: 16px;
-  border: 1px solid #d6a84a;
-  box-shadow: 0 8px 30px #0007;
-  display: flex;
-  flex-direction: column;
-  padding: 10px;
-  gap: 6px;
-}
-.sai-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.sai-log {
-  overflow: auto;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 80px;
-}
-.sai-m {
-  padding: 8px 10px;
-  border-radius: 12px;
-  white-space: pre-wrap;
-  font-size: 14px;
-  max-width: 94%;
-}
-.sai-m.me {
-  align-self: flex-end;
-  background: #c9a24a;
-}
-.sai-m.bot {
-  align-self: flex-start;
-  background: #e8edf5;
-}
-.sai-tag {
-  display: block;
-  opacity: .7;
-  margin-top: 4px;
-}
-.sai-acts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
-}
-.sai-acts button {
-  text-align: left;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid #0a1730;
-  background: #fff;
-  font-size: 13px;
-}
-.sai-acts button:disabled {
-  opacity: .5;
-}
-.sai-share pre {
-  white-space: pre-wrap;
-  max-height: 90px;
-  overflow: auto;
-  font-size: 11px;
-}
-.sai-share p {
-  font-size: 12px;
-  margin: 4px 0;
-}
-.sai-key,
-.sai-in input {
-  padding: 9px;
-  border-radius: 10px;
-  border: 1px solid #9aa;
-  width: 100%;
-  box-sizing: border-box;
-}
-.sai-in {
-  display: flex;
-  gap: 6px;
-}
 .hub-warn {
   border: 1px solid #d6a84a;
   border-radius: 14px;
@@ -5093,28 +4989,203 @@ body,
 .hub-warn-r.w-unpaid b {
   color: #b3261e;
 }
-.sai-h small.sai-st {
+.sai-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 22px;
+  z-index: 9998;
+  width: 58px;
+  height: 58px;
+  border: 2px solid #d6a84a;
+  border-radius: 50%;
+  background: #0a1730;
+  color: #f1d58b;
+  font-weight: 800;
+  font-size: 17px;
+  box-shadow: 0 6px 24px #0004;
+  cursor: pointer;
+}
+.sai-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 92px;
+  z-index: 9999;
+  width: min(420px, calc(100vw - 24px));
+  height: min(680px, calc(100dvh - 120px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ds-hairline);
+  border-radius: 16px;
+  background: var(--ds-page);
+  color: var(--ds-ink);
+  box-shadow: 0 12px 40px #0004;
+  box-sizing: border-box;
+}
+.sai-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sai-h b {
   display: block;
-  opacity: .7;
+  font-size: 16px;
 }
-.sai-clear {
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid #0a1730;
-  background: #fff;
+.sai-h small,
+.sai-foot {
+  color: var(--ds-ink-2);
+  font-size: 12px;
 }
-.sai-clear:disabled {
-  opacity: .5;
+.sai-clear,
+.sai-quick button {
+  border: 1px solid var(--ds-hairline);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ds-ink);
+  padding: 7px 10px;
+  cursor: pointer;
 }
 .sai-quick {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
+  overflow-x: auto;
 }
 .sai-quick button {
-  padding: 6px 10px;
-  border-radius: 14px;
+  white-space: nowrap;
+  flex: none;
+  font-size: 12px;
+}
+.sai-log {
+  flex: 1;
+  min-height: 90px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid var(--ds-hairline);
+  border-radius: 12px;
+}
+.sai-m {
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sai-m.bot {
+  align-self: flex-start;
+  background: #eef1f5;
+  color: #172033;
+}
+.sai-m.me {
+  align-self: flex-end;
+  background: #17345b;
+  color: white;
+}
+.sai-in {
+  display: flex;
+  gap: 7px;
+}
+.sai-in input {
+  min-width: 0;
+  flex: 1;
+  padding: 11px;
+  border: 1px solid var(--ds-hairline);
+  border-radius: 9px;
+  background: var(--ds-page);
+  color: var(--ds-ink);
+}
+.sai-in button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #17345b;
+  color: white;
+  font-weight: 700;
+}
+.sai-foot {
+  font-size: 10px;
+}
+@media (max-width: 520px) {
+  .sai-panel {
+    right: 8px;
+    bottom: 82px;
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 100px);
+  }
+}
+.sai-st {
+  display: block;
+}
+.sai-m .sai-tag {
+  display: block;
+  opacity: .75;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.sai-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.sai-acts button {
+  text-align: left;
+  padding: 8px;
+  border-radius: 8px;
   border: 1px solid #d6a84a;
   background: #fffaf0;
+  color: #172033;
   font-size: 12px;
+  cursor: pointer;
+}
+.sai-acts button:disabled {
+  opacity: .55;
+}
+.sai-share {
+  font-size: 12px;
+  color: var(--ds-ink);
+}
+.sai-share p {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.sai-share pre {
+  white-space: pre-wrap;
+  max-height: 70px;
+  overflow: auto;
+  font-size: 10px;
+  margin: 0;
+}
+.sai-key {
+  padding: 9px;
+  border: 1px solid var(--ds-hairline);
+  border-radius: 9px;
+  background: var(--ds-page);
+  color: var(--ds-ink);
+  width: 100%;
+  box-sizing: border-box;
+}
+.sai-in button:disabled,
+.sai-clear:disabled,
+.sai-quick button:disabled {
+  opacity: .5;
+}
+.sai-fab {
+  bottom: 88px;
+}
+.sai-panel {
+  bottom: 156px;
+  height: min(680px, calc(100dvh - 176px));
+}
+@media (max-width: 520px) {
+  .sai-panel {
+    bottom: 156px;
+    height: calc(100dvh - 176px);
+  }
 }
