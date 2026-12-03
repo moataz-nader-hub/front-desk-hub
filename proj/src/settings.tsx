@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
+import { OperaSettings } from './opera';
 
 const VERSION = '2.0.0';
 const P = 'hub.state.';
@@ -38,6 +39,7 @@ export function SettingsPane() {
       {!standalone && !prompt ? <p className="st-m">Chrome menu (three dots), then Install app or Add to Home screen.</p> : null}
       <div className="st-row"><span>Version</span><b>{VERSION}</b></div>
     </section>
+    <OperaSettings />
     <section className="st-card"><h3>Data</h3>
       <div className="st-btns"><button onClick={exportData}>Export backup</button><label className="st-file">Import backup<input type="file" accept="application/json" onChange={(e) => e.target.files && e.target.files[0] && importData(e.target.files[0])} /></label></div>
       <p className="st-m">Your data syncs to your own private cloud space when signed in. Only your account can read it.</p>

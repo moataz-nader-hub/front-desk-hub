@@ -1,8 +1,11 @@
 // Stand-in for the Files host: local state in localStorage, owner context, route hash.
 (function () {
   var P = 'hub.state.';
+  // OPERA fallback payload: keep it, then clear the fragment so it never stays in the address bar or router.
+  var __h = location.hash;
+  if (/^#d=/.test(__h)) { window.__dHash = __h.slice(3); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   window.instinctFile = Object.freeze({
-    initialRoute: decodeURIComponent(location.hash.slice(1) || '/'),
+    initialRoute: decodeURIComponent((/^#d=/.test(__h) ? '' : location.hash.slice(1)) || '/'),
     route: function () {},
     asset: function (v) { return v; },
     live: undefined,
