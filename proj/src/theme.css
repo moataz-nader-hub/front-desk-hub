@@ -222,3 +222,7 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .sai-share pre{white-space:pre-wrap;max-height:90px;overflow:auto;font-size:11px}.sai-share p{font-size:12px;margin:4px 0}
 .sai-key,.sai-in input{padding:9px;border-radius:10px;border:1px solid #9aa;width:100%;box-sizing:border-box}
 .sai-in{display:flex;gap:6px}
+.hub-warn{border:1px solid #d6a84a;border-radius:14px;padding:10px;margin:0 0 12px;background:#fffaf0;color:#10203a}
+.hub-warn-h{display:flex;justify-content:space-between}
+.hub-warn-r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eadfc4;padding:6px 0}.hub-warn-r small{display:block;font-size:12px}
+.hub-warn-r.w-short b{color:#b3261e}.hub-warn-r.w-unpaid b{color:#b3261e}

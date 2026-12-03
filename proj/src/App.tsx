@@ -5,6 +5,7 @@ import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Para
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
 import { AiChat } from './chatai';
+import { WarningsCard } from './warnings';
 import { takePendingList, saveList, lists, mergeFile, inhouseKeys } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
@@ -131,6 +132,7 @@ function Dashboard({ st, go }) {
     {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
   </div>;
   return <Group label="Today at a glance">
+    <WarningsCard />
     <div className="hub-stats">
       <div className="s0"><small>Checked-in</small><b>{checkedIn}</b></div>
       <div className="s1"><small>Departures today</small><b>{depT.length}</b></div>
