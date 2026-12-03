@@ -121,8 +121,8 @@ export const lists: any = {};
 const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
-function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
-export function clearNames() { guestMem.clear(); Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
+export function clearNames() { guestMem.clear(); guestPurpose.clear(); Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
@@ -228,7 +228,7 @@ function reconcile() {
 }
 
 // Reservation pages the user opens in OPERA, attached to that guest's row. Like names, kept on this device only (localStorage, 3-day expiry, cleared by Clear saved names). Never sent anywhere.
-const guestMem = new Map<string, any>();
+const guestMem = new Map<string, any>(); const guestPurpose = new Map<string, string>();
 function applyGuests() {
   ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
     const L = lists[lt]; if (!L) return; const rows: any[] = L.baseRows || L.rows;
@@ -242,8 +242,30 @@ function applyGuests() {
   });
   reconcile();
 }
-(function loadGuests() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestMem.set(String(e[0]), e[1]); }); } catch (x) {} })();
-function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'email', 'nationality', 'countryCode', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'nights', 'etd', 'rate'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
+(function loadGuests() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && typeof e[1] === 'string') guestPurpose.set(String(e[0]), e[1].slice(0, 80)); }); if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e: any) => { if (Array.isArray(e) && e[1] && typeof e[1] === 'object') guestMem.set(String(e[0]), e[1]); }); } catch (x) {} })();
+function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'purposeOfStay', 'email', 'nationality', 'countryCode', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'nights', 'etd', 'rate'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
+
+// Guest sheet: one row per guest whose reservation was read. Copy as tab-separated text to paste into Excel or Sheets.
+const SHEET_H = ['Room', 'Name', 'Nationality', 'Email', 'Phone', 'Purpose of stay'];
+const PURPOSES = ['Leisure', 'Business', 'Event or conference', 'Transit', 'Medical', 'Visiting family', 'Other'];
+function sheetRows() {
+  const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
+  return Array.from(guestMem.entries()).map(([cf, g]: any) => { const r = find(cf) || {}; return { cf, room: g.room || r.room || '', name: g.guestName || r.name || '', nat: g.nationality || g.countryCode || '', email: g.email || '', phone: g.phone || '', purpose: guestPurpose.get(cf) ?? g.purposeOfStay ?? '' }; }).sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
+}
+const tsvCell = (v: any) => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim();
+function GuestSheet({ go }: { go: (k: string) => void }) {
+  const [, bump] = useState(0); const [msg, setMsg] = useState(''); const rows = sheetRows();
+  const text = () => [SHEET_H, ...rows.map((r) => [r.room, r.name, r.nat, r.email, r.phone, r.purpose])].map((l) => l.map(tsvCell).join('\t')).join('\n');
+  const copy = async () => { try { await navigator.clipboard.writeText(text()); setMsg('Copied ' + rows.length + ' guest' + (rows.length === 1 ? '' : 's') + '. Paste into Excel or Sheets.'); } catch (e) { setMsg('Copy was blocked by the browser. Long-press the table and copy it instead.'); } setTimeout(() => setMsg(''), 4000); };
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Guest sheet · {rows.length}</h1>
+    <p className="d-sub">One row for each guest whose reservation you opened in OPERA. Purpose of stay comes from the reservation page when OPERA shows it. Otherwise choose or type it here.</p>
+    <div className="st-btns"><button className="pri" onClick={copy} disabled={!rows.length}>Copy sheet</button></div>
+    {msg ? <p className="st-m" role="status">{msg}</p> : null}
+    {!rows.length ? <p className="st-m">No guests yet. Open a guest's reservation in OPERA with the extension on and it appears here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.cf}><td>{r.room}</td><td>{r.name}</td><td>{r.nat}</td><td>{r.email}</td><td>{r.phone}</td><td><input list="purp-list" className="d-room-in" style={{ minWidth: 150 }} value={r.purpose} placeholder="Choose or type" aria-label={'Purpose of stay for ' + (r.name || r.room || r.cf)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); bump((n) => n + 1); }} /></td></tr>)}</tbody></table><datalist id="purp-list">{PURPOSES.map((x) => <option key={x} value={x} />)}</datalist></div>}
+    <p className="st-m">Saved on this device only (not in the cloud, not in backups). Deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); go('now'); }}>Clear saved names</button></p>
+  </section>;
+}
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
 function pageAsList(p: any): any {
@@ -263,7 +285,7 @@ function acceptSpecial(p: any): boolean {
   const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined);
   if (p.pageKind === 'reservation' && p.reservation && typeof p.reservation === 'object') {
     const r = p.reservation; const s = (k: string, m = 120) => lstr(r[k], m);
-    const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12), guestName: s('guestName', 80), phone: s('phone', 40), countryCode: s('countryCode', 4), totalCost: s('totalCost', 30), totalCostNum: n(r.totalCostNum), depositPayments: s('depositPayments', 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s('travelAgent', 80), roomTypeToCharge: s('roomTypeToCharge', 20), fixedRate: s('fixedRate', 30), membershipType: s('membershipType', 40), membershipNumber: s('membershipNumber', 30), acdcCard: s('acdcCard', 30), tarsRef: s('tarsRef', 40), gdsLocator: s('gdsLocator', 40), mainCro: s('mainCro', 40), subCro: s('subCro', 40), overLimit: r.overLimit === true, arrivalDate: s('arrivalDate', 12), departureDate: s('departureDate', 12) };
+    const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12), guestName: s('guestName', 80), phone: s('phone', 40), countryCode: s('countryCode', 4), totalCost: s('totalCost', 30), totalCostNum: n(r.totalCostNum), depositPayments: s('depositPayments', 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s('travelAgent', 80), roomTypeToCharge: s('roomTypeToCharge', 20), fixedRate: s('fixedRate', 30), membershipType: s('membershipType', 40), membershipNumber: s('membershipNumber', 30), purposeOfStay: s('purposeOfStay', 80), acdcCard: s('acdcCard', 30), tarsRef: s('tarsRef', 40), gdsLocator: s('gdsLocator', 40), mainCro: s('mainCro', 40), subCro: s('subCro', 40), overLimit: r.overLimit === true, arrivalDate: s('arrivalDate', 12), departureDate: s('departureDate', 12) };
     const ri = p.rateInfo && typeof p.rateInfo === 'object' ? p.rateInfo : null;
     const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
@@ -664,6 +686,7 @@ export function OperaPanel() {
   const closeList = (lt: string) => () => { delete lists[lt]; reconcile(); persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'chat') return <ChatView go={go} />;
+  if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
@@ -732,6 +755,7 @@ export function OperaPanel() {
     ['Departing next hour', lst(dep, !!lists.departures, hourRow, 'Clear', (n) => n + ' due out', 'departures', 'hour')],
     ['Guest follow-ups', dd.cases.length ? ['a', dd.cases.length + ' due', () => go('cases')] : ['g', 'Clear', () => go('cases')]],
     ['Supervisor tasks', dd.late.length ? ['a', dd.late.length + ' overdue', () => go('tasks')] : dd.tasks.length ? ['g', dd.tasks.length + ' open', () => go('tasks')] : ['g', 'Clear', () => go('tasks')]],
+    ...(guestMem.size ? [['Guest sheet', ['g', guestMem.size + ' guest' + (guestMem.size === 1 ? '' : 's'), () => go('sheet')]] as [string, [string, string, () => void]]] : []),
     ...(chatData.cur ? [['WhatsApp chat', ['g', chatData.cur.messages.length + ' messages', () => go('chat')]] as [string, [string, string, () => void]]] : []),
     ['OPERA data', age < 3 * 3600000 ? ['g', 'Updated ' + ago(last), () => go('dash')] : last ? ['a', 'Updated ' + ago(last), () => go('dash')] : ['n', 'Nothing sent yet', () => go('dash')]],
   ];

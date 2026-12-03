@@ -36145,13 +36145,14 @@ This typically indicates that your device does not have a healthy Internet conne
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length || guestMem.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()) }));
+      if (Object.keys(keep).length || guestMem.size || guestPurpose.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()) }));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
   }
   function clearNames() {
     guestMem.clear();
+    guestPurpose.clear();
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
       chatData.cur = null;
@@ -36437,6 +36438,7 @@ This typically indicates that your device does not have a healthy Internet conne
     H6.movedNote = add.length ? add.length + " checked-in guest" + (add.length === 1 ? "" : "s") + ' added from Arrivals (marked "Checked in from Arrivals").' : "";
   }
   var guestMem = /* @__PURE__ */ new Map();
+  var guestPurpose = /* @__PURE__ */ new Map();
   function applyGuests() {
     ["arrivals", "departures", "inhouse"].forEach((lt3) => {
       const L3 = lists[lt3];
@@ -36465,6 +36467,9 @@ This typically indicates that your device does not have a healthy Internet conne
   (function loadGuests() {
     try {
       const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e6) => {
+        if (Array.isArray(e6) && typeof e6[1] === "string") guestPurpose.set(String(e6[0]), e6[1].slice(0, 80));
+      });
       if (o && Array.isArray(o.guests)) o.guests.slice(0, 300).forEach((e6) => {
         if (Array.isArray(e6) && e6[1] && typeof e6[1] === "object") guestMem.set(String(e6[0]), e6[1]);
       });
@@ -36475,7 +36480,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const cf = digits(res && res.confirmation);
     if (!cf) return;
     const keepF = {};
-    ["confirmation", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
+    ["confirmation", "purposeOfStay", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
       if (res[k3]) keepF[k3] = String(res[k3]).slice(0, 120);
     });
     guestMem.set(cf, keepF);
@@ -36483,6 +36488,73 @@ This typically indicates that your device does not have a healthy Internet conne
     applyGuests();
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
+  }
+  var SHEET_H = ["Room", "Name", "Nationality", "Email", "Phone", "Purpose of stay"];
+  var PURPOSES = ["Leisure", "Business", "Event or conference", "Transit", "Medical", "Visiting family", "Other"];
+  function sheetRows() {
+    const find = (cf) => {
+      for (const lt3 of ["inhouse", "arrivals", "departures"]) {
+        const L3 = lists[lt3];
+        const r = L3 && (L3.baseRows || L3.rows || []).find((x4) => digits(x4.conf) === cf);
+        if (r) return r;
+      }
+      return null;
+    };
+    return Array.from(guestMem.entries()).map(([cf, g]) => {
+      const r = find(cf) || {};
+      return { cf, room: g.room || r.room || "", name: g.guestName || r.name || "", nat: g.nationality || g.countryCode || "", email: g.email || "", phone: g.phone || "", purpose: guestPurpose.get(cf) ?? g.purposeOfStay ?? "" };
+    }).sort((a, b) => String(a.room || "zzzz").localeCompare(String(b.room || "zzzz")));
+  }
+  var tsvCell = (v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ").trim();
+  function GuestSheet({ go: go2 }) {
+    const [, bump] = (0, import_react4.useState)(0);
+    const [msg, setMsg] = (0, import_react4.useState)("");
+    const rows = sheetRows();
+    const text = () => [SHEET_H, ...rows.map((r) => [r.room, r.name, r.nat, r.email, r.phone, r.purpose])].map((l) => l.map(tsvCell).join("	")).join("\n");
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(text());
+        setMsg("Copied " + rows.length + " guest" + (rows.length === 1 ? "" : "s") + ". Paste into Excel or Sheets.");
+      } catch (e6) {
+        setMsg("Copy was blocked by the browser. Long-press the table and copy it instead.");
+      }
+      setTimeout(() => setMsg(""), 4e3);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h1", { className: "d-h1", children: [
+        "Guest sheet \xB7 ",
+        rows.length
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA. Purpose of stay comes from the reservation page when OPERA shows it. Otherwise choose or type it here." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: copy, disabled: !rows.length, children: "Copy sheet" }) }),
+      msg ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", role: "status", children: msg }) : null,
+      !rows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No guests yet. Open a guest's reservation in OPERA with the extension on and it appears here." }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-scroll", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tr", { children: SHEET_H.map((h) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: h }, h)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.room }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.nat }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.email }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.phone }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { list: "purp-list", className: "d-room-in", style: { minWidth: 150 }, value: r.purpose, placeholder: "Choose or type", "aria-label": "Purpose of stay for " + (r.name || r.room || r.cf), onChange: (e6) => {
+              guestPurpose.set(r.cf, e6.target.value.slice(0, 80));
+              persistNames();
+              bump((n) => n + 1);
+            } }) })
+          ] }, r.cf)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("datalist", { id: "purp-list", children: PURPOSES.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: x4 }, x4)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
+        "Saved on this device only (not in the cloud, not in backups). Deleted automatically after 3 days. ",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: () => {
+          clearNames();
+          go2("now");
+        }, children: "Clear saved names" })
+      ] })
+    ] });
   }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   var HMAP = { "confirmation number": "conf", confirmation: "conf", name: "name", "guest name": "name", room: "room", adults: "adults", children: "children", balance: "balance", rate: "rate", etd: "etd", "travel agent": "agent", nights: "nights", source: "source", "rate code": "rateCode", "reservation type": "resType", company: "company", arrival: "arrival", departure: "departure", property: "property" };
@@ -36511,7 +36583,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (p.pageKind === "reservation" && p.reservation && typeof p.reservation === "object") {
       const r = p.reservation;
       const s = (k3, m = 120) => lstr(r[k3], m);
-      const res = { confirmation: s("confirmation", 30), arrival: s("arrival", 30), departure: s("departure", 30), nights: s("nights", 6), adults: s("adults", 4), children: s("children", 4), roomType: s("roomType", 20), room: s("room", 8), rateCode: s("rateCode", 30), rate: s("rate", 30), rateNum: n(r.rateNum), balance: s("balance", 30), balanceNum: n(r.balanceNum), creditLimit: s("creditLimit", 30), creditLimitNum: n(r.creditLimitNum), payment: s("payment", 40), membership: s("membership", 40), membershipLevel: s("membershipLevel", 30), email: s("email", 120), specialRequests: s("specialRequests", 300), nationality: s("nationality", 60), vip: s("vip", 20), company: s("company", 80), source: s("source", 40), market: s("market", 40), status: s("status", 30), eta: s("eta", 12), etd: s("etd", 12), guestName: s("guestName", 80), phone: s("phone", 40), countryCode: s("countryCode", 4), totalCost: s("totalCost", 30), totalCostNum: n(r.totalCostNum), depositPayments: s("depositPayments", 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s("travelAgent", 80), roomTypeToCharge: s("roomTypeToCharge", 20), fixedRate: s("fixedRate", 30), membershipType: s("membershipType", 40), membershipNumber: s("membershipNumber", 30), acdcCard: s("acdcCard", 30), tarsRef: s("tarsRef", 40), gdsLocator: s("gdsLocator", 40), mainCro: s("mainCro", 40), subCro: s("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s("arrivalDate", 12), departureDate: s("departureDate", 12) };
+      const res = { confirmation: s("confirmation", 30), arrival: s("arrival", 30), departure: s("departure", 30), nights: s("nights", 6), adults: s("adults", 4), children: s("children", 4), roomType: s("roomType", 20), room: s("room", 8), rateCode: s("rateCode", 30), rate: s("rate", 30), rateNum: n(r.rateNum), balance: s("balance", 30), balanceNum: n(r.balanceNum), creditLimit: s("creditLimit", 30), creditLimitNum: n(r.creditLimitNum), payment: s("payment", 40), membership: s("membership", 40), membershipLevel: s("membershipLevel", 30), email: s("email", 120), specialRequests: s("specialRequests", 300), nationality: s("nationality", 60), vip: s("vip", 20), company: s("company", 80), source: s("source", 40), market: s("market", 40), status: s("status", 30), eta: s("eta", 12), etd: s("etd", 12), guestName: s("guestName", 80), phone: s("phone", 40), countryCode: s("countryCode", 4), totalCost: s("totalCost", 30), totalCostNum: n(r.totalCostNum), depositPayments: s("depositPayments", 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s("travelAgent", 80), roomTypeToCharge: s("roomTypeToCharge", 20), fixedRate: s("fixedRate", 30), membershipType: s("membershipType", 40), membershipNumber: s("membershipNumber", 30), purposeOfStay: s("purposeOfStay", 80), acdcCard: s("acdcCard", 30), tarsRef: s("tarsRef", 40), gdsLocator: s("gdsLocator", 40), mainCro: s("mainCro", 40), subCro: s("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s("arrivalDate", 12), departureDate: s("departureDate", 12) };
       const ri2 = p.rateInfo && typeof p.rateInfo === "object" ? p.rateInfo : null;
       const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
       const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x4) => lstr(x4, 40)).filter(Boolean);
@@ -37637,6 +37709,7 @@ This typically indicates that your device does not have a healthy Internet conne
       ] })
     ] });
     if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChatView, { go: go2 });
+    if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DashCard, {})
@@ -37773,6 +37846,7 @@ This typically indicates that your device does not have a healthy Internet conne
       ["Departing next hour", lst(dep, !!lists.departures, hourRow, "Clear", (n) => n + " due out", "departures", "hour")],
       ["Guest follow-ups", dd2.cases.length ? ["a", dd2.cases.length + " due", () => go2("cases")] : ["g", "Clear", () => go2("cases")]],
       ["Supervisor tasks", dd2.late.length ? ["a", dd2.late.length + " overdue", () => go2("tasks")] : dd2.tasks.length ? ["g", dd2.tasks.length + " open", () => go2("tasks")] : ["g", "Clear", () => go2("tasks")]],
+      ...guestMem.size ? [["Guest sheet", ["g", guestMem.size + " guest" + (guestMem.size === 1 ? "" : "s"), () => go2("sheet")]]] : [],
       ...chatData.cur ? [["WhatsApp chat", ["g", chatData.cur.messages.length + " messages", () => go2("chat")]]] : [],
       ["OPERA data", age < 3 * 36e5 ? ["g", "Updated " + ago(last), () => go2("dash")] : last ? ["a", "Updated " + ago(last), () => go2("dash")] : ["n", "Nothing sent yet", () => go2("dash")]]
     ];
@@ -38195,7 +38269,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const h = hit(c);
     return h ? h[1] : String(c || "");
   };
-  function sheetRows(recs) {
+  function sheetRows2(recs) {
     return recs.map((r) => {
       const cells = [day2(r.arr), date(r.arr), r.room || "", r.conf || "", `${r.title ? r.title + " " : ""}${r.name || ""}`.trim(), "", nights(r.arr, r.dep), "", "", "", shortSource(r.company), isOnline(r.company) ? "Online" : ""];
       const notes = [];
@@ -100400,7 +100474,7 @@ ${S}
       [...hist].sort((a, b) => a.month.localeCompare(b.month)).forEach((h) => cleanLog(h.res.rows, h.res.lists).rows.forEach((r) => put(r.name, r.purpose, r.nat, r.sheetIso)));
       return m;
     }, [hist, mem, imm]);
-    const rows = (0, import_react13.useMemo)(() => sheetRows(ar2.recs).map((r, ri2) => {
+    const rows = (0, import_react13.useMemo)(() => sheetRows2(ar2.recs).map((r, ri2) => {
       const rec = ar2.recs[ri2];
       const cells = [...r.cells];
       const notes = [...r.notes];
