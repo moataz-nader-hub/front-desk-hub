@@ -35635,6 +35635,17 @@ This typically indicates that your device does not have a healthy Internet conne
   var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
   var nav = (tab, sub, anchor) => window.dispatchEvent(new CustomEvent("hub-nav", { detail: { tab, sub, anchor } }));
   var KEY2 = "hub.desk.v1";
+  var isLate = (due) => {
+    const t = Date.parse(due || "");
+    return !isNaN(t) && t <= Date.now();
+  };
+  function deskDue() {
+    const s = load();
+    const cases = (s.cases || []).filter((c) => c.status === "Open" && isLate(c.due));
+    const tasks = (s.tasks || []).filter((t) => t.status !== "Done");
+    const late = tasks.filter((t) => isLate(t.due));
+    return { cases, tasks, late };
+  }
   var day = () => {
     const d = /* @__PURE__ */ new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -35642,7 +35653,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var load = () => {
     try {
       const j6 = JSON.parse(localStorage.getItem(KEY2) || "{}");
-      return { ticks: {}, esc: {}, cases: [], ...j6 };
+      return { ticks: {}, esc: {}, cases: [], tasks: [], ...j6 };
     } catch (e6) {
       return { ticks: {}, esc: {}, cases: [] };
     }
@@ -35744,6 +35755,7 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "ci", s, upd }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "co", s, upd }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Check, { k: "sv", s, upd }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SupTasks, {}),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { id: "g-esc", children: "Who to escalate to" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "Put your hotel's real names or roles in the last column. It is saved on this phone only." }),
       ESC.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "row", style: { display: "block", padding: "10px 12px" }, children: [
@@ -35762,6 +35774,47 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => setEdit(!edit), children: edit ? "Done editing" : "Edit names" }),
         Object.keys(s.esc).length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => upd((o) => ({ ...o, esc: {} })), children: "Back to defaults" }) : null
       ] })
+    ] });
+  }
+  var TS3 = ["Open", "Doing", "Done"];
+  function SupTasks() {
+    const [s, upd] = useDesk();
+    const [f, setF] = (0, import_react3.useState)({ text: "", owner: "", due: "" });
+    const tasks = s.tasks || [];
+    const add = () => {
+      if (!f.text.trim()) return;
+      upd((o) => ({ ...o, tasks: [{ ...f, text: f.text.trim(), id: Date.now(), status: "Open" }, ...o.tasks || []].slice(0, 100) }));
+      setF({ text: "", owner: "", due: "" });
+    };
+    const open = tasks.filter((t) => t.status !== "Done").length;
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h2", { id: "g-task", children: [
+        "Supervisor tasks \xB7 ",
+        open,
+        " open"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "Tasks for the team. Use a role or first name for the owner, no guest names." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "st-t", children: "Task" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "st-t", value: f.text, onChange: (e6) => setF({ ...f, text: e6.target.value }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "st-o", children: "Owner" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "st-o", value: f.owner, onChange: (e6) => setF({ ...f, owner: e6.target.value }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "st-d", children: "Due" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "st-d", type: "datetime-local", value: f.due, onChange: (e6) => setF({ ...f, due: e6.target.value }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b", onClick: add, children: "Add task" }),
+      !tasks.length && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "m", children: "No tasks yet." }),
+      tasks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "job", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "jh", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t.text }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "x", "aria-label": "Delete task", onClick: () => upd((o) => ({ ...o, tasks: o.tasks.filter((x4) => x4.id !== t.id) })), children: "\xD7" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
+          t.owner || "No owner",
+          t.due ? " \xB7 due " + t.due.replace("T", " ") : "",
+          t.status !== "Done" && isLate(t.due) ? " \xB7 overdue" : ""
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "pills", children: TS3.map((st3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === t.status, onClick: () => upd((o) => ({ ...o, tasks: o.tasks.map((x4) => x4.id === t.id ? { ...x4, status: st3 } : x4) })), children: st3 }, st3)) })
+      ] }, t.id)),
+      tasks.some((t) => t.status === "Done") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "b g", onClick: () => upd((o) => ({ ...o, tasks: o.tasks.filter((x4) => x4.status !== "Done") })), children: "Delete done tasks" }) }) : null
     ] });
   }
   var CATS = ["Room", "Noise", "Billing", "Service", "Facilities", "Other"];
@@ -35792,7 +35845,7 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-own", children: "Follow-up owner" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-own", value: f.owner, onChange: set("owner"), placeholder: "Role or department" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("label", { htmlFor: "gc-due", children: "Follow-up by" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-due", value: f.due, onChange: set("due"), placeholder: "Date or time" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { id: "gc-due", type: "datetime-local", value: f.due, onChange: set("due") }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "chk" + (f.informed ? " on" : ""), onClick: () => setF((o) => ({ ...o, informed: !o.informed })), children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "box", children: f.informed ? "\u2713" : "" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "t", children: "Guest has been told the result" })
@@ -35823,7 +35876,8 @@ This typically indicates that your device does not have a healthy Internet conne
         c.owner || c.due ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "m", children: [
           "Follow-up: ",
           c.owner || "-",
-          c.due ? " by " + c.due : ""
+          c.due ? " by " + c.due.replace("T", " ") : "",
+          c.status === "Open" && isLate(c.due) ? " \xB7 overdue" : ""
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "pills", children: ["Open", "Closed"].map((st3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "p", "aria-pressed": st3 === c.status, onClick: () => upd((o) => ({ ...o, cases: o.cases.map((x4) => x4.id === c.id ? { ...x4, status: st3 } : x4) })), children: st3 }, st3)) }),
         c.status === "Closed" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { "aria-label": "What would stop this next time", placeholder: "What would stop this next time?", value: c.learn || "", onChange: (e6) => upd((o) => ({ ...o, cases: o.cases.map((x4) => x4.id === c.id ? { ...x4, learn: e6.target.value } : x4) })) }) : null,
@@ -35884,6 +35938,36 @@ This typically indicates that your device does not have a healthy Internet conne
       b && b.click();
     }, 60);
   }
+  var TKEY = "hub.trend.v1";
+  var trendAll = () => {
+    try {
+      return JSON.parse(localStorage.getItem(TKEY) || "{}") || {};
+    } catch (e6) {
+      return {};
+    }
+  };
+  function pushTrend(d) {
+    try {
+      const p = d.projections || {};
+      const o = p.occupiedTonight || {};
+      const a = d.arrivals || {};
+      const h = d.inHouse || {};
+      const dp2 = d.departures || {};
+      const vals = { arrivals: typeof a.expected === "number" ? a.expected : a.total, departures: dp2.expected && dp2.expected.rooms, inhouse: h.rooms, rooms: o.rooms, adr: p.adr, revpar: p.revpar };
+      const all = trendAll();
+      const now = Date.now();
+      Object.keys(vals).forEach((k3) => {
+        const v = vals[k3];
+        if (typeof v !== "number" || !isFinite(v)) return;
+        const arr = all[k3] || [];
+        const last = arr[arr.length - 1];
+        if (!last || last.v !== v || now - last.t > 18e5) arr.push({ t: now, v });
+        all[k3] = arr.slice(-24);
+      });
+      localStorage.setItem(TKEY, JSON.stringify(all));
+    } catch (e6) {
+    }
+  }
   function accept(data) {
     if (!data || typeof data !== "object" || typeof data.type !== "string") return false;
     if (data.type === "opera-dashboard") {
@@ -35896,6 +35980,7 @@ This typically indicates that your device does not have a healthy Internet conne
         localStorage.setItem(KEY3, JSON.stringify(p));
       } catch (e6) {
       }
+      pushTrend(p);
       window.dispatchEvent(new Event(EVT));
       return true;
     } else if (data.type === "text" && typeof data.text === "string" && data.text.length < 4e5) {
@@ -35942,6 +36027,11 @@ This typically indicates that your device does not have a healthy Internet conne
       etd: sstr(r.etd, 8),
       nights: r.nights,
       source: sstr(r.source, 20),
+      eta: sstr(r.eta, 12),
+      status: sstr(r.status, 30),
+      vip: sstr(r.vip, 12),
+      specials: sstr(r.specials, 140),
+      roomType: sstr(r.roomType, 12),
       rateCode: sstr(r.rateCode, 20),
       resType: sstr(r.resType, 20),
       company: sstr(r.company),
@@ -36445,8 +36535,8 @@ This typically indicates that your device does not have a healthy Internet conne
     if (!r) return null;
     const spread = (r.rateCodeSpread || []).length;
     const hasTable = !!(r.byDate && r.byDate.length) && !(r.summary && r.summary.min === r.summary.max && !(r.byDate || []).some((x4) => !x4.rate));
-    const chips = [[r.varies || 0, "reservations with changing rates"], [spread, "rate codes with different rates"], [r.zeroRate || 0, "zero rate"]];
-    const shown = chips.filter(([n]) => n > 0);
+    const chips2 = [[r.varies || 0, "reservations with changing rates"], [spread, "rate codes with different rates"], [r.zeroRate || 0, "zero rate"]];
+    const shown = chips2.filter(([n]) => n > 0);
     const s = r.summary;
     const flat = s && s.min === s.max;
     let last = null;
@@ -36638,8 +36728,29 @@ This typically indicates that your device does not have a healthy Internet conne
     const now = n.getHours() * 60 + n.getMinutes();
     return t >= now && t <= now + 60;
   };
-  var FLT = { all: () => true, due: dueRow, hour: hourRow };
+  var flagsOf = (x4) => {
+    const t = [x4.specials, x4.status, x4.resType].filter(Boolean).join(" ");
+    return { early: /early\s*(check|c\/?i|arriv)/i.test(t), late: /late\s*(check|c\/?o|dep)/i.test(t), noShow: /no[\s-]?show/i.test(t), vip: !!x4.vip && !/^(0|no|none|-)$/i.test(x4.vip), req: !!x4.specials };
+  };
+  var anyFlag = (x4) => {
+    const f = flagsOf(x4);
+    return f.early || f.late || f.noShow || f.vip || f.req;
+  };
+  var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag };
   var roomsOf = (rows, n = 4) => rows.slice(0, n).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n ? " +" + (rows.length - n) : "");
+  var chips = (x4) => {
+    const f = flagsOf(x4);
+    const c = [];
+    if (f.vip) c.push("VIP " + x4.vip);
+    if (f.early) c.push("Early check-in");
+    if (f.late) c.push("Late check-out");
+    if (f.noShow) c.push("No-show");
+    const sp2 = x4.specials && !(f.early || f.late || f.noShow) ? String(x4.specials).slice(0, 60) : "";
+    return c.length || sp2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-chips", children: [
+      c.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { children: t }, t)),
+      sp2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "sp", children: sp2 }) : null
+    ] }) : null;
+  };
   function ListRow({ x: x4 }) {
     const due = dueRow(x4);
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-row", children: [
@@ -36648,8 +36759,10 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.name || "-" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
           x4.company || "No company",
-          x4.etd ? " \xB7 ETD " + x4.etd : ""
-        ] })
+          x4.etd ? " \xB7 ETD " + x4.etd : "",
+          x4.eta ? " \xB7 ETA " + x4.eta : ""
+        ] }),
+        chips(x4)
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-am", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.balance || "0.00" }),
@@ -36664,7 +36777,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const r = l.rows;
     const [tbl, setTbl] = (0, import_react4.useState)(false);
     const [more, setMore] = (0, import_react4.useState)(false);
-    const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length;
+    const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
     const shownRows = r.filter(FLT[flt] || FLT.all);
     const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
     const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
@@ -36699,7 +36812,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-filters", children: [
-        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour]].map(([k3, n, c]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
+        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour], ...nFlag ? [["flag", "Requests", nFlag]] : []].map(([k3, n, c]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
           n,
           k3 !== "all" ? " " + c : ""
         ] }, k3)),
@@ -36765,6 +36878,14 @@ This typically indicates that your device does not have a healthy Internet conne
       };
     }, []);
     const go2 = (k3, f = "all") => {
+      if (k3 === "cases") {
+        nav(2, 3);
+        return;
+      }
+      if (k3 === "tasks") {
+        nav(1, void 0, "g-task");
+        return;
+      }
       setSel(k3);
       setFlt(f);
       window.scrollTo({ top: 0 });
@@ -36815,8 +36936,24 @@ This typically indicates that your device does not have a healthy Internet conne
     if (over.length) acts.push({ c: "r", t: "Over credit limit", s: roomsOf(over), n: over.length, to: dep.some(isOver) ? "departures" : arr.some(isOver) ? "arrivals" : "inhouse", f: "due" });
     if (depDue.length) acts.push({ c: "r", t: "Balances due on departures", s: roomsOf(depDue), n: depDue.length, to: "departures", f: "due" });
     if (hour.length) acts.push({ c: "y", t: "Departing in the next hour", s: "Next: " + hour[0].room + (hour[0].etd ? " at " + hour[0].etd : ""), n: hour.length, to: "departures", f: "hour" });
-    if (vip) acts.push({ c: "b", t: "VIP arrivals", s: "From the OPERA dashboard", n: vip, to: "dash", f: "all" });
+    if (vip && !arr.some((x4) => flagsOf(x4).vip)) acts.push({ c: "b", t: "VIP arrivals", s: "From the OPERA dashboard", n: vip, to: "dash", f: "all" });
     if (rateN) acts.push({ c: "y", t: "Rate changed since last read", s: "Open the reservation page", n: rateN, to: "pages", f: "all" });
+    const lab2 = (x4) => x4.room || (x4.name ? String(x4.name).split(",")[0] : "");
+    const vipRows = arr.filter((x4) => flagsOf(x4).vip), reqRows = [...arr, ...dep, ...inh].filter((x4) => {
+      const f = flagsOf(x4);
+      return f.req && !f.vip;
+    }), nsRows = arr.filter((x4) => flagsOf(x4).noShow), elRows = [...arr, ...dep].filter((x4) => {
+      const f = flagsOf(x4);
+      return f.early || f.late;
+    });
+    if (nsRows.length) acts.push({ c: "r", t: "No-shows", s: nsRows.slice(0, 4).map(lab2).join(", "), n: nsRows.length, to: "arrivals", f: "flag" });
+    if (elRows.length) acts.push({ c: "y", t: "Early check-in and late check-out", s: elRows.slice(0, 4).map(lab2).join(", "), n: elRows.length, to: arr.some((x4) => flagsOf(x4).early || flagsOf(x4).late) ? "arrivals" : "departures", f: "flag" });
+    if (vipRows.length) acts.push({ c: "b", t: "VIP arrivals", s: vipRows.slice(0, 4).map(lab2).join(", "), n: vipRows.length, to: "arrivals", f: "flag" });
+    if (reqRows.length) acts.push({ c: "b", t: "Special requests", s: reqRows.slice(0, 4).map(lab2).join(", "), n: reqRows.length, to: arr.some((x4) => x4.specials) ? "arrivals" : "inhouse", f: "flag" });
+    const dd2 = deskDue();
+    if (dd2.cases.length) acts.push({ c: "r", t: "Guest follow-ups due", s: dd2.cases.slice(0, 4).map((c) => "Room " + (c.room || "-")).join(", "), n: dd2.cases.length, to: "cases", f: "all" });
+    if (dd2.late.length) acts.push({ c: "r", t: "Supervisor tasks overdue", s: dd2.late.slice(0, 2).map((t) => t.text.slice(0, 24)).join(", "), n: dd2.late.length, to: "tasks", f: "all" });
+    else if (dd2.tasks.length) acts.push({ c: "y", t: "Supervisor tasks open", s: dd2.tasks.slice(0, 2).map((t) => t.text.slice(0, 24)).join(", "), n: dd2.tasks.length, to: "tasks", f: "all" });
     const inhDue = inh.filter(dueRow).length;
     if (inhDue && !over.length) acts.push({ c: "y", t: "In-house balances", s: roomsOf(inh.filter(dueRow)), n: inhDue, to: "inhouse", f: "due" });
     const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x4) => x4.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
@@ -36844,25 +36981,152 @@ This typically indicates that your device does not have a healthy Internet conne
       ["Guest cases", "M4 6h16v10H9l-5 4z", () => nav(2, 3)],
       ["Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2", () => nav(4)]
     ];
-    const roleCards = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-roles", children: ROLES2.map(([t, s, p6, f]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-role", onClick: f, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-ri", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Ic2, { p: p6 }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: t }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: s })
+    const tr = trendAll();
+    const Spark = ({ k: k3 }) => {
+      const pts = tr[k3] || [];
+      if (pts.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("svg", { className: "d-spark", viewBox: "0 0 100 30", preserveAspectRatio: "none", "aria-label": "Trend appears after more readings", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("line", { x1: "2", y1: "22", x2: "98", y2: "22", stroke: "#d6a84a", strokeOpacity: ".5", strokeWidth: "1.5", strokeDasharray: "3 4" }) });
+      const vs = pts.map((x4) => x4.v);
+      const lo2 = Math.min(...vs), hi = Math.max(...vs);
+      const span = hi - lo2 || 1;
+      const xy = pts.map((x4, i) => [2 + 96 * i / (pts.length - 1), 26 - (x4.v - lo2) / span * 22]);
+      const line = xy.map((q3) => q3[0].toFixed(1) + "," + q3[1].toFixed(1)).join(" ");
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { className: "d-spark", viewBox: "0 0 100 30", preserveAspectRatio: "none", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("polygon", { points: "2,30 " + line + " 98,30", fill: "#d6a84a", fillOpacity: ".18" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("polyline", { points: line, fill: "none", stroke: "#e6bd5c", strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: xy[xy.length - 1][0], cy: xy[xy.length - 1][1], r: "2.6", fill: "#f6e3b0" })
+      ] });
+    };
+    const delta = (k3) => {
+      const pts = tr[k3] || [];
+      if (pts.length < 2) return "First reading";
+      const dv2 = pts[pts.length - 1].v - pts[pts.length - 2].v;
+      return dv2 === 0 ? "No change since last reading" : (dv2 > 0 ? "\u25B2 " : "\u25BC ") + nf(Math.abs(Math.round(dv2 * 100) / 100)) + " since last reading";
+    };
+    const dv = (x4, y) => typeof x4 === "number" ? x4 : y;
+    const KPI = [
+      ["arrivals", "Arrivals", dv(a.expected, arr.length || void 0), "arrivals"],
+      ["departures", "Departures", dv(cnt(dp2.expected), dep.length || void 0), "departures"],
+      ["inhouse", "In house", dv(h.rooms, inh.length || void 0), "inhouse"],
+      ["rooms", "Rooms tonight", occ.rooms, "dash"],
+      ["adr", "ADR", p.adr, "dash"],
+      ["revpar", "RevPAR", p.revpar, "dash"]
+    ];
+    const kpis = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-kpis", children: KPI.map(([k3, t, v, to2]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-kpi", onClick: () => go2(to2), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(v) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Spark, { k: k3 }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("em", { children: delta(k3) })
+    ] }, k3)) });
+    const age = last ? Date.now() - last : Infinity;
+    const KO = [];
+    const lst = (l, has, f, ok, bad, to2, ff) => {
+      if (!has) return ["n", "No list yet", () => go2(to2)];
+      const n = l.filter(f).length;
+      return n ? ["a", bad(n), () => go2(to2, ff)] : ["g", ok, () => go2(to2)];
+    };
+    const rowsKO = [
+      ["Balances due", lst([...dep, ...inh], !!(lists.departures || lists.inhouse), dueRow, "Clear", (n) => n + " to collect", "departures", "due")],
+      ["Over credit limit", lst([...dep, ...arr, ...inh], !!(lists.departures || lists.arrivals || lists.inhouse), isOver, "Clear", (n) => n + " to check", "departures", "due")],
+      ["Departing next hour", lst(dep, !!lists.departures, hourRow, "Clear", (n) => n + " due out", "departures", "hour")],
+      ["Guest follow-ups", dd2.cases.length ? ["a", dd2.cases.length + " due", () => go2("cases")] : ["g", "Clear", () => go2("cases")]],
+      ["Supervisor tasks", dd2.late.length ? ["a", dd2.late.length + " overdue", () => go2("tasks")] : dd2.tasks.length ? ["g", dd2.tasks.length + " open", () => go2("tasks")] : ["g", "Clear", () => go2("tasks")]],
+      ["OPERA data", age < 3 * 36e5 ? ["g", "Updated " + ago(last), () => go2("dash")] : last ? ["a", "Updated " + ago(last), () => go2("dash")] : ["n", "Nothing sent yet", () => go2("dash")]]
+    ];
+    const keyOps = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Key operations" }),
+      rowsKO.map(([t, [c, s, f]]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-ko", onClick: f, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "d-st " + c }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { className: c, children: s })
+      ] }, t))
+    ] });
+    const ART = {
+      fo: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { viewBox: "0 0 160 70", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "120", cy: "30", r: "40", fill: "#d6a84a", fillOpacity: ".10" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M20 58h120", stroke: "#d6a84a", strokeWidth: "3", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M52 58a28 28 0 0 1 56 0z", fill: "#d6a84a" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "76", y: "22", width: "8", height: "8", rx: "2", fill: "#f1d58b" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M70 22h20", stroke: "#f1d58b", strokeWidth: "3", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "130", cy: "20", r: "2", fill: "#f6e3b0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "140", cy: "34", r: "1.5", fill: "#f6e3b0" })
+      ] }),
+      sv: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { viewBox: "0 0 160 70", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "40", cy: "30", r: "40", fill: "#d6a84a", fillOpacity: ".10" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "62", y: "10", width: "46", height: "54", rx: "6", fill: "none", stroke: "#d6a84a", strokeWidth: "3" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M72 26l5 5 10-11M72 42l5 5 10-11", fill: "none", stroke: "#f1d58b", strokeWidth: "3.4", strokeLinecap: "round", strokeLinejoin: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M96 28h6M96 44h6", stroke: "#d6a84a", strokeWidth: "3", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "130", cy: "18", r: "2", fill: "#f6e3b0" })
+      ] }),
+      gr: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { viewBox: "0 0 160 70", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "110", cy: "35", r: "40", fill: "#d6a84a", fillOpacity: ".10" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M46 14h56a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H72l-14 12V52h-12a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8z", fill: "none", stroke: "#d6a84a", strokeWidth: "3", strokeLinejoin: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M62 35l7 7 16-16", fill: "none", stroke: "#f1d58b", strokeWidth: "3.4", strokeLinecap: "round", strokeLinejoin: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "128", cy: "16", r: "2", fill: "#f6e3b0" })
+      ] })
+    };
+    const ROLES22 = [
+      ["Front Office", "fo", ["Check-in and check-out", "Reservations and room moves", "Guest requests"], "Serve every guest", () => nav(1, void 0, "g-ci")],
+      ["Supervisor", "sv", ["Team and standards", "Tasks and follow-ups", "Escalation"], "Lead the shift", () => nav(1, void 0, "g-sv")],
+      ["Guest Relations", "gr", ["Open cases", "Follow-up reminders", "Reply templates"], "Make stays memorable", () => nav(2, 3)]
+    ];
+    const roles = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-roles", children: ROLES22.map(([t, k3, bl2, btn, f]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-role", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-art", children: [
+        ART[k3],
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: t })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { children: bl2.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: x4 }, x4)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: f, children: btn })
     ] }, t)) });
-    const quick = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Quick links" }) }),
+    const quick2 = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Quick links" }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-quick", children: QL2.map(([t, p6, f]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: f, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Ic2, { p: p6 }) }),
         t
       ] }, t)) })
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
-      roleCards,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "d-h1", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-cols", children: [
+    const banner = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-banner", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { className: "d-bart", viewBox: "0 0 420 140", preserveAspectRatio: "xMaxYMid slice", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("radialGradient", { id: "bg1", cx: ".7", cy: ".3", r: ".8", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("stop", { offset: "0", stopColor: "#d6a84a", stopOpacity: ".35" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("stop", { offset: "1", stopColor: "#d6a84a", stopOpacity: "0" })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { width: "420", height: "140", fill: "url(#bg1)" }),
+        [250, 290, 330, 370, 410].map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: x4, cy: x4 % 80 ? 28 : 44, r: "5", fill: "#f6e3b0", fillOpacity: ".55" }, x4)),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M230 112h190", stroke: "#d6a84a", strokeWidth: "3" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "230", y: "112", width: "190", height: "28", fill: "#0a1730", fillOpacity: ".6" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M300 112a38 38 0 0 1 76 0z", fill: "#d6a84a" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M306 104a32 32 0 0 1 20-24", stroke: "#f6e3b0", strokeWidth: "3", fill: "none", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "334", y: "62", width: "8", height: "10", rx: "2", fill: "#f1d58b" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M326 62h24", stroke: "#f1d58b", strokeWidth: "4", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M290 112h96", stroke: "#f1d58b", strokeWidth: "4", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M392 112c-4-26 4-40 16-50 4 14 2 34-6 50z", fill: "#f3efe4", fillOpacity: ".85" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M402 112c-8-20-4-36 4-44", stroke: "#c9d3ec", strokeWidth: "2", fill: "none" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { className: "sweep", d: "M0 140C80 120 150 70 240 20", stroke: "#d6a84a", strokeWidth: "3", fill: "none", strokeOpacity: ".8" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-btxt", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { className: "d-blogo", viewBox: "0 0 48 48", "aria-hidden": "true", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "24", cy: "24", r: "22", fill: "#0a1730", stroke: "#d6a84a", strokeWidth: "2.5" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6", fill: "none", stroke: "#d6a84a", strokeWidth: "2.4", strokeLinecap: "round" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M13 35h22", stroke: "#f1d58b", strokeWidth: "2.4", strokeLinecap: "round" })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Needs action now" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { children: "Hotel Operations Hub" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "PLAN \xB7 OPERATE \xB7 DELIGHT" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Together for an exceptional guest experience" })
+        ] })
+      ] })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec d-light", children: [
+      banner,
+      roles,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-top", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "d-h2", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." })
+      ] }) }),
+      kpis,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-cols", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "Needs action now" }),
           acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to, x4.f), children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("i", { className: "d-dot " + x4.c }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "d-t", children: [
@@ -36871,45 +37135,17 @@ This typically indicates that your device does not have a healthy Internet conne
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-n", children: x4.n }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-chev", children: "\u203A" })
-          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA." })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Today" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-stats", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("arrivals"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Arrivals" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(arrN) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("departures"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Departures" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(depN) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("inhouse"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "In house" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(inhN) })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-stats two", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Rooms tonight" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(occ.rooms) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "ADR" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(p.adr) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { onClick: () => go2("dash"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "RevPAR" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: num5(p.revpar) })
-            ] })
-          ] }),
+          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA." }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
           pages.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
             "Captured pages \xB7 ",
             pages.length,
             " \u203A"
-          ] }) : null,
-          quick
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+          keyOps,
+          quick2
         ] })
       ] })
     ] });
@@ -98966,12 +99202,27 @@ ${S}
     const [f, setF] = (0, import_react13.useState)("Mismatches");
     const res = (0, import_react13.useMemo)(() => fileRes || (ro2.trim() || rv.trim() ? parseRoomText(ro2, rv) : null), [fileRes, ro2, rv]);
     const bad = res ? res.rows.filter((r) => r.status !== "OK") : [];
+    const dupRooms = (0, import_react13.useMemo)(() => {
+      const c = {};
+      ro2.split(/\r?\n/).forEach((l) => {
+        const k3 = l.trim().split(/[\s,;\t]+/)[0];
+        if (/^\d/.test(k3 || "")) c[k3] = (c[k3] || 0) + 1;
+      });
+      return Object.keys(c).filter((k3) => c[k3] > 1);
+    }, [ro2]);
     const shown = res ? f === "Mismatches" ? bad : res.rows : [];
     const n = (s) => res ? res.rows.filter((r) => r.status === s).length : 0;
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { label: "Guest count check", children: [
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Paragraph, { children: "OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below." }),
       /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-grid two", children: [
         /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "hub-btn", onClick: () => {
+            const r = lists.inhouse && lists.inhouse.rows || [];
+            if (r.length) setRo(r.map((x4) => [x4.room, x4.adults, x4.children].join(" ")).join("\n"));
+          }, disabled: !(lists.inhouse && lists.inhouse.rows.length), children: [
+            "Fill from the OPERA in-house list",
+            lists.inhouse ? " (" + lists.inhouse.rows.length + ")" : ""
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-ro", children: "OPERA: room, adults, children (one room per line)" }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-ro", className: "hub-box hub-note", spellCheck: false, value: ro2, onChange: (e6) => setRo(e6.target.value), placeholder: "301 3 0\n302 1 0" })
         ] }),
@@ -98979,6 +99230,10 @@ ${S}
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("label", { className: "hub-label", htmlFor: "hub-rv", children: "VICAS: one room per person (one per line)" }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("textarea", { id: "hub-rv", className: "hub-box hub-note", spellCheck: false, value: rv, onChange: (e6) => setRv(e6.target.value), placeholder: "301\n301\n301\n302" })
         ] })
+      ] }),
+      dupRooms.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Callout, { title: `${dupRooms.length} rooms appear twice in OPERA`, tone: "warning", children: [
+        dupRooms.join(", "),
+        ". Check for a split stay or a duplicate row."
       ] }),
       res && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "hub-stat", children: [

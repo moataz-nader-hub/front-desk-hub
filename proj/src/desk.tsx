@@ -7,8 +7,10 @@ import { CopyButton } from '@instinct/files';
 
 export const nav = (tab, sub, anchor) => window.dispatchEvent(new CustomEvent('hub-nav', { detail: { tab, sub, anchor } }));
 const KEY = 'hub.desk.v1';
+const isLate = (due) => { const t = Date.parse(due || ''); return !isNaN(t) && t <= Date.now(); };
+export function deskDue() { const s = load(); const cases = (s.cases || []).filter((c) => c.status === 'Open' && isLate(c.due)); const tasks = (s.tasks || []).filter((t) => t.status !== 'Done'); const late = tasks.filter((t) => isLate(t.due)); return { cases, tasks, late }; }
 const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const load = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ticks: {}, esc: {}, cases: [], ...j }; } catch (e) { return { ticks: {}, esc: {}, cases: [] }; } };
+const load = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ticks: {}, esc: {}, cases: [], tasks: [], ...j }; } catch (e) { return { ticks: {}, esc: {}, cases: [] }; } };
 const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
 function useDesk() {
   const [s, setS] = useState(() => { const x = load(); Object.keys(x.ticks).forEach((k) => { if (x.ticks[k].d !== day()) x.ticks[k] = { d: day(), i: [] }; }); return x; });
@@ -76,7 +78,7 @@ function Check({ k, s, upd }) {
 export function DeskGuides() {
   const [s, upd] = useDesk(); const [edit, setEdit] = useState(false);
   return <>
-    <Check k="ci" s={s} upd={upd} /><Check k="co" s={s} upd={upd} /><Check k="sv" s={s} upd={upd} />
+    <Check k="ci" s={s} upd={upd} /><Check k="co" s={s} upd={upd} /><Check k="sv" s={s} upd={upd} /><SupTasks />
     <h2 id="g-esc">Who to escalate to</h2>
     <p className="m">Put your hotel's real names or roles in the last column. It is saved on this phone only.</p>
     {ESC.map((r, i) => <div className="row" key={i} style={{ display: 'block', padding: '10px 12px' }}>
@@ -86,6 +88,27 @@ export function DeskGuides() {
     <p className="m">Do not promise compensation, upgrades, refunds or exceptions outside what you are allowed to give.</p>
     <div className="acts"><button type="button" className="b g" onClick={() => setEdit(!edit)}>{edit ? 'Done editing' : 'Edit names'}</button>
       {Object.keys(s.esc).length ? <button type="button" className="b g" onClick={() => upd((o) => ({ ...o, esc: {} }))}>Back to defaults</button> : null}</div>
+  </>;
+}
+
+
+const TS = ['Open', 'Doing', 'Done'];
+export function SupTasks() {
+  const [s, upd] = useDesk(); const [f, setF] = useState({ text: '', owner: '', due: '' }); const tasks = s.tasks || [];
+  const add = () => { if (!f.text.trim()) return; upd((o) => ({ ...o, tasks: [{ ...f, text: f.text.trim(), id: Date.now(), status: 'Open' }, ...(o.tasks || [])].slice(0, 100) })); setF({ text: '', owner: '', due: '' }); };
+  const open = tasks.filter((t) => t.status !== 'Done').length;
+  return <>
+    <h2 id="g-task">Supervisor tasks · {open} open</h2>
+    <p className="m">Tasks for the team. Use a role or first name for the owner, no guest names.</p>
+    <label htmlFor="st-t">Task</label><input id="st-t" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
+    <label htmlFor="st-o">Owner</label><input id="st-o" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })} />
+    <label htmlFor="st-d">Due</label><input id="st-d" type="datetime-local" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+    <button type="button" className="b" onClick={add}>Add task</button>
+    {!tasks.length && <p className="m">No tasks yet.</p>}
+    {tasks.map((t) => <div className="job" key={t.id}><div className="jh"><strong>{t.text}</strong><button type="button" className="x" aria-label="Delete task" onClick={() => upd((o) => ({ ...o, tasks: o.tasks.filter((x) => x.id !== t.id) }))}>×</button></div>
+      <div className="m">{t.owner || 'No owner'}{t.due ? ' · due ' + t.due.replace('T', ' ') : ''}{t.status !== 'Done' && isLate(t.due) ? ' · overdue' : ''}</div>
+      <div className="pills">{TS.map((st) => <button key={st} type="button" className="p" aria-pressed={st === t.status} onClick={() => upd((o) => ({ ...o, tasks: o.tasks.map((x) => x.id === t.id ? { ...x, status: st } : x) }))}>{st}</button>)}</div></div>)}
+    {tasks.some((t) => t.status === 'Done') ? <div className="acts"><button type="button" className="b g" onClick={() => upd((o) => ({ ...o, tasks: o.tasks.filter((x) => x.status !== 'Done') }))}>Delete done tasks</button></div> : null}
   </>;
 }
 
@@ -105,7 +128,7 @@ export function ComplaintCases() {
     <label htmlFor="gc-act">What you did straight away</label><textarea id="gc-act" value={f.act} onChange={set('act')} />
     <label htmlFor="gc-by">Solution approved by</label><input id="gc-by" value={f.by} onChange={set('by')} placeholder="Role, e.g. duty manager" />
     <label htmlFor="gc-own">Follow-up owner</label><input id="gc-own" value={f.owner} onChange={set('owner')} placeholder="Role or department" />
-    <label htmlFor="gc-due">Follow-up by</label><input id="gc-due" value={f.due} onChange={set('due')} placeholder="Date or time" />
+    <label htmlFor="gc-due">Follow-up by</label><input id="gc-due" type="datetime-local" value={f.due} onChange={set('due')} />
     <div className="row"><button type="button" className={'chk' + (f.informed ? ' on' : '')} onClick={() => setF((o) => ({ ...o, informed: !o.informed }))}><span className="box">{f.informed ? '✓' : ''}</span><span className="t">Guest has been told the result</span></button></div>
     <button type="button" className="b" onClick={add}>Save case</button>
     <h2>Cases · {cs.filter((c) => c.status === 'Open').length} open</h2>
@@ -113,7 +136,7 @@ export function ComplaintCases() {
     {cs.map((c) => <div className="job" key={c.id}><div className="jh"><strong>Room {c.room || '-'} · {c.cat}</strong><span className="m" dir="ltr">{c.date}</span>
       <button type="button" className="x" aria-label="Delete case" onClick={() => upd((o) => ({ ...o, cases: o.cases.filter((x) => x.id !== c.id) }))}>×</button></div>
       <div className="m">{c.what}</div>{c.act ? <div className="m">Done: {c.act}</div> : null}
-      {c.owner || c.due ? <div className="m">Follow-up: {c.owner || '-'}{c.due ? ' by ' + c.due : ''}</div> : null}
+      {c.owner || c.due ? <div className="m">Follow-up: {c.owner || '-'}{c.due ? ' by ' + c.due.replace('T', ' ') : ''}{c.status === 'Open' && isLate(c.due) ? ' · overdue' : ''}</div> : null}
       <div className="pills">{['Open', 'Closed'].map((st) => <button key={st} type="button" className="p" aria-pressed={st === c.status} onClick={() => upd((o) => ({ ...o, cases: o.cases.map((x) => x.id === c.id ? { ...x, status: st } : x) }))}>{st}</button>)}</div>
       {c.status === 'Closed' ? <input aria-label="What would stop this next time" placeholder="What would stop this next time?" value={c.learn || ''} onChange={(e) => upd((o) => ({ ...o, cases: o.cases.map((x) => x.id === c.id ? { ...x, learn: e.target.value } : x) }))} /> : null}
       <div className="acts"><CopyButton variant="secondary" compact label="Copy case" text={caseText(c)} /></div></div>)}

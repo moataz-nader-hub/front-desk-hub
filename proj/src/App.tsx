@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
-import { takePendingList, saveList } from './opera';
+import { takePendingList, saveList, lists } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -348,14 +348,16 @@ function RoomCheck({ fileRes, ro, setRo, rv, setRv }) {
   const [f, setF] = useState('Mismatches');
   const res = useMemo(() => fileRes || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [fileRes, ro, rv]);
   const bad = res ? res.rows.filter((r) => r.status !== 'OK') : [];
+  const dupRooms = useMemo(() => { const c = {}; ro.split(/\r?\n/).forEach((l) => { const k = l.trim().split(/[\s,;\t]+/)[0]; if (/^\d/.test(k || '')) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).filter((k) => c[k] > 1); }, [ro]);
   const shown = res ? (f === 'Mismatches' ? bad : res.rows) : [];
   const n = (s) => (res ? res.rows.filter((r) => r.status === s).length : 0);
   return <Group label="Guest count check">
     <Paragraph>OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below.</Paragraph>
     <div className="hub-grid two">
-      <div><label className="hub-label" htmlFor="hub-ro">OPERA: room, adults, children (one room per line)</label><textarea id="hub-ro" className="hub-box hub-note" spellCheck={false} value={ro} onChange={(e) => setRo(e.target.value)} placeholder={'301 3 0\n302 1 0'} /></div>
+      <div><button type="button" className="hub-btn" onClick={() => { const r = (lists.inhouse && lists.inhouse.rows) || []; if (r.length) setRo(r.map((x) => [x.room, x.adults, x.children].join(' ')).join('\n')); }} disabled={!(lists.inhouse && lists.inhouse.rows.length)}>Fill from the OPERA in-house list{lists.inhouse ? ' (' + lists.inhouse.rows.length + ')' : ''}</button><label className="hub-label" htmlFor="hub-ro">OPERA: room, adults, children (one room per line)</label><textarea id="hub-ro" className="hub-box hub-note" spellCheck={false} value={ro} onChange={(e) => setRo(e.target.value)} placeholder={'301 3 0\n302 1 0'} /></div>
       <div><label className="hub-label" htmlFor="hub-rv">VICAS: one room per person (one per line)</label><textarea id="hub-rv" className="hub-box hub-note" spellCheck={false} value={rv} onChange={(e) => setRv(e.target.value)} placeholder={'301\n301\n301\n302'} /></div>
     </div>
+    {dupRooms.length > 0 && <Callout title={`${dupRooms.length} rooms appear twice in OPERA`} tone="warning">{dupRooms.join(', ')}. Check for a split stay or a duplicate row.</Callout>}
     {res && <>
       <div className="hub-stat"><Stat n={res.rows.length} l="Rooms checked" /><Stat n={n('OK')} l="OK" /><Stat n={n('Missing in VICAS')} l="Missing in VICAS" /><Stat n={n('Extra in VICAS')} l="Extra in VICAS" /><Stat n={res.operaTotal} l="OPERA guests" /><Stat n={res.vicasTotal} l="VICAS guests" /></div>
       {res.outside.length > 0 && <Callout title={`${res.outside.length} rooms are not in ROOM_LIST`} tone="warning">{res.outside.map((o) => `${o.room} (OPERA ${o.opera}, VICAS ${o.vicas})`).join(', ')}. They are not checked above, and the totals include them.</Callout>}

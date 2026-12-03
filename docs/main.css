@@ -4289,3 +4289,380 @@ body,
     padding-left: 16px !important;
   }
 }
+.d-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.d-chips i {
+  font:
+    600 10.5px Inter,
+    system-ui,
+    sans-serif;
+  font-style: normal;
+  background: rgba(214, 168, 74, .16);
+  color: #f1d58b;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.d-chips i.sp {
+  background: #16306a;
+  color: #c9d3ec;
+}
+.d-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    linear-gradient(
+      100deg,
+      #08122a,
+      #0f2250 60%,
+      #13295c);
+  border: 1px solid #d6a84a66;
+  min-height: 118px;
+  margin: 6px 0 12px;
+}
+.d-bart {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 70%;
+}
+.d-btxt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px;
+}
+.d-blogo {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.d-btxt h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  color: #f6e3b0;
+  letter-spacing: -.01em;
+}
+.d-btxt p {
+  margin: 4px 0 2px;
+  font-size: 10px;
+  letter-spacing: .24em;
+  color: #e6bd5c;
+}
+.d-btxt small {
+  font-size: 11px;
+  color: #c9d3ec;
+  font-style: italic;
+}
+.d-roles {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 0 14px;
+  padding-bottom: 4px;
+}
+.d-role {
+  flex: 0 0 72%;
+  scroll-snap-align: start;
+  border-radius: 18px;
+  background:
+    linear-gradient(
+      170deg,
+      #142b60,
+      #0a1730);
+  border: 1px solid #d6a84a55;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+.d-art {
+  position: relative;
+  height: 96px;
+  background:
+    linear-gradient(
+      120deg,
+      #1a3777,
+      #0c1d45);
+}
+.d-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.d-art b {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  font-size: 17px;
+  color: #f6e3b0;
+}
+.d-role ul {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+.d-role li {
+  font-size: 12.5px;
+  color: #c9d3ec;
+  padding-left: 18px;
+  position: relative;
+}
+.d-role li:before {
+  content: "\2713";
+  position: absolute;
+  left: 0;
+  color: #4ad295;
+  font-weight: 700;
+}
+.d-role > button {
+  margin: 8px 12px 12px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      135deg,
+      #f1d58b,
+      #d6a84a);
+  color: #1b1405;
+  font:
+    700 13px Inter,
+    system-ui,
+    sans-serif;
+}
+.d-light {
+  background: #eef1f7;
+  border-radius: 20px;
+  padding: 12px;
+  color: #0a1730;
+  margin: 0 -2px;
+}
+.d-light .d-banner,
+.d-light .d-roles {
+  margin-left: 0;
+}
+.d-h2 {
+  margin: 6px 0 2px;
+  font-size: 22px;
+  letter-spacing: -.01em;
+  color: #0a1730;
+}
+.d-light .d-sub {
+  color: #5b6788;
+}
+.d-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+  box-shadow: 0 6px 18px -10px rgba(10, 23, 48, .35);
+  border: 1px solid #e1e6f0;
+}
+.d-card h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #0a1730;
+}
+.d-light .d-act {
+  color: #0a1730;
+  border-color: #e6eaf3;
+}
+.d-light .d-t small {
+  color: #5b6788;
+}
+.d-light .d-chev {
+  color: #9aa4bd;
+}
+.d-light .d-n {
+  color: #0a1730;
+}
+.d-light .d-link {
+  color: #0a1730;
+  border-color: #e6eaf3;
+}
+.d-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.d-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border-radius: 16px;
+  padding: 12px;
+  border: 1px solid #d6a84a66;
+  background:
+    linear-gradient(
+      150deg,
+      #13285a,
+      #0a1730);
+  color: #f3efe4;
+  font-family: inherit;
+}
+.d-kpi small {
+  font-size: 12px;
+  color: #c9d3ec;
+}
+.d-kpi b {
+  font-size: 28px;
+  color: #f6e3b0;
+  letter-spacing: -.02em;
+}
+.d-kpi em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #9aa7c4;
+}
+.d-spark {
+  width: 100%;
+  height: 34px;
+  margin: 2px 0;
+}
+.d-ko {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #e6eaf3;
+  padding: 11px 0;
+  font:
+    500 14px Inter,
+    system-ui,
+    sans-serif;
+  color: #0a1730;
+  text-align: left;
+}
+.d-ko span {
+  flex: 1;
+}
+.d-ko b {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.d-ko b.g {
+  color: #1f9d63;
+}
+.d-ko b.a {
+  color: #c97a12;
+}
+.d-ko b.n {
+  color: #8a93ab;
+}
+.d-st {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8a93ab;
+}
+.d-st.g {
+  background: #1fb673;
+}
+.d-st.a {
+  background: #f0a23b;
+}
+.d-light .d-quick {
+  padding: 8px 0 2px;
+  gap: 8px;
+}
+.d-light .d-quick button {
+  background: #f3f6fc;
+  border: 1px solid #e1e6f0;
+  color: #0a1730;
+}
+.d-light .d-quick svg {
+  stroke: #b9852a;
+}
+.d-light .st-m {
+  color: #5b6788;
+}
+@media (min-width: 850px) {
+  .d-role {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .d-roles {
+    overflow: visible;
+  }
+  .d-kpis {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .d-btxt h1 {
+    font-size: 34px;
+  }
+  .d-banner {
+    min-height: 150px;
+  }
+  .d-btxt {
+    padding: 26px 24px;
+  }
+  .d-blogo {
+    width: 72px;
+    height: 72px;
+  }
+  .d-light {
+    padding: 20px;
+  }
+  .d-art {
+    height: 110px;
+  }
+  .d-bart {
+    width: 55%;
+  }
+}
+.shg-wrap .d-light .d-h2 {
+  color: #0a1730 !important;
+}
+.d-art svg {
+  left: 38% !important;
+  width: 62% !important;
+  inset: auto !important;
+  top: 0;
+  height: 100%;
+  position: absolute;
+}
+.d-bart {
+  opacity: .5;
+  width: 46%;
+}
+.d-bart .sweep {
+  display: none;
+}
+.d-btxt {
+  padding-right: 60px;
+}
+@media (min-width: 850px) {
+  .d-bart {
+    opacity: 1;
+    width: 55%;
+  }
+  .d-bart .sweep {
+    display: inline;
+  }
+  .d-btxt {
+    padding-right: 24px;
+  }
+  .d-art svg {
+    left: 45% !important;
+    width: 55% !important;
+  }
+}

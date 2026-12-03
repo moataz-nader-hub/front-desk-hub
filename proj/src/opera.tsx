@@ -1,5 +1,5 @@
 // OPERA dashboard receiver. Numbers only, kept on this device (localStorage), no network calls, nothing goes to Firestore.
-import { nav } from './desk';
+import { nav, deskDue } from './desk';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
 
@@ -28,6 +28,17 @@ function injectText(text: string) {
   setTimeout(() => { const b = [...document.querySelectorAll('button')].find((x) => /Read pasted reports/.test(x.textContent || '')); b && (b as any).click(); }, 60);
 }
 
+const TKEY = 'hub.trend.v1';
+const trendAll = (): any => { try { return JSON.parse(localStorage.getItem(TKEY) || '{}') || {}; } catch (e) { return {}; } };
+function pushTrend(d: any) {
+  try {
+    const p = d.projections || {}; const o = p.occupiedTonight || {}; const a = d.arrivals || {}; const h = d.inHouse || {}; const dp = d.departures || {};
+    const vals: any = { arrivals: typeof a.expected === 'number' ? a.expected : a.total, departures: dp.expected && dp.expected.rooms, inhouse: h.rooms, rooms: o.rooms, adr: p.adr, revpar: p.revpar };
+    const all = trendAll(); const now = Date.now();
+    Object.keys(vals).forEach((k) => { const v = vals[k]; if (typeof v !== 'number' || !isFinite(v)) return; const arr = all[k] || []; const last = arr[arr.length - 1]; if (!last || last.v !== v || now - last.t > 1800000) arr.push({ t: now, v }); all[k] = arr.slice(-24); });
+    localStorage.setItem(TKEY, JSON.stringify(all));
+  } catch (e) {}
+}
 function accept(data: any): boolean {
   if (!data || typeof data !== 'object' || typeof data.type !== 'string') return false;
   if (data.type === 'opera-dashboard') {
@@ -37,6 +48,7 @@ function accept(data: any): boolean {
     if (typeof p.capturedAt !== 'string' && typeof p.capturedAt !== 'number') p.capturedAt = Date.now();
     p.receivedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+    pushTrend(p);
     window.dispatchEvent(new Event(EVT));
     return true;
   } else if (data.type === 'text' && typeof data.text === 'string' && data.text.length < 400000) {
@@ -60,7 +72,7 @@ function acceptList(p: any): boolean {
   if (lt !== 'unknown') listCols[lt] = cols;
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
-    balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
+    balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
   const lrates = cleanRates(p.rates);
   if (lt === 'unknown') {
@@ -100,7 +112,7 @@ const cleanRates = (r: any) => {
   };
 };
 const dateMap = (pg: any) => { const m: any = {}; (pg.sections || []).forEach((s: any) => s.pairs.forEach((x: any) => { if (x.dateColumn) m[x.label] = x.value; })); return m; };
-const lists: any = {};
+export const lists: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
@@ -363,17 +375,20 @@ const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: '
 const hhmm = (s: any) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i); if (!m) return null; let h = +m[1]; const mi = +m[2]; if (m[3]) { const pm = /pm/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return h * 60 + mi; };
 const dueRow = (x: any) => { const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); return (b !== null && b > 0) || isOver(x); };
 const hourRow = (x: any) => { const t = hhmm(x.etd); if (t === null) return false; const n = new Date(); const now = n.getHours() * 60 + n.getMinutes(); return t >= now && t <= now + 60; };
-const FLT: any = { all: () => true, due: dueRow, hour: hourRow };
+const flagsOf = (x: any) => { const t = [x.specials, x.status, x.resType].filter(Boolean).join(' '); return { early: /early\s*(check|c\/?i|arriv)/i.test(t), late: /late\s*(check|c\/?o|dep)/i.test(t), noShow: /no[\s-]?show/i.test(t), vip: !!x.vip && !/^(0|no|none|-)$/i.test(x.vip), req: !!x.specials }; };
+const anyFlag = (x: any) => { const f = flagsOf(x); return f.early || f.late || f.noShow || f.vip || f.req; };
+const FLT: any = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag };
 const roomsOf = (rows: any[], n = 4) => rows.slice(0, n).map((x) => x.room).filter(Boolean).join(', ') + (rows.length > n ? ' +' + (rows.length - n) : '');
+const chips = (x: any) => { const f = flagsOf(x); const c: string[] = []; if (f.vip) c.push('VIP ' + x.vip); if (f.early) c.push('Early check-in'); if (f.late) c.push('Late check-out'); if (f.noShow) c.push('No-show'); const sp = x.specials && !(f.early || f.late || f.noShow) ? String(x.specials).slice(0, 60) : ''; return c.length || sp ? <span className="d-chips">{c.map((t) => <i key={t}>{t}</i>)}{sp ? <i className="sp">{sp}</i> : null}</span> : null; };
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
-    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}</small></div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}</small>{chips(x)}</div>
     <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
   const r: any[] = l.rows; const [tbl, setTbl] = useState(false); const [more, setMore] = useState(false);
-  const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length;
+  const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
   const shownRows = r.filter(FLT[flt] || FLT.all);
   const due = shownRows.filter(dueRow), rest = shownRows.filter((x) => !dueRow(x));
   const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
@@ -385,7 +400,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
-    <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour]].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
+    <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour], ...(nFlag ? [['flag', 'Requests', nFlag]] : [])].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
     {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>
       {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} />)}</div> : null}
       {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} />)}</div> : null}
@@ -402,7 +417,7 @@ export function OperaPanel() {
     const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };
     window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); };
   }, []);
-  const go = (k: string, f = 'all') => { setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
+  const go = (k: string, f = 'all') => { if (k === 'cases') { nav(2, 3); return; } if (k === 'tasks') { nav(1, undefined, 'g-task'); return; } setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
   const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
@@ -419,8 +434,18 @@ export function OperaPanel() {
   if (over.length) acts.push({ c: 'r', t: 'Over credit limit', s: roomsOf(over), n: over.length, to: dep.some(isOver) ? 'departures' : arr.some(isOver) ? 'arrivals' : 'inhouse', f: 'due' });
   if (depDue.length) acts.push({ c: 'r', t: 'Balances due on departures', s: roomsOf(depDue), n: depDue.length, to: 'departures', f: 'due' });
   if (hour.length) acts.push({ c: 'y', t: 'Departing in the next hour', s: 'Next: ' + hour[0].room + (hour[0].etd ? ' at ' + hour[0].etd : ''), n: hour.length, to: 'departures', f: 'hour' });
-  if (vip) acts.push({ c: 'b', t: 'VIP arrivals', s: 'From the OPERA dashboard', n: vip, to: 'dash', f: 'all' });
+  if (vip && !arr.some((x: any) => flagsOf(x).vip)) acts.push({ c: 'b', t: 'VIP arrivals', s: 'From the OPERA dashboard', n: vip, to: 'dash', f: 'all' });
   if (rateN) acts.push({ c: 'y', t: 'Rate changed since last read', s: 'Open the reservation page', n: rateN, to: 'pages', f: 'all' });
+  const lab = (x: any) => x.room || (x.name ? String(x.name).split(',')[0] : '');
+  const vipRows = arr.filter((x: any) => flagsOf(x).vip), reqRows = [...arr, ...dep, ...inh].filter((x: any) => { const f = flagsOf(x); return f.req && !f.vip; }), nsRows = arr.filter((x: any) => flagsOf(x).noShow), elRows = [...arr, ...dep].filter((x: any) => { const f = flagsOf(x); return f.early || f.late; });
+  if (nsRows.length) acts.push({ c: 'r', t: 'No-shows', s: nsRows.slice(0, 4).map(lab).join(', '), n: nsRows.length, to: 'arrivals', f: 'flag' });
+  if (elRows.length) acts.push({ c: 'y', t: 'Early check-in and late check-out', s: elRows.slice(0, 4).map(lab).join(', '), n: elRows.length, to: arr.some((x: any) => flagsOf(x).early || flagsOf(x).late) ? 'arrivals' : 'departures', f: 'flag' });
+  if (vipRows.length) acts.push({ c: 'b', t: 'VIP arrivals', s: vipRows.slice(0, 4).map(lab).join(', '), n: vipRows.length, to: 'arrivals', f: 'flag' });
+  if (reqRows.length) acts.push({ c: 'b', t: 'Special requests', s: reqRows.slice(0, 4).map(lab).join(', '), n: reqRows.length, to: arr.some((x: any) => x.specials) ? 'arrivals' : 'inhouse', f: 'flag' });
+  const dd = deskDue();
+  if (dd.cases.length) acts.push({ c: 'r', t: 'Guest follow-ups due', s: dd.cases.slice(0, 4).map((c: any) => 'Room ' + (c.room || '-')).join(', '), n: dd.cases.length, to: 'cases', f: 'all' });
+  if (dd.late.length) acts.push({ c: 'r', t: 'Supervisor tasks overdue', s: dd.late.slice(0, 2).map((t: any) => t.text.slice(0, 24)).join(', '), n: dd.late.length, to: 'tasks', f: 'all' });
+  else if (dd.tasks.length) acts.push({ c: 'y', t: 'Supervisor tasks open', s: dd.tasks.slice(0, 2).map((t: any) => t.text.slice(0, 24)).join(', '), n: dd.tasks.length, to: 'tasks', f: 'all' });
   const inhDue = inh.filter(dueRow).length; if (inhDue && !over.length) acts.push({ c: 'y', t: 'In-house balances', s: roomsOf(inh.filter(dueRow)), n: inhDue, to: 'inhouse', f: 'due' });
   const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x: any) => x.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
   const last = times.length ? Math.max(...times) : 0;
@@ -438,21 +463,65 @@ export function OperaPanel() {
     ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
-  const roleCards = <div className="d-roles">{ROLES.map(([t, s, p, f]) => <button key={t} className="d-role" onClick={f}><span className="d-ri"><Ic p={p} /></span><b>{t}</b><small>{s}</small></button>)}</div>;
-  const quick = <div><div className="d-grp"><span>Quick links</span></div><div className="d-quick">{QL.map(([t, p, f]) => <button key={t} onClick={f}><span><Ic p={p} /></span>{t}</button>)}</div></div>;
-  return <section className="d-sec">
-    {roleCards}
-    <h1 className="d-h1">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h1>
-    <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p>
-    <div className="d-cols"><div>
-      <div className="d-grp"><span>Needs action now</span></div>
-      {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to, x.f)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA.</p>}
-    </div><div>
-      <div className="d-grp"><span>Today</span></div>
-      <div className="d-stats"><button onClick={() => go('arrivals')}><small>Arrivals</small><b>{num(arrN)}</b></button><button onClick={() => go('departures')}><small>Departures</small><b>{num(depN)}</b></button><button onClick={() => go('inhouse')}><small>In house</small><b>{num(inhN)}</b></button></div>
-      <div className="d-stats two"><button onClick={() => go('dash')}><small>Rooms tonight</small><b>{num(occ.rooms)}</b></button><button onClick={() => go('dash')}><small>ADR</small><b>{num(p.adr)}</b></button><button onClick={() => go('dash')}><small>RevPAR</small><b>{num(p.revpar)}</b></button></div>
+  const tr = trendAll();
+  const Spark = ({ k }: { k: string }) => {
+    const pts: any[] = tr[k] || [];
+    if (pts.length < 2) return <svg className="d-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-label="Trend appears after more readings"><line x1="2" y1="22" x2="98" y2="22" stroke="#d6a84a" strokeOpacity=".5" strokeWidth="1.5" strokeDasharray="3 4" /></svg>;
+    const vs = pts.map((x) => x.v); const lo = Math.min(...vs), hi = Math.max(...vs); const span = hi - lo || 1;
+    const xy = pts.map((x, i) => [2 + (96 * i) / (pts.length - 1), 26 - ((x.v - lo) / span) * 22] as [number, number]);
+    const line = xy.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+    return <svg className="d-spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points={'2,30 ' + line + ' 98,30'} fill="#d6a84a" fillOpacity=".18" /><polyline points={line} fill="none" stroke="#e6bd5c" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={xy[xy.length - 1][0]} cy={xy[xy.length - 1][1]} r="2.6" fill="#f6e3b0" /></svg>;
+  };
+  const delta = (k: string) => { const pts: any[] = tr[k] || []; if (pts.length < 2) return 'First reading'; const dv = pts[pts.length - 1].v - pts[pts.length - 2].v; return dv === 0 ? 'No change since last reading' : (dv > 0 ? '▲ ' : '▼ ') + nf(Math.abs(Math.round(dv * 100) / 100)) + ' since last reading'; };
+  const dv = (x: any, y: any) => (typeof x === 'number' ? x : y);
+  const KPI: [string, string, any, string][] = [
+    ['arrivals', 'Arrivals', dv(a.expected, arr.length || undefined), 'arrivals'], ['departures', 'Departures', dv(cnt(dp.expected), dep.length || undefined), 'departures'], ['inhouse', 'In house', dv(h.rooms, inh.length || undefined), 'inhouse'],
+    ['rooms', 'Rooms tonight', occ.rooms, 'dash'], ['adr', 'ADR', p.adr, 'dash'], ['revpar', 'RevPAR', p.revpar, 'dash'],
+  ];
+  const kpis = <div className="d-kpis">{KPI.map(([k, t, v, to]) => <button key={k} className="d-kpi" onClick={() => go(to)}><small>{t}</small><b>{num(v)}</b><Spark k={k} /><em>{delta(k)}</em></button>)}</div>;
+  const age = last ? Date.now() - last : Infinity;
+  const KO: [string, string, string, () => void][] = [];
+  const lst = (l: any[], has: boolean, f: (x: any) => boolean, ok: string, bad: (n: number) => string, to: string, ff: string): [string, string, () => void] => { if (!has) return ['n', 'No list yet', () => go(to)]; const n = l.filter(f).length; return n ? ['a', bad(n), () => go(to, ff)] : ['g', ok, () => go(to)]; };
+  const rowsKO: [string, [string, string, () => void]][] = [
+    ['Balances due', lst([...dep, ...inh], !!(lists.departures || lists.inhouse), dueRow, 'Clear', (n) => n + ' to collect', 'departures', 'due')],
+    ['Over credit limit', lst([...dep, ...arr, ...inh], !!(lists.departures || lists.arrivals || lists.inhouse), isOver, 'Clear', (n) => n + ' to check', 'departures', 'due')],
+    ['Departing next hour', lst(dep, !!lists.departures, hourRow, 'Clear', (n) => n + ' due out', 'departures', 'hour')],
+    ['Guest follow-ups', dd.cases.length ? ['a', dd.cases.length + ' due', () => go('cases')] : ['g', 'Clear', () => go('cases')]],
+    ['Supervisor tasks', dd.late.length ? ['a', dd.late.length + ' overdue', () => go('tasks')] : dd.tasks.length ? ['g', dd.tasks.length + ' open', () => go('tasks')] : ['g', 'Clear', () => go('tasks')]],
+    ['OPERA data', age < 3 * 3600000 ? ['g', 'Updated ' + ago(last), () => go('dash')] : last ? ['a', 'Updated ' + ago(last), () => go('dash')] : ['n', 'Nothing sent yet', () => go('dash')]],
+  ];
+  const keyOps = <div className="d-card"><h3>Key operations</h3>{rowsKO.map(([t, [c, s, f]]) => <button key={t} className="d-ko" onClick={f}><i className={'d-st ' + c} /><span>{t}</span><b className={c}>{s}</b></button>)}</div>;
+  const ART: any = {
+    fo: <svg viewBox="0 0 160 70" aria-hidden="true"><circle cx="120" cy="30" r="40" fill="#d6a84a" fillOpacity=".10" /><path d="M20 58h120" stroke="#d6a84a" strokeWidth="3" strokeLinecap="round" /><path d="M52 58a28 28 0 0 1 56 0z" fill="#d6a84a" /><rect x="76" y="22" width="8" height="8" rx="2" fill="#f1d58b" /><path d="M70 22h20" stroke="#f1d58b" strokeWidth="3" strokeLinecap="round" /><circle cx="130" cy="20" r="2" fill="#f6e3b0" /><circle cx="140" cy="34" r="1.5" fill="#f6e3b0" /></svg>,
+    sv: <svg viewBox="0 0 160 70" aria-hidden="true"><circle cx="40" cy="30" r="40" fill="#d6a84a" fillOpacity=".10" /><rect x="62" y="10" width="46" height="54" rx="6" fill="none" stroke="#d6a84a" strokeWidth="3" /><path d="M72 26l5 5 10-11M72 42l5 5 10-11" fill="none" stroke="#f1d58b" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /><path d="M96 28h6M96 44h6" stroke="#d6a84a" strokeWidth="3" strokeLinecap="round" /><circle cx="130" cy="18" r="2" fill="#f6e3b0" /></svg>,
+    gr: <svg viewBox="0 0 160 70" aria-hidden="true"><circle cx="110" cy="35" r="40" fill="#d6a84a" fillOpacity=".10" /><path d="M46 14h56a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H72l-14 12V52h-12a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8z" fill="none" stroke="#d6a84a" strokeWidth="3" strokeLinejoin="round" /><path d="M62 35l7 7 16-16" fill="none" stroke="#f1d58b" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /><circle cx="128" cy="16" r="2" fill="#f6e3b0" /></svg>,
+  };
+  const ROLES2: [string, string, string[], string, () => void][] = [
+    ['Front Office', 'fo', ['Check-in and check-out', 'Reservations and room moves', 'Guest requests'], 'Serve every guest', () => nav(1, undefined, 'g-ci')],
+    ['Supervisor', 'sv', ['Team and standards', 'Tasks and follow-ups', 'Escalation'], 'Lead the shift', () => nav(1, undefined, 'g-sv')],
+    ['Guest Relations', 'gr', ['Open cases', 'Follow-up reminders', 'Reply templates'], 'Make stays memorable', () => nav(2, 3)],
+  ];
+  const roles = <div className="d-roles">{ROLES2.map(([t, k, bl, btn, f]) => <div key={t} className="d-role"><div className="d-art">{ART[k]}<b>{t}</b></div><ul>{bl.map((x) => <li key={x}>{x}</li>)}</ul><button onClick={f}>{btn}</button></div>)}</div>;
+  const quick2 = <div className="d-card"><h3>Quick links</h3><div className="d-quick">{QL.map(([t, p, f]) => <button key={t} onClick={f}><span><Ic p={p} /></span>{t}</button>)}</div></div>;
+  const banner = <div className="d-banner"><svg className="d-bart" viewBox="0 0 420 140" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <defs><radialGradient id="bg1" cx=".7" cy=".3" r=".8"><stop offset="0" stopColor="#d6a84a" stopOpacity=".35" /><stop offset="1" stopColor="#d6a84a" stopOpacity="0" /></radialGradient></defs>
+    <rect width="420" height="140" fill="url(#bg1)" />
+    {[250, 290, 330, 370, 410].map((x) => <circle key={x} cx={x} cy={x % 80 ? 28 : 44} r="5" fill="#f6e3b0" fillOpacity=".55" />)}
+    <path d="M230 112h190" stroke="#d6a84a" strokeWidth="3" /><rect x="230" y="112" width="190" height="28" fill="#0a1730" fillOpacity=".6" />
+    <path d="M300 112a38 38 0 0 1 76 0z" fill="#d6a84a" /><path d="M306 104a32 32 0 0 1 20-24" stroke="#f6e3b0" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <rect x="334" y="62" width="8" height="10" rx="2" fill="#f1d58b" /><path d="M326 62h24" stroke="#f1d58b" strokeWidth="4" strokeLinecap="round" /><path d="M290 112h96" stroke="#f1d58b" strokeWidth="4" strokeLinecap="round" />
+    <path d="M392 112c-4-26 4-40 16-50 4 14 2 34-6 50z" fill="#f3efe4" fillOpacity=".85" /><path d="M402 112c-8-20-4-36 4-44" stroke="#c9d3ec" strokeWidth="2" fill="none" />
+    <path className="sweep" d="M0 140C80 120 150 70 240 20" stroke="#d6a84a" strokeWidth="3" fill="none" strokeOpacity=".8" /></svg>
+    <div className="d-btxt"><svg className="d-blogo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
+  return <section className="d-sec d-light">
+    {banner}{roles}
+    <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
+      <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
+    {kpis}
+    <div className="d-cols"><div className="d-card"><h3>Needs action now</h3>
+      {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to, x.f)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA.</p>}
       <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
       {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
-      {quick}
-    </div></div></section>;
+    </div><div>{keyOps}{quick2}</div></div></section>;
 }
