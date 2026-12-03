@@ -21552,9 +21552,6 @@ Error generating stack: ` + i.message + `
     await persistence._remove(key2);
     return hasPendingRedirect;
   }
-  async function _setPendingRedirectStatus(resolver, auth2) {
-    return resolverPersistence(resolver)._set(pendingRedirectKey(auth2), "true");
-  }
   function _overrideRedirectResult(auth2, result) {
     redirectOutcomeMap.set(auth2._key(), result);
   }
@@ -21563,25 +21560,6 @@ Error generating stack: ` + i.message + `
   }
   function pendingRedirectKey(auth2) {
     return _persistenceKeyName(PENDING_REDIRECT_KEY, auth2.config.apiKey, auth2.name);
-  }
-  function signInWithRedirect(auth2, provider, resolver) {
-    return _signInWithRedirect(auth2, provider, resolver);
-  }
-  async function _signInWithRedirect(auth2, provider, resolver) {
-    if (_isFirebaseServerApp(auth2.app)) {
-      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
-    }
-    const authInternal = _castAuth(auth2);
-    _assertInstanceOf(auth2, provider, FederatedAuthProvider);
-    await authInternal._initializationPromise;
-    const resolverInternal = _withDefaultResolver(authInternal, resolver);
-    await _setPendingRedirectStatus(resolverInternal, authInternal);
-    return resolverInternal._openRedirect(
-      authInternal,
-      provider,
-      "signInViaRedirect"
-      /* AuthEventType.SIGN_IN_VIA_REDIRECT */
-    );
   }
   async function getRedirectResult(auth2, resolver) {
     await _castAuth(auth2)._initializationPromise;
@@ -35100,7 +35078,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var onUser = (cb2) => onAuthStateChanged(auth, cb2);
   var nice = (e6) => {
     const c = String(e6?.code || "");
-    const m = { "auth/invalid-credential": "Wrong email or password.", "auth/wrong-password": "Wrong email or password.", "auth/user-not-found": "No account with that email.", "auth/email-already-in-use": "That email already has an account. Try signing in.", "auth/weak-password": "Use at least 6 characters.", "auth/invalid-email": "That email does not look right.", "auth/popup-closed-by-user": "Sign-in window was closed.", "auth/network-request-failed": "No connection. Try again online.", "auth/too-many-requests": "Too many tries. Wait a bit and retry.", "auth/unauthorized-domain": "This site is not authorised in Firebase yet." };
+    const m = { "auth/invalid-credential": "Wrong email or password.", "auth/wrong-password": "Wrong email or password.", "auth/user-not-found": "No account with that email.", "auth/email-already-in-use": "That email already has an account. Try signing in.", "auth/weak-password": "Use at least 6 characters.", "auth/invalid-email": "That email does not look right.", "auth/popup-closed-by-user": "Sign-in window was closed.", "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again, or use email and password.", "auth/cancelled-popup-request": "Sign-in was cancelled. Try again.", "auth/network-request-failed": "No connection. Try again online.", "auth/too-many-requests": "Too many tries. Wait a bit and retry.", "auth/unauthorized-domain": "This site is not authorised in Firebase yet." };
     return m[c] || "Something went wrong. Try again.";
   };
   async function google() {
@@ -35108,10 +35086,6 @@ This typically indicates that your device does not have a healthy Internet conne
     try {
       await signInWithPopup(auth, p);
     } catch (e6) {
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e6?.code)) {
-        await signInWithRedirect(auth, p);
-        return;
-      }
       throw e6;
     }
   }

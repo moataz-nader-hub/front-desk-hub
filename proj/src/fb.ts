@@ -13,13 +13,12 @@ const TS = 'hub.ts.';
 export const onUser = (cb: (u: any) => void) => onAuthStateChanged(auth, cb);
 export const nice = (e: any) => {
   const c = String(e?.code || '');
-  const m: any = { 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with that email.', 'auth/email-already-in-use': 'That email already has an account. Try signing in.', 'auth/weak-password': 'Use at least 6 characters.', 'auth/invalid-email': 'That email does not look right.', 'auth/popup-closed-by-user': 'Sign-in window was closed.', 'auth/network-request-failed': 'No connection. Try again online.', 'auth/too-many-requests': 'Too many tries. Wait a bit and retry.', 'auth/unauthorized-domain': 'This site is not authorised in Firebase yet.' };
+  const m: any = { 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with that email.', 'auth/email-already-in-use': 'That email already has an account. Try signing in.', 'auth/weak-password': 'Use at least 6 characters.', 'auth/invalid-email': 'That email does not look right.', 'auth/popup-closed-by-user': 'Sign-in window was closed.', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again, or use email and password.', 'auth/cancelled-popup-request': 'Sign-in was cancelled. Try again.', 'auth/network-request-failed': 'No connection. Try again online.', 'auth/too-many-requests': 'Too many tries. Wait a bit and retry.', 'auth/unauthorized-domain': 'This site is not authorised in Firebase yet.' };
   return m[c] || 'Something went wrong. Try again.';
 };
 export async function google() {
   const p = new GoogleAuthProvider();
   try { await signInWithPopup(auth, p); } catch (e: any) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e?.code)) { await signInWithRedirect(auth, p); return; }
     throw e;
   }
 }
