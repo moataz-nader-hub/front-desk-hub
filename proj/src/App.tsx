@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
-import { takePendingList } from './opera';
+import { takePendingList, saveList } from './opera';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -750,7 +750,7 @@ export function HubApp() {
     return '';
   };
   const applyList = (p, lt) => {
-    const n = p.rows.length;
+    const n = p.rows.length; saveList(lt, p.rows, p.totalResults);
     if (lt === 'inhouse') { const ad = p.rows.reduce((a, r) => a + (r.adults || 0), 0); const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0); setItems((old) => [{ name: 'OPERA in-house list', label: n + ' reservations, ' + ad + ' adults, ' + ch + ' children (kept in memory only)' }, ...old].slice(0, 12)); return; }
     const type = lt === 'arrivals' ? 'A' : 'D'; const recs = rowsToRecs(p.rows, type, p.todayGuess);
     if (type === 'A') { setAt(''); setExtra((e) => ({ ...e, A: recs })); } else { setDt(''); setExtra((e) => ({ ...e, D: recs })); }

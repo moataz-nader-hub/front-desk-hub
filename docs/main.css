@@ -3651,3 +3651,28 @@ body {
   font-size: 13px;
   margin: 6px 0;
 }
+.op-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 10px;
+  padding-bottom: 2px;
+}
+.op-chip {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #2a3347;
+  background: #192133;
+  color: #a9b2c6;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+}
+.op-chip.on {
+  background: #ebbc4b;
+  color: #1b1405;
+  border-color: #ebbc4b;
+}

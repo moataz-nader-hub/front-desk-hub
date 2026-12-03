@@ -35733,6 +35733,14 @@ This typically indicates that your device does not have a healthy Internet conne
     return true;
   }
   var pagePending = null;
+  var pages = [];
+  var lists = {};
+  var lastKind = "";
+  function saveList(lt3, rows, total) {
+    lists[lt3] = { rows, total, at: Date.now() };
+    lastKind = lt3;
+    window.dispatchEvent(new Event("hub-page"));
+  }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   function acceptPage(p) {
     if (!p || p.type !== "opera-page") return false;
@@ -35743,6 +35751,13 @@ This typically indicates that your device does not have a healthy Internet conne
     }));
     const kv = (a) => (Array.isArray(a) ? a : []).slice(0, 200).map((x4) => ({ label: lstr(x4 && x4.label, 120), value: lstr(x4 && x4.value, 300) }));
     pagePending = { title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w) => lstr(w, 200)), at: Date.now() };
+    const key2 = pagePending.title + "|" + pagePending.breadcrumb;
+    const ix2 = pages.findIndex((x4) => x4.key === key2);
+    pagePending.key = key2;
+    if (ix2 >= 0) pages.splice(ix2, 1);
+    pages.unshift(pagePending);
+    pages.length = Math.min(pages.length, 12);
+    lastKind = "page";
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
@@ -35752,12 +35767,21 @@ This typically indicates that your device does not have a healthy Internet conne
     started = true;
     window.addEventListener("message", (e6) => {
       const d = e6.data;
+      const t02 = performance.now();
       if (!d || typeof d !== "object") return;
       const ok = d.source === "opera-bm" && e6.origin === OPERA_ORIGIN || d.source === "opera-ext" && e6.origin === location.origin;
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : false;
         if (good) {
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            const ms = Math.round(performance.now() - t02);
+            window.__opTiming = { type: ty, ms };
+            try {
+              console.debug("[hub] " + ty + " received to painted: " + ms + " ms");
+            } catch (x4) {
+            }
+          }));
           try {
             e6.source.postMessage({ ack: true }, e6.origin);
           } catch (x4) {
@@ -35943,7 +35967,7 @@ This typically indicates that your device does not have a healthy Internet conne
     ] });
   }
   var tsvEsc = (s) => String(s).replace(/[\t\r\n]+/g, " ");
-  function TableView({ t, i }) {
+  function TableView({ t, i, title }) {
     const [q3, setQ] = (0, import_react3.useState)("");
     const [sc2, setSc] = (0, import_react3.useState)(-1);
     const [asc, setAsc] = (0, import_react3.useState)(true);
@@ -35979,10 +36003,7 @@ This typically indicates that your device does not have a healthy Internet conne
     };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-tbl", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("b", { children: [
-          "Table ",
-          i + 1
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: title || "Table " + (i + 1) }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-m", children: [
           rows.length,
           " of ",
@@ -36014,18 +36035,34 @@ This typically indicates that your device does not have a healthy Internet conne
       ] }) : null
     ] });
   }
-  function PageCard() {
-    const [p, setP] = (0, import_react3.useState)(pagePending);
-    (0, import_react3.useEffect)(() => {
-      const f = () => setP(pagePending ? { ...pagePending } : null);
-      window.addEventListener("hub-page", f);
-      return () => window.removeEventListener("hub-page", f);
-    }, []);
-    if (!p) return null;
-    const close = () => {
-      pagePending = null;
-      setP(null);
-    };
+  var GROUPS = [
+    ["Charges and payments", /total|deposit|balance|cost|amount|payment|tax|revenue|charge|rate|fee|AED|price|folio|paid|due/i],
+    ["Guests", /adult|child|guest|name|vip|national|language|email|phone|person|pax|title|membership/i],
+    ["Stay", /room|night|arriv|depart|check|eta|etd|date|stay|\bpackage|^\d{2}-\d{2}-\d{4}/i],
+    ["Reservation", /confirm|status|reserv|type|source|code|company|market|channel|group|block|origin|agent|segment|booking|number/i]
+  ];
+  function nice2(l) {
+    const m = l.match(/^(\d{2}-\d{2}-\d{4})([A-Za-z]{3})$/);
+    return m ? "Stay date " + m[2] + " " + m[1] : l;
+  }
+  function groupItems(items) {
+    const seen2 = {};
+    const out = {};
+    const order = ["Reservation", "Stay", "Guests", "Charges and payments", "Other"];
+    items.forEach((it3) => {
+      const lab2 = nice2(it3.label || "").trim();
+      const val = (it3.value || "").trim();
+      if (!lab2 && !val) return;
+      const k3 = lab2.toLowerCase() + "" + val;
+      if (seen2[k3]) return;
+      seen2[k3] = 1;
+      const g = (GROUPS.find(([, re]) => re.test(it3.label || "")) || ["Other"])[0];
+      (out[g] = out[g] || []).push({ label: lab2 || "-", value: val || "-" });
+    });
+    return order.filter((g) => out[g]).map((g) => [g, out[g]]);
+  }
+  function PageView({ p, close }) {
+    const secs = import_react3.default.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
@@ -36034,16 +36071,104 @@ This typically indicates that your device does not have a healthy Internet conne
       p.breadcrumb ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: p.breadcrumb }) : null,
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
-      p.tiles.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: p.tiles.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.value })
-      ] }, i)) }) : null,
-      p.fields.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-flat", children: p.fields.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "st-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: x4.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.value })
-      ] }, i)) }) : null,
+      secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: g }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: its.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.value })
+        ] }, i)) })
+      ] }, g)),
       p.tables.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+    ] });
+  }
+  var LH = ["Confirmation", "Name", "Room", "Adults", "Children", "Nights", "Rate", "ETD", "Source", "Rate code", "Company", "Arrival", "Departure"];
+  var LTITLE = { arrivals: "Arrivals", departures: "Departures", inhouse: "In house" };
+  function ListView({ lt: lt3, l, close }) {
+    const r = l.rows;
+    const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
+    const rooms = new Set(r.map((x4) => x4.room).filter(Boolean)).size;
+    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.conf, x4.name, x4.room, String(x4.adults), String(x4.children), String(x4.nights ?? ""), x4.rate, x4.etd, x4.source, x4.rateCode, x4.company, x4.arrival, x4.departure]) };
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Reservations" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.length })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: rooms })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Adults" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: sum2("adults") })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Children" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: sum2("children") })
+        ] })
+      ] }),
+      l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+        r.length,
+        " of ",
+        l.total,
+        " rows loaded. Scroll OPERA to load the rest and send again."
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tbl, i: 0, title: "Reservations" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
+    ] });
+  }
+  function OperaPanel() {
+    const [, bump] = (0, import_react3.useState)(0);
+    const [sel, setSel] = (0, import_react3.useState)("dash");
+    const [pi, setPi] = (0, import_react3.useState)(0);
+    (0, import_react3.useEffect)(() => {
+      const f = () => {
+        bump((n) => n + 1);
+        if (lastKind) {
+          setSel(lastKind === "page" ? "pages" : lastKind);
+          setPi(0);
+          lastKind = "";
+        }
+      };
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const chip = (k3, name4, n) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "op-chip" + (sel === k3 ? " on" : ""), onClick: () => setSel(k3), children: [
+      name4,
+      n ? " " + n : ""
+    ] }, k3);
+    const closeList = (lt3) => () => {
+      delete lists[lt3];
+      bump((n) => n + 1);
+    };
+    const pg2 = pages[Math.min(pi, pages.length - 1)];
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-chips", children: [
+        chip("dash", "Dashboard"),
+        chip("arrivals", "Arrivals", lists.arrivals?.rows.length),
+        chip("departures", "Departures", lists.departures?.rows.length),
+        chip("inhouse", "In house", lists.inhouse?.rows.length),
+        chip("pages", "Pages", pages.length)
+      ] }),
+      sel === "dash" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DashCard, {}) : null,
+      ["arrivals", "departures", "inhouse"].includes(sel) ? lists[sel] ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListView, { lt: sel, l: lists[sel], close: closeList(sel) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "op-card", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        "No ",
+        LTITLE[sel].toLowerCase(),
+        " list yet. Open that list in OPERA and send it."
+      ] }) }) : null,
+      sel === "pages" ? pg2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        pages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-chips", children: pages.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-chip" + (i === pi ? " on" : ""), onClick: () => setPi(i), children: (x4.title || "Page").slice(0, 22) }, x4.key)) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageView, { p: pg2, close: () => {
+          pages.splice(pi, 1);
+          setPi(0);
+          bump((n) => n + 1);
+        } })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "op-card", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No captured pages yet. Open any OPERA report or page and send it." }) }) : null
     ] });
   }
 
@@ -94510,15 +94635,15 @@ ${S}
     if (!lib || !wm2) throw new Error("PDF reader did not load");
     globalThis.pdfjsWorker = { WorkerMessageHandler: wm2 };
     const doc2 = await lib.getDocument({ data: new Uint8Array(buf), useSystemFonts: false, isEvalSupported: false }).promise;
-    const pages = [];
+    const pages2 = [];
     for (let p = 1; p <= doc2.numPages; p++) {
       const tc2 = await (await doc2.getPage(p)).getTextContent();
-      pages.push(tc2.items.filter((i) => i.str && i.str.trim() !== "" || i.str && i.str.length).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
+      pages2.push(tc2.items.filter((i) => i.str && i.str.trim() !== "" || i.str && i.str.length).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
     }
-    const ws = pages.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
+    const ws = pages2.flat().filter((i) => i.s.trim().length >= 3 && i.w > 0).map((i) => i.w / i.s.length).sort((a, b) => a - b);
     const cw2 = ws.length ? ws[Math.floor(ws.length / 2)] : 5;
     const out = [];
-    for (const items of pages) {
+    for (const items of pages2) {
       items.sort((a, b) => b.y - a.y || a.x - b.x);
       const lines = [];
       for (const it3 of items) {
@@ -94858,10 +94983,10 @@ ${S}
     return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   function parseCheckins(sheets) {
-    const lists = sheets.find((s) => /^lists$/i.test(s.name));
+    const lists2 = sheets.find((s) => /^lists$/i.test(s.name));
     const countries = /* @__PURE__ */ new Map();
     const purposes = /* @__PURE__ */ new Map();
-    if (lists) lists.rows.slice(1).forEach((r) => {
+    if (lists2) lists2.rows.slice(1).forEach((r) => {
       const a = txt(r[0]);
       const b = txt(r[1]);
       if (a) countries.set(norm(a), a);
@@ -94947,7 +95072,7 @@ ${S}
       const n = confCount.get(r.conf);
       if (n > 1) r.flags.push(`Confirmation no. appears ${n} times`);
     });
-    return { rows, perSheet, headerRows, blank, hasLists: !!lists, lists: { countries: [...countries.values()], purposes: [...purposes.values()] }, sheetNames: sheets.map((s) => s.name) };
+    return { rows, perSheet, headerRows, blank, hasLists: !!lists2, lists: { countries: [...countries.values()], purposes: [...purposes.values()] }, sheetNames: sheets.map((s) => s.name) };
   }
   var group = (list, f) => {
     const m = /* @__PURE__ */ new Map();
@@ -95977,15 +96102,15 @@ ${S}
     return t === t.toUpperCase() || t === t.toLowerCase() ? t.replace(/\b\w/g, (c) => c.toUpperCase()) : t;
   };
   var FIELD_NAMES = { purpose: "Purpose of Stay", nat: "Nationality", source: "Booking Source", heard: "How you hear about us" };
-  function cleanLog(rows, lists) {
+  function cleanLog(rows, lists2) {
     const log = [];
     const untouched = [];
     const out = rows.map((r) => ({ ...r }));
     const note = (r, f, from, to2, rule) => log.push({ sheet: r.sheet, row: r.rowNo, field: FIELD_NAMES[f], from, to: to2, rule });
     const skip = (r, f, why) => untouched.push({ sheet: r.sheet, row: r.rowNo, field: FIELD_NAMES[f], value: r[f], why });
     const listMap = (arr) => new Map((arr || []).map((x4) => [norm4(x4), x4]));
-    const C = listMap(lists && lists.countries);
-    const P6 = listMap(lists && lists.purposes);
+    const C = listMap(lists2 && lists2.countries);
+    const P6 = listMap(lists2 && lists2.purposes);
     const snap = (v, map) => {
       const k3 = norm4(v);
       if (map.has(k3)) return [map.get(k3), "matches the Lists sheet"];
@@ -96197,7 +96322,7 @@ ${S}
     const lp2 = [...new Set(logs.flatMap((l) => l.lists.purposes))];
     const cols = [lc3.length ? lc3 : uniq("nat"), lp2.length ? lp2 : uniq("purpose"), uniq("source"), uniq("heard")];
     const n = Math.max(...cols.map((c) => c.length), 1);
-    const lists = [["Nationality", "Purpose of Stay", "Booking Source", "How you hear about us"], ...Array.from({ length: n }, (_, i) => cols.map((c) => c[i] || ""))];
+    const lists2 = [["Nationality", "Purpose of Stay", "Booking Source", "How you hear about us"], ...Array.from({ length: n }, (_, i) => cols.map((c) => c[i] || ""))];
     const last = data.length + 200;
     const L3 = (c, len) => `Lists!$${c}$2:$${c}$${Math.max(len, 1) + 1}`;
     const validations = [{ sqref: `F2:F${last}`, formula: L3("B", cols[1].length) }, { sqref: `H2:H${last}`, formula: L3("A", cols[0].length) }, { sqref: `K2:K${last}`, formula: L3("C", cols[2].length) }, { sqref: `L2:L${last}`, formula: L3("D", cols[3].length) }];
@@ -96207,7 +96332,7 @@ ${S}
       { name: "Cleaned data", rows: data, widths: [12, 10, 7, 14, 28, 14, 8, 18, 16, 30, 18, 20], boldRows: /* @__PURE__ */ new Set([0]), validations },
       { name: "Change log", rows: log, widths: [12, 6, 20, 26, 26, 50], boldRows: /* @__PURE__ */ new Set([0]) },
       { name: "Not touched", rows: left, widths: [12, 6, 20, 30, 50], boldRows: /* @__PURE__ */ new Set([0]) },
-      { name: "Lists", rows: lists, widths: [24, 18, 24, 24], boldRows: /* @__PURE__ */ new Set([0]) }
+      { name: "Lists", rows: lists2, widths: [24, 18, 24, 24], boldRows: /* @__PURE__ */ new Set([0]) }
     ];
     const cur = reps[reps.length - 1];
     if (cur) monthlySheets(cur.rep, mymonthLabel(cur.month)).forEach((s) => sheets.push(s));
@@ -97656,9 +97781,9 @@ ${S}
     "Translate": ["Translate & reword", "Arabic, English and Russian, translated on your phone in the \u0634\u063A\u0644\u064A app. Free, works offline after a one-time download, nothing is sent anywhere."],
     "Needs": ["Needs", "One line per guest with a member tier, request or preference."]
   };
-  var GROUPS = [["Home", ["Overview", "Now", "Find room"]], ["Accor", ["Membership", "Accor offers"]], ["Guests", ["Needs", "Upgrades", "Returning", "Stats", "Tonight", "Details", "Shared names", "Replies"]], ["Shift", ["End of shift", "Handover"]], ["Checks", ["TD problems", "Problems", "Room check", "Payments", "Rate check"]], ["Sheets", ["Monthly sheet", "Sheet", "Check-in log", "My sheet"]], ["Tools", ["Translate"]]];
-  var TABS = GROUPS.flatMap((g) => g[1]);
-  var groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
+  var GROUPS2 = [["Home", ["Overview", "Now", "Find room"]], ["Accor", ["Membership", "Accor offers"]], ["Guests", ["Needs", "Upgrades", "Returning", "Stats", "Tonight", "Details", "Shared names", "Replies"]], ["Shift", ["End of shift", "Handover"]], ["Checks", ["TD problems", "Problems", "Room check", "Payments", "Rate check"]], ["Sheets", ["Monthly sheet", "Sheet", "Check-in log", "My sheet"]], ["Tools", ["Translate"]]];
+  var TABS = GROUPS2.flatMap((g) => g[1]);
+  var groupOf = (t) => (GROUPS2.find((g) => g[1].includes(t)) || GROUPS2[0])[0];
   var count2 = (list, f) => {
     const m = /* @__PURE__ */ new Map();
     list.forEach((r) => {
@@ -99088,6 +99213,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const applyList = (p, lt3) => {
       const n = p.rows.length;
+      saveList(lt3, p.rows, p.totalResults);
       if (lt3 === "inhouse") {
         const ad2 = p.rows.reduce((a, r) => a + (r.adults || 0), 0);
         const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0);
@@ -99198,14 +99324,14 @@ ${note.trim()}`].filter(Boolean).join("\n");
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SyncPanel, { origin: "web", st: st3, applyStore: persist, cfg: syncCfg, setCfg: setSyncCfg }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(BookingLookup, { all: [...st3.A, ...st3.D], checkin, actLog, hist, payIn, traces }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-nav", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS2.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
           setTab(groupOf(tab) === g ? tab : ts2[0]);
           toTop();
         }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: ICON[g] }),
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: g })
         ] }, g)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS2.find((g) => g[0] === groupOf(tab)) || GROUPS2[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
           setTab(t);
           toTop();
         }, children: TAB_INFO[t][0] }, t)) })
@@ -99929,8 +100055,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       ] }, t)) }),
       saved.message ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Caption, { children: saved.message }) : null,
       S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PageCard, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(DashCard, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(OperaPanel, {}),
         /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(HubApp, {})
       ] }) : null,
       S.tab === 1 ? pane(/* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ShiftPane, { S, upd })) : null,

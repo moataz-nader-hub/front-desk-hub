@@ -62,6 +62,10 @@ function acceptList(p: any): boolean {
 
 // Generic captured page (tables may hold guest names): memory only, cleared on close or reload.
 let pagePending: any = null;
+const pages: any[] = [];
+const lists: any = {};
+let lastKind = '';
+export function saveList(lt: string, rows: any[], total: number) { lists[lt] = { rows, total, at: Date.now() }; lastKind = lt; window.dispatchEvent(new Event('hub-page')); }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 function acceptPage(p: any): boolean {
   if (!p || p.type !== 'opera-page') return false;
@@ -72,6 +76,8 @@ function acceptPage(p: any): boolean {
   }));
   const kv = (a: any) => (Array.isArray(a) ? a : []).slice(0, 200).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300) }));
   pagePending = { title: lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
+  const key = pagePending.title + '|' + pagePending.breadcrumb; const ix = pages.findIndex((x) => x.key === key); pagePending.key = key;
+  if (ix >= 0) pages.splice(ix, 1); pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); lastKind = 'page';
   window.dispatchEvent(new Event('hub-page'));
   return true;
 }
@@ -80,14 +86,14 @@ let started = false;
 export function startOperaReceiver() {
   if (started) return; started = true;
   window.addEventListener('message', (e: MessageEvent) => {
-    const d: any = e.data;
+    const d: any = e.data; const t0 = performance.now();
     if (!d || typeof d !== 'object') return;
     // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
     const ok = (d.source === 'opera-bm' && e.origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && e.origin === location.origin);
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type;
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : false;
-      if (good) { try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
+      if (good) { requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
     } else if (e.origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   });
   // Fallback: payload in the URL fragment, already moved out of the address bar by host.js
@@ -168,7 +174,7 @@ export function OperaSettings() {
 }
 
 const tsvEsc = (s: string) => String(s).replace(/[\t\r\n]+/g, ' ');
-function TableView({ t, i }: { t: any; i: number }) {
+function TableView({ t, i, title }: { t: any; i: number; title?: string }) {
   const [q, setQ] = useState(''); const [sc, setSc] = useState(-1); const [asc, setAsc] = useState(true); const [msg, setMsg] = useState('');
   const n = Math.max(t.headers.length, ...t.rows.map((r: string[]) => r.length), 0);
   const heads = Array.from({ length: n }, (_, k) => t.headers[k] || '');
@@ -179,23 +185,65 @@ function TableView({ t, i }: { t: any; i: number }) {
     try { await navigator.clipboard.writeText(tsv); setMsg('Copied'); } catch (e) { const ta = document.createElement('textarea'); ta.value = tsv; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); setMsg('Copied'); } catch (x) { setMsg('Copy failed'); } ta.remove(); }
     setTimeout(() => setMsg(''), 2000);
   };
-  return <div className="op-tbl"><div className="op-h"><b>Table {i + 1}</b><span className="st-m">{rows.length} of {t.rows.length} rows</span></div>
+  return <div className="op-tbl"><div className="op-h"><b>{title || 'Table ' + (i + 1)}</b><span className="st-m">{rows.length} of {t.rows.length} rows</span></div>
     <div className="op-tools"><input placeholder="Search this table" value={q} onChange={(e) => setQ(e.target.value)} /><button onClick={copy}>{msg || 'Copy as TSV'}</button></div>
     <div className="op-scroll"><table><thead><tr>{heads.map((h, k) => <th key={k} onClick={() => { if (sc === k) setAsc(!asc); else { setSc(k); setAsc(true); } }}>{h || '#'}{sc === k ? (asc ? ' ▲' : ' ▼') : ''}</th>)}</tr></thead>
       <tbody>{rows.slice(0, 300).map((r, ri) => <tr key={ri}>{heads.map((_, k) => <td key={k}>{r[k] || ''}</td>)}</tr>)}</tbody></table></div>
     {rows.length > 300 ? <p className="st-m">Showing the first 300 rows. Use search, or Copy as TSV for all {rows.length}.</p> : null}</div>;
 }
-export function PageCard() {
-  const [p, setP] = useState<any>(pagePending);
-  useEffect(() => { const f = () => setP(pagePending ? { ...pagePending } : null); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
-  if (!p) return null;
-  const close = () => { pagePending = null; setP(null); };
+const GROUPS: [string, RegExp][] = [
+  ['Charges and payments', /total|deposit|balance|cost|amount|payment|tax|revenue|charge|rate|fee|AED|price|folio|paid|due/i],
+  ['Guests', /adult|child|guest|name|vip|national|language|email|phone|person|pax|title|membership/i],
+  ['Stay', /room|night|arriv|depart|check|eta|etd|date|stay|\bpackage|^\d{2}-\d{2}-\d{4}/i],
+  ['Reservation', /confirm|status|reserv|type|source|code|company|market|channel|group|block|origin|agent|segment|booking|number/i],
+];
+function nice(l: string) { const m = l.match(/^(\d{2}-\d{2}-\d{4})([A-Za-z]{3})$/); return m ? 'Stay date ' + m[2] + ' ' + m[1] : l; }
+function groupItems(items: { label: string; value: string }[]) {
+  const seen: any = {}; const out: any = {}; const order = ['Reservation', 'Stay', 'Guests', 'Charges and payments', 'Other'];
+  items.forEach((it) => {
+    const lab = nice(it.label || '').trim(); const val = (it.value || '').trim(); if (!lab && !val) return;
+    const k = lab.toLowerCase() + '\u0001' + val; if (seen[k]) return; seen[k] = 1;
+    const g = (GROUPS.find(([, re]) => re.test(it.label || '')) || ['Other'])[0];
+    (out[g] = out[g] || []).push({ label: lab || '-', value: val || '-' });
+  });
+  return order.filter((g) => out[g]).map((g) => [g, out[g]] as [string, any[]]);
+}
+function PageView({ p, close }: { p: any; close: () => void }) {
+  const secs = React.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
   return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
-    {p.tiles.length ? <div className="op-grid">{p.tiles.map((x: any, i: number) => <div key={i} className="op-t"><small>{x.label}</small><b>{x.value}</b></div>)}</div> : null}
-    {p.fields.length ? <div className="op-flat">{p.fields.map((x: any, i: number) => <div key={i} className="st-row"><span>{x.label}</span><b>{x.value}</b></div>)}</div> : null}
+    {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><div className="op-grid">{its.map((x: any, i: number) => <div key={i} className="op-t"><small>{x.label}</small><b>{x.value}</b></div>)}</div></div>)}
     {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
+}
+const LH = ['Confirmation', 'Name', 'Room', 'Adults', 'Children', 'Nights', 'Rate', 'ETD', 'Source', 'Rate code', 'Company', 'Arrival', 'Departure'];
+const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
+function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
+  const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
+  const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
+  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.conf, x.name, x.room, String(x.adults), String(x.children), String(x.nights ?? ''), x.rate, x.etd, x.source, x.rateCode, x.company, x.arrival, x.departure]) };
+  return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
+    <div className="op-grid"><div className="op-t"><small>Reservations</small><b>{r.length}</b></div><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
+    {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
+    <TableView t={tbl} i={0} title="Reservations" />
+    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
+}
+export function OperaPanel() {
+  const [, bump] = useState(0);
+  const [sel, setSel] = useState('dash');
+  const [pi, setPi] = useState(0);
+  useEffect(() => {
+    const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };
+    window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f);
+  }, []);
+  const chip = (k: string, name: string, n?: number) => <button key={k} className={'op-chip' + (sel === k ? ' on' : '')} onClick={() => setSel(k)}>{name}{n ? ' ' + n : ''}</button>;
+  const closeList = (lt: string) => () => { delete lists[lt]; bump((n) => n + 1); };
+  const pg = pages[Math.min(pi, pages.length - 1)];
+  return <div><div className="op-chips">{chip('dash', 'Dashboard')}{chip('arrivals', 'Arrivals', lists.arrivals?.rows.length)}{chip('departures', 'Departures', lists.departures?.rows.length)}{chip('inhouse', 'In house', lists.inhouse?.rows.length)}{chip('pages', 'Pages', pages.length)}</div>
+    {sel === 'dash' ? <DashCard /> : null}
+    {['arrivals', 'departures', 'inhouse'].includes(sel) ? (lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} /> : <section className="op-card"><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>) : null}
+    {sel === 'pages' ? (pg ? <div>{pages.length > 1 ? <div className="op-chips">{pages.map((x, i) => <button key={x.key} className={'op-chip' + (i === pi ? ' on' : '')} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}<PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); }} /></div> : <section className="op-card"><p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p></section>) : null}
+  </div>;
 }
