@@ -143,8 +143,26 @@ function pageAsList(p: any): any {
   }
   return null;
 }
+function acceptSpecial(p: any): boolean {
+  const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined);
+  if (p.pageKind === 'reservation' && p.reservation && typeof p.reservation === 'object') {
+    const r = p.reservation; const s = (k: string, m = 120) => lstr(r[k], m);
+    const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12) };
+    const pg: any = { kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
+    window.dispatchEvent(new Event('hub-page')); return true;
+  }
+  if (p.pageKind === 'rateinfo' && Array.isArray(p.dailyRates)) {
+    const days = p.dailyRates.slice(0, 400).filter((x: any) => x && typeof x === 'object').map((x: any) => ({ date: lstr(x.date, 20), rate: lstr(x.rate, 30), rateNum: n(x.rateNum) }));
+    const pg: any = { kind: 'rateinfo', days, title: 'Rate info', key: 'rate|' + lstr(p.confirmation || (p.reservation && p.reservation.confirmation), 30), at: Date.now() };
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
+    window.dispatchEvent(new Event('hub-page')); return true;
+  }
+  return false;
+}
 function acceptPage(p: any, noList?: boolean): boolean {
   if (!p || p.type !== 'opera-page') return false;
+  if (acceptSpecial(p)) return true;
   const asList = noList ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
@@ -361,6 +379,43 @@ function PageV2({ p, close }: { p: any; close: () => void }) {
     {orphan.map(([t, i]) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }
+
+const copyText = async (t: string) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; } catch (x) { return false; } } };
+function ResView({ p, close }: { p: any; close: () => void }) {
+  const r = p.res; const [msg, setMsg] = useState('');
+  const over = typeof r.balanceNum === 'number' && typeof r.creditLimitNum === 'number' && r.creditLimitNum > 0 && r.balanceNum > r.creditLimitNum;
+  const rc = pages.find((x) => x.kind === 'rateinfo'); const ch = rc ? rateChanges(rc.days) : [];
+  const rows: [string, string][] = ([['Stay', [r.arrival, r.departure].filter(Boolean).join(' to ') + (r.nights ? ' · ' + r.nights + ' nights' : '')], ['Guests', (r.adults ? r.adults + ' adults' : '') + (r.children && r.children !== '0' ? ', ' + r.children + ' children' : '')], ['Room type', r.roomType], ['Rate', [r.rate, r.rateCode && 'code ' + r.rateCode].filter(Boolean).join(' · ')], ['Booked via', [r.source, r.market].filter(Boolean).join(' · ')], ['Company', r.company], ['Status', r.status], ['Arrival time', r.eta], ['Departure time', r.etd], ['VIP', r.vip], ['Membership', [r.membership, r.membershipLevel].filter(Boolean).join(' · ')], ['Nationality', r.nationality], ['Email', r.email], ['Special requests', r.specialRequests], ['Payment type', r.payment]] as [string, string][]).filter((x) => x[1]);
+  const doCopy = async (what: string, v: string) => setMsg((await copyText(v)) ? what + ' copied' : 'Copy failed. Press and hold the text instead.');
+  return <section className="d-res">
+    <div className="op-h"><h1 className="d-h1">{r.room ? 'Room ' + r.room : 'Reservation'}</h1><button className="op-x" onClick={close}>Close</button></div>
+    <p className="d-sub">{r.confirmation ? 'Confirmation ' + r.confirmation : ''}</p>
+    {over ? <div className="d-alert r">Balance {r.balance} is over the credit limit {r.creditLimit}.</div> : null}
+    {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
+    <div className="d-grp"><span>Guest and stay</span></div>
+    {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
+    {(r.balance || r.creditLimit) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}</div> : null}
+    <div className="d-btnrow">{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
+    {msg ? <p className="st-m">{msg}</p> : null}
+    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload this page. Never uploaded, never saved to the cloud or in backups.</p>
+  </section>;
+}
+const rateChanges = (days: any[]) => { const out: any[] = []; for (let i = 1; i < days.length; i++) { const a = days[i - 1].rateNum, b = days[i].rateNum; if (typeof a === 'number' && typeof b === 'number' && a !== b) out.push({ date: days[i].date, diff: Math.round((b - a) * 100) / 100 }); } return out; };
+function RateView({ p, close }: { p: any; close: () => void }) {
+  const ch = rateChanges(p.days); const chBy: any = {}; ch.forEach((c) => { chBy[c.date] = c.diff; });
+  const nums = p.days.map((d: any) => d.rateNum).filter((x: any) => typeof x === 'number');
+  const rv = pages.find((x) => x.kind === 'reservation'); const rr = rv && rv.res.rateNum; const diffRes = typeof rr === 'number' ? p.days.filter((d: any) => typeof d.rateNum === 'number' && d.rateNum !== rr).length : 0;
+  return <section className="d-res">
+    <div className="op-h"><h1 className="d-h1">Rate info</h1><button className="op-x" onClick={close}>Close</button></div>
+    <p className="d-sub">{p.days.length} nights{nums.length ? ' · lowest ' + nf(Math.min(...nums)) + ' · highest ' + nf(Math.max(...nums)) : ''}</p>
+    {ch.length ? <div className="d-alert a">The rate changes between days: {ch.length} {ch.length === 1 ? 'time' : 'times'}.</div> : <div className="d-alert g">Same rate every night.</div>}
+    {diffRes ? <div className="d-alert a">{diffRes} {diffRes === 1 ? 'night differs' : 'nights differ'} from the reservation rate ({nf(rr)}).</div> : null}
+    <div className="d-grp"><span>Date</span><span>Rate</span></div>
+    {p.days.map((d: any, i: number) => <div className="d-kv" key={i}><span>{d.date}</span><b>{d.rate || '-'}{chBy[d.date] !== undefined ? <i className={'d-chg ' + (chBy[d.date] > 0 ? 'up' : 'dn')}>{chBy[d.date] > 0 ? '▲ +' : '▼ -'}{nf(Math.abs(chBy[d.date]))}</i> : null}</b></div>)}
+    <p className="st-m">Kept in memory on this device only.</p>
+  </section>;
+}
+
 function PageView({ p, close }: { p: any; close: () => void }) {
   if (p.v2) return <PageV2 p={p} close={close} />;
   const secs = React.useMemo(() => flatItems([...p.fields, ...p.tiles]), [p]); // same order as OPERA sent them
@@ -430,14 +485,14 @@ export function OperaPanel() {
   const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
-  if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}<PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} /></div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
+  if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[];
   const dep = L('departures'), arr = L('arrivals'), inh = L('inhouse');
   const dueAll = [...dep, ...inh].filter(dueRow); const depDue = dep.filter(dueRow);
   const hour = dep.filter(hourRow); const over = [...dep, ...arr, ...inh].filter(isOver);
   const d = loadDash(); const vip = d && d.vip && typeof d.vip.arrivals === 'number' ? d.vip.arrivals : 0;
-  const rateN = pages.filter((x) => (x.rateCmp && x.rateCmp.changed && x.rateCmp.changed.length) || (x.rates && (x.rates.changes || []).some((c: any) => c.kind === 'night-to-night'))).length;
+  const rateN = pages.filter((x) => (x.kind === 'rateinfo' && rateChanges(x.days).length > 0) || (x.kind !== 'rateinfo' && x.kind !== 'reservation' && ((x.rateCmp && x.rateCmp.changed && x.rateCmp.changed.length) || (x.rates && (x.rates.changes || []).some((c: any) => c.kind === 'night-to-night'))))).length;
   type A = { c: string; t: string; s: string; n: number; to: string; f: string };
   const acts: A[] = [];
   if (over.length) acts.push({ c: 'r', t: 'Over credit limit', s: roomsOf(over), n: over.length, to: dep.some(isOver) ? 'departures' : arr.some(isOver) ? 'arrivals' : 'inhouse', f: 'due' });
