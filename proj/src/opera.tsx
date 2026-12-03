@@ -317,7 +317,7 @@ export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
 function CreditBlock({ c }: { c: any }) {
   if (!c || (!c.creditLimit && c.creditLimitNum === null && !c.paymentType)) return null;
   const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : '';
-  return <div className="op-sec"><h4>Credit</h4>{c.overLimit ? <p className="op-warn">Balance {c.balance || money(c.balanceNum || 0)} is over the credit limit {c.creditLimit || money(c.creditLimitNum || 0)}{diff ? ' by ' + diff + ' AED' : ''}.</p> : null}<PairGrid pairs={[{ label: 'Credit limit', value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : '-'), type: 'amount' }, { label: 'Balance', value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : '-'), type: 'amount' }, ...(c.paymentType ? [{ label: 'Payment type', value: c.paymentType }] : [])]} /></div>;
+  return <div className="op-sec"><h4>Money</h4>{c.overLimit ? <p className="op-warn">Balance {c.balance || money(c.balanceNum || 0)} is over the credit limit {c.creditLimit || money(c.creditLimitNum || 0)}{diff ? ' by ' + diff + ' AED' : ''}.</p> : null}<PairGrid pairs={[{ label: 'Credit limit', value: c.creditLimit || (c.creditLimitNum !== null ? money(c.creditLimitNum) : '-'), type: 'amount' }, { label: 'Balance', value: c.balance || (c.balanceNum !== null ? money(c.balanceNum) : '-'), type: 'amount' }, ...(c.paymentType ? [{ label: 'Payment type', value: c.paymentType }] : [])]} /></div>;
 }
 function PageV2({ p, close }: { p: any; close: () => void }) {
   const seen: any = {};
@@ -359,36 +359,85 @@ const pnum = (s: any) => { const n = parseFloat(String(s ?? '').replace(/[^\d.\-
 const isOver = (x: any) => { if (x.overLimit === true) return true; const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); const c = typeof x.creditLimitNum === 'number' ? x.creditLimitNum : pnum(x.creditLimit); return b !== null && c !== null && c > 0 && b > c; };
 const LH = ['Room', 'Balance', 'Credit Limit', 'Rate', 'ETD', 'Company', 'Name', 'Confirmation', 'Adults', 'Children', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Arrival', 'Departure', 'Property'];
 const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
-function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
-  const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
-  const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
-  const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const [more, setMore] = useState(false);
-  const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
-  const hasCL = r.some((x: any) => x.creditLimit || typeof x.creditLimitNum === 'number');
-  const tbl = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: r.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key]) + (c.key === 'balance' && isOver(x) ? ' · Over limit' : '')))) } : { headers: hasCL ? LH : LH.filter((h) => h !== 'Credit Limit'), leadingExtraCols: 0, rows: r.map((x: any) => [x.room, isOver(x) ? x.balance + ' · Over limit' : x.balance, ...(hasCL ? [x.creditLimit] : []), x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
-  return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
-    <div className="op-grid">{r.some(isOver) ? <div className="op-t"><small>Over credit limit</small><b>{r.filter(isOver).length}</b></div> : null}<div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
-    <RatesCard r={l.rates} />
-    {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
-    <TableView t={tbl} i={0} title="Reservations" />
-    {cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}
-    <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p></section>;
+const hhmm = (s: any) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i); if (!m) return null; let h = +m[1]; const mi = +m[2]; if (m[3]) { const pm = /pm/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return h * 60 + mi; };
+const dueRow = (x: any) => { const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); return (b !== null && b > 0) || isOver(x); };
+const hourRow = (x: any) => { const t = hhmm(x.etd); if (t === null) return false; const n = new Date(); const now = n.getHours() * 60 + n.getMinutes(); return t >= now && t <= now + 60; };
+const FLT: any = { all: () => true, due: dueRow, hour: hourRow };
+const roomsOf = (rows: any[], n = 4) => rows.slice(0, n).map((x) => x.room).filter(Boolean).join(', ') + (rows.length > n ? ' +' + (rows.length - n) : '');
+function ListRow({ x }: { x: any }) {
+  const due = dueRow(x);
+  return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}</small></div>
+    <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
+function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
+  const r: any[] = l.rows; const [tbl, setTbl] = useState(false); const [more, setMore] = useState(false);
+  const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length;
+  const shownRows = r.filter(FLT[flt] || FLT.all);
+  const due = shownRows.filter(dueRow), rest = shownRows.filter((x) => !dueRow(x));
+  const cols = listCols[lt] && listCols[lt].length ? listCols[lt] : null; const shown = cols ? cols.filter((c: any) => more || !c.more) : null;
+  const hasCL = r.some((x: any) => x.creditLimit || typeof x.creditLimitNum === 'number');
+  const tb = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: shownRows.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key]) + (c.key === 'balance' && isOver(x) ? ' · Over limit' : '')))) } : { headers: hasCL ? LH : LH.filter((h) => h !== 'Credit Limit'), leadingExtraCols: 0, rows: shownRows.map((x: any) => [x.room, isOver(x) ? x.balance + ' · Over limit' : x.balance, ...(hasCL ? [x.creditLimit] : []), x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property]) };
+  const sum = (k: string) => r.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
+    <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
+    <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
+    <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour]].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
+    {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>
+      {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} />)}</div> : null}
+      {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} />)}</div> : null}
+      {!shownRows.length ? <p className="st-m">Nothing matches this filter.</p> : null}</div>}
+    <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p>
+    <button className="op-x" onClick={close}>Close this list</button></section>;
+}
+const ago = (t: number) => { const a = Date.now() - t; return a < 60000 ? 'just now' : a < 3600000 ? Math.round(a / 60000) + ' min ago' : a < 86400000 ? Math.round(a / 3600000) + ' h ago' : Math.round(a / 86400000) + ' d ago'; };
 export function OperaPanel() {
   const [, bump] = useState(0);
-  const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'dash'; });
-  const [pi, setPi] = useState(0);
+  const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'now'; });
+  const [flt, setFlt] = useState('all'); const [pi, setPi] = useState(0);
   useEffect(() => {
     const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };
-    window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f);
+    window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); };
   }, []);
-  const chip = (k: string, name: string, n?: number) => <button key={k} className={'op-chip' + (sel === k ? ' on' : '')} onClick={() => setSel(k)}>{name}{n ? ' ' + n : ''}</button>;
-  const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); bump((n) => n + 1); };
-  const pg = pages[Math.min(pi, pages.length - 1)];
-  const overN = Object.keys(lists).reduce((a, k) => a + lists[k].rows.filter(isOver).length, 0);
-  return <div>{overN ? <div className="op-strip"><span><b>{overN}</b> over credit limit</span></div> : null}<div className="op-chips">{chip('dash', 'Dashboard')}{chip('arrivals', 'Arrivals', lists.arrivals?.rows.length)}{chip('departures', 'Departures', lists.departures?.rows.length)}{chip('inhouse', 'In house', lists.inhouse?.rows.length)}{chip('pages', 'Pages', pages.length)}</div>
-    {sel === 'dash' ? <DashCard /> : null}
-    {['arrivals', 'departures', 'inhouse'].includes(sel) ? (lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} /> : <section className="op-card"><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>) : null}
-    {sel === 'pages' ? (pg ? <div>{pages.length > 1 ? <div className="op-chips">{pages.map((x, i) => <button key={x.key} className={'op-chip' + (i === pi ? ' on' : '')} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}<PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); }} /></div> : <section className="op-card"><p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p></section>) : null}
-  </div>;
+  const go = (k: string, f = 'all') => { setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
+  const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); setSel('now'); bump((n) => n + 1); };
+  if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
+  if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
+  if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}<PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} /></div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
+  // ---- Now screen: what needs you first
+  const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[];
+  const dep = L('departures'), arr = L('arrivals'), inh = L('inhouse');
+  const dueAll = [...dep, ...inh].filter(dueRow); const depDue = dep.filter(dueRow);
+  const hour = dep.filter(hourRow); const over = [...dep, ...arr, ...inh].filter(isOver);
+  const d = loadDash(); const vip = d && d.vip && typeof d.vip.arrivals === 'number' ? d.vip.arrivals : 0;
+  const rateN = pages.filter((x) => (x.rateCmp && x.rateCmp.changed && x.rateCmp.changed.length) || (x.rates && (x.rates.changes || []).some((c: any) => c.kind === 'night-to-night'))).length;
+  type A = { c: string; t: string; s: string; n: number; to: string; f: string };
+  const acts: A[] = [];
+  if (over.length) acts.push({ c: 'r', t: 'Over credit limit', s: roomsOf(over), n: over.length, to: dep.some(isOver) ? 'departures' : arr.some(isOver) ? 'arrivals' : 'inhouse', f: 'due' });
+  if (depDue.length) acts.push({ c: 'r', t: 'Balances due on departures', s: roomsOf(depDue), n: depDue.length, to: 'departures', f: 'due' });
+  if (hour.length) acts.push({ c: 'y', t: 'Departing in the next hour', s: 'Next: ' + hour[0].room + (hour[0].etd ? ' at ' + hour[0].etd : ''), n: hour.length, to: 'departures', f: 'hour' });
+  if (vip) acts.push({ c: 'b', t: 'VIP arrivals', s: 'From the OPERA dashboard', n: vip, to: 'dash', f: 'all' });
+  if (rateN) acts.push({ c: 'y', t: 'Rate changed since last read', s: 'Open the reservation page', n: rateN, to: 'pages', f: 'all' });
+  const inhDue = inh.filter(dueRow).length; if (inhDue && !over.length) acts.push({ c: 'y', t: 'In-house balances', s: roomsOf(inh.filter(dueRow)), n: inhDue, to: 'inhouse', f: 'due' });
+  const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x: any) => x.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
+  const last = times.length ? Math.max(...times) : 0;
+  const num = (x: any) => (typeof x === 'number' ? nf(x) : '-');
+  const p = (d && d.projections) || {}; const occ = p.occupiedTonight || {}; const a = (d && d.arrivals) || {}; const h = (d && d.inHouse) || {}; const dp = (d && d.departures) || {};
+  const cnt = (o: any) => (o && typeof o.rooms === 'number' ? o.rooms : undefined);
+  const depN = dep.length || cnt(dp.expected); const arrN = arr.length || a.expected; const inhN = inh.length || h.rooms;
+  return <section className="d-sec">
+    <h1 className="d-h1">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h1>
+    <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p>
+    <div className="d-cols"><div>
+      <div className="d-grp"><span>Needs action now</span></div>
+      {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to, x.f)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA.</p>}
+    </div><div>
+      <div className="d-grp"><span>Today</span></div>
+      <div className="d-stats"><button onClick={() => go('arrivals')}><small>Arrivals</small><b>{num(arrN)}</b></button><button onClick={() => go('departures')}><small>Departures</small><b>{num(depN)}</b></button><button onClick={() => go('inhouse')}><small>In house</small><b>{num(inhN)}</b></button></div>
+      <div className="d-stats two"><button onClick={() => go('dash')}><small>Rooms tonight</small><b>{num(occ.rooms)}</b></button><button onClick={() => go('dash')}><small>ADR</small><b>{num(p.adr)}</b></button><button onClick={() => go('dash')}><small>RevPAR</small><b>{num(p.revpar)}</b></button></div>
+      <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
+      {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
+    </div></div></section>;
 }

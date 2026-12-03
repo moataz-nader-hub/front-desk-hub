@@ -35974,7 +35974,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const cap3 = typeof d.capturedAt === "number" ? d.capturedAt : d.capturedAt ? Date.parse(d.capturedAt) : d.receivedAt;
     const age = isFinite(cap3) ? Date.now() - cap3 : Infinity;
     const stale = age > 3 * 36e5;
-    const ago2 = !isFinite(age) ? "unknown time" : age < 6e4 ? "just now" : age < 36e5 ? Math.round(age / 6e4) + " min ago" : age < 864e5 ? Math.round(age / 36e5) + " h ago" : Math.round(age / 864e5) + " d ago";
+    const ago3 = !isFinite(age) ? "unknown time" : age < 6e4 ? "just now" : age < 36e5 ? Math.round(age / 6e4) + " min ago" : age < 864e5 ? Math.round(age / 36e5) + " h ago" : Math.round(age / 864e5) + " d ago";
     const p = d.projections || {};
     const occ = p.occupiedTonight || {};
     const a = d.arrivals || {};
@@ -36008,7 +36008,7 @@ This typically indicates that your device does not have a healthy Internet conne
         d.property ? d.property + " \xB7 " : "",
         d.date ? d.date + " \xB7 " : "",
         "Captured ",
-        ago2
+        ago3
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: tiles.map(([k3, raw, txt4]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: k3 }),
@@ -36316,7 +36316,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (!c || !c.creditLimit && c.creditLimitNum === null && !c.paymentType) return null;
     const diff = c.overLimit && c.balanceNum !== null && c.creditLimitNum !== null ? money(c.balanceNum - c.creditLimitNum) : "";
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Credit" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Money" }),
       c.overLimit ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
         "Balance ",
         c.balance || money(c.balanceNum || 0),
@@ -36412,63 +36412,138 @@ This typically indicates that your device does not have a healthy Internet conne
   };
   var LH = ["Room", "Balance", "Credit Limit", "Rate", "ETD", "Company", "Name", "Confirmation", "Adults", "Children", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Arrival", "Departure", "Property"];
   var LTITLE = { arrivals: "Arrivals", departures: "Departures", inhouse: "In house" };
-  function ListView({ lt: lt3, l, close }) {
-    const r = l.rows;
-    const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
-    const rooms = new Set(r.map((x4) => x4.room).filter(Boolean)).size;
-    const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
-    const [more, setMore] = (0, import_react3.useState)(false);
-    const shown = cols ? cols.filter((c) => more || !c.more) : null;
-    const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
-    const tbl = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: r.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), leadingExtraCols: 0, rows: r.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-grid", children: [
-        r.some(isOver) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Over credit limit" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.filter(isOver).length })
-        ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: rooms })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Adults" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: sum2("adults") })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Children" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: sum2("children") })
+  var hhmm = (s) => {
+    const m = String(s || "").match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+    if (!m) return null;
+    let h = +m[1];
+    const mi = +m[2];
+    if (m[3]) {
+      const pm2 = /pm/i.test(m[3]);
+      if (pm2 && h < 12) h += 12;
+      if (!pm2 && h === 12) h = 0;
+    }
+    return h * 60 + mi;
+  };
+  var dueRow = (x4) => {
+    const b = typeof x4.balanceNum === "number" ? x4.balanceNum : pnum(x4.balance);
+    return b !== null && b > 0 || isOver(x4);
+  };
+  var hourRow = (x4) => {
+    const t = hhmm(x4.etd);
+    if (t === null) return false;
+    const n = /* @__PURE__ */ new Date();
+    const now = n.getHours() * 60 + n.getMinutes();
+    return t >= now && t <= now + 60;
+  };
+  var FLT = { all: () => true, due: dueRow, hour: hourRow };
+  var roomsOf = (rows, n = 4) => rows.slice(0, n).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n ? " +" + (rows.length - n) : "");
+  function ListRow({ x: x4 }) {
+    const due = dueRow(x4);
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-rn" + (due ? " due" : ""), children: x4.room || "-" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-nm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.name || "-" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+          x4.company || "No company",
+          x4.etd ? " \xB7 ETD " + x4.etd : ""
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: l.rates }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-am", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.balance || "0.00" }),
+        isOver(x4) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "d-badge", children: [
+          "Over limit",
+          x4.creditLimit ? " " + x4.creditLimit : ""
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.rate || "" })
+      ] })
+    ] });
+  }
+  function ListView({ lt: lt3, l, close, flt, setFlt, go: go2 }) {
+    const r = l.rows;
+    const [tbl, setTbl] = (0, import_react3.useState)(false);
+    const [more, setMore] = (0, import_react3.useState)(false);
+    const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length;
+    const shownRows = r.filter(FLT[flt] || FLT.all);
+    const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
+    const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
+    const shown = cols ? cols.filter((c) => more || !c.more) : null;
+    const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
+    const tb2 = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: shownRows.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), leadingExtraCols: 0, rows: shownRows.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
+    const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-tabs", children: ["arrivals", "departures", "inhouse"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: k3 === lt3 ? "on" : "", onClick: () => go2(k3), children: [
+        LTITLE[k3],
+        lists[k3] ? " " + lists[k3].rows.length : ""
+      ] }, k3)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("h1", { className: "d-h1", children: [
+        LTITLE[lt3],
+        " \xB7 ",
+        r.length
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "d-sub", children: [
+        new Set(r.map((x4) => x4.room).filter(Boolean)).size,
+        " rooms \xB7 ",
+        sum2("adults"),
+        " adults \xB7 ",
+        sum2("children"),
+        " ",
+        sum2("children") === 1 ? "child" : "children"
+      ] }),
       l.total && l.total > r.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
         r.length,
         " of ",
         l.total,
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tbl, i: 0, title: "Reservations" }),
-      cols && cols.some((c) => c.more) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setMore(!more), children: more ? "Fewer columns" : "More columns" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-filters", children: [
+        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour]].map(([k3, n, c]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
+          n,
+          k3 !== "all" ? " " + c : ""
+        ] }, k3)),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: tbl ? "on" : "", onClick: () => setTbl(!tbl), children: "Table" })
+      ] }),
+      tbl ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t: tb2, i: 0, title: "Reservations" }),
+        cols && cols.some((c) => c.more) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setMore(!more), children: more ? "Fewer columns" : "More columns" }) : null
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        due.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-grp", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Balance due" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: due.length })
+          ] }),
+          due.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListRow, { x: x4 }, "d" + i))
+        ] }) : null,
+        rest.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-grp", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: due.length ? "Everyone else" : "All" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: rest.length })
+          ] }),
+          rest.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListRow, { x: x4 }, "r" + i))
+        ] }) : null,
+        !shownRows.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Nothing matches this filter." }) : null
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
         "Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. ",
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: () => {
           clearNames();
           close();
         }, children: "Clear saved names" })
-      ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close this list" })
     ] });
   }
+  var ago = (t) => {
+    const a = Date.now() - t;
+    return a < 6e4 ? "just now" : a < 36e5 ? Math.round(a / 6e4) + " min ago" : a < 864e5 ? Math.round(a / 36e5) + " h ago" : Math.round(a / 864e5) + " d ago";
+  };
   function OperaPanel() {
     const [, bump] = (0, import_react3.useState)(0);
     const [sel, setSel] = (0, import_react3.useState)(() => {
       const k3 = lastKind;
       lastKind = "";
-      return k3 ? k3 === "page" ? "pages" : k3 : "dash";
+      return k3 ? k3 === "page" ? "pages" : k3 : "now";
     });
+    const [flt, setFlt] = (0, import_react3.useState)("all");
     const [pi, setPi] = (0, import_react3.useState)(0);
     (0, import_react3.useEffect)(() => {
       const f = () => {
@@ -36480,45 +36555,133 @@ This typically indicates that your device does not have a healthy Internet conne
         }
       };
       window.addEventListener("hub-page", f);
-      return () => window.removeEventListener("hub-page", f);
+      window.addEventListener(EVT, f);
+      return () => {
+        window.removeEventListener("hub-page", f);
+        window.removeEventListener(EVT, f);
+      };
     }, []);
-    const chip = (k3, name4, n) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "op-chip" + (sel === k3 ? " on" : ""), onClick: () => setSel(k3), children: [
-      name4,
-      n ? " " + n : ""
-    ] }, k3);
+    const go2 = (k3, f = "all") => {
+      setSel(k3);
+      setFlt(f);
+      window.scrollTo({ top: 0 });
+    };
     const closeList = (lt3) => () => {
       delete lists[lt3];
       persistNames();
+      setSel("now");
       bump((n) => n + 1);
     };
-    const pg2 = pages[Math.min(pi, pages.length - 1)];
-    const overN = Object.keys(lists).reduce((a, k3) => a + lists[k3].rows.filter(isOver).length, 0);
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-      overN ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-strip", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: overN }),
-        " over credit limit"
-      ] }) }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-chips", children: [
-        chip("dash", "Dashboard"),
-        chip("arrivals", "Arrivals", lists.arrivals?.rows.length),
-        chip("departures", "Departures", lists.departures?.rows.length),
-        chip("inhouse", "In house", lists.inhouse?.rows.length),
-        chip("pages", "Pages", pages.length)
-      ] }),
-      sel === "dash" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DashCard, {}) : null,
-      ["arrivals", "departures", "inhouse"].includes(sel) ? lists[sel] ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListView, { lt: sel, l: lists[sel], close: closeList(sel) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "op-card", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+    if (["arrivals", "departures", "inhouse"].includes(sel)) return lists[sel] ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ListView, { lt: sel, l: lists[sel], close: closeList(sel), flt, setFlt, go: go2 }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
         "No ",
         LTITLE[sel].toLowerCase(),
         " list yet. Open that list in OPERA and send it."
-      ] }) }) : null,
-      sel === "pages" ? pg2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        pages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-chips", children: pages.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-chip" + (i === pi ? " on" : ""), onClick: () => setPi(i), children: (x4.title || "Page").slice(0, 22) }, x4.key)) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageView, { p: pg2, close: () => {
-          pages.splice(pi, 1);
-          setPi(0);
-          bump((n) => n + 1);
-        } })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "op-card", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No captured pages yet. Open any OPERA report or page and send it." }) }) : null
+      ] })
+    ] });
+    if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DashCard, {})
+    ] });
+    if (sel === "pages") {
+      const pg2 = pages[Math.min(pi, pages.length - 1)];
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+        pg2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+          pages.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-filters", children: pages.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: i === pi ? "on" : "", onClick: () => setPi(i), children: (x4.title || "Page").slice(0, 22) }, x4.key)) }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageView, { p: pg2, close: () => {
+            pages.splice(pi, 1);
+            setPi(0);
+            bump((n) => n + 1);
+            if (!pages.length) setSel("now");
+          } })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "No captured pages yet. Open any OPERA report or page and send it." })
+      ] });
+    }
+    const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
+    const dep = L3("departures"), arr = L3("arrivals"), inh = L3("inhouse");
+    const dueAll = [...dep, ...inh].filter(dueRow);
+    const depDue = dep.filter(dueRow);
+    const hour = dep.filter(hourRow);
+    const over = [...dep, ...arr, ...inh].filter(isOver);
+    const d = loadDash();
+    const vip = d && d.vip && typeof d.vip.arrivals === "number" ? d.vip.arrivals : 0;
+    const rateN = pages.filter((x4) => x4.rateCmp && x4.rateCmp.changed && x4.rateCmp.changed.length || x4.rates && (x4.rates.changes || []).some((c) => c.kind === "night-to-night")).length;
+    const acts = [];
+    if (over.length) acts.push({ c: "r", t: "Over credit limit", s: roomsOf(over), n: over.length, to: dep.some(isOver) ? "departures" : arr.some(isOver) ? "arrivals" : "inhouse", f: "due" });
+    if (depDue.length) acts.push({ c: "r", t: "Balances due on departures", s: roomsOf(depDue), n: depDue.length, to: "departures", f: "due" });
+    if (hour.length) acts.push({ c: "y", t: "Departing in the next hour", s: "Next: " + hour[0].room + (hour[0].etd ? " at " + hour[0].etd : ""), n: hour.length, to: "departures", f: "hour" });
+    if (vip) acts.push({ c: "b", t: "VIP arrivals", s: "From the OPERA dashboard", n: vip, to: "dash", f: "all" });
+    if (rateN) acts.push({ c: "y", t: "Rate changed since last read", s: "Open the reservation page", n: rateN, to: "pages", f: "all" });
+    const inhDue = inh.filter(dueRow).length;
+    if (inhDue && !over.length) acts.push({ c: "y", t: "In-house balances", s: roomsOf(inh.filter(dueRow)), n: inhDue, to: "inhouse", f: "due" });
+    const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x4) => x4.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
+    const last = times.length ? Math.max(...times) : 0;
+    const num5 = (x4) => typeof x4 === "number" ? nf(x4) : "-";
+    const p = d && d.projections || {};
+    const occ = p.occupiedTonight || {};
+    const a = d && d.arrivals || {};
+    const h = d && d.inHouse || {};
+    const dp2 = d && d.departures || {};
+    const cnt = (o) => o && typeof o.rooms === "number" ? o.rooms : void 0;
+    const depN = dep.length || cnt(dp2.expected);
+    const arrN = arr.length || a.expected;
+    const inhN = inh.length || h.rooms;
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { className: "d-h1", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-cols", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Needs action now" }) }),
+          acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to, x4.f), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", { className: "d-dot " + x4.c }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "d-t", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.t }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.s })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "d-n", children: x4.n }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "d-chev", children: "\u203A" })
+          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIP arrivals and rate changes show up here after you send lists from OPERA." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: "Today" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-stats", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("arrivals"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Arrivals" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(arrN) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("departures"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Departures" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(depN) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("inhouse"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "In house" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(inhN) })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "d-stats two", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms tonight" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(occ.rooms) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "ADR" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(p.adr) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { onClick: () => go2("dash"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "RevPAR" }),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: num5(p.revpar) })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
+          pages.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
+            "Captured pages \xB7 ",
+            pages.length,
+            " \u203A"
+          ] }) : null
+        ] })
+      ] })
     ] });
   }
 
@@ -36658,7 +36821,7 @@ This typically indicates that your device does not have a healthy Internet conne
       note ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-toast", children: note }) : null
     ] });
   }
-  var ago = (t) => {
+  var ago2 = (t) => {
     if (!t) return "never";
     const m = Math.round((Date.now() - t) / 6e4);
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
@@ -36703,7 +36866,7 @@ This typically indicates that your device does not have a healthy Internet conne
         list.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "st-card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: x4.email || x4.uid }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: ago(x4.lastSeen) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: ago2(x4.lastSeen) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Role" }),
@@ -36752,7 +36915,7 @@ This typically indicates that your device does not have a healthy Internet conne
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("b", { children: [
             x4.action,
             " \xB7 ",
-            ago(x4.ts)
+            ago2(x4.ts)
           ] })
         ] }, x4.id)),
         !logs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "Nothing logged yet." }) : null
