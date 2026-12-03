@@ -36067,7 +36067,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const e6 = p.ext;
       const t = typeof e6.readAt === "number" ? e6.readAt : Date.parse(e6.readAt || "");
       const n = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
-      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20) };
+      listExt[lt3] = { v: sstr(e6.version, 20), t: isNaN(t) ? 0 : t, name: n(e6.filledName), room: n(e6.filledRoom), total: rows.length, fill: e6.fill && typeof e6.fill === "object" ? Object.fromEntries(Object.entries(e6.fill).slice(0, 20).filter(([k3, v]) => typeof v === "number").map(([k3, v]) => [sstr(k3, 20), v])) : null, pj: e6.partnerJoin && typeof e6.partnerJoin === "object" ? Object.fromEntries(Object.entries(e6.partnerJoin).slice(0, 10).map(([k3, v]) => [sstr(k3, 20), typeof v === "number" ? v : sstr(v, 60)])) : null, hs: sstr(e6.hscroll, 20), mh: typeof e6.matchedHeaders === "number" ? e6.matchedHeaders : void 0, hc: typeof e6.headerCount === "number" ? e6.headerCount : void 0, ht: Array.isArray(e6.headerTexts) ? e6.headerTexts.slice(0, 60).map((x4) => sstr(x4, 40)) : void 0 };
     } else if (lt3 !== "unknown") delete listExt[lt3];
     const lrates = cleanRates(p.rates);
     if (lt3 === "unknown") {
@@ -37093,7 +37093,14 @@ This typically indicates that your device does not have a healthy Internet conne
       if (e6.name !== void 0) parts.push("names " + e6.name + "/" + e6.total);
       if (e6.room !== void 0) parts.push("rooms " + e6.room + "/" + e6.total);
     }
+    if (e6.mh !== void 0 && e6.hc !== void 0) parts.push("headers matched " + e6.mh + " of " + e6.hc);
     return parts.join(" \xB7 ");
+  };
+  var diagText = (lt3) => {
+    const e6 = listExt[lt3];
+    if (!e6) return "";
+    const L3 = lists[lt3];
+    return ["Front Desk Hub extension diagnostics (no guest data)", "List: " + lt3, "Extension: " + (e6.v || "?"), "Rows: " + (L3 ? L3.rows.length : e6.total) + (L3 && L3.total ? " of " + L3.total : ""), extLine(lt3), extMore(lt3), e6.ht ? "Header texts: " + e6.ht.join(" | ") : ""].filter(Boolean).join("\n");
   };
   var extMore = (lt3) => {
     const e6 = listExt[lt3];
@@ -37175,6 +37182,12 @@ This typically indicates that your device does not have a healthy Internet conne
       l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
       extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-ext", children: [
         extLine(lt3),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "op-more", onClick: () => {
+          try {
+            navigator.clipboard.writeText(diagText(lt3));
+          } catch (x4) {
+          }
+        }, children: "Copy diagnostics" }),
         extMore(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "More" }),
           extMore(lt3)
