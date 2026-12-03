@@ -299,6 +299,7 @@ function useNotesPull(upd, Sref) {
 
 import { ShoghliAI } from './shoghliai';
 import { LookHotspot, ExitHotspot } from './look';
+import './sync2';
 export function Shell() {
   const { S, upd, saved } = useShellState();
   const Sref = useRef(S); useEffect(() => { Sref.current = S; });

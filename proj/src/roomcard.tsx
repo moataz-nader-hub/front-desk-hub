@@ -17,7 +17,8 @@ const digitsOf = (s) => toAsciiDigits(s).replace(/\D/g, '');
 
 const rk0 = (v) => String(v || '').replace(/^0+(?=\d)/, '');
 const hkOf = (room) => { const out = []; ['inhouse', 'arrivals', 'departures'].forEach((k) => { const L = lists[k]; if (!L) return; (L.baseRows || L.rows || []).concat(L.ciRows || []).forEach((r) => { if (r.roomStatus && rk0(r.room) === room && !out.includes(r.roomStatus)) out.push(r.roomStatus); }); }); return out; };
-const coChat = (room) => { const c = chatData.cur; return c && Array.isArray(c.checkoutRooms) && c.checkoutRooms.includes(room) ? [1] : []; };
+const coChat = (room) => { const c = chatData.cur; return (c && Array.isArray(c.checkoutRooms) && c.checkoutRooms.includes(room)) || remoteCo.rooms.includes(room) ? [1] : []; };
+import { remoteCo } from './sync2';
 const Row = ({ k, v }) => v === undefined || v === '' || v === null ? null : <div className="hub-meta"><b>{k}:</b> {String(v)}</div>;
 
 function Rec({ r, kind }) {

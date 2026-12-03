@@ -40,3 +40,5 @@ export function ReportsChecklist() {
     <p className="st-m">Only the report kind and counts are remembered, on this device, for 3 days.</p>
   </div>;
 }
+export const reportsForSync = () => rd().k;
+export function mergeReports(k: any): number { if (!k || typeof k !== 'object') return 0; const o = rd(); let c = 0; Object.keys(k).slice(0, 20).forEach((x) => { const v = k[x]; if (!v || typeof v.t !== 'number') return; if (o.k[x] && o.k[x].t >= v.t) return; o.k[x] = { t: v.t, day: String(v.day || '').slice(0, 12), label: String(v.label || '').slice(0, 120) }; c++; }); if (c) wr(o); return c; }

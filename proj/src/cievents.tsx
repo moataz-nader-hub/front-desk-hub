@@ -41,3 +41,6 @@ export function CheckedInToday() {
     {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}
   </div>;
 }
+// Device sync: room facts only. det (reservation details) never leaves the device.
+export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: r.key, confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const o = evStore.rows[r.key]; if (o && (o.confirmed || !r.confirmed)) return; evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
