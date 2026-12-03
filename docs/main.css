@@ -4864,3 +4864,11 @@ body,
   display: block;
   margin: 4px 0 0;
 }
+.d-res table {
+  font-size: 12.5px;
+}
+.d-res th,
+.d-res td {
+  padding: 8px 6px !important;
+  white-space: nowrap;
+}

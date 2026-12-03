@@ -36203,7 +36203,11 @@ This typically indicates that your device does not have a healthy Internet conne
       const r = p.reservation;
       const s = (k3, m = 120) => lstr(r[k3], m);
       const res = { confirmation: s("confirmation", 30), arrival: s("arrival", 30), departure: s("departure", 30), nights: s("nights", 6), adults: s("adults", 4), children: s("children", 4), roomType: s("roomType", 20), room: s("room", 8), rateCode: s("rateCode", 30), rate: s("rate", 30), rateNum: n(r.rateNum), balance: s("balance", 30), balanceNum: n(r.balanceNum), creditLimit: s("creditLimit", 30), creditLimitNum: n(r.creditLimitNum), payment: s("payment", 40), membership: s("membership", 40), membershipLevel: s("membershipLevel", 30), email: s("email", 120), specialRequests: s("specialRequests", 300), nationality: s("nationality", 60), vip: s("vip", 20), company: s("company", 80), source: s("source", 40), market: s("market", 40), status: s("status", 30), eta: s("eta", 12), etd: s("etd", 12), guestName: s("guestName", 80), phone: s("phone", 40), countryCode: s("countryCode", 4), totalCost: s("totalCost", 30), totalCostNum: n(r.totalCostNum), depositPayments: s("depositPayments", 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s("travelAgent", 80), roomTypeToCharge: s("roomTypeToCharge", 20), fixedRate: s("fixedRate", 30), membershipType: s("membershipType", 40), membershipNumber: s("membershipNumber", 30), acdcCard: s("acdcCard", 30), tarsRef: s("tarsRef", 40), gdsLocator: s("gdsLocator", 40), mainCro: s("mainCro", 40), subCro: s("subCro", 40), overLimit: r.overLimit === true, arrivalDate: s("arrivalDate", 12), departureDate: s("departureDate", 12) };
-      const pg2 = { kind: "reservation", res, title: "Reservation" + (res.room ? " " + res.room : ""), key: "res|" + (res.confirmation || res.room || "x"), at: Date.now() };
+      const ri2 = p.rateInfo && typeof p.rateInfo === "object" ? p.rateInfo : null;
+      const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
+      const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x4) => lstr(x4, 40)).filter(Boolean);
+      const rinfo = ri2 ? { rows: (Array.isArray(ri2.rows) ? ri2.rows : []).slice(0, 400).map((x4) => ({ date: lstr(x4 && x4.date, 20), rateCode: lstr(x4 && x4.rateCode, 30), package: lstr(x4 && x4.package, 60), subTotal: lstr(x4 && x4.subTotal, 30), amount: lstr(x4 && x4.amount, 30) })), sumAmount: n(ri2.sumAmount), totalCost: lstr(ri2.totals && ri2.totals.totalCost, 30), sumOk: ri2.sumMatchesTotal === false ? false : ri2.sumMatchesTotal === true ? true : null } : null;
+      const pg2 = { parent, links, rinfo, kind: "reservation", res, title: "Reservation" + (res.room ? " " + res.room : ""), key: "res|" + (res.confirmation || res.room || "x"), at: Date.now() };
       const ix2 = pages.findIndex((x4) => x4.key === pg2.key);
       if (ix2 >= 0) pages.splice(ix2, 1);
       pages.unshift(pg2);
@@ -36785,7 +36789,10 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "d-h1", children: r.room ? "Room " + r.room : "Reservation" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: r.confirmation ? "Confirmation " + r.confirmation : "" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "d-sub", children: [
+        r.confirmation ? "Confirmation " + r.confirmation : "",
+        p.parent ? " \xB7 From " + p.parent : ""
+      ] }),
       over ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-alert r", children: [
         "Balance ",
         r.balance,
@@ -36821,6 +36828,37 @@ This typically indicates that your device does not have a healthy Internet conne
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Deposit payments" }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: r.depositPayments })
         ] }) : null
+      ] }) : null,
+      p.rinfo && p.rinfo.rows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "d-grp", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "Daily rates (Rate info)" }) }),
+        p.rinfo.sumOk === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-alert a", children: [
+          "The daily amounts add up to ",
+          p.rinfo.sumAmount !== void 0 ? p.rinfo.sumAmount.toFixed(2) : "?",
+          ", not the total cost ",
+          p.rinfo.totalCost || "",
+          ". Check the rate popup in OPERA."
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Date" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Rate code" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Package" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Sub total" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Amount" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: p.rinfo.rows.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.date }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.rateCode }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.package }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.subTotal }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: x4.amount })
+          ] }, i)) })
+        ] }) })
+      ] }) : null,
+      p.links && p.links.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
+        "Sections available in OPERA: ",
+        p.links.join(", "),
+        "."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-btnrow", children: [
         r.phone ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { onClick: () => doCopy("Phone", r.phone), children: "Copy phone" }) : null,

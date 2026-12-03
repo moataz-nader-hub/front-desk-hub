@@ -148,7 +148,11 @@ function acceptSpecial(p: any): boolean {
   if (p.pageKind === 'reservation' && p.reservation && typeof p.reservation === 'object') {
     const r = p.reservation; const s = (k: string, m = 120) => lstr(r[k], m);
     const res: any = { confirmation: s('confirmation', 30), arrival: s('arrival', 30), departure: s('departure', 30), nights: s('nights', 6), adults: s('adults', 4), children: s('children', 4), roomType: s('roomType', 20), room: s('room', 8), rateCode: s('rateCode', 30), rate: s('rate', 30), rateNum: n(r.rateNum), balance: s('balance', 30), balanceNum: n(r.balanceNum), creditLimit: s('creditLimit', 30), creditLimitNum: n(r.creditLimitNum), payment: s('payment', 40), membership: s('membership', 40), membershipLevel: s('membershipLevel', 30), email: s('email', 120), specialRequests: s('specialRequests', 300), nationality: s('nationality', 60), vip: s('vip', 20), company: s('company', 80), source: s('source', 40), market: s('market', 40), status: s('status', 30), eta: s('eta', 12), etd: s('etd', 12), guestName: s('guestName', 80), phone: s('phone', 40), countryCode: s('countryCode', 4), totalCost: s('totalCost', 30), totalCostNum: n(r.totalCostNum), depositPayments: s('depositPayments', 30), depositPaymentsNum: n(r.depositPaymentsNum), travelAgent: s('travelAgent', 80), roomTypeToCharge: s('roomTypeToCharge', 20), fixedRate: s('fixedRate', 30), membershipType: s('membershipType', 40), membershipNumber: s('membershipNumber', 30), acdcCard: s('acdcCard', 30), tarsRef: s('tarsRef', 40), gdsLocator: s('gdsLocator', 40), mainCro: s('mainCro', 40), subCro: s('subCro', 40), overLimit: r.overLimit === true, arrivalDate: s('arrivalDate', 12), departureDate: s('departureDate', 12) };
-    const pg: any = { kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
+    const ri = p.rateInfo && typeof p.rateInfo === 'object' ? p.rateInfo : null;
+    const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
+    const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
+    const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
+    const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
     const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
     window.dispatchEvent(new Event('hub-page')); return true;
   }
@@ -398,12 +402,16 @@ function ResView({ p, close }: { p: any; close: () => void }) {
   const doCopy = async (what: string, v: string) => setMsg((await copyText(v)) ? what + ' copied' : 'Copy failed. Press and hold the text instead.');
   return <section className="d-res">
     <div className="op-h"><h1 className="d-h1">{r.room ? 'Room ' + r.room : 'Reservation'}</h1><button className="op-x" onClick={close}>Close</button></div>
-    <p className="d-sub">{r.confirmation ? 'Confirmation ' + r.confirmation : ''}</p>
+    <p className="d-sub">{r.confirmation ? 'Confirmation ' + r.confirmation : ''}{p.parent ? ' · From ' + p.parent : ''}</p>
     {over ? <div className="d-alert r">Balance {r.balance} is over the credit limit {r.creditLimit}.</div> : null}
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
     {(r.balance || r.creditLimit || r.totalCost || r.depositPayments) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}{r.totalCost ? <div className="d-kv"><span>Total cost of stay</span><b>{r.totalCost}</b></div> : null}{r.depositPayments ? <div className="d-kv"><span>Deposit payments</span><b>{r.depositPayments}</b></div> : null}</div> : null}
+    {p.rinfo && p.rinfo.rows.length ? <div><div className="d-grp"><span>Daily rates (Rate info)</span></div>
+      {p.rinfo.sumOk === false ? <div className="d-alert a">The daily amounts add up to {p.rinfo.sumAmount !== undefined ? p.rinfo.sumAmount.toFixed(2) : '?'}, not the total cost {p.rinfo.totalCost || ''}. Check the rate popup in OPERA.</div> : null}
+      <div className="op-scroll"><table><thead><tr><th>Date</th><th>Rate code</th><th>Package</th><th>Sub total</th><th>Amount</th></tr></thead><tbody>{p.rinfo.rows.map((x: any, i: number) => <tr key={i}><td>{x.date}</td><td>{x.rateCode}</td><td>{x.package}</td><td>{x.subTotal}</td><td>{x.amount}</td></tr>)}</tbody></table></div></div> : null}
+    {p.links && p.links.length ? <p className="st-m">Sections available in OPERA: {p.links.join(', ')}.</p> : null}
     <div className="d-btnrow">{r.phone ? <button onClick={() => doCopy('Phone', r.phone)}>Copy phone</button> : null}{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
     {msg ? <p className="st-m">{msg}</p> : null}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload this page. Never uploaded, never saved to the cloud or in backups.</p>
