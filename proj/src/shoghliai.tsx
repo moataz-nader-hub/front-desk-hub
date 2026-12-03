@@ -57,7 +57,8 @@ export function checkAction(a: any, cfg: any, api: any): { label: string; run: (
 
 export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
   const [open, setOpen] = useState(false); const [key, setKey] = useState(''); const [q, setQ] = useState(''); const [busy, setBusy] = useState(false);
-  const [msgs, setMsgs] = useState<any[]>([{ who: 'bot', text: 'Hi, I am Shoghli AI. Ask about the loaded reports, or tell me to add a note, log an upsell, tick the checklist or open a page. Every change needs your tap.' }]);
+  const GREET = 'Hi, I am Shoghli AI. Ask about reports, arrivals, departures, shift tasks and upselling.';
+  const [msgs, setMsgs] = useState<any[]>([{ who: 'bot', text: GREET }]);
   const idn = useRef(0);
   const prompt = q.trim() ? buildPrompt(scrub(q), cfg, S) : '';
   const push = (m: any) => setMsgs((o) => o.concat([{ ...m, id: ++idn.current }]));
@@ -73,11 +74,13 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
   return <>
     <button type="button" className="sai-fab" aria-label="Open Shoghli AI" onClick={() => setOpen(!open)}>{open ? '×' : 'AI'}</button>
     {open ? <div className="sai-panel" role="dialog" aria-label="Shoghli AI">
-      <div className="sai-h"><b>Shoghli AI</b><small>{key.trim() ? 'Gemini on' : 'Offline mode'}</small></div>
+      <div className="sai-h"><div><b>Shoghli AI</b><small className="sai-st">{key.trim() ? 'Gemini connected' : 'Offline assistant'}</small></div><button type="button" className="sai-clear" onClick={() => setMsgs([{ who: 'bot', text: GREET }])} disabled={busy}>New chat</button></div>
+      <div className="sai-quick">{['Today arrivals', 'In-house rooms', 'Expected departures', 'Rooms with balance'].map((v) => <button type="button" key={v} onClick={() => send(v)} disabled={busy}>{v}</button>)}</div>
       <div className="sai-log" role="log">{msgs.map((m, k) => <div key={k} className={'sai-m ' + m.who}>{m.text}{m.tag ? <small className="sai-tag">{m.tag}</small> : null}{m.acts && m.acts.length ? <div className="sai-acts">{m.acts.map((a: any, i: number) => <button key={i} type="button" disabled={a.st === 'done'} onClick={() => doAct(m.id, i)}>{a.st === 'done' ? 'Done: ' : 'Confirm: '}{a.label}</button>)}</div> : null}</div>)}{busy ? <div className="sai-m bot">Thinking...</div> : null}</div>
       <details className="sai-share"><summary>What is shared with Google</summary><p>Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products.</p><pre>{prompt ? prompt.slice(prompt.indexOf('Shift counters')) : 'Type a question to preview exactly what will be sent.'}</pre></details>
       <input className="sai-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Gemini key (free, kept in memory only)" aria-label="Gemini key" autoComplete="off" />
-      <form className="sai-in" onSubmit={(e) => { e.preventDefault(); send(); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask or tell me what to do" aria-label="Message" /><button type="submit" disabled={busy}>Send</button></form>
+      <form className="sai-in" onSubmit={(e) => { e.preventDefault(); send(); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about rooms, shift or tasks..." aria-label="Message" autoComplete="off" /><button type="submit" disabled={busy || !q.trim()}>{busy ? '...' : 'Send'}</button></form>
+      <p className="st-m">Review every suggested action before confirming it.</p>
     </div> : null}
   </>;
 }

@@ -226,3 +226,4 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .hub-warn-h{display:flex;justify-content:space-between}
 .hub-warn-r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eadfc4;padding:6px 0}.hub-warn-r small{display:block;font-size:12px}
 .hub-warn-r.w-short b{color:#b3261e}.hub-warn-r.w-unpaid b{color:#b3261e}
+.sai-h small.sai-st{display:block;opacity:.7}.sai-clear{padding:6px 10px;border-radius:8px;border:1px solid #0a1730;background:#fff}.sai-clear:disabled{opacity:.5}.sai-quick{display:flex;flex-wrap:wrap;gap:6px}.sai-quick button{padding:6px 10px;border-radius:14px;border:1px solid #d6a84a;background:#fffaf0;font-size:12px}

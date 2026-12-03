@@ -38769,6 +38769,10 @@ This typically indicates that your device does not have a healthy Internet conne
       if (!D) return "Departures is not loaded.";
       return "Departures " + g("departures") + ".\n" + list(rowsOf("departures"));
     }
+    if (/in.?house/.test(t)) {
+      if (!H6) return "In house is not loaded.";
+      return "In house " + g("inhouse") + ".\n" + list(rowsOf("inhouse"));
+    }
     if (/arriv/.test(t)) return "Arrivals " + g("arrivals") + (A && A.sig ? ": still arriving " + A.sig.still + ", checked in already " + A.sig.ci : "") + ".";
     if (/company|corporate/.test(t)) {
       const c = rowsOf("arrivals").concat(rowsOf("inhouse")).filter((r) => r.company);
@@ -101933,7 +101937,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const [key2, setKey] = (0, import_react16.useState)("");
     const [q3, setQ] = (0, import_react16.useState)("");
     const [busy, setBusy] = (0, import_react16.useState)(false);
-    const [msgs, setMsgs] = (0, import_react16.useState)([{ who: "bot", text: "Hi, I am Shoghli AI. Ask about the loaded reports, or tell me to add a note, log an upsell, tick the checklist or open a page. Every change needs your tap." }]);
+    const GREET = "Hi, I am Shoghli AI. Ask about reports, arrivals, departures, shift tasks and upselling.";
+    const [msgs, setMsgs] = (0, import_react16.useState)([{ who: "bot", text: GREET }]);
     const idn = (0, import_react16.useRef)(0);
     const prompt = q3.trim() ? buildPrompt(scrub2(q3), cfg, S) : "";
     const push = (m) => setMsgs((o) => o.concat([{ ...m, id: ++idn.current }]));
@@ -101973,9 +101978,13 @@ ${note.trim()}`].filter(Boolean).join("\n");
       /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "sai-fab", "aria-label": "Open Shoghli AI", onClick: () => setOpen(!open), children: open ? "\xD7" : "AI" }),
       open ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sai-panel", role: "dialog", "aria-label": "Shoghli AI", children: [
         /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sai-h", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: "Shoghli AI" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: key2.trim() ? "Gemini on" : "Offline mode" })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("b", { children: "Shoghli AI" }),
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { className: "sai-st", children: key2.trim() ? "Gemini connected" : "Offline assistant" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "sai-clear", onClick: () => setMsgs([{ who: "bot", text: GREET }]), disabled: busy, children: "New chat" })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "sai-quick", children: ["Today arrivals", "In-house rooms", "Expected departures", "Rooms with balance"].map((v) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", onClick: () => send(v), disabled: busy, children: v }, v)) }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sai-log", role: "log", children: [
           msgs.map((m, k3) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "sai-m " + m.who, children: [
             m.text,
@@ -101997,9 +102006,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
           e6.preventDefault();
           send();
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { value: q3, onChange: (e6) => setQ(e6.target.value), placeholder: "Ask or tell me what to do", "aria-label": "Message" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "submit", disabled: busy, children: "Send" })
-        ] })
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { value: q3, onChange: (e6) => setQ(e6.target.value), placeholder: "Ask about rooms, shift or tasks...", "aria-label": "Message", autoComplete: "off" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "submit", disabled: busy || !q3.trim(), children: busy ? "..." : "Send" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "st-m", children: "Review every suggested action before confirming it." })
       ] }) : null
     ] });
   }

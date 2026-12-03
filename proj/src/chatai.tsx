@@ -30,6 +30,7 @@ export function answer(q: string): string {
   }
   if (/over.?limit|credit limit/.test(t)) { const o = ['inhouse', 'arrivals'].flatMap((k) => rowsOf(k)).filter((r: any) => r.overLimit === true); return o.length ? 'Over limit ' + o.length + ':\n' + list(o) : 'No over-limit rows in the loaded lists.'; }
   if (/depart|check.?out/.test(t)) { if (!D) return 'Departures is not loaded.'; return 'Departures ' + g('departures') + '.\n' + list(rowsOf('departures')); }
+  if (/in.?house/.test(t)) { if (!H) return 'In house is not loaded.'; return 'In house ' + g('inhouse') + '.\n' + list(rowsOf('inhouse')); }
   if (/arriv/.test(t)) return 'Arrivals ' + g('arrivals') + (A && A.sig ? ': still arriving ' + A.sig.still + ', checked in already ' + A.sig.ci : '') + '.';
   if (/company|corporate/.test(t)) { const c = rowsOf('arrivals').concat(rowsOf('inhouse')).filter((r: any) => r.company); return c.length ? 'Rows with a company ' + c.length + ':\n' + list(c) : 'No company rows in the loaded lists.'; }
   if (/summary|overview|status|what.?s up|today/.test(t)) return 'Arrivals ' + g('arrivals') + (A && A.sig ? ' (still ' + A.sig.still + ', checked in ' + A.sig.ci + ')' : '') + ', In house ' + g('inhouse') + ', Departures ' + g('departures') + '.';

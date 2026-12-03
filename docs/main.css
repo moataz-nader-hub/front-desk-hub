@@ -5093,3 +5093,28 @@ body,
 .hub-warn-r.w-unpaid b {
   color: #b3261e;
 }
+.sai-h small.sai-st {
+  display: block;
+  opacity: .7;
+}
+.sai-clear {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #0a1730;
+  background: #fff;
+}
+.sai-clear:disabled {
+  opacity: .5;
+}
+.sai-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sai-quick button {
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid #d6a84a;
+  background: #fffaf0;
+  font-size: 12px;
+}
