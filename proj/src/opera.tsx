@@ -128,7 +128,8 @@ function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog &&
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
 import { acceptCheckin, clearCiEvents } from './cievents';
-export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+import { clearReports } from './reports';
+export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
@@ -138,7 +139,7 @@ export function saveList(lt: string, rows: any[], total: number, rates?: any, re
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const fileRecs: any = {};
 const digits = (v: any) => String(v || '').replace(/\D/g, '');
-const FILL: [string, string][] = [['name', 'name'], ['room', 'room'], ['company', 'company'], ['roomType', 'roomType'], ['source', 'source'], ['arrival', 'arrival'], ['departure', 'departure'], ['nights', 'nights'], ['etd', 'etd'], ['rate', 'rate']];
+const FILL: [string, string][] = [['name', 'name'], ['room', 'room'], ['company', 'company'], ['roomType', 'roomType'], ['source', 'source'], ['arrival', 'arrival'], ['departure', 'departure'], ['nights', 'nights'], ['etd', 'etd'], ['rate', 'rate'], ['payment', 'pay'], ['balance', 'balance']];
 function applyMerge(lt: string) {
   const f = fileRecs[lt]; if (!f) return;
   if (!lists[lt]) lists[lt] = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fileOnly: true };
@@ -147,16 +148,17 @@ function applyMerge(lt: string) {
   rows.forEach((r) => { if (digits(r.conf)) byConf.set(digits(r.conf), r); if (r.room && !byRoom.has(r.room)) byRoom.set(r.room, r); r.fs = r.fileOnly ? r.fs : []; });
   let matched = 0, filled = 0, added = 0;
   f.recs.forEach((q: any) => {
-    const v: any = { name: sstr(q.nameRaw || q.name, 80), room: sstr(q.room, 8), company: sstr(q.company, 80), roomType: sstr(q.roomType, 12), source: sstr(q.src, 20), arrival: sstr(q.arr, 20), departure: sstr(q.dep, 20), nights: q.nts == null ? '' : String(q.nts), etd: sstr(q.depTime, 8), rate: sstr(q.rate, 20) };
+    const v: any = { name: sstr(q.nameRaw || q.name, 80), room: sstr(q.room, 8), company: sstr(q.company, 80), roomType: sstr(q.roomType, 12), source: sstr(q.src, 20), arrival: sstr(q.arr, 20), departure: sstr(q.dep, 20), nights: q.nts == null ? '' : String(q.nts), etd: sstr(q.depTime, 8), rate: sstr(q.rate, 20), pay: sstr(q.pay, 12), balance: sstr(q.balance, 20) };
     const cf = digits(q.conf);
     let row = (cf && byConf.get(cf)) || (!cf && v.room && byRoom.get(v.room)) || null;
     if (!row && cf && v.room) { const c = byRoom.get(v.room); if (c && !digits(c.conf)) row = c; }
     if (row) {
       matched++; row.fs = row.fs || [];
       FILL.forEach(([k, fk]) => { const cur = row[k]; if ((cur === undefined || cur === '' || cur === null) && v[fk]) { row[k] = v[fk]; if (!row.fs.includes(k)) { row.fs.push(k); filled++; } } });
+      if (typeof q.balanceNum === 'number' && typeof row.balanceNum !== 'number' && v.balance) { row.balanceNum = q.balanceNum; }
       if (!row.adults && q.adl) { row.adults = q.adl; if (!row.fs.includes('adults')) { row.fs.push('adults'); filled++; } }
     } else {
-      added++; const nr: any = { conf: cf, key: '', rateIcon: false, name: v.name, room: v.room, roomStatus: '', adults: q.adl || 0, children: q.chl || 0, balance: '', rate: v.rate, etd: v.etd, company: v.company, roomType: v.roomType, source: v.source, nights: q.nts == null ? undefined : q.nts, arrival: v.arrival, departure: v.departure, fileOnly: true, fs: ['all'] };
+      added++; const nr: any = { conf: cf, key: '', rateIcon: false, name: v.name, room: v.room, roomStatus: '', adults: q.adl || 0, children: q.chl || 0, balance: '', rate: v.rate, balance: v.balance, balanceNum: typeof q.balanceNum === 'number' ? q.balanceNum : undefined, payment: v.pay, etd: v.etd, company: v.company, roomType: v.roomType, source: v.source, nights: q.nts == null ? undefined : q.nts, arrival: v.arrival, departure: v.departure, fileOnly: true, fs: ['all'] };
       rows.push(nr); if (cf) byConf.set(cf, nr); if (nr.room && !byRoom.has(nr.room)) byRoom.set(nr.room, nr);
     }
   });

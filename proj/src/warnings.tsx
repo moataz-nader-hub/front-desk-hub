@@ -19,7 +19,7 @@ export function computeWarnings(): { items: Warn[]; total: number; inhouseLoaded
   const items: Warn[] = done.map((a: any) => {
     const h = (dg(a.conf) && byC.get(dg(a.conf))) || (a.room && byR.get(rn(a.room))) || null;
     const bal = h && typeof h.balanceNum === 'number' ? h.balanceNum : typeof a.balanceNum === 'number' ? a.balanceNum : NaN;
-    const rate = money(a.rate || (h && h.rate)); const ng = parseInt(String(a.nights || (h && h.nights) || ''), 10);
+    const rate = money(a.rateAmt || a.rate || (h && h.rate)); const ng = parseInt(String(a.nights || (h && h.nights) || ''), 10);
     const req = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
     const key = (rn(a.room) || 'x') + '|' + (dg(a.conf) || '-'); const room = a.room ? 'Room ' + rn(a.room) : 'No room';
     const co = String(a.company || (h && h.company) || '');

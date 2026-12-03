@@ -93,11 +93,11 @@ export function parseReport(text, type) {
         continue;
       }
     } else {
-      const m = line.match(new RegExp(`^\\s*(\\d{4})?\\s*(.*?)\\s+${DATE}\\s+${DATE}\\s+([A-Z]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)(?:\\s+(\\S+))?(?:\\s+[A-Z]{3}\\s+[\\d.,]+)?\\s*$`));
+      const m = line.match(new RegExp(`^\\s*(\\d{4})?\\s*(.*?)\\s+${DATE}\\s+${DATE}\\s+([A-Z]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\S+)\\s+(\\S+)\\s+(\\S+)(?:\\s+(\\S+))?(?:\\s+[A-Z]{3}\\s+([\\d.,]+))?\\s*$`));
       if (m) {
         finish();
         const sp = splitPrefix(m[2]);
-                cur = { type: 'A', room: m[1] || '', lastRoom: '', nameRaw: sp.name, company: sp.company, arr: iso(m[3]), dep: iso(m[4]), roomType: m[5], adl: +m[6], chl: +m[7], rms: +m[8], mkt: m[9], src: m[10], status: m[11], nts: nightsBetween(iso(m[3]), iso(m[4])), rate: m[12] || '', block: '', depTime: '', pay: '', conf: '', arrTime: '' };
+                cur = { type: 'A', room: m[1] || '', lastRoom: '', nameRaw: sp.name, company: sp.company, arr: iso(m[3]), dep: iso(m[4]), roomType: m[5], adl: +m[6], chl: +m[7], rms: +m[8], mkt: m[9], src: m[10], status: m[11], nts: nightsBetween(iso(m[3]), iso(m[4])), rate: m[12] || '', rateAmt: m[13] ? m[13].replace(/,/g, '') : '', block: '', depTime: '', pay: '', conf: '', arrTime: '' };
         continue;
       }
       const c = cur && !cur.conf && line.match(/^\s*(\d{6,})\b(.*)$/);

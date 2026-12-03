@@ -42,12 +42,14 @@ export const daysOf = (store, t) => Array.from(new Set(store[t].map((r) => dayOf
 const CH = 14500; // bytes per chunk value, under the 16 KiB limit
 const byteLen = (s) => new TextEncoder().encode(s).length;
 const sortRecs = (ns, t) => { const order = daysOf(ns, t).sort().reverse(); const rank = new Map(order.map((d, i) => [d, i])); return ns[t].slice().sort((x, y) => (rank.get(dayOf(t, x)) ?? 99) - (rank.get(dayOf(t, y)) ?? 99)); };
-const pack = (ns) => {
-  const seq = [...sortRecs(ns, 'A'), ...sortRecs(ns, 'D')];
+const slim = (r) => { const o = { ...r }; if (Array.isArray(o.notes)) o.notes = o.notes.slice(0, 3).map((x) => String(x).slice(0, 90)); delete o.extra; delete o.inNotes; return o; };
+const pack = (ns, small) => {
+  const seq = [...sortRecs(ns, 'A'), ...sortRecs(ns, 'D')].map((r) => (small ? slim(r) : r));
   const chunks = [[], [], []]; const sz = [2, 2, 2]; let ci = 0; let kept = 0;
   for (const r of seq) { const j = JSON.stringify(r); const b = byteLen(j) + 1; while (ci < 3 && sz[ci] + b > CH) ci++; if (ci >= 3) break; chunks[ci].push(j); sz[ci] += b; kept++; }
   const meta = JSON.stringify({ activeA: ns.activeA, activeD: ns.activeD, saved: ns.saved, aCount: Math.min(ns.A.length, kept), truncated: kept < seq.length });
-  return { meta, chunks: chunks.map((c) => '[' + c.join(',') + ']') };
+  const out = { meta, chunks: chunks.map((c) => '[' + c.join(',') + ']') };
+  return kept < seq.length && !small ? pack(ns, true) : out;
 };
 
 export function useHubStore() {

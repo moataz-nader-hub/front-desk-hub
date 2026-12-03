@@ -5,6 +5,7 @@ import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Para
 import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
 import { AiChat } from './chatai';
+import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday } from './cievents';
 import { WarningsCard } from './warnings';
 import { GuestReply } from './guestreply';
@@ -138,6 +139,7 @@ function Dashboard({ st, go }) {
     {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
   </div>;
   return <Group label="Today at a glance">
+    <ReportsChecklist />
     <CheckedInToday />
     <WarningsCard />
     <div className="hub-stats">
@@ -750,7 +752,7 @@ export function HubApp() {
   const pdfRooms = useMemo(() => (vicasIn && operaIn ? computeRooms([], operaIn.rows, vicasIn.rooms) : null), [vicasIn, operaIn]);
   const roomsRes = useMemo(() => roomFile || pdfRooms || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [roomFile, pdfRooms, ro, rv]);
   const apply = (r) => {
-    if (r.type === 'arrivals') { setAt(r.text); try { mergeFile('arrivals', parseReport(r.text, 'A').recs, 'arrivals file'); } catch (e) {} absorb('A', parseReport(r.text, 'A'), r.text); return 'Details'; }
+    if (r.type === 'arrivals') { setAt(r.text); try { mergeFile('arrivals', parseReport(r.text, 'A').recs.map((q) => ({ ...q, rate: q.rateAmt || '' })), 'arrivals file'); } catch (e) {} absorb('A', parseReport(r.text, 'A'), r.text); return 'Details'; }
         else if (r.type === 'departures') { setDt(r.text); try { mergeFile('departures', parseReport(r.text, 'D').recs, 'departures file'); } catch (e) {} absorb('D', parseReport(r.text, 'D'), r.text); return 'Details'; }
         else if (r.type === 'checkin') { setCheckin(r.res); const mo = r.res.rows.length ? r.res.rows[0].sheetIso.slice(0, 7) : ''; if (mo) setHist((old) => [...old.filter((h) => h.month !== mo), { month: mo, res: r.res }]); return 'Check-in log'; }
         else if (r.type === 'immigration') { setImm(r.res); return 'Sheet'; }
@@ -761,7 +763,7 @@ export function HubApp() {
         else if (r.type === 'vicas') { setVicasIn(r.res); setRoomFile(null); return 'Problems'; }
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
-        else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); return 'Problems'; }
+        else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); try { mergeFile('inhouse', r.res.recs || [], 'In House PDF'); } catch (e) {} return 'Problems'; }
         else if (r.type === 'credit') { setCreditIn(r.res); saveCredit(r.res); return 'Credit'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
@@ -778,7 +780,7 @@ export function HubApp() {
   useEffect(() => { gotList(); window.addEventListener('hub-reslist', gotList); window.addEventListener('hub-reslist-refresh', gotList); return () => { window.removeEventListener('hub-reslist', gotList); window.removeEventListener('hub-reslist-refresh', gotList); }; }, []);
   const onPasteMany = (text) => {
     const res = loadPasted(text); const out = []; let go = ''; let hasLog = false;
-    for (const x of res) { if (x.error) { out.push({ name: x.name, error: x.error }); continue; } const g = apply(x.r); if (g === '#log') hasLog = true; else if (g) go = g; out.push({ name: x.name, label: x.r.label }); }
+    for (const x of res) { if (x.error) { if (/Could not tell what report/.test(x.error)) recordUnknown(x.name); out.push({ name: x.name, error: x.error }); continue; } const g = apply(x.r); recordReport(x.r); if (g === '#log') hasLog = true; else if (g) go = g; out.push({ name: x.name, label: x.r.label }); }
     if (hasLog && go !== 'Rate check') go = out.some((o) => /^Arrivals report/.test(o.label || '')) && !out.some((o) => /^OPERA in-house/.test(o.label || '')) ? 'Sheet' : 'Payments';
     if (!out.length) out.push({ name: 'Nothing pasted', error: 'The box is empty.' });
     setItems((old) => [...out, ...old].slice(0, 12)); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
@@ -789,9 +791,9 @@ export function HubApp() {
     for (const f of files) {
       try {
         const r = await loadAny(f); if (globalThis.__pdfDiag && /\.pdf$/i.test(f.name)) { const d = globalThis.__pdfDiag; globalThis.__pdfDiag = null; if (d.ocrPages) r.label = (r.label || '') + ` (read by OCR: ${d.ocrPages} of ${d.pages} pages had no text layer)`; }
-        const g = apply(r); if (g === '#log') hasLog = true; else if (g) go = g;
+        const g = apply(r); if (g === '#log') hasLog = true; else if (g) go = g; recordReport(r);
         out.push({ name: f.name, label: r.label });
-      } catch (e) { out.push({ name: f.name, error: e && e.message ? e.message : 'could not be read' }); }
+      } catch (e) { if (/Could not tell what report/.test(e && e.message || '')) recordUnknown(f.name); out.push({ name: f.name, error: e && e.message ? e.message : 'could not be read' }); }
     }
     if (hasLog) go = out.some((o) => /^Arrivals report/.test(o.label || '')) && !out.some((o) => /^OPERA in-house/.test(o.label || '')) ? 'Sheet' : 'Payments';
     if (!out.length) out.push({ name: 'No files', error: 'The browser gave no files. Try "Choose files" instead of dragging.' });
