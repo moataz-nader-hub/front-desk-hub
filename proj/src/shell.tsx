@@ -2,6 +2,7 @@
 // Shoghli shell: shift counters, handover notes, job tracker and the notebook,
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
+import { SettingsPane } from './settings';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
@@ -14,8 +15,9 @@ const UT = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Ot
 const IT = ['Complaint', 'Maintenance', 'Request', 'Billing', 'Other'], IE = ['complaint', 'maintenance issue', 'request', 'billing query', 'issue'];
 const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook'];
 const GM = 'gemini-3.5-flash-lite';
-const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs'];
-const SUBT = ['Drop reports, see what matters', 'Counters, checklist, handover', 'Upsell, incidents, notes', 'Your applications in one place'];
+const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs', 'Settings'];
+const ICONS = ['M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', 'M4 8h16v11H4zM9 8V5h6v3', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z'];
+const SUBT = ['Drop reports, see what matters', 'Counters, checklist, handover', 'Upsell, incidents, notes', 'Your applications in one place', 'Account, sync and app options'];
 if (typeof document !== 'undefined' && !document.getElementById('nunito-font')) {
   const l = document.createElement('link');
   l.id = 'nunito-font'; l.rel = 'stylesheet';
@@ -308,11 +310,12 @@ export function Shell() {
   const pane = (c) => <FileCard><div className="shg-sh" dir="ltr">{c}<p className="m" style={{ textAlign: 'center' }}>Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device.</p></div></FileCard>;
   return <div className="shg-wrap">
     <div className="shg-top"><div className="lg"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Shoghli' : TABS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? greet() + ' · Ready for today\'s desk shift?' : SUBT[S.tab]}</small></div></div>
-    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}>{t}</button>)}</nav>
+    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{t}</span></button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     {S.tab === 0 ? <div className="shg-hub" dir="ltr"><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
+    {S.tab === 4 ? <div dir="ltr"><SettingsPane /></div> : null}
   </div>;
 }

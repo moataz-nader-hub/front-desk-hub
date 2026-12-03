@@ -2,7 +2,10 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { FileRouter } from '@instinct/files';
 import { Shell } from './shell';
+import { AuthGate } from './auth';
+import { noteWrite } from './fb';
 import './style.css';
+import './theme.css';
 // Small fills for older browsers
 const G: any = globalThis;
 if (!G.structuredClone) G.structuredClone = (v: any) => JSON.parse(JSON.stringify(v));
@@ -11,4 +14,5 @@ if (!(Array.prototype as any).findLast) (Array.prototype as any).findLast = func
 if (!(Promise as any).withResolvers) (Promise as any).withResolvers = function () { let resolve: any, reject: any; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 
 
-createRoot(document.getElementById('root')!).render(<FileRouter><Shell /></FileRouter>);
+window.addEventListener('hub-write', (e: any) => noteWrite(e.detail));
+createRoot(document.getElementById('root')!).render(<FileRouter><AuthGate><Shell /></AuthGate></FileRouter>);

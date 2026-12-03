@@ -15,7 +15,7 @@ const plugin = { name: 'page-kit', setup(build) {
   build.onResolve({ filter: /.*/ }, (a) => (kitModules[a.path] ? { path: a.path, namespace: 'page-kit' } : undefined));
   build.onLoad({ filter: /.*/, namespace: 'page-kit' }, (a) => ({ contents: a.path === '@instinct/files' ? `export const { ${names.join(', ')} } = require(${JSON.stringify(kit)}).Files;` : `module.exports = require(${JSON.stringify(kit)}).${kitModules[a.path]};`, loader: 'js', resolveDir: here }));
 } };
-const site = await bundleSite({ esbuild, root, kit: { names, plugin, allowed: (f) => f === kit } });
+const site = await bundleSite({ esbuild, root, kit: { names, plugin, allowed: (f) => f === kit || f.includes('/node_modules/') }, nodePaths: [path.join(here, '..', 'node_modules')] });
 if (!site.files) { console.error(site.diagnostics.join('\n')); process.exit(1); }
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const kitCss = readFileSync(path.join(here, 'kit.css'), 'utf8').replace(/url\("?\.\/([^")]+)"?\)/g, 'url("kit/$1")');
@@ -24,7 +24,13 @@ for (const [n, c] of Object.entries(site.files)) { if (n === 'index.html') conti
 mkdirSync(path.join(out, 'kit'), { recursive: true });
 for (const f of readdirSync(here).filter((f) => f.endsWith('.woff2'))) copyFileSync(path.join(here, f), path.join(out, 'kit', f));
 copyFileSync(path.join(here, 'host.js'), path.join(out, 'host.js'));
+const VERSION = JSON.parse(readFileSync(path.join(here, '..', 'package.json'), 'utf8')).version + '-' + Date.now().toString(36);
+for (const f of readdirSync(path.join(here, 'static'))) {
+  let c = readFileSync(path.join(here, 'static', f));
+  if (f === 'sw.js') c = c.toString().replace('__VERSION__', VERSION);
+  writeFileSync(path.join(out, f), c);
+}
 writeFileSync(path.join(out, '.nojekyll'), '');
-writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Front Desk Hub</title><link rel="stylesheet" href="main.css"></head><body><div id="root"></div><script src="host.js"></script><script type="module" src="main.js"></script></body></html>`);
+writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Front Desk Hub</title><meta name="theme-color" content="#0b0f17"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Shoghli"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="main.css"></head><body><div id="root"></div><script src="host.js"></script><script type="module" src="main.js"></script></body></html>`);
 console.log(Object.keys(site.files), site.diagnostics);
 await esbuild.stop?.();
