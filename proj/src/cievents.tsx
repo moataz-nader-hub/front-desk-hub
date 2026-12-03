@@ -1,0 +1,42 @@
+// @ts-nocheck
+import React, { useEffect, useState } from 'react';
+import { lists } from './opera';
+// Check-in events captured by the extension (click on Check in in OPERA). On this device only (localStorage, 3 days, cleared by "Clear saved names").
+// Key = confirmation + date. confirmed:true replaces confirmed:false, never the other way round.
+const EK = 'hub.cievents.v1'; const EDAYS = 3;
+export const evStore: any = { rows: {} };
+const SECRET = /(card|cvv|cvc|expir|password|passcode|\bpin\b|\bpan\b|auth(orization)? code)/i;
+const s = (v: any, n: number) => (v == null ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, n));
+const rn = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
+function persist() { try { const k = Object.keys(evStore.rows); if (k.length) localStorage.setItem(EK, JSON.stringify({ saved: Date.now(), rows: evStore.rows })); else localStorage.removeItem(EK); } catch (e) {} }
+export function clearCiEvents() { evStore.rows = {}; try { localStorage.removeItem(EK); } catch (e) {} }
+(function load() { try { const o = JSON.parse(localStorage.getItem(EK) || 'null'); if (!o) return; const now = Date.now(); const r: any = {}; Object.keys(o.rows || {}).forEach((k) => { if (now - (o.rows[k].got || 0) < EDAYS * 86400000) r[k] = o.rows[k]; }); evStore.rows = r; } catch (e) {} })();
+export function acceptCheckin(p: any): boolean {
+  if (!p || p.type !== 'opera-event' || p.event !== 'check_in') return false;
+  const at = s(p.at, 30) || new Date().toISOString(); const conf = s(p.confirmation, 20).replace(/\D/g, ''); const confirmed = p.confirmed === true;
+  const key = (conf || 'room' + rn(p.roomNumber) || 'x') + '|' + at.slice(0, 10);
+  const old = evStore.rows[key]; if (old && old.confirmed && !confirmed) return true;
+  const res = p.reservation && typeof p.reservation === 'object' ? p.reservation : {}; const det: any[] = [];
+  Object.keys(res).slice(0, 40).forEach((k) => { const v = res[k]; if (v == null || typeof v === 'object' || SECRET.test(k)) return; const t = s(v, 80); if (t) det.push([s(k, 30), t]); });
+  evStore.rows[key] = { key, confirmed, conf, room: rn(s(p.roomNumber, 8)), at, clickAt: s(p.clickAt, 30), purpose: s(p.purposeOfStay, 40) || null, purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det, got: Date.now() };
+  persist(); window.dispatchEvent(new Event('hub-page')); return true;
+}
+const hm = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+export function CheckedInToday() {
+  const [, bump] = useState(0); const [open, setOpen] = useState(false);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const day = new Date().toISOString().slice(0, 10); const ev: any[] = Object.values(evStore.rows).filter((r: any) => r.at.slice(0, 10) === day || Date.now() - r.got < 20 * 3600000).sort((a: any, b: any) => (b.at > a.at ? 1 : -1));
+  const A = lists.arrivals; const fb: any[] = ((A && A.ciRows) || []).filter((x: any) => !ev.some((e) => (e.conf && String(x.conf || '').replace(/\D/g, '') === e.conf) || (e.room && rn(x.room) === e.room)));
+  if (!ev.length && !fb.length) return null;
+  const ok = ev.filter((e) => e.confirmed).length;
+  return <div className="hub-warn" role="region" aria-label="Checked in today">
+    <div className="hub-warn-h"><b>Checked in today</b><span>{ev.length + fb.length}</span></div>
+    <p className="st-m">Confirmed by the screen {ok}. Clicked, verify {ev.length - ok}. Found by In House against this morning's arrivals {fb.length}. Names and details stay on this device for 3 days.</p>
+    {ev.map((e) => <div className={'hub-warn-r ' + (e.confirmed ? 'w-full' : 'w-short')} key={e.key}><div>
+      <b>{e.room ? 'Room ' + e.room : 'No room read'} · {e.confirmed ? 'checked in' : 'clicked, verify'}</b>
+      <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || 'not read')].filter(Boolean).join(' · ')}</small>
+      {open && e.det.length ? <small>{e.det.map((d) => d[0] + ': ' + d[1]).join(' · ')}</small> : null}</div></div>)}
+    {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list'].filter(Boolean).join(' · ')}</small></div></div>)}
+    {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}
+  </div>;
+}
