@@ -35901,11 +35901,9 @@ This typically indicates that your device does not have a healthy Internet conne
   function startOperaReceiver() {
     if (started) return;
     started = true;
-    window.addEventListener("message", (e6) => {
-      const d = e6.data;
-      const t02 = performance.now();
+    const handle = (d, origin, source, t02) => {
       if (!d || typeof d !== "object") return;
-      const ok = d.source === "opera-bm" && e6.origin === OPERA_ORIGIN || d.source === "opera-ext" && e6.origin === location.origin;
+      const ok = d.source === "opera-bm" && origin === OPERA_ORIGIN || d.source === "opera-ext" && origin === location.origin;
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : false;
@@ -35919,12 +35917,17 @@ This typically indicates that your device does not have a healthy Internet conne
             }
           }));
           try {
-            e6.source.postMessage({ ack: true }, e6.origin);
+            source.postMessage({ ack: true }, origin);
           } catch (x4) {
           }
         }
-      } else if (e6.origin === OPERA_ORIGIN && d.type === "text") accept(d);
-    });
+      } else if (origin === OPERA_ORIGIN && d.type === "text") accept(d);
+    };
+    window.addEventListener("message", (e6) => handle(e6.data, e6.origin, e6.source, performance.now()));
+    const q3 = window.__opQ || [];
+    window.__opLive = true;
+    window.__opQ = [];
+    q3.forEach((m) => handle(m.data, m.origin, m.source, m.t0));
     try {
       const raw = window.__dHash;
       if (raw) {
@@ -36409,7 +36412,11 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function OperaPanel() {
     const [, bump] = (0, import_react3.useState)(0);
-    const [sel, setSel] = (0, import_react3.useState)("dash");
+    const [sel, setSel] = (0, import_react3.useState)(() => {
+      const k3 = lastKind;
+      lastKind = "";
+      return k3 ? k3 === "page" ? "pages" : k3 : "dash";
+    });
     const [pi, setPi] = (0, import_react3.useState)(0);
     (0, import_react3.useEffect)(() => {
       const f = () => {

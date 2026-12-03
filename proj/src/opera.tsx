@@ -145,17 +145,20 @@ function acceptPage(p: any, noList?: boolean): boolean {
 let started = false;
 export function startOperaReceiver() {
   if (started) return; started = true;
-  window.addEventListener('message', (e: MessageEvent) => {
-    const d: any = e.data; const t0 = performance.now();
+  const handle = (d: any, origin: string, source: any, t0: number) => {
     if (!d || typeof d !== 'object') return;
     // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
-    const ok = (d.source === 'opera-bm' && e.origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && e.origin === location.origin);
+    const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type;
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : false;
-      if (good) { requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { (e.source as any).postMessage({ ack: true }, e.origin); } catch (x) {} }
-    } else if (e.origin === OPERA_ORIGIN && d.type === 'text') accept(d);
-  });
+      if (good) { requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
+    } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
+  };
+  window.addEventListener('message', (e: MessageEvent) => handle(e.data, e.origin, e.source, performance.now()));
+  // Messages caught by the first script before the app started
+  const q: any[] = (window as any).__opQ || []; (window as any).__opLive = true; (window as any).__opQ = [];
+  q.forEach((m) => handle(m.data, m.origin, m.source, m.t0));
   // Fallback: payload in the URL fragment, already moved out of the address bar by host.js
   try {
     const raw = (window as any).__dHash as string | undefined;
@@ -361,7 +364,7 @@ function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
 }
 export function OperaPanel() {
   const [, bump] = useState(0);
-  const [sel, setSel] = useState('dash');
+  const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'dash'; });
   const [pi, setPi] = useState(0);
   useEffect(() => {
     const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };

@@ -1,4 +1,11 @@
 // Stand-in for the Files host: local state in localStorage, owner context, route hash.
+// First script in the page: catch extension messages before the app starts, queue them, the app drains the queue.
+window.__opQ = [];
+window.addEventListener('message', function (e) {
+  if (window.__opLive) return;
+  var d = e.data;
+  if (d && d.source === 'opera-ext' && e.origin === location.origin) window.__opQ.push({ data: d, origin: e.origin, source: e.source, t0: performance.now() });
+});
 (function () {
   var P = 'hub.state.';
   // OPERA fallback payload: keep it, then clear the fragment so it never stays in the address bar or router.

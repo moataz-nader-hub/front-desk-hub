@@ -11,7 +11,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return; // Firebase, Google Fonts, relay: always network
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then((res) => { const cp = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', cp)); return res; }).catch(() => caches.match('index.html')));
+    e.respondWith(Promise.race([fetch(r).then((res) => { const cp = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', cp)); return res; }), new Promise((_, rej) => setTimeout(rej, 1200))]).catch(() => caches.match('index.html').then((m) => m || fetch(r)))); // slow or no network: open from the cached shell
     return;
   }
   e.respondWith(caches.match(r).then((hit) => hit || fetch(r).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then((c) => c.put(r, cp)); } return res; })));
