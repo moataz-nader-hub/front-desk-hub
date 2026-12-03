@@ -122,7 +122,7 @@ const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep })); else localStorage.removeItem(NKEY); } catch (e) {} }
-export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]); try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
@@ -160,6 +160,47 @@ export function mergeFile(lt: string, recs: any[], label: string) {
   if (!Array.isArray(recs) || !recs.length) return;
   fileRecs[lt] = { recs: recs.slice(0, 1500), label: sstr(label, 60) || 'file' };
   applyMerge(lt); persistNames(); window.dispatchEvent(new Event('hub-page'));
+}
+
+// WhatsApp Web chat read by the extension. Same rule as guest names: on this device only (localStorage), deleted after 3 days, never sent anywhere.
+const CKEY = 'hub.chat.v1';
+export const chatData: any = { cur: null };
+const TAGS: [string, string][] = [['request', 'Requests'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
+function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
+export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+(function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
+function acceptChat(p: any): boolean {
+  if (!p || p.type !== 'opera-chat' || !Array.isArray(p.messages)) return false;
+  const msgs = p.messages.slice(0, 3000).filter((m: any) => m && typeof m === 'object' && (typeof m.text === 'string' || typeof m.sender === 'string')).map((m: any) => ({
+    date: sstr(m.date, 24), time: sstr(m.time, 10), sender: sstr(m.sender, 60), text: sstr(m.text, 2000),
+    tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 8).map((t: any) => sstr(t, 24).toLowerCase().replace(/[^a-z_]/g, '')).filter(Boolean),
+    rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r: any) => sstr(r, 8)).filter(Boolean),
+  }));
+  const tc: any = {}; msgs.forEach((m: any) => m.tags.forEach((t: string) => { tc[t] = (tc[t] || 0) + 1; }));
+  chatData.cur = { title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, tagCounts: tc, ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
+  persistChat(); lastKind = 'chat'; window.dispatchEvent(new Event('hub-page')); return true;
+}
+function ChatView({ go }: { go: (k: string) => void }) {
+  const c = chatData.cur; const [q, setQ] = useState(''); const [room, setRoom] = useState(''); const [tag, setTag] = useState(''); const [lim, setLim] = useState<any>({});
+  if (!c) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No chat read yet. Open the WhatsApp Web chat and use the extension.</p></section>;
+  const lab = (t: string) => (TAGS.find((x) => x[0] === t) || [t, t.replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase())])[1];
+  const rooms: any = {}; c.messages.forEach((m: any) => m.rooms.forEach((r: string) => { rooms[r] = (rooms[r] || 0) + 1; }));
+  const ql = q.trim().toLowerCase();
+  const shown = c.messages.filter((m: any) => (!room || m.rooms.includes(room)) && (!tag || (tag === '_none' ? !m.tags.length : m.tags.includes(tag))) && (!ql || (m.text + ' ' + m.sender).toLowerCase().includes(ql)));
+  const order = [...TAGS.map((x) => x[0]), ...Object.keys(c.tagCounts).filter((t) => !TAGS.some((x) => x[0] === t))];
+  const msg = (m: any, i: number) => <div key={i} className="d-chat"><small>{[m.date, m.time].filter(Boolean).join(' ')}{m.sender ? ' · ' + m.sender : ''}</small><p>{m.text}</p>{m.rooms.length || m.tags.length ? <div className="d-cchips">{m.rooms.map((r: string) => <button key={r} className="d-badge" onClick={() => setRoom(r)}>Room {r}</button>)}{m.tags.map((t: string) => <span key={t} className="d-tg">{lab(t)}</span>)}</div> : null}</div>;
+  const block = (key: string, title: string, arr: any[]) => { if (!arr.length) return null; const n = lim[key] || 40; return <div key={key} className="d-card"><h3>{title} · {arr.length}</h3>{arr.slice(0, n).map(msg)}{arr.length > n ? <button className="op-more" onClick={() => setLim({ ...lim, [key]: n + 80 })}>Show more</button> : null}</div>; };
+  const noneN = c.messages.filter((m: any) => !m.tags.length).length;
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">{c.title || 'WhatsApp chat'}</h1>
+    <p className="d-sub">{c.messages.length} messages{c.total > c.messages.length ? ' of ' + c.total : ''}{c.readAt ? ' · read ' + c.readAt.replace('T', ' ').slice(0, 16) : ''}{c.ext ? ' · extension ' + c.ext : ''}</p>
+    {c.total > c.messages.length ? <p className="op-warn">{c.messages.length} of {c.total} messages loaded. Scroll the chat up in WhatsApp Web and send again.</p> : null}
+    <input className="d-room-in" type="search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" />
+    <div className="d-filters"><button className={!tag ? 'on' : ''} onClick={() => setTag('')}>All {c.messages.length}</button>{order.filter((t) => c.tagCounts[t]).map((t) => <button key={t} className={tag === t ? 'on' : ''} onClick={() => setTag(tag === t ? '' : t)}>{lab(t)} {c.tagCounts[t]}</button>)}{noneN ? <button className={tag === '_none' ? 'on' : ''} onClick={() => setTag(tag === '_none' ? '' : '_none')}>Other {noneN}</button> : null}</div>
+    {Object.keys(rooms).length ? <div className="d-filters"><button className={!room ? 'on' : ''} onClick={() => setRoom('')}>Any room</button>{Object.keys(rooms).sort().map((r) => <button key={r} className={room === r ? 'on' : ''} onClick={() => setRoom(room === r ? '' : r)}>Room {r} {rooms[r]}</button>)}</div> : null}
+    {!shown.length ? <p className="st-m">No messages match.</p> : tag ? block('t' + tag, tag === '_none' ? 'Other' : lab(tag), shown) : <div>{order.map((t) => block('g' + t, lab(t), shown.filter((m: any) => m.tags.includes(t))))}{block('gnone', 'Other', shown.filter((m: any) => !m.tags.length))}</div>}
+    <p className="st-m">Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days. <button className="op-x" onClick={() => { clearChat(); go('now'); }}>Clear chat</button></p>
+  </section>;
 }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
@@ -229,7 +270,7 @@ export function startOperaReceiver() {
     const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type;
-      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : false;
+      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : false;
       if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };
@@ -579,6 +620,7 @@ export function OperaPanel() {
   const go = (k: string, f = 'all') => { if (k === 'cases') { nav(2, 3); return; } if (k === 'tasks') { nav(1, undefined, 'g-task'); return; } setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
   const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
+  if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
@@ -647,6 +689,7 @@ export function OperaPanel() {
     ['Departing next hour', lst(dep, !!lists.departures, hourRow, 'Clear', (n) => n + ' due out', 'departures', 'hour')],
     ['Guest follow-ups', dd.cases.length ? ['a', dd.cases.length + ' due', () => go('cases')] : ['g', 'Clear', () => go('cases')]],
     ['Supervisor tasks', dd.late.length ? ['a', dd.late.length + ' overdue', () => go('tasks')] : dd.tasks.length ? ['g', dd.tasks.length + ' open', () => go('tasks')] : ['g', 'Clear', () => go('tasks')]],
+    ...(chatData.cur ? [['WhatsApp chat', ['g', chatData.cur.messages.length + ' messages', () => go('chat')]] as [string, [string, string, () => void]]] : []),
     ['OPERA data', age < 3 * 3600000 ? ['g', 'Updated ' + ago(last), () => go('dash')] : last ? ['a', 'Updated ' + ago(last), () => go('dash')] : ['n', 'Nothing sent yet', () => go('dash')]],
   ];
   const keyOps = <div className="d-card"><h3>Key operations</h3>{rowsKO.map(([t, [c, s, f]]) => <button key={t} className="d-ko" onClick={f}><i className={'d-st ' + c} /><span>{t}</span><b className={c}>{s}</b></button>)}</div>;

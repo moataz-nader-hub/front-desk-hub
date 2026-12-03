@@ -202,3 +202,4 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-ext details{display:inline-block;margin-left:8px}.d-ext summary{cursor:pointer;color:#e7c26a;display:inline}.d-ext details[open]{display:block;margin:4px 0 0}
 .d-res table{font-size:12.5px}.d-res th,.d-res td{padding:8px 6px!important;white-space:nowrap}
 .d-src{color:#c9a14a!important;font-size:11.5px!important}
+.d-chat{padding:8px 0;border-top:1px solid #1d2a47}.d-chat p{margin:2px 0 4px;white-space:pre-wrap;word-break:break-word;color:#f3efe4}.d-chat small{color:#9aa7c4}.d-cchips{display:flex;flex-wrap:wrap;gap:6px}.d-tg{font-size:11.5px;color:#c9a14a;border:1px solid #c9a14a55;border-radius:10px;padding:1px 7px}

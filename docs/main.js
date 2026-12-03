@@ -36150,6 +36150,11 @@ This typically indicates that your device does not have a healthy Internet conne
   function clearNames() {
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
+      chatData.cur = null;
+      localStorage.removeItem("hub.chat.v1");
+    } catch (e6) {
+    }
+    try {
       localStorage.removeItem(NKEY);
     } catch (e6) {
     }
@@ -36241,6 +36246,156 @@ This typically indicates that your device does not have a healthy Internet conne
     applyMerge(lt3);
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
+  }
+  var CKEY = "hub.chat.v1";
+  var chatData = { cur: null };
+  var TAGS = [["request", "Requests"], ["timing", "Timing"], ["room_change", "Room changes"], ["maintenance", "Maintenance"], ["handover", "Handover"], ["guest_issue", "Guest issues"], ["housekeeping", "Housekeeping"], ["key_access", "Key and access"], ["cancellation", "Cancellations"]];
+  function persistChat() {
+    try {
+      if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur }));
+      else localStorage.removeItem(CKEY);
+    } catch (e6) {
+    }
+  }
+  function clearChat() {
+    chatData.cur = null;
+    try {
+      localStorage.removeItem(CKEY);
+    } catch (e6) {
+    }
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  (function loadChat() {
+    try {
+      const o = JSON.parse(localStorage.getItem(CKEY) || "null");
+      if (!o) return;
+      if (Date.now() - o.saved > 3 * 864e5) {
+        localStorage.removeItem(CKEY);
+        return;
+      }
+      chatData.cur = o.chat;
+    } catch (e6) {
+    }
+  })();
+  function acceptChat(p) {
+    if (!p || p.type !== "opera-chat" || !Array.isArray(p.messages)) return false;
+    const msgs = p.messages.slice(0, 3e3).filter((m) => m && typeof m === "object" && (typeof m.text === "string" || typeof m.sender === "string")).map((m) => ({
+      date: sstr(m.date, 24),
+      time: sstr(m.time, 10),
+      sender: sstr(m.sender, 60),
+      text: sstr(m.text, 2e3),
+      tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 8).map((t) => sstr(t, 24).toLowerCase().replace(/[^a-z_]/g, "")).filter(Boolean),
+      rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r) => sstr(r, 8)).filter(Boolean)
+    }));
+    const tc2 = {};
+    msgs.forEach((m) => m.tags.forEach((t) => {
+      tc2[t] = (tc2[t] || 0) + 1;
+    }));
+    chatData.cur = { title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, tagCounts: tc2, ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
+    persistChat();
+    lastKind = "chat";
+    window.dispatchEvent(new Event("hub-page"));
+    return true;
+  }
+  function ChatView({ go: go2 }) {
+    const c = chatData.cur;
+    const [q3, setQ] = (0, import_react4.useState)("");
+    const [room, setRoom] = (0, import_react4.useState)("");
+    const [tag, setTag] = (0, import_react4.useState)("");
+    const [lim, setLim] = (0, import_react4.useState)({});
+    if (!c) return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No chat read yet. Open the WhatsApp Web chat and use the extension." })
+    ] });
+    const lab2 = (t) => (TAGS.find((x4) => x4[0] === t) || [t, t.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase())])[1];
+    const rooms = {};
+    c.messages.forEach((m) => m.rooms.forEach((r) => {
+      rooms[r] = (rooms[r] || 0) + 1;
+    }));
+    const ql2 = q3.trim().toLowerCase();
+    const shown = c.messages.filter((m) => (!room || m.rooms.includes(room)) && (!tag || (tag === "_none" ? !m.tags.length : m.tags.includes(tag))) && (!ql2 || (m.text + " " + m.sender).toLowerCase().includes(ql2)));
+    const order = [...TAGS.map((x4) => x4[0]), ...Object.keys(c.tagCounts).filter((t) => !TAGS.some((x4) => x4[0] === t))];
+    const msg = (m, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-chat", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+        [m.date, m.time].filter(Boolean).join(" "),
+        m.sender ? " \xB7 " + m.sender : ""
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: m.text }),
+      m.rooms.length || m.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-cchips", children: [
+        m.rooms.map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "d-badge", onClick: () => setRoom(r), children: [
+          "Room ",
+          r
+        ] }, r)),
+        m.tags.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "d-tg", children: lab2(t) }, t))
+      ] }) : null
+    ] }, i);
+    const block = (key2, title, arr) => {
+      if (!arr.length) return null;
+      const n = lim[key2] || 40;
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h3", { children: [
+          title,
+          " \xB7 ",
+          arr.length
+        ] }),
+        arr.slice(0, n).map(msg),
+        arr.length > n ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-more", onClick: () => setLim({ ...lim, [key2]: n + 80 }), children: "Show more" }) : null
+      ] }, key2);
+    };
+    const noneN = c.messages.filter((m) => !m.tags.length).length;
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "d-h1", children: c.title || "WhatsApp chat" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "d-sub", children: [
+        c.messages.length,
+        " messages",
+        c.total > c.messages.length ? " of " + c.total : "",
+        c.readAt ? " \xB7 read " + c.readAt.replace("T", " ").slice(0, 16) : "",
+        c.ext ? " \xB7 extension " + c.ext : ""
+      ] }),
+      c.total > c.messages.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "op-warn", children: [
+        c.messages.length,
+        " of ",
+        c.total,
+        " messages loaded. Scroll the chat up in WhatsApp Web and send again."
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "d-room-in", type: "search", placeholder: "Search messages", value: q3, onChange: (e6) => setQ(e6.target.value), "aria-label": "Search messages" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-filters", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: !tag ? "on" : "", onClick: () => setTag(""), children: [
+          "All ",
+          c.messages.length
+        ] }),
+        order.filter((t) => c.tagCounts[t]).map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: tag === t ? "on" : "", onClick: () => setTag(tag === t ? "" : t), children: [
+          lab2(t),
+          " ",
+          c.tagCounts[t]
+        ] }, t)),
+        noneN ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: tag === "_none" ? "on" : "", onClick: () => setTag(tag === "_none" ? "" : "_none"), children: [
+          "Other ",
+          noneN
+        ] }) : null
+      ] }),
+      Object.keys(rooms).length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-filters", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: !room ? "on" : "", onClick: () => setRoom(""), children: "Any room" }),
+        Object.keys(rooms).sort().map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: room === r ? "on" : "", onClick: () => setRoom(room === r ? "" : r), children: [
+          "Room ",
+          r,
+          " ",
+          rooms[r]
+        ] }, r))
+      ] }) : null,
+      !shown.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No messages match." }) : tag ? block("t" + tag, tag === "_none" ? "Other" : lab2(tag), shown) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        order.map((t) => block("g" + t, lab2(t), shown.filter((m) => m.tags.includes(t)))),
+        block("gnone", "Other", shown.filter((m) => !m.tags.length))
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
+        "Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days. ",
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "op-x", onClick: () => {
+          clearChat();
+          go2("now");
+        }, children: "Clear chat" })
+      ] })
+    ] });
   }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   var HMAP = { "confirmation number": "conf", confirmation: "conf", name: "name", "guest name": "name", room: "room", adults: "adults", children: "children", balance: "balance", rate: "rate", etd: "etd", "travel agent": "agent", nights: "nights", source: "source", "rate code": "rateCode", "reservation type": "resType", company: "company", arrival: "arrival", departure: "departure", property: "property" };
@@ -36338,7 +36493,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const ok = d.source === "opera-bm" && origin === OPERA_ORIGIN || d.source === "opera-ext" && origin === location.origin;
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
-        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : false;
+        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : false;
         if (good) {
           window.__opGot = true;
           requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -37388,6 +37543,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " list yet. Open that list in OPERA and send it."
       ] })
     ] });
+    if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChatView, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DashCard, {})
@@ -37524,6 +37680,7 @@ This typically indicates that your device does not have a healthy Internet conne
       ["Departing next hour", lst(dep, !!lists.departures, hourRow, "Clear", (n) => n + " due out", "departures", "hour")],
       ["Guest follow-ups", dd2.cases.length ? ["a", dd2.cases.length + " due", () => go2("cases")] : ["g", "Clear", () => go2("cases")]],
       ["Supervisor tasks", dd2.late.length ? ["a", dd2.late.length + " overdue", () => go2("tasks")] : dd2.tasks.length ? ["g", dd2.tasks.length + " open", () => go2("tasks")] : ["g", "Clear", () => go2("tasks")]],
+      ...chatData.cur ? [["WhatsApp chat", ["g", chatData.cur.messages.length + " messages", () => go2("chat")]]] : [],
       ["OPERA data", age < 3 * 36e5 ? ["g", "Updated " + ago(last), () => go2("dash")] : last ? ["a", "Updated " + ago(last), () => go2("dash")] : ["n", "Nothing sent yet", () => go2("dash")]]
     ];
     const keyOps = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-card", children: [
@@ -97174,7 +97331,7 @@ ${S}
     /Net amounts\s*-\s*discount already deducted\.?/gi,
     /Email missing in the booking details\.?\s*Add it to enrich the customer profile\.?/gi
   ];
-  var TAGS = [
+  var TAGS2 = [
     ["Smoking room", /smoking room|smoker|\u0645\u062f\u062e\u0646|\u0646\u064a\u0646\u062e\u062f\u0645/i],
     ["Occasion", /birthday|anniversar|honeymoon|celebrat|decorat|\u0639\u064a\u062f \u0645\u064a\u0644\u0627\u062f|f[\u00ea\u0065]te|mariage|surprise/i],
     ["High floor", /high\s*floor/i],
@@ -97242,7 +97399,7 @@ ${S}
       r.request = left;
       r.note = p;
       const all = `${left} ${p}`;
-      r.tags = TAGS.filter(([, re]) => re.test(all)).map(([t]) => t);
+      r.tags = TAGS2.filter(([, re]) => re.test(all)).map(([t]) => t);
       r.cxl = /^CXL|CANC/i.test(r.status);
       r.out = /^CKOT|OUT/i.test(r.status);
       r.varianceOn = Math.abs(r.variance) >= 5e-3;
