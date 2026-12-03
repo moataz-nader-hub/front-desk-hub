@@ -36177,8 +36177,9 @@ This typically indicates that your device does not have a healthy Internet conne
   var lastKind = "";
   function saveList(lt3, rows, total, rates, refresh) {
     const had = !!lists[lt3];
-    lists[lt3] = { rows, total, rates: rates || null, at: Date.now() };
+    lists[lt3] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() };
     if (fileRecs[lt3]) applyMerge(lt3);
+    else reconcile();
     if (!had && !refresh) lastKind = lt3;
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
@@ -36189,8 +36190,9 @@ This typically indicates that your device does not have a healthy Internet conne
   function applyMerge(lt3) {
     const f = fileRecs[lt3];
     if (!f) return;
-    if (!lists[lt3]) lists[lt3] = { rows: [], total: 0, rates: null, at: Date.now(), fileOnly: true };
-    const rows = lists[lt3].rows;
+    if (!lists[lt3]) lists[lt3] = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fileOnly: true };
+    if (!lists[lt3].baseRows) lists[lt3].baseRows = lists[lt3].rows;
+    const rows = lists[lt3].baseRows;
     const byConf = /* @__PURE__ */ new Map();
     const byRoom = /* @__PURE__ */ new Map();
     rows.forEach((r) => {
@@ -36239,6 +36241,7 @@ This typically indicates that your device does not have a healthy Internet conne
       r.srcTag = r.fs && r.fs[0] === "all" ? "File only" : r.fs && r.fs.length ? "OPERA + file: " + r.fs.join(", ") : "OPERA";
     });
     lists[lt3].mergeNote = "Merged " + f.label + ": " + matched + " matched, " + filled + " fields filled" + (added ? ", " + added + " added from file only" : "") + ". OPERA values win when both have one.";
+    reconcile();
   }
   function mergeFile(lt3, recs, label2) {
     if (!Array.isArray(recs) || !recs.length) return;
@@ -36396,6 +36399,36 @@ This typically indicates that your device does not have a healthy Internet conne
         }, children: "Clear chat" })
       ] })
     ] });
+  }
+  var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
+  function reconcile() {
+    const A = lists.arrivals;
+    let H6 = lists.inhouse;
+    if (H6 && H6.baseRows) {
+      H6.rows = H6.baseRows;
+      H6.movedNote = "";
+    }
+    if (!A || !A.baseRows) return;
+    const hc2 = /* @__PURE__ */ new Set();
+    (H6 && H6.baseRows ? H6.baseRows : []).forEach((r) => {
+      if (digits(r.conf)) hc2.add(digits(r.conf));
+    });
+    const isCI = (r) => CI_RE.test(r.status || "") || !!digits(r.conf) && hc2.has(digits(r.conf));
+    const ci = A.baseRows.filter(isCI);
+    A.rows = A.baseRows.filter((r) => !isCI(r));
+    A.total = A.rawTotal ? Math.max(A.rawTotal - ci.length, A.rows.length) : A.rawTotal;
+    A.movedNote = ci.length ? ci.length + " checked-in guest" + (ci.length === 1 ? "" : "s") + " moved to In house (" + ci.filter((r) => CI_RE.test(r.status || "")).length + " by reservation status, " + ci.filter((r) => !CI_RE.test(r.status || "")).length + " because they are on the In house list)." : "";
+    if (!ci.length) return;
+    if (!H6) {
+      H6 = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true };
+    }
+    const have = /* @__PURE__ */ new Set();
+    (H6.baseRows || []).forEach((r) => {
+      if (digits(r.conf)) have.add(digits(r.conf));
+    });
+    const add = ci.filter((r) => !(digits(r.conf) && have.has(digits(r.conf)))).map((r) => ({ ...r, fromArrivals: true }));
+    H6.rows = (H6.baseRows || []).concat(add);
+    H6.movedNote = add.length ? add.length + " checked-in guest" + (add.length === 1 ? "" : "s") + ' added from Arrivals (marked "Checked in from Arrivals").' : "";
   }
   var lstr = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   var HMAP = { "confirmation number": "conf", confirmation: "conf", name: "name", "guest name": "name", room: "room", adults: "adults", children: "children", balance: "balance", rate: "rate", etd: "etd", "travel agent": "agent", nights: "nights", source: "source", "rate code": "rateCode", "reservation type": "resType", company: "company", arrival: "arrival", departure: "departure", property: "property" };
@@ -37288,6 +37321,7 @@ This typically indicates that your device does not have a healthy Internet conne
           x4.locked ? " \xB7 Room locked" : "",
           x4.rateIcon ? " \xB7 Rate changed" : ""
         ] }),
+        x4.fromArrivals ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: "Checked in from Arrivals" }) : null,
         x4.fs && x4.fs.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "d-src", children: x4.fs[0] === "all" ? "From file only" : "From file: " + x4.fs.slice(0, 2).join(", ") + (x4.fs.length > 2 ? " +" + (x4.fs.length - 2) : "") }) : null,
         chips(x4)
       ] }),
@@ -37334,6 +37368,7 @@ This typically indicates that your device does not have a healthy Internet conne
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
+      l.movedNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.movedNote }) : null,
       l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
       extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "d-ext", children: [
         extLine(lt3),
@@ -37531,6 +37566,7 @@ This typically indicates that your device does not have a healthy Internet conne
     };
     const closeList = (lt3) => () => {
       delete lists[lt3];
+      reconcile();
       persistNames();
       setSel("now");
       bump((n) => n + 1);

@@ -127,7 +127,7 @@ export function clearNames() { Object.keys(lists).forEach((k) => delete lists[k]
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const fileRecs: any = {};
@@ -135,8 +135,9 @@ const digits = (v: any) => String(v || '').replace(/\D/g, '');
 const FILL: [string, string][] = [['name', 'name'], ['room', 'room'], ['company', 'company'], ['roomType', 'roomType'], ['source', 'source'], ['arrival', 'arrival'], ['departure', 'departure'], ['nights', 'nights'], ['etd', 'etd'], ['rate', 'rate']];
 function applyMerge(lt: string) {
   const f = fileRecs[lt]; if (!f) return;
-  if (!lists[lt]) lists[lt] = { rows: [], total: 0, rates: null, at: Date.now(), fileOnly: true };
-  const rows: any[] = lists[lt].rows; const byConf = new Map<string, any>(); const byRoom = new Map<string, any>();
+  if (!lists[lt]) lists[lt] = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fileOnly: true };
+  if (!lists[lt].baseRows) lists[lt].baseRows = lists[lt].rows;
+  const rows: any[] = lists[lt].baseRows; const byConf = new Map<string, any>(); const byRoom = new Map<string, any>();
   rows.forEach((r) => { if (digits(r.conf)) byConf.set(digits(r.conf), r); if (r.room && !byRoom.has(r.room)) byRoom.set(r.room, r); r.fs = r.fileOnly ? r.fs : []; });
   let matched = 0, filled = 0, added = 0;
   f.recs.forEach((q: any) => {
@@ -155,6 +156,7 @@ function applyMerge(lt: string) {
   });
   rows.forEach((r) => { r.srcTag = r.fs && r.fs[0] === 'all' ? 'File only' : r.fs && r.fs.length ? 'OPERA + file: ' + r.fs.join(', ') : 'OPERA'; });
   lists[lt].mergeNote = 'Merged ' + f.label + ': ' + matched + ' matched, ' + filled + ' fields filled' + (added ? ', ' + added + ' added from file only' : '') + '. OPERA values win when both have one.';
+  reconcile();
 }
 export function mergeFile(lt: string, recs: any[], label: string) {
   if (!Array.isArray(recs) || !recs.length) return;
@@ -201,6 +203,27 @@ function ChatView({ go }: { go: (k: string) => void }) {
     {!shown.length ? <p className="st-m">No messages match.</p> : tag ? block('t' + tag, tag === '_none' ? 'Other' : lab(tag), shown) : <div>{order.map((t) => block('g' + t, lab(t), shown.filter((m: any) => m.tags.includes(t))))}{block('gnone', 'Other', shown.filter((m: any) => !m.tags.length))}</div>}
     <p className="st-m">Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days. <button className="op-x" onClick={() => { clearChat(); go('now'); }}>Clear chat</button></p>
   </section>;
+}
+
+// Arrivals who are already checked in leave the Arrivals list and show in In house.
+// Signals: the reservation status text from the extension (Checked in / In house), or the same confirmation number being on the In house list.
+const CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
+function reconcile() {
+  const A = lists.arrivals; let H = lists.inhouse;
+  if (H && H.baseRows) { H.rows = H.baseRows; H.movedNote = ''; }
+  if (!A || !A.baseRows) return;
+  const hc = new Set<string>(); (H && H.baseRows ? H.baseRows : []).forEach((r: any) => { if (digits(r.conf)) hc.add(digits(r.conf)); });
+  const isCI = (r: any) => CI_RE.test(r.status || '') || (!!digits(r.conf) && hc.has(digits(r.conf)));
+  const ci = A.baseRows.filter(isCI);
+  A.rows = A.baseRows.filter((r: any) => !isCI(r));
+  A.total = A.rawTotal ? Math.max(A.rawTotal - ci.length, A.rows.length) : A.rawTotal;
+  A.movedNote = ci.length ? ci.length + ' checked-in guest' + (ci.length === 1 ? '' : 's') + ' moved to In house (' + ci.filter((r: any) => CI_RE.test(r.status || '')).length + ' by reservation status, ' + ci.filter((r: any) => !CI_RE.test(r.status || '')).length + ' because they are on the In house list).' : '';
+  if (!ci.length) return;
+  if (!H) { H = lists.inhouse = { rows: [], baseRows: [], rawTotal: 0, total: 0, rates: null, at: Date.now(), fromArr: true }; }
+  const have = new Set<string>(); (H.baseRows || []).forEach((r: any) => { if (digits(r.conf)) have.add(digits(r.conf)); });
+  const add = ci.filter((r: any) => !(digits(r.conf) && have.has(digits(r.conf)))).map((r: any) => ({ ...r, fromArrivals: true }));
+  H.rows = (H.baseRows || []).concat(add);
+  H.movedNote = add.length ? add.length + ' checked-in guest' + (add.length === 1 ? '' : 's') + ' added from Arrivals (marked "Checked in from Arrivals").' : '';
 }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
@@ -540,7 +563,7 @@ const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; cons
 function ListRow({ x }: { x: any }) {
   const due = dueRow(x);
   return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
-    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'From file: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
+    <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.fromArrivals ? <small className="d-src">Checked in from Arrivals</small> : null}{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'From file: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
     <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div></div>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
@@ -558,6 +581,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {l.movedNote ? <p className="st-m">{l.movedNote}</p> : null}
     {l.mergeNote ? <p className="st-m">{l.mergeNote}</p> : null}
     {extLine(lt) ? <div className="d-ext">{extLine(lt)}<button type="button" className="op-more" onClick={() => { try { navigator.clipboard.writeText(diagText(lt)); } catch (x) {} }}>Copy diagnostics</button>{extMore(lt) ? <details><summary>More</summary>{extMore(lt)}</details> : null}</div> : null}
     {listWarn[lt] ? <p className="op-warn">{listWarn[lt]}{extLine(lt) ? ' (' + extLine(lt) + ')' : ''}</p> : null}
@@ -618,7 +642,7 @@ export function OperaPanel() {
     window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); };
   }, []);
   const go = (k: string, f = 'all') => { if (k === 'cases') { nav(2, 3); return; } if (k === 'tasks') { nav(1, undefined, 'g-task'); return; } setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
-  const closeList = (lt: string) => () => { delete lists[lt]; persistNames(); setSel('now'); bump((n) => n + 1); };
+  const closeList = (lt: string) => () => { delete lists[lt]; reconcile(); persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
