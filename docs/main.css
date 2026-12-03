@@ -4901,3 +4901,15 @@ body,
   border-radius: 10px;
   padding: 1px 7px;
 }
+.d-card .d-chat {
+  border-top-color: #d9deea;
+}
+.d-card .d-chat p {
+  color: #141b2e;
+}
+.d-card .d-chat small {
+  color: #5a6480;
+}
+.d-card .d-badge {
+  color: #b3261e;
+}
