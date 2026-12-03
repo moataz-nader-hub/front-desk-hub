@@ -36145,7 +36145,7 @@ This typically indicates that your device does not have a healthy Internet conne
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length || guestMem.size || guestPurpose.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()) }));
+      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()) }));
       else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
@@ -36153,6 +36153,7 @@ This typically indicates that your device does not have a healthy Internet conne
   function clearNames() {
     guestMem.clear();
     guestPurpose.clear();
+    guestEdit.clear();
     Object.keys(lists).forEach((k3) => delete lists[k3]);
     try {
       chatData.cur = null;
@@ -36439,6 +36440,7 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   var guestMem = /* @__PURE__ */ new Map();
   var guestPurpose = /* @__PURE__ */ new Map();
+  var guestEdit = /* @__PURE__ */ new Map();
   function applyGuests() {
     ["arrivals", "departures", "inhouse"].forEach((lt3) => {
       const L3 = lists[lt3];
@@ -36467,6 +36469,9 @@ This typically indicates that your device does not have a healthy Internet conne
   (function loadGuests() {
     try {
       const o = JSON.parse(localStorage.getItem(NKEY) || "null");
+      if (o && Array.isArray(o.edit)) o.edit.slice(0, 300).forEach((e6) => {
+        if (Array.isArray(e6) && e6[1] && typeof e6[1] === "object") guestEdit.set(String(e6[0]), { src: typeof e6[1].src === "string" ? e6[1].src.slice(0, 80) : void 0, heard: typeof e6[1].heard === "string" ? e6[1].heard.slice(0, 80) : void 0 });
+      });
       if (o && Array.isArray(o.purp)) o.purp.slice(0, 300).forEach((e6) => {
         if (Array.isArray(e6) && typeof e6[1] === "string") guestPurpose.set(String(e6[0]), e6[1].slice(0, 80));
       });
@@ -36480,7 +36485,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const cf = digits(res && res.confirmation);
     if (!cf) return;
     const keepF = {};
-    ["confirmation", "purposeOfStay", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
+    ["confirmation", "purposeOfStay", "travelAgent", "email", "nationality", "countryCode", "phone", "guestName", "room", "company", "roomType", "source", "arrival", "departure", "nights", "etd", "rate"].forEach((k3) => {
       if (res[k3]) keepF[k3] = String(res[k3]).slice(0, 120);
     });
     guestMem.set(cf, keepF);
@@ -36489,8 +36494,13 @@ This typically indicates that your device does not have a healthy Internet conne
     persistNames();
     window.dispatchEvent(new Event("hub-page"));
   }
-  var SHEET_H = ["Room", "Name", "Nationality", "Email", "Phone", "Purpose of stay"];
-  var PURPOSES = ["Leisure", "Business", "Event or conference", "Transit", "Medical", "Visiting family", "Other"];
+  var SHEET_H = ["Room", "Confirmation No", "Name", "Purpose of Stay", "Nights", "Nationality", "Origin of Travel", "Email", "Booking Source", "How you heard about us"];
+  var PURPOSES = ["Leisure", "Business"];
+  var ONLINE_RE = /booking\.com|expedia|agoda|trip\.com|tripadvisor|hotels\.com|airbnb|kayak|trivago|hotelbeds|webbeds|despegar|ctrip|makemytrip|\bota\b|online|website|brand\.com|all\.accor|accor\.com|gds|amadeus|sabre|galileo/i;
+  var srcOf = (g) => {
+    const c = [g.travelAgent, g.company, g.source].map((x4) => String(x4 || "").trim()).filter((x4) => x4 && !/^[A-Z0-9]{2,4}$/.test(x4) || x4 && /\s|\./.test(x4));
+    return c[0] || "";
+  };
   function sheetRows() {
     const find = (cf) => {
       for (const lt3 of ["inhouse", "arrivals", "departures"]) {
@@ -36502,7 +36512,11 @@ This typically indicates that your device does not have a healthy Internet conne
     };
     return Array.from(guestMem.entries()).map(([cf, g]) => {
       const r = find(cf) || {};
-      return { cf, room: g.room || r.room || "", name: g.guestName || r.name || "", nat: g.nationality || g.countryCode || "", email: g.email || "", phone: g.phone || "", purpose: guestPurpose.get(cf) ?? g.purposeOfStay ?? "" };
+      const ed2 = guestEdit.get(cf) || {};
+      const nat = g.nationality || g.countryCode || "";
+      const src = ed2.src !== void 0 ? ed2.src : srcOf(g) || (r.company && !/^[A-Z0-9]{2,4}$/.test(r.company) ? r.company : "");
+      const heard = ed2.heard !== void 0 ? ed2.heard : ONLINE_RE.test(src) ? "Online" : "";
+      return { cf, room: g.room || r.room || "", conf: g.confirmation || cf, name: g.guestName || r.name || "", purpose: guestPurpose.get(cf) ?? g.purposeOfStay ?? "", nights: g.nights || (r.nights != null ? String(r.nights) : ""), nat, origin: nat, email: g.email || "", src, heard };
     }).sort((a, b) => String(a.room || "zzzz").localeCompare(String(b.room || "zzzz")));
   }
   var tsvCell = (v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ").trim();
@@ -36510,23 +36524,29 @@ This typically indicates that your device does not have a healthy Internet conne
     const [, bump] = (0, import_react4.useState)(0);
     const [msg, setMsg] = (0, import_react4.useState)("");
     const rows = sheetRows();
-    const text = () => [SHEET_H, ...rows.map((r) => [r.room, r.name, r.nat, r.email, r.phone, r.purpose])].map((l) => l.map(tsvCell).join("	")).join("\n");
+    const text = () => [SHEET_H, ...rows.map((r) => [r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard])].map((l) => l.map(tsvCell).join("	")).join("\n");
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(text());
-        setMsg("Copied " + rows.length + " guest" + (rows.length === 1 ? "" : "s") + ". Paste into Excel or Sheets.");
+        setMsg("Copied " + rows.length + " guest" + (rows.length === 1 ? "" : "s") + " with the headers. In Excel, click the first empty cell of your day tab and use Paste Special, Values.");
       } catch (e6) {
-        setMsg("Copy was blocked by the browser. Long-press the table and copy it instead.");
+        setMsg("Copy was blocked by the browser. Try again after tapping the page.");
       }
-      setTimeout(() => setMsg(""), 4e3);
+      setTimeout(() => setMsg(""), 6e3);
     };
+    const setEd = (cf, k3, v) => {
+      guestEdit.set(cf, { ...guestEdit.get(cf) || {}, [k3]: v.slice(0, 80) });
+      persistNames();
+      bump((n) => n + 1);
+    };
+    const lab2 = (r) => "for " + (r.name || r.room || r.conf);
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h1", { className: "d-h1", children: [
         "Guest sheet \xB7 ",
         rows.length
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA. Purpose of stay comes from the reservation page when OPERA shows it. Otherwise choose or type it here." }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "d-sub", children: "One row for each guest whose reservation you opened in OPERA, in the same columns as your Purpose of Stay day tab. Choose Leisure or Business (or type it). Booking Source and How you heard about us are filled from the reservation and you can edit them." }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "pri", onClick: copy, disabled: !rows.length, children: "Copy sheet" }) }),
       msg ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", role: "status", children: msg }) : null,
       !rows.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-m", children: "No guests yet. Open a guest's reservation in OPERA with the extension on and it appears here." }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "op-scroll", children: [
@@ -36534,15 +36554,19 @@ This typically indicates that your device does not have a healthy Internet conne
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tr", { children: SHEET_H.map((h) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: h }, h)) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.room }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.conf }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.nat }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.email }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.phone }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { list: "purp-list", className: "d-room-in", style: { minWidth: 150 }, value: r.purpose, placeholder: "Choose or type", "aria-label": "Purpose of stay for " + (r.name || r.room || r.cf), onChange: (e6) => {
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { list: "purp-list", className: "d-room-in", style: { minWidth: 120 }, value: r.purpose, placeholder: "Leisure or Business", "aria-label": "Purpose of Stay " + lab2(r), onChange: (e6) => {
               guestPurpose.set(r.cf, e6.target.value.slice(0, 80));
               persistNames();
               bump((n) => n + 1);
-            } }) })
+            } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.nights }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.nat }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.origin }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: r.email }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "d-room-in", style: { minWidth: 130 }, value: r.src, placeholder: "Booking.com, company...", "aria-label": "Booking Source " + lab2(r), onChange: (e6) => setEd(r.cf, "src", e6.target.value) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "d-room-in", style: { minWidth: 90 }, value: r.heard, placeholder: "Online or blank", "aria-label": "How you heard about us " + lab2(r), onChange: (e6) => setEd(r.cf, "heard", e6.target.value) }) })
           ] }, r.cf)) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("datalist", { id: "purp-list", children: PURPOSES.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: x4 }, x4)) })
