@@ -42,6 +42,7 @@ export function closeNow() {
   setTimeout(() => { try { window.location.replace('about:blank'); } catch (e) { window.location.href = 'about:blank'; } }, 60);
 }
 if (typeof window !== 'undefined') {
+  try { const q = new URLSearchParams(window.location.search).get('look'); if (q && ['normal', 'chat', 'notes', 'sheet'].includes(q)) { st = { ...st, look: q as Look, covered: false }; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} const u = new URL(window.location.href); u.searchParams.delete('look'); window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {}
   const boot = () => apply(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   let lastEsc = 0;
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'X' || e.key === 'x')) { e.preventDefault(); togglePanic(); return; } if (e.shiftKey && (e.ctrlKey || e.altKey || e.metaKey) && (e.key === 'Q' || e.key === 'q')) { e.preventDefault(); closeNow(); return; } if (e.key === 'Escape') { const n = Date.now(); if (n - lastEsc < 500) { lastEsc = 0; togglePanic(); } else lastEsc = n; } });

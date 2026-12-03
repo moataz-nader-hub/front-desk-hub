@@ -14349,6 +14349,20 @@ Error generating stack: ` + i.message + `
     }, 60);
   }
   if (typeof window !== "undefined") {
+    try {
+      const q3 = new URLSearchParams(window.location.search).get("look");
+      if (q3 && ["normal", "chat", "notes", "sheet"].includes(q3)) {
+        st2 = { ...st2, look: q3, covered: false };
+        try {
+          localStorage.setItem(KEY, JSON.stringify(st2));
+        } catch (e6) {
+        }
+        const u = new URL(window.location.href);
+        u.searchParams.delete("look");
+        window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+      }
+    } catch (e6) {
+    }
     const boot = () => apply();
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
     else boot();
