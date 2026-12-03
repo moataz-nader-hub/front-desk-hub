@@ -36044,6 +36044,7 @@ This typically indicates that your device does not have a healthy Internet conne
       vip: sstr(r.vip, 12),
       specials: sstr(r.specials, 140),
       roomType: sstr(r.roomType, 12),
+      queue: sstr(r.queuePriority !== void 0 && r.queuePriority !== "" ? r.queuePriority : r.priority !== void 0 && r.priority !== "" ? r.priority : r.queue, 12),
       rateCode: sstr(r.rateCode, 20),
       resType: sstr(r.resType, 20),
       company: sstr(r.company),
@@ -37051,7 +37052,9 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
           x4.company || "No company",
           x4.etd ? " \xB7 ETD " + x4.etd : "",
-          x4.eta ? " \xB7 ETA " + x4.eta : ""
+          x4.eta ? " \xB7 ETA " + x4.eta : "",
+          x4.roomType ? " \xB7 Type " + x4.roomType : "",
+          x4.queue ? " \xB7 Queue " + x4.queue : ""
         ] }),
         chips(x4)
       ] }),
@@ -37074,7 +37077,9 @@ This typically indicates that your device does not have a healthy Internet conne
     const cols = listCols[lt3] && listCols[lt3].length ? listCols[lt3] : null;
     const shown = cols ? cols.filter((c) => more || !c.more) : null;
     const hasCL = r.some((x4) => x4.creditLimit || typeof x4.creditLimitNum === "number");
-    const tb2 = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: shownRows.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), leadingExtraCols: 0, rows: shownRows.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property]) };
+    const xc2 = [...r.some((x4) => x4.roomType) && !(shown || []).some((c) => c.key === "roomType") ? [{ key: "roomType", label: "Room Type" }] : [], ...r.some((x4) => x4.queue) && !(shown || []).some((c) => c.key === "queue") ? [{ key: "queue", label: "Queue" }] : []];
+    if (shown) shown.push(...xc2);
+    const tb2 = shown ? { headers: shown.map((c) => c.label), leadingExtraCols: 0, rows: shownRows.map((x4) => shown.map((c) => x4[c.key] === void 0 || x4[c.key] === null ? "" : String(x4[c.key]) + (c.key === "balance" && isOver(x4) ? " \xB7 Over limit" : ""))) } : { headers: [...hasCL ? LH : LH.filter((h) => h !== "Credit Limit"), ...xc2.map((c) => c.label)], leadingExtraCols: 0, rows: shownRows.map((x4) => [x4.room, isOver(x4) ? x4.balance + " \xB7 Over limit" : x4.balance, ...hasCL ? [x4.creditLimit] : [], x4.rate, x4.etd, x4.company, x4.name, x4.conf, String(x4.adults), String(x4.children), x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.arrival, x4.departure, x4.property, ...xc2.map((c) => x4[c.key] || "")]) };
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
