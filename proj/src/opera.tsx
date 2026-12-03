@@ -53,7 +53,7 @@ function acceptList(p: any): boolean {
   const lt = ['arrivals', 'departures', 'inhouse'].includes(p.listType) ? p.listType : 'unknown';
   const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), adults: Number(r.adults) || 0, children: Number(r.children) || 0,
-    rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
+    balance: sstr(r.balance, 20), agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
   }));
   const lrates = cleanRates(p.rates);
   const refresh = lt !== 'unknown' && !!lists[lt];
@@ -219,7 +219,7 @@ function TableView({ t, i, title }: { t: any; i: number; title?: string }) {
     try { await navigator.clipboard.writeText(tsv); setMsg('Copied'); } catch (e) { const ta = document.createElement('textarea'); ta.value = tsv; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); setMsg('Copied'); } catch (x) { setMsg('Copy failed'); } ta.remove(); }
     setTimeout(() => setMsg(''), 2000);
   };
-  return <div className="op-tbl"><div className="op-h"><b>{title || 'Table ' + (i + 1)}</b><span className="st-m">{rows.length} of {t.rows.length} rows</span></div>
+  return <div className="op-tbl"><div className="op-h"><b>{title || 'Table ' + (i + 1)}</b>{q ? <span className="st-m">{rows.length} of {t.rows.length} rows</span> : null}</div>
     <div className="op-tools"><input placeholder="Search this table" value={q} onChange={(e) => setQ(e.target.value)} /><button onClick={copy}>{msg || 'Copy as TSV'}</button></div>
     <div className="op-scroll"><table><thead><tr>{heads.map((h, k) => <th key={k} onClick={() => { if (sc === k) setAsc(!asc); else { setSc(k); setAsc(true); } }}>{h || '#'}{sc === k ? (asc ? ' ▲' : ' ▼') : ''}</th>)}</tr></thead>
       <tbody>{rows.slice(0, 300).map((r, ri) => <tr key={ri}>{heads.map((_, k) => <td key={k}>{r[k] || ''}</td>)}</tr>)}</tbody></table></div>
@@ -242,6 +242,11 @@ function groupItems(items: { label: string; value: string }[]) {
   });
   return order.filter((g) => out[g]).map((g) => [g, out[g]] as [string, any[]]);
 }
+function flatItems(items: { label: string; value: string }[]) {
+  const seen: any = {}; const o: any[] = [];
+  items.forEach((it) => { const lab = nice(it.label || '').trim(); const val = (it.value || '').trim(); if (!lab && !val) return; const k = lab.toLowerCase() + '\u0001' + val; if (seen[k]) return; seen[k] = 1; o.push({ label: lab || '-', value: val || '-' }); });
+  return [['Details', o]] as [string, any[]][];
+}
 const isAmt = (x: any) => x.type === 'amount' || /^(AED|USD|EUR)?\s?-?[\d,]+\.\d{2}$/.test(x.value || '');
 function PairGrid({ pairs }: { pairs: any[] }) {
   return <div className="op-pairs">{pairs.map((x, i) => <div key={i} className="op-pair"><small>{x.label || '-'}</small><span className={isAmt(x) ? 'amt' : ''}>{x.value || '-'}</span></div>)}</div>;
@@ -260,30 +265,36 @@ const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US',
 const dlt = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
 export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
   if (!r) return null;
-  const spread = (r.rateCodeSpread || []).length; const ch = (r.changes || []).length;
+  const spread = (r.rateCodeSpread || []).length; const hasTable = !!(r.byDate && r.byDate.length) && !(r.summary && r.summary.min === r.summary.max && !(r.byDate || []).some((x: any) => !x.rate)); // identical nightly rates are one fact, shown once elsewhere
+  const chips: [number, string][] = [[r.varies || 0, 'reservations with changing rates'], [spread, 'rate codes with different rates'], [r.zeroRate || 0, 'zero rate']];
+  const shown = chips.filter(([n]) => n > 0);
+  const s = r.summary; const flat = s && s.min === s.max;
   let last: number | null = null;
+  const diffs = (r.changes || []).filter((c: any) => c.kind === 'summary-rate-differs');
+  const nothing = !shown.length && !hasTable && !cmp && !diffs.length && !(r.totalCheck && r.totalCheck.diff);
+  if (nothing) return null;
   return <div className="op-rates"><h4>Rate changes</h4>
-    <div className="op-strip"><span><b>{r.varies || 0}</b> reservations with changing rates</span><span><b>{spread}</b> rate codes with different rates</span><span><b>{ch}</b> changes</span>{r.zeroRate ? <span><b>{r.zeroRate}</b> zero rate</span> : null}</div>
-    {cmp ? <p className="st-m">{cmp.changed && cmp.changed.length ? 'Since the last read: ' + cmp.changed.map((x: any) => x.date + ' was ' + money(x.was) + ', now ' + money(x.now)).join('; ') : 'No rate change since the last read.'}{cmp.was !== undefined && cmp.now !== undefined && cmp.was !== cmp.now ? ' Average rate was ' + money(cmp.was) + ', now ' + money(cmp.now) + '.' : ''}</p> : null}
-    {r.summary ? <div className="op-pairs"><div className="op-pair"><small>Nights</small><span>{r.summary.nights}</span></div><div className="op-pair"><small>Lowest rate</small><span className="amt">{money(r.summary.min)}</span></div><div className="op-pair"><small>Highest rate</small><span className="amt">{money(r.summary.max)}</span></div><div className="op-pair"><small>Average rate</small><span className="amt">{money(r.summary.avg)}</span></div></div> : null}
-    {r.byDate && r.byDate.length ? <div className="op-scroll"><table><thead><tr><th>Date</th><th>Rate</th><th>Change</th></tr></thead><tbody>{r.byDate.map((x: any, i: number) => { const d = last === null ? 0 : x.rate - last; last = x.rate; return <tr key={i}><td>{x.date}{x.rateCode ? ' · ' + x.rateCode : ''}</td><td className="amt">{money(x.rate)}</td><td className={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d ? dlt(d) + ' AED' : '-'}</td></tr>; })}</tbody></table></div> : null}
-    {(r.changes || []).filter((c: any) => c.kind === 'summary-rate-differs').map((c: any, i: number) => <p key={i} className="op-warn">The summary rate {money(c.rate)} differs from {c.nightsDifferent} night(s){c.dates && c.dates.length ? ': ' + c.dates.join(', ') : ''}.</p>)}
+    {shown.length ? <div className="op-strip">{shown.map(([n, l], i) => <span key={i}><b>{n}</b> {l}</span>)}</div> : null}
+    {cmp && ((cmp.changed && cmp.changed.length) || (cmp.was !== undefined && cmp.now !== undefined && cmp.was !== cmp.now)) ? <p className="st-m">{cmp.changed && cmp.changed.length ? 'Since the last read: ' + cmp.changed.map((x: any) => x.date + ' was ' + money(x.was) + ', now ' + money(x.now)).join('; ') + '.' : 'Average rate was ' + money(cmp.was) + ', now ' + money(cmp.now) + '.'}</p> : null}
+    {s && hasTable && !flat ? <p className="st-m">Lowest {money(s.min)}, highest {money(s.max)}, average {money(s.avg)}.</p> : null}
+    {hasTable ? <div className="op-scroll"><table><thead><tr><th>Date</th><th>Rate</th><th>Change</th></tr></thead><tbody>{r.byDate.map((x: any, i: number) => { const d = last === null ? 0 : x.rate - last; last = x.rate; return <tr key={i}><td>{x.date}{x.rateCode ? ' · ' + x.rateCode : ''}</td><td className="amt">{money(x.rate)}</td><td className={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d ? dlt(d) + ' AED' : '-'}</td></tr>; })}</tbody></table></div> : null}
+    {diffs.map((c: any, i: number) => <p key={i} className="op-warn">The summary rate {money(c.rate)} differs from {c.nightsDifferent} night(s){c.dates && c.dates.length ? ': ' + c.dates.join(', ') : ''}.</p>)}
     {r.totalCheck && r.totalCheck.diff ? <p className="op-warn">Nights add up to {money(r.totalCheck.sumOfNights)} but Total Cost of Stay is {money(r.totalCheck.totalCostOfStay)} (difference {dlt(r.totalCheck.diff)} AED). {r.totalCheck.note}</p> : null}
-    {(r.rateCodeSpread || []).map((s: any, i: number) => <p key={i} className="st-m">{s.rateCode}: {s.rates.map((x: any) => money(x.rate) + ' x ' + x.count).join(', ')}</p>)}
+    {!hasTable ? (r.rateCodeSpread || []).map((x: any, i: number) => <p key={i} className="st-m">{x.rateCode}: {x.rates.map((y: any) => money(y.rate) + ' x ' + y.count).join(', ')}</p>) : null}
   </div>;
 }
 function PageV2({ p, close }: { p: any; close: () => void }) {
-  const [rep, setRep] = useState(false);
+  const seen: any = {};
   const names = p.sections.map((s: any) => s.title);
   const dates = p.sections.flatMap((s: any) => s.pairs.filter((x: any) => x.dateColumn));
   const orphan = p.tables.map((t: any, i: number) => [t, i] as [any, number]).filter(([t]) => !names.includes(t.section));
-  const hasRep = p.sections.some((s: any) => s.pairs.some((x: any) => x.repeat));
   return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
     {p.sections.map((s: any, si: number) => {
-      const pairs = s.pairs.filter((x: any) => !x.dateColumn && (rep || !x.repeat));
+      const skipDates = !!(p.rates && p.rates.byDate && p.rates.byDate.length) || true;
+      const pairs = s.pairs.filter((x: any) => { if (x.dateColumn || x.repeat) return false; const k = (x.label || '').toLowerCase() + '\u0001' + (x.value || ''); if (seen[k]) return false; seen[k] = 1; return true; });
       const tbs = p.tables.map((t: any, i: number) => [t, i] as [any, number]).filter(([t]) => t.section === s.title);
       if (!pairs.length && !tbs.length) return null;
       return <div key={si} className="op-sec"><h4>{s.title || 'Details'}</h4>{pairs.length ? <PairGrid pairs={pairs} /> : null}{tbs.map(([t, i]) => <TableView key={i} t={t} i={i} />)}</div>;
@@ -291,29 +302,28 @@ function PageV2({ p, close }: { p: any; close: () => void }) {
     <RatesCard r={p.rates} cmp={p.rateCmp} />
     {dates.length && !(p.rates && p.rates.byDate.length) ? <ByDate pairs={dates} prev={p.prevDates} /> : null}
     {orphan.map(([t, i]) => <TableView key={i} t={t} i={i} />)}
-    {hasRep ? <button className="op-more" onClick={() => setRep(!rep)}>{rep ? 'Hide repeated' : 'Show repeated'}</button> : null}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }
 function PageView({ p, close }: { p: any; close: () => void }) {
   if (p.v2) return <PageV2 p={p} close={close} />;
-  const secs = React.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
+  const secs = React.useMemo(() => flatItems([...p.fields, ...p.tiles]), [p]); // same order as OPERA sent them
   return <section className="op-card op-page"><div className="op-h"><b>{p.title || 'Captured page'}</b><button className="op-x" onClick={close}>Close</button></div>
     {p.breadcrumb ? <p className="st-m">{p.breadcrumb}</p> : null}
     {p.warnings.map((w: string, i: number) => <p key={i} className="op-warn">{w}</p>)}
     {p.truncated ? <p className="op-warn">Not everything was captured. Scroll the OPERA page and send again.</p> : null}
     <RatesCard r={p.rates} cmp={p.rateCmp} />
-    {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><div className="op-grid">{its.map((x: any, i: number) => <div key={i} className="op-t"><small>{x.label}</small><b>{x.value}</b></div>)}</div></div>)}
+    {secs.map(([g, its]) => <div key={g}><h4>{g}</h4><PairGrid pairs={its} /></div>)}
     {p.tables.map((t: any, i: number) => <TableView key={i} t={t} i={i} />)}
     <p className="st-m">Kept in memory on this device only. It disappears when you close or reload.</p></section>;
 }
-const LH = ['Confirmation', 'Name', 'Room', 'Adults', 'Children', 'Nights', 'Rate', 'ETD', 'Source', 'Rate code', 'Company', 'Arrival', 'Departure'];
+const LH = ['Confirmation Number', 'Name', 'Room', 'Adults', 'Children', 'Balance', 'Rate', 'ETD', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Company', 'Arrival', 'Departure', 'Property'];
 const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
 function ListView({ lt, l, close }: { lt: string; l: any; close: () => void }) {
   const r = l.rows; const sum = (k: string) => r.reduce((a: number, x: any) => a + (Number(x[k]) || 0), 0);
   const rooms = new Set(r.map((x: any) => x.room).filter(Boolean)).size;
-  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.conf, x.name, x.room, String(x.adults), String(x.children), String(x.nights ?? ''), x.rate, x.etd, x.source, x.rateCode, x.company, x.arrival, x.departure]) };
+  const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x: any) => [x.conf, x.name, x.room, String(x.adults), String(x.children), x.balance, x.rate, x.etd, x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.company, x.arrival, x.departure, x.property]) };
   return <section className="op-card"><div className="op-h"><b>{LTITLE[lt]}</b><button className="op-x" onClick={close}>Close</button></div>
-    <div className="op-grid"><div className="op-t"><small>Reservations</small><b>{r.length}</b></div><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
+    <div className="op-grid"><div className="op-t"><small>Rooms</small><b>{rooms}</b></div><div className="op-t"><small>Adults</small><b>{sum('adults')}</b></div><div className="op-t"><small>Children</small><b>{sum('children')}</b></div></div>
     <RatesCard r={l.rates} />
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <TableView t={tbl} i={0} title="Reservations" />

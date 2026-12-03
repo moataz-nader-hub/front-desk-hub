@@ -35720,6 +35720,9 @@ This typically indicates that your device does not have a healthy Internet conne
       roomStatus: sstr(r.roomStatus, 20),
       adults: Number(r.adults) || 0,
       children: Number(r.children) || 0,
+      balance: sstr(r.balance, 20),
+      agent: sstr(r.agent, 60),
+      property: sstr(r.property, 20),
       rate: sstr(r.rate, 20),
       etd: sstr(r.etd, 8),
       nights: r.nights,
@@ -36105,12 +36108,12 @@ This typically indicates that your device does not have a healthy Internet conne
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-tbl", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: title || "Table " + (i + 1) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-m", children: [
+        q3 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "st-m", children: [
           rows.length,
           " of ",
           t.rows.length,
           " rows"
-        ] })
+        ] }) : null
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-tools", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { placeholder: "Search this table", value: q3, onChange: (e6) => setQ(e6.target.value) }),
@@ -36136,20 +36139,13 @@ This typically indicates that your device does not have a healthy Internet conne
       ] }) : null
     ] });
   }
-  var GROUPS = [
-    ["Charges and payments", /total|deposit|balance|cost|amount|payment|tax|revenue|charge|rate|fee|AED|price|folio|paid|due/i],
-    ["Guests", /adult|child|guest|name|vip|national|language|email|phone|person|pax|title|membership/i],
-    ["Stay", /room|night|arriv|depart|check|eta|etd|date|stay|\bpackage|^\d{2}-\d{2}-\d{4}/i],
-    ["Reservation", /confirm|status|reserv|type|source|code|company|market|channel|group|block|origin|agent|segment|booking|number/i]
-  ];
   function nice2(l) {
     const m = l.match(/^(\d{2}-\d{2}-\d{4})([A-Za-z]{3})$/);
     return m ? "Stay date " + m[2] + " " + m[1] : l;
   }
-  function groupItems(items) {
+  function flatItems(items) {
     const seen2 = {};
-    const out = {};
-    const order = ["Reservation", "Stay", "Guests", "Charges and payments", "Other"];
+    const o = [];
     items.forEach((it3) => {
       const lab2 = nice2(it3.label || "").trim();
       const val = (it3.value || "").trim();
@@ -36157,10 +36153,9 @@ This typically indicates that your device does not have a healthy Internet conne
       const k3 = lab2.toLowerCase() + "" + val;
       if (seen2[k3]) return;
       seen2[k3] = 1;
-      const g = (GROUPS.find(([, re]) => re.test(it3.label || "")) || ["Other"])[0];
-      (out[g] = out[g] || []).push({ label: lab2 || "-", value: val || "-" });
+      o.push({ label: lab2 || "-", value: val || "-" });
     });
-    return order.filter((g) => out[g]).map((g) => [g, out[g]]);
+    return [["Details", o]];
   }
   var isAmt = (x4) => x4.type === "amount" || /^(AED|USD|EUR)?\s?-?[\d,]+\.\d{2}$/.test(x4.value || "");
   function PairGrid({ pairs }) {
@@ -36201,51 +36196,33 @@ This typically indicates that your device does not have a healthy Internet conne
   function RatesCard({ r, cmp: cmp2 }) {
     if (!r) return null;
     const spread = (r.rateCodeSpread || []).length;
-    const ch = (r.changes || []).length;
+    const hasTable = !!(r.byDate && r.byDate.length) && !(r.summary && r.summary.min === r.summary.max && !(r.byDate || []).some((x4) => !x4.rate));
+    const chips = [[r.varies || 0, "reservations with changing rates"], [spread, "rate codes with different rates"], [r.zeroRate || 0, "zero rate"]];
+    const shown = chips.filter(([n]) => n > 0);
+    const s = r.summary;
+    const flat = s && s.min === s.max;
     let last = null;
+    const diffs = (r.changes || []).filter((c) => c.kind === "summary-rate-differs");
+    const nothing = !shown.length && !hasTable && !cmp2 && !diffs.length && !(r.totalCheck && r.totalCheck.diff);
+    if (nothing) return null;
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-rates", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: "Rate changes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-strip", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.varies || 0 }),
-          " reservations with changing rates"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: spread }),
-          " rate codes with different rates"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: ch }),
-          " changes"
-        ] }),
-        r.zeroRate ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.zeroRate }),
-          " zero rate"
-        ] }) : null
-      ] }),
-      cmp2 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
-        cmp2.changed && cmp2.changed.length ? "Since the last read: " + cmp2.changed.map((x4) => x4.date + " was " + money(x4.was) + ", now " + money(x4.now)).join("; ") : "No rate change since the last read.",
-        cmp2.was !== void 0 && cmp2.now !== void 0 && cmp2.was !== cmp2.now ? " Average rate was " + money(cmp2.was) + ", now " + money(cmp2.now) + "." : ""
+      shown.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-strip", children: shown.map(([n, l], i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: n }),
+        " ",
+        l
+      ] }, i)) }) : null,
+      cmp2 && (cmp2.changed && cmp2.changed.length || cmp2.was !== void 0 && cmp2.now !== void 0 && cmp2.was !== cmp2.now) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: cmp2.changed && cmp2.changed.length ? "Since the last read: " + cmp2.changed.map((x4) => x4.date + " was " + money(x4.was) + ", now " + money(x4.now)).join("; ") + "." : "Average rate was " + money(cmp2.was) + ", now " + money(cmp2.now) + "." }) : null,
+      s && hasTable && !flat ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        "Lowest ",
+        money(s.min),
+        ", highest ",
+        money(s.max),
+        ", average ",
+        money(s.avg),
+        "."
       ] }) : null,
-      r.summary ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pairs", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Nights" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: r.summary.nights })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Lowest rate" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.min) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Highest rate" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.max) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-pair", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Average rate" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "amt", children: money(r.summary.avg) })
-        ] })
-      ] }) : null,
-      r.byDate && r.byDate.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
+      hasTable ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Date" }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { children: "Rate" }),
@@ -36264,7 +36241,7 @@ This typically indicates that your device does not have a healthy Internet conne
           ] }, i);
         }) })
       ] }) }) : null,
-      (r.changes || []).filter((c) => c.kind === "summary-rate-differs").map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
+      diffs.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "op-warn", children: [
         "The summary rate ",
         money(c.rate),
         " differs from ",
@@ -36283,19 +36260,18 @@ This typically indicates that your device does not have a healthy Internet conne
         " AED). ",
         r.totalCheck.note
       ] }) : null,
-      (r.rateCodeSpread || []).map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
-        s.rateCode,
+      !hasTable ? (r.rateCodeSpread || []).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "st-m", children: [
+        x4.rateCode,
         ": ",
-        s.rates.map((x4) => money(x4.rate) + " x " + x4.count).join(", ")
-      ] }, i))
+        x4.rates.map((y) => money(y.rate) + " x " + y.count).join(", ")
+      ] }, i)) : null
     ] });
   }
   function PageV2({ p, close }) {
-    const [rep, setRep] = (0, import_react3.useState)(false);
+    const seen2 = {};
     const names = p.sections.map((s) => s.title);
     const dates = p.sections.flatMap((s) => s.pairs.filter((x4) => x4.dateColumn));
     const orphan = p.tables.map((t, i) => [t, i]).filter(([t]) => !names.includes(t.section));
-    const hasRep = p.sections.some((s) => s.pairs.some((x4) => x4.repeat));
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
@@ -36305,7 +36281,14 @@ This typically indicates that your device does not have a healthy Internet conne
       p.warnings.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: w }, i)),
       p.truncated ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "op-warn", children: "Not everything was captured. Scroll the OPERA page and send again." }) : null,
       p.sections.map((s, si) => {
-        const pairs = s.pairs.filter((x4) => !x4.dateColumn && (rep || !x4.repeat));
+        const skipDates = !!(p.rates && p.rates.byDate && p.rates.byDate.length) || true;
+        const pairs = s.pairs.filter((x4) => {
+          if (x4.dateColumn || x4.repeat) return false;
+          const k3 = (x4.label || "").toLowerCase() + "" + (x4.value || "");
+          if (seen2[k3]) return false;
+          seen2[k3] = 1;
+          return true;
+        });
         const tbs = p.tables.map((t, i) => [t, i]).filter(([t]) => t.section === s.title);
         if (!pairs.length && !tbs.length) return null;
         return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-sec", children: [
@@ -36317,13 +36300,12 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
       dates.length && !(p.rates && p.rates.byDate.length) ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ByDate, { pairs: dates, prev: p.prevDates }) : null,
       orphan.map(([t, i]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
-      hasRep ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-more", onClick: () => setRep(!rep), children: rep ? "Hide repeated" : "Show repeated" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
   function PageView({ p, close }) {
     if (p.v2) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PageV2, { p, close });
-    const secs = import_react3.default.useMemo(() => groupItems([...p.fields, ...p.tiles]), [p]);
+    const secs = import_react3.default.useMemo(() => flatItems([...p.fields, ...p.tiles]), [p]);
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card op-page", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: p.title || "Captured page" }),
@@ -36335,32 +36317,25 @@ This typically indicates that your device does not have a healthy Internet conne
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RatesCard, { r: p.rates, cmp: p.rateCmp }),
       secs.map(([g, its]) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h4", { children: g }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "op-grid", children: its.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: x4.label }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: x4.value })
-        ] }, i)) })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PairGrid, { pairs: its })
       ] }, g)),
       p.tables.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TableView, { t, i }, i)),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "st-m", children: "Kept in memory on this device only. It disappears when you close or reload." })
     ] });
   }
-  var LH = ["Confirmation", "Name", "Room", "Adults", "Children", "Nights", "Rate", "ETD", "Source", "Rate code", "Company", "Arrival", "Departure"];
+  var LH = ["Confirmation Number", "Name", "Room", "Adults", "Children", "Balance", "Rate", "ETD", "Travel Agent", "Nights", "Source", "Rate Code", "Reservation Type", "Company", "Arrival", "Departure", "Property"];
   var LTITLE = { arrivals: "Arrivals", departures: "Departures", inhouse: "In house" };
   function ListView({ lt: lt3, l, close }) {
     const r = l.rows;
     const sum2 = (k3) => r.reduce((a, x4) => a + (Number(x4[k3]) || 0), 0);
     const rooms = new Set(r.map((x4) => x4.room).filter(Boolean)).size;
-    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.conf, x4.name, x4.room, String(x4.adults), String(x4.children), String(x4.nights ?? ""), x4.rate, x4.etd, x4.source, x4.rateCode, x4.company, x4.arrival, x4.departure]) };
+    const tbl = { headers: LH, leadingExtraCols: 0, rows: r.map((x4) => [x4.conf, x4.name, x4.room, String(x4.adults), String(x4.children), x4.balance, x4.rate, x4.etd, x4.agent, String(x4.nights ?? ""), x4.source, x4.rateCode, x4.resType, x4.company, x4.arrival, x4.departure, x4.property]) };
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "op-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-h", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: LTITLE[lt3] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "op-x", onClick: close, children: "Close" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-grid", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Reservations" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: r.length })
-        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "op-t", children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: "Rooms" }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: rooms })
@@ -98051,9 +98026,9 @@ ${S}
     "Translate": ["Translate & reword", "Arabic, English and Russian, translated on your phone in the \u0634\u063A\u0644\u064A app. Free, works offline after a one-time download, nothing is sent anywhere."],
     "Needs": ["Needs", "One line per guest with a member tier, request or preference."]
   };
-  var GROUPS2 = [["Home", ["Overview", "Now", "Find room"]], ["Accor", ["Membership", "Accor offers"]], ["Guests", ["Needs", "Upgrades", "Returning", "Stats", "Tonight", "Details", "Shared names", "Replies"]], ["Shift", ["End of shift", "Handover"]], ["Checks", ["TD problems", "Problems", "Room check", "Payments", "Rate check"]], ["Sheets", ["Monthly sheet", "Sheet", "Check-in log", "My sheet"]], ["Tools", ["Translate"]]];
-  var TABS = GROUPS2.flatMap((g) => g[1]);
-  var groupOf = (t) => (GROUPS2.find((g) => g[1].includes(t)) || GROUPS2[0])[0];
+  var GROUPS = [["Home", ["Overview", "Now", "Find room"]], ["Accor", ["Membership", "Accor offers"]], ["Guests", ["Needs", "Upgrades", "Returning", "Stats", "Tonight", "Details", "Shared names", "Replies"]], ["Shift", ["End of shift", "Handover"]], ["Checks", ["TD problems", "Problems", "Room check", "Payments", "Rate check"]], ["Sheets", ["Monthly sheet", "Sheet", "Check-in log", "My sheet"]], ["Tools", ["Translate"]]];
+  var TABS = GROUPS.flatMap((g) => g[1]);
+  var groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
   var count2 = (list, f) => {
     const m = /* @__PURE__ */ new Map();
     list.forEach((r) => {
@@ -99599,14 +99574,14 @@ ${note.trim()}`].filter(Boolean).join("\n");
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SyncPanel, { origin: "web", st: st3, applyStore: persist, cfg: syncCfg, setCfg: setSyncCfg }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(BookingLookup, { all: [...st3.A, ...st3.D], checkin, actLog, hist, payIn, traces }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "hub-nav", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS2.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-groups-row", "aria-label": "Main sections", children: GROUPS.map(([g, ts2]) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { type: "button", className: "hub-g" + (g === "Accor" ? " hub-g-accor" : ""), "aria-current": groupOf(tab) === g ? "page" : void 0, onClick: () => {
           setTab(groupOf(tab) === g ? tab : ts2[0]);
           toTop();
         }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("b", { children: ICON[g] }),
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: g })
         ] }, g)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS2.find((g) => g[0] === groupOf(tab)) || GROUPS2[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {
           setTab(t);
           toTop();
         }, children: TAB_INFO[t][0] }, t)) })
