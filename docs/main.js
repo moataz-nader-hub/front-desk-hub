@@ -16178,7 +16178,7 @@ Error generating stack: ` + i.message + `
       const noMem = inh.filter((r) => r.room && (!String(r.membership || "").trim() || isId(r)));
       const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
       if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) {
-        const by = (f, note) => normal.filter(f).map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: note(r) }));
+        const by = (f, note) => normal.filter(f).map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: note(r), et: emailType(r) }));
         const idOnly = by((r) => isId(r), (r) => "ID card only, check ALL" + (emailType(r) === "relay" ? " \xB7 agency relay email" : emailType(r) === "none" ? " \xB7 no email" : ""));
         const real = by((r) => !isId(r) && (emailType(r) === "real" || emailType(r) === "unknown"), (r) => emailType(r) === "unknown" ? "email not read yet" : "");
         const none = by((r) => !isId(r) && emailType(r) === "none", () => "no email on the reservation");
@@ -16241,6 +16241,31 @@ Error generating stack: ` + i.message + `
       localStorage.removeItem(ASKK);
     } catch (e6) {
     }
+  }
+  async function askPost(t) {
+    const o = askLoad();
+    if (!o.code) return "Open Ask assistant once and enter the access code first.";
+    const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
+    let ok = false, err = "";
+    try {
+      const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
+      const j6 = await r.json();
+      if (j6.ok) ok = true;
+      else err = j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached." : "Could not send.";
+    } catch (e6) {
+      try {
+        await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+        ok = true;
+      } catch (e22) {
+        err = "No connection.";
+      }
+    }
+    if (ok) {
+      const n6 = askLoad();
+      n6.m.push({ from: "u", t, at: Date.now() });
+      askSave(n6);
+    }
+    return ok ? "" : err;
   }
   function openAsk() {
     lastKind = "ask";
@@ -16395,6 +16420,42 @@ Error generating stack: ` + i.message + `
       ] })
     ] });
   }
+  function EnrollRequest({ rooms }) {
+    const [step, setStep] = (0, import_react6.useState)(0);
+    const [msg, setMsg] = (0, import_react6.useState)("");
+    const [busy2, setBusy] = (0, import_react6.useState)(false);
+    const go1 = async () => {
+      setBusy(true);
+      const rm4 = rooms.map((r) => String(r).replace(/\D/g, "").padStart(4, "0")).join(", ");
+      const e6 = await askPost("ENROLL REQUEST (" + rooms.length + " rooms, real email, no membership): " + rm4 + ". Confirmed by the user: these guests asked to join.");
+      setBusy(false);
+      if (e6) setMsg(e6);
+      else {
+        setMsg("Request sent for " + rooms.length + " rooms. The assistant will answer in Ask assistant.");
+        setStep(0);
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { margin: "8px 0" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { fontSize: 34, fontWeight: 800, color: "#13203a", lineHeight: 1.1 }, children: rooms.length }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-m", style: { marginBottom: 8 }, children: "rooms with a real email and no membership" }),
+      step === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: !rooms.length, onClick: () => {
+        setMsg("");
+        setStep(1);
+      }, children: "Request enrollment" }) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "op-warn", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { style: { margin: "0 0 6px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Confirm." }),
+          " By pressing Yes you confirm that these ",
+          rooms.length,
+          " guests asked to join the loyalty program. Only room numbers are sent to the assistant. Nothing is written in OPERA from the Hub."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2, onClick: go1, children: busy2 ? "Sending" : "Yes, they asked to join" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2, onClick: () => setStep(0), children: "Cancel" })
+        ] })
+      ] }),
+      msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
+    ] });
+  }
   function TodoView({ go: go2 }) {
     const [, bump] = (0, import_react6.useState)(0);
     const done = tdDone();
@@ -16434,6 +16495,7 @@ Error generating stack: ` + i.message + `
             x4.info ? x4.items.length : n6
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: x4.hint }),
+          x4.id === "enroll" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollRequest, { rooms: x4.items.filter((i) => i.et === "real" && !done.has(i.key)).map((i) => i.room) }) : null,
           x4.items.map((i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "d-todo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: done.has(i.key), onChange: () => tick2(i.key) }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: i.room ? "Room " + i.room : "No room" }),

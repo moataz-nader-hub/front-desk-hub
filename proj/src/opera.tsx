@@ -282,7 +282,7 @@ const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai'
 function tdDone(): Set<string> { try { const o = JSON.parse(localStorage.getItem(TDK) || 'null'); if (o && o.day === todayKey() && Array.isArray(o.k)) return new Set(o.k.slice(0, 500).map(String)); } catch (e) {} return new Set(); }
 function tdSave(s: Set<string>) { try { localStorage.setItem(TDK, JSON.stringify({ day: todayKey(), k: Array.from(s).slice(-500) })); } catch (e) {} }
 const rn0 = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
-type TItem = { key: string; room: string; note: string };
+type TItem = { key: string; room: string; note: string; et?: string };
 type TGroup = { id: string; title: string; hint: string; items: TItem[]; info?: boolean };
 const RELAY = /@(guest\.|.*(ctrip|trip\.com|booking\.com|expedia|agoda|airbnb|hotelbeds|webbeds|tripadvisor|makemytrip|despegar|fliggy|marketplace|relay|reservations?\.))/i;
 function emailType(r: any): 'real' | 'relay' | 'none' | 'unknown' { try { const ov = emtLoad().map[String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)]; if (ov) return ov as any; } catch (e) { } if (r.emailType) return r.emailType; const e = String(r.email || '').trim(); if (e) return RELAY.test(e) ? 'relay' : 'real'; const L: any = lists.inhouse; const has = L && (L.rows || []).some((x: any) => String(x.email || '').trim() || x.emailType === 'real' || x.emailType === 'relay'); return has ? 'none' : 'unknown'; }
@@ -294,7 +294,7 @@ function todoGroups(): TGroup[] {
     const noMem = inh.filter((r) => r.room && (!String(r.membership || '').trim() || isId(r)));
     const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
     if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) {
-      const by = (f: (r: any) => boolean, note: (r: any) => string) => normal.filter(f).map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: note(r) }));
+      const by = (f: (r: any) => boolean, note: (r: any) => string) => normal.filter(f).map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: note(r), et: emailType(r) }));
       const idOnly = by((r) => isId(r), (r) => 'ID card only, check ALL' + (emailType(r) === 'relay' ? ' · agency relay email' : emailType(r) === 'none' ? ' · no email' : ''));
       const real = by((r) => !isId(r) && (emailType(r) === 'real' || emailType(r) === 'unknown'), (r) => emailType(r) === 'unknown' ? 'email not read yet' : '');
       const none = by((r) => !isId(r) && emailType(r) === 'none', () => 'no email on the reservation');
@@ -330,6 +330,10 @@ const ASKK = 'hub.ask.v1', ASK_URL = 'https://script.google.com/macros/s/AKfycby
 function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) || 'null'); if (o && Array.isArray(o.m)) { o.m = o.m.filter((x: any) => Date.now() - x.at < 3 * 864e5); return o; } } catch (e) { } return { code: '', since: 0, m: [], seen: 0 }; }
 function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
 export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
+export async function askPost(t: string): Promise<string> { const o = askLoad(); if (!o.code) return 'Open Ask assistant once and enter the access code first.'; const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '';
+  try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) ok = true; else err = j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached.' : 'Could not send.'; }
+  catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; } catch (e2) { err = 'No connection.'; } }
+  if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now() }); askSave(n); } return ok ? '' : err; }
 export function openAsk() { lastKind = 'ask'; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
 
 const EMK = 'hub.emt.v1';
@@ -359,13 +363,24 @@ function AskView({ go }: { go: (k: string) => void }) {
           <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button><button onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div></div></div>}
   </section>;
 }
+function EnrollRequest({ rooms }: { rooms: string[] }) {
+  const [step, setStep] = useState(0); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const go1 = async () => { setBusy(true); const rm = rooms.map((r) => String(r).replace(/\D/g, '').padStart(4, '0')).join(', '); const e = await askPost('ENROLL REQUEST (' + rooms.length + ' rooms, real email, no membership): ' + rm + '. Confirmed by the user: these guests asked to join.'); setBusy(false); if (e) setMsg(e); else { setMsg('Request sent for ' + rooms.length + ' rooms. The assistant will answer in Ask assistant.'); setStep(0); } };
+  return <div style={{ margin: '8px 0' }}>
+    <div style={{ fontSize: 34, fontWeight: 800, color: '#13203a', lineHeight: 1.1 }}>{rooms.length}</div>
+    <div className="st-m" style={{ marginBottom: 8 }}>rooms with a real email and no membership</div>
+    {step === 0 ? <div className="st-btns"><button disabled={!rooms.length} onClick={() => { setMsg(''); setStep(1); }}>Request enrollment</button></div>
+      : <div className="op-warn"><p style={{ margin: '0 0 6px' }}><b>Confirm.</b> By pressing Yes you confirm that these {rooms.length} guests asked to join the loyalty program. Only room numbers are sent to the assistant. Nothing is written in OPERA from the Hub.</p><div className="st-btns"><button disabled={busy} onClick={go1}>{busy ? 'Sending' : 'Yes, they asked to join'}</button><button disabled={busy} onClick={() => setStep(0)}>Cancel</button></div></div>}
+    {msg ? <p className="st-m">{msg}</p> : null}
+  </div>;
+}
 function TodoView({ go }: { go: (k: string) => void }) {
   const [, bump] = useState(0); const done = tdDone(); const gs = todoGroups();
   const tick = (k: string) => { const s = tdDone(); if (s.has(k)) s.delete(k); else s.add(k); tdSave(s); bump((n) => n + 1); };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
     {(() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
-    {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
+    {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.id === 'enroll' ? <EnrollRequest rooms={x.items.filter((i) => i.et === 'real' && !done.has(i.key)).map((i) => i.room)} /> : null}{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
 
