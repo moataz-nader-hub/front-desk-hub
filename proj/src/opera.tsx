@@ -1336,9 +1336,8 @@ export function OperaPanel() {
     <div className="d-btxt"><svg className="d-blogo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg>
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
-    {banner}{roles}
+    {banner}
     <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
-    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
     {kpis}
