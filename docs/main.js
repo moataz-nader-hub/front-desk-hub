@@ -16743,6 +16743,10 @@ Error generating stack: ` + i.message + `
       put("persons", num7(j6.persons));
       put("occVip", num7(j6.vip));
       put("vac", num7(j6.vac));
+      put("vacIns", num7(j6.vacIns));
+      put("vacCln", num7(j6.vacCln));
+      put("vacPick", num7(j6.vacPick));
+      put("vacDty", num7(j6.vacDty));
       put("rev", num7(j6.rev));
       put("revTotal", num7(j6.revTotal));
       put("qn", num7(j6.qn));
@@ -16807,17 +16811,20 @@ Error generating stack: ` + i.message + `
     const ar2 = d.arrivals || {};
     const num7 = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
     const ovx = shOv();
-    const vacOv = ovx && typeof ovx.vac === "number" && (ovx.at || 0) > (d.receivedAt || 0) ? ovx.vac : void 0;
+    const fresh = ovx && (ovx.at || 0) > (d.receivedAt || 0);
+    const vacOv = fresh && typeof ovx.vac === "number" ? ovx.vac : void 0;
+    const ovN = (k3) => fresh && typeof ovx[k3] === "number" ? ovx[k3] : void 0;
     return {
       ...s6,
       upN: ups.length,
       upAmt: known.length ? known.reduce((a, x4) => a + x4.amt, 0) : null,
       persons: num7(occ.persons),
       vipTotal: num7(occ.vip) ?? num7(d.vip && d.vip.total),
-      vacIns: num7(vac[0]),
-      vacCln: num7(vac[1]),
-      vacPick: num7(vac[2]),
-      vacDty: num7(vac[3]),
+      vacIns: ovN("vacIns") !== void 0 ? ovN("vacIns") : num7(vac[0]),
+      vacCln: ovN("vacCln") !== void 0 ? ovN("vacCln") : num7(vac[1]),
+      vacPick: ovN("vacPick") !== void 0 ? ovN("vacPick") : num7(vac[2]),
+      vacDty: ovN("vacDty") !== void 0 ? ovN("vacDty") : num7(vac[3]),
+      shAt: ovx ? ovx.at || 0 : 0,
       vacTot: vacOv !== void 0 ? vacOv : vac.length ? vac.reduce((a, x4) => a + x4, 0) : void 0,
       minAvail: num7(p.minAvailableRooms),
       totalRev: num7(p.totalRevenue),
@@ -19171,7 +19178,6 @@ Error generating stack: ` + i.message + `
     ] });
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec d-light", children: [
       banner,
-      roles,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", style: { display: "flex", gap: 8 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => {
           sfAsk("start");
@@ -103646,12 +103652,13 @@ ${S}
   function Drop({ onFiles, busy: busy2, loaded }) {
     const [over, setOver] = (0, import_react23.useState)(false);
     const take = (list2) => {
+      if (busy2) return;
       const fs = [...list2 || []];
       if (fs.length) onFiles(fs);
     };
-    const pick3 = /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", children: [
-      loaded ? "Choose files" : "Upload",
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "file", multiple: true, accept: ".pdf,.xlsx,.xlsm,.csv,.txt", "aria-label": "Choose report files", onChange: (e6) => {
+    const pick3 = /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "file-button hub-pick", "data-variant": "primary", "data-compact": "true", "aria-disabled": busy2, children: [
+      busy2 ? "Reading\u2026" : loaded ? "Choose files" : "Upload",
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "file", multiple: true, accept: ".pdf,.xlsx,.xlsm,.csv,.txt", "aria-label": "Choose report files", disabled: busy2, onChange: (e6) => {
         const l = e6.target.files;
         take(l);
         e6.target.value = "";
@@ -103659,13 +103666,13 @@ ${S}
     ] });
     const drag = { onDragOver: (e6) => {
       e6.preventDefault();
-      setOver(true);
+      if (!busy2) setOver(true);
     }, onDragLeave: () => setOver(false), onDrop: (e6) => {
       e6.preventDefault();
       setOver(false);
-      take(e6.dataTransfer && e6.dataTransfer.files);
+      if (!busy2) take(e6.dataTransfer && e6.dataTransfer.files);
     } };
-    if (!loaded) return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hub-drop" + (over ? " is-over" : ""), ...drag, children: [
+    if (!loaded) return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hub-drop" + (over && !busy2 ? " is-over" : ""), "aria-busy": busy2, ...drag, children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-drop-ico", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("svg", { viewBox: "0 0 24 24", children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M12 15V4m0 0L8 8m4-4l4 4" }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" })
@@ -103676,7 +103683,7 @@ ${S}
       ] }),
       pick3
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hub-drop is-compact" + (over ? " is-over" : ""), ...drag, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hub-drop is-compact" + (over && !busy2 ? " is-over" : ""), "aria-busy": busy2, ...drag, children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-drop-title", children: busy2 ? "Reading\u2026" : "Drop more reports" }),
       pick3
     ] });
@@ -103686,16 +103693,6 @@ ${S}
     return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
   };
   var OV_COL = { ok: "#3ddc97", warn: "#f2994a", bad: "#ef6a62", info: "#8b7cf6", teal: "#2dd4bf", mut: "#5b6785" };
-  var hourBucket = (list2, get) => {
-    const m = /* @__PURE__ */ new Map();
-    list2.forEach((r) => {
-      const d = new Date(get(r));
-      if (isNaN(+d)) return;
-      const h = d.getHours();
-      m.set(h, (m.get(h) || 0) + 1);
-    });
-    return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) }));
-  };
   var timeHour = (v) => {
     const m = String(v || "").trim().match(/^(\d{1,2}):?(\d{2})\b/);
     return m ? +m[1] % 24 : null;
@@ -103746,26 +103743,9 @@ ${S}
     }).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
     const conf = evs.filter((e6) => e6.confirmed).length;
     const known = (v) => v !== void 0 && v !== null && v !== "";
-    const cards = [];
     const arrH = hourBucketT(arrT, (r) => r.arrTime);
-    if (arrT.length) cards.push({ t: "Arrivals today", n: arrT.length, b: checkedIn + " checked in", tone: "ok", chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null });
-    if (ik.n) {
-      const vip = known(s6.occVip) ? +s6.occVip : null;
-      cards.push({ t: "In house", n: ik.n, b: "rooms occupied" + (vip !== null ? " \xB7 " + vip + " VIP" : ""), tone: "info", chart: vip !== null && vip <= ik.n ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "VIP", n: vip, color: OV_COL.teal }, { label: "Other", n: ik.n - vip, color: OV_COL.info }] }) : null });
-    }
     const depH = hourBucketT(depT, (r) => r.depTime);
-    if (depT.length) cards.push({ t: "Departures today", n: depT.length, b: known(s6.depTot) ? s6.depTot + " total in OPERA" : "in the saved list", tone: "warn", chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null });
-    const ciH = hourBucket(evs, (e6) => e6.at);
-    if (s6.ci) cards.push({ t: "Your check-ins today", n: s6.ci, b: conf + " confirmed", tone: "ok", chart: ciH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: ciH, color: OV_COL.info }) : null });
-    if (s6.upN) cards.push({ t: "Upsells today", n: s6.upN, b: s6.upAmt !== null ? "AED " + s6.upAmt.toLocaleString("en-US") : "amounts not verified", tone: "teal" });
-    if (s6.todoTot) cards.push({ t: "To do open", n: s6.todoTot - s6.todoDone, b: "done " + s6.todoDone + " of " + s6.todoTot, tone: "info" });
     const res = arrT.filter((r) => r.room && !inH(r)).length;
-    const avail = [];
-    if (ik.n) avail.push({ label: "Occupied", n: ik.n, color: OV_COL.warn });
-    if (res) avail.push({ label: "Reserved", n: res, color: "#e8c07d" });
-    if (s6.haveSt && s6.dty) avail.push({ label: "Not ready", n: s6.dty, color: OV_COL.bad });
-    if (s6.haveSt && (s6.ins || s6.cln)) avail.push({ label: "Ready", n: s6.ins + s6.cln, color: OV_COL.ok });
-    const availTot = avail.reduce((a, x4) => a + x4.n, 0);
     const dayCounts = daysOf(st4, "A").map((d) => ({ d, n: st4.A.filter((r) => r.arr === d).length }));
     const tiles = [
       ["Arrivals", arrT.length, "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3", () => openView("arrivals")],
@@ -103802,10 +103782,10 @@ ${S}
     const arrCardN = arrT.length || num7(s6.arrTot);
     const depCardN = depT.length || (s6.depExp != null || s6.depOut != null ? (s6.depExp || 0) + (s6.depOut || 0) : null);
     const topCards = [
-      { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? s6.arrArrived + " checked in" : checkedIn ? checkedIn + " checked in" : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? s6.arrArrived + " of " + (arrCardN == null ? "?" : arrCardN) + " checked in" : checkedIn ? checkedIn + " of " + (arrCardN == null ? "?" : arrCardN) + " checked in" : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
       { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
       { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
-      { t: "Departures today", n: depCardN, b: s6.depOut != null ? s6.depOut + " checked out" : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+      { t: "Departures today", n: depCardN, b: s6.depOut != null ? s6.depOut + " of " + (depCardN == null ? "?" : depCardN) + " checked out" : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
     const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
     const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));
@@ -103839,14 +103819,14 @@ ${S}
       }
     });
     const dMax = Math.max(1, ...dSer.map((x4) => x4.a + x4.d));
+    const resN = arrT.length ? res : lists.arrivals && lists.arrivals.rows ? lists.arrivals.rows.filter((r) => r.room && !r.ciBy).length : null;
     const availQ = [
       { label: "Occupied", n: occCard, color: OV_COL.warn },
-      { label: "Reserved", n: arrT.length ? res : null, color: "#e8c07d" },
+      { label: "Reserved", n: resN, color: "#e8c07d" },
       { label: "Available", n: availReady, color: OV_COL.ok },
       { label: "Not ready", n: notReady, color: OV_COL.bad }
     ];
     const availQTot = availQ.reduce((a, x4) => a + (x4.n || 0), 0);
-    const purposeTot = purposes.reduce((a, x4) => a + x4[1], 0);
     const hr = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date());
     const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
     const shiftName = hr >= 6 && hr < 14 ? "Morning shift" : hr >= 14 && hr < 22 ? "Evening shift" : "Night shift";
@@ -103933,6 +103913,10 @@ ${S}
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-mid", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Room availability" }),
+            s6.dashAt || s6.shAt ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "ov-lux-sub", children: [
+              "OPERA read ",
+              new Date(Math.max(s6.dashAt || 0, s6.shAt || 0)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" })
+            ] }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail", children: availQTot ? availQ.map((x4, i) => x4.n ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: Math.max(x4.n / availQTot * 100, 4) + "%", background: x4.color } }, i) : null) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: "100%", background: "#262f52" } }) }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail-grid", children: availQ.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n == null ? "-" : x4.n }),
@@ -105237,6 +105221,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const [items, setItems] = (0, import_react23.useState)([]);
     const [busy2, setBusy] = (0, import_react23.useState)(false);
     const [prog2, setProg] = (0, import_react23.useState)("");
+    const importLock = (0, import_react23.useRef)(false);
     const [extra, setExtra] = (0, import_react23.useState)({ A: null, D: null });
     const [incoming, setIncoming] = (0, import_react23.useState)(null);
     (0, import_react23.useEffect)(() => {
@@ -105446,6 +105431,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }
     };
     const onFiles = async (files) => {
+      if (importLock.current || !files || !files.length) return;
+      importLock.current = true;
       setBusy(true);
       globalThis.__hubProg = setProg;
       const out = [];
@@ -105473,11 +105460,12 @@ ${note.trim()}`].filter(Boolean).join("\n");
       if (hasLog) go2 = out.some((o) => /^Arrivals report/.test(o.label || "")) && !out.some((o) => /^OPERA in-house/.test(o.label || "")) ? "Sheet" : "Payments";
       if (!out.length) out.push({ name: "No files", error: 'The browser gave no files. Try "Choose files" instead of dragging.' });
       setItems((old) => [...out, ...old].slice(0, 12));
-      setBusy(false);
       if (go2) {
         setTab(go2);
         setTimeout(() => document.querySelector(".hub-purpose")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
       }
+      importLock.current = false;
+      setBusy(false);
     };
     const fact = [all.length && `${ar2.recs.length} arrivals, ${dr.recs.length} departures`, td2 && "transaction report", roomsRes && "room count", checkin && "check-in log"].filter(Boolean).join(" \xB7 ") || "Nothing loaded yet";
     const ICON = { Home: "\u2302", Accor: "\u2605", Guests: "\u263A", Shift: "\u25F7", Checks: "\u2713", Sheets: "\u25A4", Tools: "\u21C4" };

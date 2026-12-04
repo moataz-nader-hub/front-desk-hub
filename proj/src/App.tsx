@@ -185,10 +185,10 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const arrCardN = arrT.length || num(s.arrTot);
   const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
   const topCards = [
-    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? s.arrArrived + ' checked in' : (checkedIn ? checkedIn + ' checked in' : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? s.arrArrived + ' of ' + (arrCardN == null ? '?' : arrCardN) + ' checked in' : (checkedIn ? checkedIn + ' of ' + (arrCardN == null ? '?' : arrCardN) + ' checked in' : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
     { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
-    { t: 'Departures today', n: depCardN, b: s.depOut != null ? s.depOut + ' checked out' : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+    { t: 'Departures today', n: depCardN, b: s.depOut != null ? s.depOut + ' of ' + (depCardN == null ? '?' : depCardN) + ' checked out' : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
@@ -204,9 +204,10 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const dSer = dKeys.map((k) => ({ k, a: (cur[k] || {}).a || 0, d: (cur[k] || {}).d || 0, has: !!cur[k] }));
   useEffect(() => { try { const keep: any = {}; Object.keys(cur).sort().slice(-8).forEach((k) => { keep[k] = cur[k]; }); localStorage.setItem(HK, JSON.stringify(keep)); } catch (e) {} });
   const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
+  const resN = arrT.length ? res : (lists.arrivals && lists.arrivals.rows ? lists.arrivals.rows.filter((r) => r.room && !r.ciBy).length : null);
   const availQ = [
     { label: 'Occupied', n: occCard, color: OV_COL.warn },
-    { label: 'Reserved', n: arrT.length ? res : null, color: '#e8c07d' },
+    { label: 'Reserved', n: resN, color: '#e8c07d' },
     { label: 'Available', n: availReady, color: OV_COL.ok },
     { label: 'Not ready', n: notReady, color: OV_COL.bad },
   ];
@@ -257,6 +258,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     </div>)}</div>
     <div className="ov-lux-mid">
       <div className="ov-lux-panel"><h3>Room availability</h3>
+        {(s.dashAt || s.shAt) ? <p className="ov-lux-sub">OPERA read {new Date(Math.max(s.dashAt || 0, s.shAt || 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}</p> : null}
         <div className="ov-avail">{availQTot ? availQ.map((x, i) => x.n ? <span key={i} style={{ width: Math.max((x.n / availQTot) * 100, 4) + '%', background: x.color }} /> : null) : <span style={{ width: '100%', background: '#262f52' }} />}</div>
         <div className="ov-avail-grid">{availQ.map((x, i) => <div key={i}><b>{x.n == null ? '-' : x.n}</b><small><i style={{ background: x.color }} />{x.label}</small></div>)}</div>
       </div>

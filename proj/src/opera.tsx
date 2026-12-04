@@ -460,7 +460,7 @@ function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(
 const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
 function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
-  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 function shiftData() {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
   const pend = arr.filter((r: any) => !r.ciBy); const withRoom = pend.filter((r: any) => r.room);
@@ -486,10 +486,12 @@ export function overviewStats(): any {
   const dp = d.departures || {}; const ar = d.arrivals || {};
   const num = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined);
   const ovx: any = shOv();
-  const vacOv = ovx && typeof ovx.vac === 'number' && (ovx.at || 0) > (d.receivedAt || 0) ? ovx.vac : undefined;
+  const fresh = ovx && (ovx.at || 0) > (d.receivedAt || 0);
+  const vacOv = fresh && typeof ovx.vac === 'number' ? ovx.vac : undefined;
+  const ovN = (k: string) => (fresh && typeof ovx[k] === 'number' ? ovx[k] : undefined);
   return { ...s, upN: ups.length, upAmt: known.length ? known.reduce((a: number, x: any) => a + x.amt, 0) : null,
     persons: num(occ.persons), vipTotal: num(occ.vip) ?? num(d.vip && d.vip.total),
-    vacIns: num(vac[0]), vacCln: num(vac[1]), vacPick: num(vac[2]), vacDty: num(vac[3]),
+    vacIns: ovN('vacIns') !== undefined ? ovN('vacIns') : num(vac[0]), vacCln: ovN('vacCln') !== undefined ? ovN('vacCln') : num(vac[1]), vacPick: ovN('vacPick') !== undefined ? ovN('vacPick') : num(vac[2]), vacDty: ovN('vacDty') !== undefined ? ovN('vacDty') : num(vac[3]), shAt: ovx ? ovx.at || 0 : 0,
     vacTot: vacOv !== undefined ? vacOv : (vac.length ? vac.reduce((a: number, x: number) => a + x, 0) : undefined),
     minAvail: num(p.minAvailableRooms), totalRev: num(p.totalRevenue), adr: num(p.adr),
     depOut: num(dp.checkedOut && dp.checkedOut.rooms), depExp: num(dp.expected && dp.expected.rooms),
