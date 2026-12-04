@@ -15783,7 +15783,7 @@ Error generating stack: ` + i.message + `
   }
   var CKEY2 = "hub.chat.v1";
   var chatData = { cur: null };
-  var TAGS2 = [["request", "Requests"], ["luggage", "Luggage"], ["checkout", "Checkouts"], ["timing", "Timing"], ["room_change", "Room changes"], ["maintenance", "Maintenance"], ["handover", "Handover"], ["guest_issue", "Guest issues"], ["housekeeping", "Housekeeping"], ["key_access", "Key and access"], ["cancellation", "Cancellations"]];
+  var TAGS2 = [["request", "Requests"], ["luggage", "Luggage"], ["valet", "Valet"], ["checkout", "Checkouts"], ["timing", "Timing"], ["room_change", "Room changes"], ["maintenance", "Maintenance"], ["handover", "Handover"], ["guest_issue", "Guest issues"], ["housekeeping", "Housekeeping"], ["key_access", "Key and access"], ["cancellation", "Cancellations"]];
   function persistChat() {
     try {
       if (chatData.cur) localStorage.setItem(CKEY2, JSON.stringify({ saved: Date.now(), chat: chatData.cur }));
@@ -15830,8 +15830,9 @@ Error generating stack: ` + i.message + `
       room: sstr(r.room, 8).replace(/^0+(?=\d)/, ""),
       type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, "") || "note",
       time: sstr(r.time, 10),
-      date: sstr(r.date, 24)
-    })).filter((r) => r.room);
+      date: sstr(r.date, 24),
+      chat: sstr(r.chat, 60)
+    }));
     chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc2, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
     persistChat();
     lastKind = "chat";
@@ -15904,14 +15905,27 @@ Error generating stack: ` + i.message + `
           "Requests \xB7 ",
           reqs.length
         ] }),
-        reqs.slice(0, lim.req || 40).map((rq, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-req", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-badge", onClick: () => setRoom(rq.room), children: [
-            "Room ",
-            rq.room
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-tg", children: lab3(rq.type) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: [rq.date, rq.time].filter(Boolean).join(" ") })
-        ] }, i)),
+        (() => {
+          const shown2 = reqs.slice(0, lim.req || 40);
+          const groups = [];
+          shown2.forEach((rq) => {
+            const k3 = rq.chat || "";
+            const g = groups.find((x4) => x4[0] === k3);
+            if (g) g[1].push(rq);
+            else groups.push([k3, [rq]]);
+          });
+          return groups.map(([ck, arr]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+            ck ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-reqc", children: ck }) : null,
+            arr.map((rq, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-req", children: [
+              rq.room ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-badge", onClick: () => setRoom(rq.room), children: [
+                "Room ",
+                rq.room
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-badge d-noroom", children: "No room" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-tg", children: lab3(rq.type) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: [rq.date, rq.time].filter(Boolean).join(" ") })
+            ] }, i))
+          ] }, ck || "_"));
+        })(),
         reqs.length > (lim.req || 40) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "op-more", onClick: () => setLim({ ...lim, req: (lim.req || 40) + 80 }), children: "Show more" }) : null
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-filters", children: [

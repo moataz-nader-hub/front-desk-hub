@@ -179,7 +179,7 @@ export function mergeFile(lt: string, recs: any[], label: string) {
 // WhatsApp Web chat read by the extension. Same rule as guest names: on this device only (localStorage), deleted after 3 days, never sent anywhere.
 const CKEY = 'hub.chat.v1';
 export const chatData: any = { cur: null };
-const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
+const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['valet', 'Valet'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
 function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
 export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
@@ -198,8 +198,8 @@ function acceptChat(p: any): boolean {
   const reqs = (Array.isArray(p.requests) ? p.requests : []).slice(0, 200).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     room: sstr(r.room, 8).replace(/^0+(?=\d)/, ''),
     type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, '') || 'note',
-    time: sstr(r.time, 10), date: sstr(r.date, 24),
-  })).filter((r: any) => r.room);
+    time: sstr(r.time, 10), date: sstr(r.date, 24), chat: sstr(r.chat, 60),
+  }));
   chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
   persistChat(); lastKind = 'chat'; window.dispatchEvent(new Event('hub-page')); return true;
 }
@@ -220,7 +220,7 @@ function ChatView({ go }: { go: (k: string) => void }) {
     <p className="d-sub">{c.messages.length} messages{c.total > c.messages.length ? ' of ' + c.total : ''}{c.readAt ? ' · read ' + c.readAt.replace('T', ' ').slice(0, 16) : ''}{c.ext ? ' · extension ' + c.ext : ''}</p>
     {c.total > c.messages.length ? <p className="op-warn">{c.messages.length} of {c.total} messages loaded. Scroll the chat up in WhatsApp Web and send again.</p> : null}
     <input className="d-room-in" type="search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" />
-    {reqs.length ? <div className="d-card"><h3>Requests · {reqs.length}</h3>{reqs.slice(0, lim.req || 40).map((rq: any, i: number) => <div key={i} className="d-req"><button className="d-badge" onClick={() => setRoom(rq.room)}>Room {rq.room}</button><span className="d-tg">{lab(rq.type)}</span><small>{[rq.date, rq.time].filter(Boolean).join(' ')}</small></div>)}{reqs.length > (lim.req || 40) ? <button className="op-more" onClick={() => setLim({ ...lim, req: (lim.req || 40) + 80 })}>Show more</button> : null}</div> : null}
+    {reqs.length ? <div className="d-card"><h3>Requests · {reqs.length}</h3>{(() => { const shown2 = reqs.slice(0, lim.req || 40); const groups: [string, any[]][] = []; shown2.forEach((rq: any) => { const k = rq.chat || ''; const g = groups.find((x) => x[0] === k); if (g) g[1].push(rq); else groups.push([k, [rq]]); }); return groups.map(([ck, arr]) => <div key={ck || '_'}>{ck ? <div className="d-reqc">{ck}</div> : null}{arr.map((rq: any, i: number) => <div key={i} className="d-req">{rq.room ? <button className="d-badge" onClick={() => setRoom(rq.room)}>Room {rq.room}</button> : <span className="d-badge d-noroom">No room</span>}<span className="d-tg">{lab(rq.type)}</span><small>{[rq.date, rq.time].filter(Boolean).join(' ')}</small></div>)}</div>); })()}{reqs.length > (lim.req || 40) ? <button className="op-more" onClick={() => setLim({ ...lim, req: (lim.req || 40) + 80 })}>Show more</button> : null}</div> : null}
     <div className="d-filters"><button className={!tag ? 'on' : ''} onClick={() => setTag('')}>All {c.messages.length}</button>{order.filter((t) => c.tagCounts[t]).map((t) => <button key={t} className={tag === t ? 'on' : ''} onClick={() => setTag(tag === t ? '' : t)}>{lab(t)} {c.tagCounts[t]}</button>)}{noneN ? <button className={tag === '_none' ? 'on' : ''} onClick={() => setTag(tag === '_none' ? '' : '_none')}>Other {noneN}</button> : null}</div>
     {Object.keys(rooms).length ? <div className="d-filters"><button className={!room ? 'on' : ''} onClick={() => setRoom('')}>Any room</button>{Object.keys(rooms).sort().map((r) => <button key={r} className={room === r ? 'on' : ''} onClick={() => setRoom(room === r ? '' : r)}>Room {r} {rooms[r]}</button>)}</div> : null}
     {!shown.length ? <p className="st-m">No messages match.</p> : tag ? block('t' + tag, tag === '_none' ? 'Other' : lab(tag), shown) : <div>{order.map((t) => block('g' + t, lab(t), shown.filter((m: any) => m.tags.includes(t))))}{block('gnone', 'Other', shown.filter((m: any) => !m.tags.length))}</div>}

@@ -4912,6 +4912,19 @@ body,
   color: #9aa7c4;
   margin-left: auto;
 }
+.d-reqc {
+  font:
+    700 11.5px Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: .04em;
+  color: #c9a14a;
+  margin: 10px 0 0;
+  text-transform: uppercase;
+}
+.d-noroom {
+  opacity: .55;
+}
 .d-card .d-chat {
   border-top-color: #d9deea;
 }
@@ -4929,6 +4942,9 @@ body,
 }
 .d-card .d-req small {
   color: #5a6480;
+}
+.d-card .d-reqc {
+  color: #9a7a2e;
 }
 .d-tog {
   margin-left: 8px;

@@ -202,8 +202,8 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#142
 .d-ext details{display:inline-block;margin-left:8px}.d-ext summary{cursor:pointer;color:#e7c26a;display:inline}.d-ext details[open]{display:block;margin:4px 0 0}
 .d-res table{font-size:12.5px}.d-res th,.d-res td{padding:8px 6px!important;white-space:nowrap}
 .d-src{color:#c9a14a!important;font-size:11.5px!important}
-.d-chat{padding:8px 0;border-top:1px solid #1d2a47}.d-chat p{margin:2px 0 4px;white-space:pre-wrap;word-break:break-word;color:#f3efe4}.d-chat small{color:#9aa7c4}.d-cchips{display:flex;flex-wrap:wrap;gap:6px}.d-tg{font-size:11.5px;color:#c9a14a;border:1px solid #c9a14a55;border-radius:10px;padding:1px 7px}.d-req{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1d2a47}.d-req small{color:#9aa7c4;margin-left:auto}
-.d-card .d-chat{border-top-color:#d9deea}.d-card .d-chat p{color:#141b2e}.d-card .d-chat small{color:#5a6480}.d-card .d-badge{color:#b3261e}.d-card .d-req{border-top-color:#d9deea}.d-card .d-req small{color:#5a6480}
+.d-chat{padding:8px 0;border-top:1px solid #1d2a47}.d-chat p{margin:2px 0 4px;white-space:pre-wrap;word-break:break-word;color:#f3efe4}.d-chat small{color:#9aa7c4}.d-cchips{display:flex;flex-wrap:wrap;gap:6px}.d-tg{font-size:11.5px;color:#c9a14a;border:1px solid #c9a14a55;border-radius:10px;padding:1px 7px}.d-req{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1d2a47}.d-req small{color:#9aa7c4;margin-left:auto}.d-reqc{font:700 11.5px Inter,system-ui,sans-serif;letter-spacing:.04em;color:#c9a14a;margin:10px 0 0;text-transform:uppercase}.d-noroom{opacity:.55}
+.d-card .d-chat{border-top-color:#d9deea}.d-card .d-chat p{color:#141b2e}.d-card .d-chat small{color:#5a6480}.d-card .d-badge{color:#b3261e}.d-card .d-req{border-top-color:#d9deea}.d-card .d-req small{color:#5a6480}.d-card .d-reqc{color:#9a7a2e}
 .d-tog{margin-left:8px;align-self:center;white-space:nowrap}
 .ai-log{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px}
 .ai-m{padding:8px 12px;border-radius:12px;white-space:pre-wrap;max-width:92%;font-size:14px}
