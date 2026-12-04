@@ -153,7 +153,7 @@ import { acceptCheckin, clearCiEvents } from './cievents';
 import { clearRoomNotes } from './roomnotes';
 import { clearReports } from './reports';
 import { acceptBilling, clearBilling } from './billing';
-export function clearNames() { guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); clearBilling(); clearRoomNotes(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
+export function clearNames() { try { localStorage.removeItem('hub.ask.v1'); } catch (e) { } guestMem.clear(); guestPurpose.clear(); guestEdit.clear(); guestManual.clear(); clickStore.items = []; clickStore.count = clickStore.items.length; Object.keys(lists).forEach((k) => delete lists[k]); try { chatData.cur = null; localStorage.removeItem('hub.chat.v1'); } catch (e) {} try { localStorage.removeItem(NKEY); localStorage.removeItem('hub.warn.dismiss.v1'); localStorage.removeItem('hub.credit.v1'); clearCiEvents(); clearReports(); clearBilling(); clearRoomNotes(); creditStore.rows = []; } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 if (typeof window !== 'undefined') (window as any).__hubClear = clearNames;
 (function loadNames() { try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > NDAYS * 86400000) { localStorage.removeItem(NKEY); return; } Object.keys(o.lists || {}).forEach((k) => { lists[k] = o.lists[k]; }); } catch (e) {} })();
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
@@ -298,6 +298,34 @@ function todoGroups(): TGroup[] {
   return g;
 }
 export function todoCount(): number { const d = tdDone(); return todoGroups().filter((x) => !x.info).reduce((a, x) => a + x.items.filter((i) => !d.has(i.key)).length, 0); }
+
+// Ask assistant: a message box on the Hub. The text goes to the assistant through a small Google Apps Script
+// (it emails the admin inbox). Replies come back the same way. Texts stay on this device 3 days. No guest names.
+const ASKK = 'hub.ask.v1', ASK_URL = 'https://script.google.com/macros/s/AKfycbyRqMI6LlfNWPZRRwY8JEt2r91lNsf4UTpsLO8IGQ4-MWcmRXK8mtQruK2OZMjzV14ejQ/exec';
+function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) || 'null'); if (o && Array.isArray(o.m)) { o.m = o.m.filter((x: any) => Date.now() - x.at < 3 * 864e5); return o; } } catch (e) { } return { code: '', since: 0, m: [], seen: 0 }; }
+function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
+export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
+function AskView({ go }: { go: (k: string) => void }) {
+  const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const upd = (n: any) => { askSave(n); setO(n); };
+  const poll = async (cur: any) => { if (!cur.code) return; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0)); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => n.m.push({ from: 'a', t: String(x.t).slice(0, 2000), at: x.i })); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); setO(n); } } } catch (e) { } };
+  useEffect(() => { poll(askLoad()); const t = setInterval(() => poll(askLoad()), 15000); return () => clearInterval(t); }, []);
+  const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const body = JSON.stringify({ code: o.code, id, text: t }); let ok = false;
+    try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) ok = true; else setErr(j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'); }
+    catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; } catch (e2) { setErr('No connection. Try again.'); } }
+    setBusy(false); if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now() }); askSave(n); setO(n); setTxt(''); } };
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Ask assistant</h1>
+    <p className="d-sub">Write a message and the assistant answers here. Replies can take a few minutes.</p>
+    <div className="d-card"><p className="st-m"><b>Do not type guest names, emails, phone numbers or passwords.</b> Use room numbers only. Messages go to the assistant through Google and stay on this device for 3 days.</p></div>
+    {!o.code ? <div className="d-card"><h3>Access code</h3><p className="st-m">Enter the code the assistant gave you. You only do this once on each device.</p><input className="op-in" value={code} onChange={(e) => setCode(e.target.value.trim())} placeholder="Access code" autoCapitalize="off" autoCorrect="off" /><div className="st-btns"><button onClick={() => { if (code.length >= 6) upd({ ...o, code, since: Date.now() }); }}>Save code</button></div></div>
+      : <div>
+        <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {new Date(x.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' })}<br />{x.t}</p>)}</div>
+        <div className="d-card"><textarea className="op-in" rows={3} maxLength={800} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type your message (room numbers only)" style={{ width: '100%' }} />
+          {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
+          <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button><button onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div></div></div>}
+  </section>;
+}
 function TodoView({ go }: { go: (k: string) => void }) {
   const [, bump] = useState(0); const done = tdDone(); const gs = todoGroups();
   const tick = (k: string) => { const s = tdDone(); if (s.has(k)) s.delete(k); else s.add(k); tdSave(s); bump((n) => n + 1); };
@@ -851,6 +879,7 @@ export function OperaPanel() {
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'todo') return <TodoView go={go} />;
+  if (sel === 'ask') return <AskView go={go} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
@@ -893,7 +922,7 @@ export function OperaPanel() {
     ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
   ];
   const QL: [string, string, () => void][] = [
-    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Ask assistant', 'M4 6h16v10H9l-5 4z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
   const tr = trendAll();

@@ -15718,6 +15718,10 @@ Error generating stack: ` + i.message + `
     }
   }
   function clearNames() {
+    try {
+      localStorage.removeItem("hub.ask.v1");
+    } catch (e6) {
+    }
     guestMem.clear();
     guestPurpose.clear();
     guestEdit.clear();
@@ -16098,6 +16102,131 @@ Error generating stack: ` + i.message + `
   function todoCount() {
     const d = tdDone();
     return todoGroups().filter((x4) => !x4.info).reduce((a, x4) => a + x4.items.filter((i) => !d.has(i.key)).length, 0);
+  }
+  var ASKK = "hub.ask.v1";
+  var ASK_URL = "https://script.google.com/macros/s/AKfycbyRqMI6LlfNWPZRRwY8JEt2r91lNsf4UTpsLO8IGQ4-MWcmRXK8mtQruK2OZMjzV14ejQ/exec";
+  function askLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(ASKK) || "null");
+      if (o && Array.isArray(o.m)) {
+        o.m = o.m.filter((x4) => Date.now() - x4.at < 3 * 864e5);
+        return o;
+      }
+    } catch (e6) {
+    }
+    return { code: "", since: 0, m: [], seen: 0 };
+  }
+  function askSave(o) {
+    try {
+      localStorage.setItem(ASKK, JSON.stringify(o));
+    } catch (e6) {
+    }
+  }
+  function clearAsk() {
+    try {
+      localStorage.removeItem(ASKK);
+    } catch (e6) {
+    }
+  }
+  function AskView({ go: go2 }) {
+    const [o, setO] = (0, import_react6.useState)(askLoad());
+    const [txt4, setTxt] = (0, import_react6.useState)("");
+    const [code, setCode] = (0, import_react6.useState)("");
+    const [busy2, setBusy] = (0, import_react6.useState)(false);
+    const [err, setErr] = (0, import_react6.useState)("");
+    const upd = (n6) => {
+      askSave(n6);
+      setO(n6);
+    };
+    const poll = async (cur) => {
+      if (!cur.code) return;
+      try {
+        const r = await fetch(ASK_URL + "?a=replies&code=" + encodeURIComponent(cur.code));
+        const j6 = await r.json();
+        if (j6 && Array.isArray(j6.replies)) {
+          const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0));
+          if (fresh.length) {
+            const n6 = askLoad();
+            fresh.forEach((x4) => n6.m.push({ from: "a", t: String(x4.t).slice(0, 2e3), at: x4.i }));
+            n6.seen = Math.max(...fresh.map((x4) => x4.i));
+            askSave(n6);
+            setO(n6);
+          }
+        }
+      } catch (e6) {
+      }
+    };
+    (0, import_react6.useEffect)(() => {
+      poll(askLoad());
+      const t = setInterval(() => poll(askLoad()), 15e3);
+      return () => clearInterval(t);
+    }, []);
+    const send = async () => {
+      const t = txt4.trim();
+      if (!t || busy2) return;
+      setBusy(true);
+      setErr("");
+      const id2 = Math.random().toString(36).slice(2, 10);
+      const body = JSON.stringify({ code: o.code, id: id2, text: t });
+      let ok = false;
+      try {
+        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
+        const j6 = await r.json();
+        if (j6.ok) ok = true;
+        else setErr(j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.");
+      } catch (e6) {
+        try {
+          await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+          ok = true;
+        } catch (e22) {
+          setErr("No connection. Try again.");
+        }
+      }
+      setBusy(false);
+      if (ok) {
+        const n6 = askLoad();
+        n6.m.push({ from: "u", t, at: Date.now() });
+        askSave(n6);
+        setO(n6);
+        setTxt("");
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Ask assistant" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Write a message and the assistant answers here. Replies can take a few minutes." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Do not type guest names, emails, phone numbers or passwords." }),
+        " Use room numbers only. Messages go to the assistant through Google and stay on this device for 3 days."
+      ] }) }),
+      !o.code ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Access code" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Enter the code the assistant gave you. You only do this once on each device." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: code, onChange: (e6) => setCode(e6.target.value.trim()), placeholder: "Access code", autoCapitalize: "off", autoCorrect: "off" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: () => {
+          if (code.length >= 6) upd({ ...o, code, since: Date.now() });
+        }, children: "Save code" }) })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: !o.m.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No messages yet." }) : o.m.slice(-30).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", style: { textAlign: x4.from === "u" ? "right" : "left" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4.from === "u" ? "You" : "Assistant" }),
+          " \xB7 ",
+          new Date(x4.at).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
+          x4.t
+        ] }, i)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "op-in", rows: 3, maxLength: 800, value: txt4, onChange: (e6) => setTxt(e6.target.value), placeholder: "Type your message (room numbers only)", style: { width: "100%" } }),
+          err ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", style: { color: "#b3261e" }, children: err }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2 || !txt4.trim(), onClick: send, children: busy2 ? "Sending" : "Send" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: () => {
+              clearAsk();
+              setO(askLoad());
+            }, children: "Clear messages and code" })
+          ] })
+        ] })
+      ] })
+    ] });
   }
   function TodoView({ go: go2 }) {
     const [, bump] = (0, import_react6.useState)(0);
@@ -17675,6 +17804,7 @@ Error generating stack: ` + i.message + `
     ] });
     if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChatView, { go: go2 });
     if (sel === "todo") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TodoView, { go: go2 });
+    if (sel === "ask") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AskView, { go: go2 });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -17762,6 +17892,7 @@ Error generating stack: ` + i.message + `
     ];
     const QL2 = [
       ["To do", "M5 12l4 4 10-10", () => go2("todo")],
+      ["Ask assistant", "M4 6h16v10H9l-5 4z", () => go2("ask")],
       ["Arrivals", "M3 12h14M12 6l6 6-6 6", () => go2("arrivals")],
       ["Departures", "M21 12H7M12 6l-6 6 6 6", () => go2("departures")],
       ["Checklists", "M5 12l4 4 10-10", () => nav(1, void 0, "g-ci")],
