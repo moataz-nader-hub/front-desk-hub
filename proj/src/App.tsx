@@ -9,7 +9,7 @@ import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday, evStore } from './cievents';
 import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
@@ -314,6 +314,7 @@ function Dashboard({ st, go }) {
   </div>;
   return <Group label="Today at a glance">
     <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} />
+    <NeedsCard />
     <ReportsChecklist />
     <RoomNotesCard />
     <CheckedInToday />
@@ -976,7 +977,14 @@ export function HubApp() {
     importLock.current = false; setBusy(false);
   };
   const fact = [all.length && `${ar.recs.length} arrivals, ${dr.recs.length} departures`, td && 'transaction report', roomsRes && 'room count', checkin && 'check-in log'].filter(Boolean).join(' · ') || 'Nothing loaded yet';
-  const ICON = { Home: '\u2302', Accor: '\u2605', Guests: '\u263A', Shift: '\u25F7', Checks: '\u2713', Sheets: '\u25A4', Tools: '\u21C4' };
+    const ICON = {
+    Home: 'M3 10.5 12 3l9 7.5M5 9.5V21h5v-6h4v6h5V9.5',
+    Accor: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z',
+    Guests: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-1a6 6 0 0 1 12 0v1M16 4.6a3.5 3.5 0 0 1 0 6.3M17.6 13.7A6 6 0 0 1 21 19v1',
+    Shift: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3.5 2',
+    Checks: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.5 12.5l2.5 2.5 5-5.5',
+    Sheets: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 9.5h16M9.5 9.5V20',
+    Tools: 'M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7' };
   const toTop = () => setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   return <FileCard><div className="hubx">
     <Banner />
@@ -989,7 +997,7 @@ export function HubApp() {
     <SyncPanel origin="web" st={st} applyStore={persist} cfg={syncCfg} setCfg={setSyncCfg} />
     <BookingLookup all={[...st.A, ...st.D]} checkin={checkin} actLog={actLog} hist={hist} payIn={payIn} traces={traces} />
     <div className="hub-nav">
-      <nav className="hub-groups-row" aria-label="Main sections">{GROUPS.map(([g, ts]) => <button key={g} type="button" className={'hub-g' + (g === 'Accor' ? ' hub-g-accor' : '')} aria-current={groupOf(tab) === g ? 'page' : undefined} onClick={() => { setTab(groupOf(tab) === g ? tab : ts[0]); toTop(); }}><b>{ICON[g]}</b><span>{g}</span></button>)}</nav>
+      <nav className="hub-groups-row" aria-label="Main sections">{GROUPS.map(([g, ts]) => <button key={g} type="button" className={'hub-g' + (g === 'Accor' ? ' hub-g-accor' : '')} aria-current={groupOf(tab) === g ? 'page' : undefined} onClick={() => { setTab(groupOf(tab) === g ? tab : ts[0]); toTop(); }}><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[g]} /></svg></b><span>{g}</span></button>)}</nav>
       <nav className="hub-pages" aria-label="Section pages">{(GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); toTop(); }}>{TAB_INFO[t][0]}</button>)}</nav>
     </div>
     <p className="hub-purpose">{TAB_INFO[tab][1]}</p>

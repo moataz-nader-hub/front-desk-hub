@@ -1221,6 +1221,50 @@ function RoomLookup() {
     : k ? <p className="st-m">{any ? 'Room ' + q + ' is not in any list or reservation read so far.' : 'Nothing has been read yet. Send an Arrivals, Departures or In house list from OPERA first.'}</p> : <p className="st-m">Type a room number to see its details from the lists and reservations you read. Kept in memory on this device only.</p>}
   </div>;
 }
+
+// ---- Needs-attention card: rendered inside the Hub dashboard (merged home) ----
+export function NeedsCard() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); }; }, []);
+  const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[];
+  const dep = L('departures'), arr = L('arrivals'), inh = L('inhouse');
+  const dueAll = [...dep, ...inh].filter(dueRow); const depDue = dep.filter(dueRow);
+  const hour = dep.filter(hourRow); const over = [...dep, ...arr, ...inh].filter(isOver);
+  const d = loadDash(); const vip = d && d.vip && typeof d.vip.arrivals === 'number' ? d.vip.arrivals : 0;
+  const rateN = pages.filter((x) => (x.kind === 'rateinfo' && rateChanges(x.days).length > 0) || (x.kind !== 'rateinfo' && x.kind !== 'reservation' && ((x.rateCmp && x.rateCmp.changed && x.rateCmp.changed.length) || (x.rates && (x.rates.changes || []).some((c: any) => c.kind === 'night-to-night'))))).length;
+  type A = { c: string; t: string; s: string; n: number; to: string; f: string };
+  const acts: A[] = [];
+  { const tc = todoCount(); if (tc) acts.push({ c: 'b', t: 'To do', s: 'Enrolls, requests, arrivals to prepare', n: tc, to: 'todo', f: 'all' }); }
+  if (over.length) acts.push({ c: 'r', t: 'Over credit limit', s: roomsOf(over), n: over.length, to: dep.some(isOver) ? 'departures' : arr.some(isOver) ? 'arrivals' : 'inhouse', f: 'due' });
+  if (depDue.length) acts.push({ c: 'r', t: 'Balances due on departures', s: roomsOf(depDue), n: depDue.length, to: 'departures', f: 'due' });
+  if (hour.length) acts.push({ c: 'y', t: 'Departing in the next hour', s: 'Next: ' + hour[0].room + (hour[0].etd ? ' at ' + hour[0].etd : ''), n: hour.length, to: 'departures', f: 'hour' });
+  if (vip && !arr.some((x: any) => flagsOf(x).vip)) acts.push({ c: 'b', t: 'VIP arrivals', s: 'From the OPERA dashboard', n: vip, to: 'dash', f: 'all' });
+  if (rateN) acts.push({ c: 'y', t: 'Rate changed since last read', s: 'Open the reservation page', n: rateN, to: 'pages', f: 'all' });
+  const lab = (x: any) => x.room || (x.name ? String(x.name).split(',')[0] : '');
+  const vipRows = arr.filter((x: any) => flagsOf(x).vip), reqRows = [...arr, ...dep, ...inh].filter((x: any) => { const f = flagsOf(x); return f.req && !f.vip; }), nsRows = arr.filter((x: any) => flagsOf(x).noShow), elRows = [...arr, ...dep].filter((x: any) => { const f = flagsOf(x); return f.early || f.late; });
+  const bpRows = arr.filter((x: any) => flagsOf(x).burn);
+  if (bpRows.length) acts.push({ c: 'y', t: 'Burn points', s: bpRows.slice(0, 4).map(lab).join(', '), n: bpRows.length, to: 'arrivals', f: 'flag' });
+  if (nsRows.length) acts.push({ c: 'r', t: 'No-shows', s: nsRows.slice(0, 4).map(lab).join(', '), n: nsRows.length, to: 'arrivals', f: 'flag' });
+  if (elRows.length) acts.push({ c: 'y', t: 'Early check-in and late check-out', s: elRows.slice(0, 4).map(lab).join(', '), n: elRows.length, to: arr.some((x: any) => flagsOf(x).early || flagsOf(x).late) ? 'arrivals' : 'departures', f: 'flag' });
+  if (vipRows.length) acts.push({ c: 'b', t: 'VIP arrivals', s: vipRows.slice(0, 4).map(lab).join(', '), n: vipRows.length, to: 'arrivals', f: 'flag' });
+  if (reqRows.length) acts.push({ c: 'b', t: 'Special requests', s: reqRows.slice(0, 4).map(lab).join(', '), n: reqRows.length, to: arr.some((x: any) => x.specials) ? 'arrivals' : 'inhouse', f: 'flag' });
+  const dd = deskDue();
+  if (dd.cases.length) acts.push({ c: 'r', t: 'Guest follow-ups due', s: dd.cases.slice(0, 4).map((c: any) => 'Room ' + (c.room || '-')).join(', '), n: dd.cases.length, to: 'cases', f: 'all' });
+  if (dd.late.length) acts.push({ c: 'r', t: 'Supervisor tasks overdue', s: dd.late.slice(0, 2).map((t: any) => t.text.slice(0, 24)).join(', '), n: dd.late.length, to: 'tasks', f: 'all' });
+  else if (dd.tasks.length) acts.push({ c: 'y', t: 'Supervisor tasks open', s: dd.tasks.slice(0, 2).map((t: any) => t.text.slice(0, 24)).join(', '), n: dd.tasks.length, to: 'tasks', f: 'all' });
+  const inhDue = inh.filter(dueRow).length; if (inhDue && !over.length) acts.push({ c: 'y', t: 'In-house balances', s: roomsOf(inh.filter(dueRow)), n: inhDue, to: 'inhouse', f: 'due' });
+  const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x: any) => x.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
+  const last = times.length ? Math.max(...times) : 0;
+  const go = (k: string) => openView(k);
+  return <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
+    <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div>
+    <div className="d-card"><h3>Needs action now</h3>
+      {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA.</p>}
+      <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
+      {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
+    </div></div>;
+}
+
 export function OperaPanel() {
   const [, bump] = useState(0);
   const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'now'; });
@@ -1339,14 +1383,8 @@ export function OperaPanel() {
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
     {banner}
-    <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
-    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
-    <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
-      <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
-    {kpis}
-    <div className="d-cols"><div className="d-card"><h3>Needs action now</h3>
-      {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to, x.f)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA.</p>}
-      <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
-      {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
-    </div><div>{keyOps}</div></div></section>;
+    <div className="d-actions"><button className="d-actb t-teal" onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-actb t-navy" onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
+    <button className="d-actb t-gold d-actb-wide" onClick={() => go('upsell')}>UPSELL SHEET</button>
+
+</section>;
 }

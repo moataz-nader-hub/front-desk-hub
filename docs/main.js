@@ -18885,6 +18885,84 @@ Error generating stack: ` + i.message + `
     const a = Date.now() - t;
     return a < 6e4 ? "just now" : a < 36e5 ? Math.round(a / 6e4) + " min ago" : a < 864e5 ? Math.round(a / 36e5) + " h ago" : Math.round(a / 864e5) + " d ago";
   };
+  function NeedsCard() {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener(EVT, f);
+      window.addEventListener("hub-page", f);
+      return () => {
+        window.removeEventListener(EVT, f);
+        window.removeEventListener("hub-page", f);
+      };
+    }, []);
+    const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
+    const dep = L3("departures"), arr = L3("arrivals"), inh = L3("inhouse");
+    const dueAll = [...dep, ...inh].filter(dueRow);
+    const depDue = dep.filter(dueRow);
+    const hour = dep.filter(hourRow);
+    const over = [...dep, ...arr, ...inh].filter(isOver);
+    const d = loadDash();
+    const vip = d && d.vip && typeof d.vip.arrivals === "number" ? d.vip.arrivals : 0;
+    const rateN = pages.filter((x4) => x4.kind === "rateinfo" && rateChanges(x4.days).length > 0 || x4.kind !== "rateinfo" && x4.kind !== "reservation" && (x4.rateCmp && x4.rateCmp.changed && x4.rateCmp.changed.length || x4.rates && (x4.rates.changes || []).some((c) => c.kind === "night-to-night"))).length;
+    const acts = [];
+    {
+      const tc2 = todoCount();
+      if (tc2) acts.push({ c: "b", t: "To do", s: "Enrolls, requests, arrivals to prepare", n: tc2, to: "todo", f: "all" });
+    }
+    if (over.length) acts.push({ c: "r", t: "Over credit limit", s: roomsOf(over), n: over.length, to: dep.some(isOver) ? "departures" : arr.some(isOver) ? "arrivals" : "inhouse", f: "due" });
+    if (depDue.length) acts.push({ c: "r", t: "Balances due on departures", s: roomsOf(depDue), n: depDue.length, to: "departures", f: "due" });
+    if (hour.length) acts.push({ c: "y", t: "Departing in the next hour", s: "Next: " + hour[0].room + (hour[0].etd ? " at " + hour[0].etd : ""), n: hour.length, to: "departures", f: "hour" });
+    if (vip && !arr.some((x4) => flagsOf(x4).vip)) acts.push({ c: "b", t: "VIP arrivals", s: "From the OPERA dashboard", n: vip, to: "dash", f: "all" });
+    if (rateN) acts.push({ c: "y", t: "Rate changed since last read", s: "Open the reservation page", n: rateN, to: "pages", f: "all" });
+    const lab3 = (x4) => x4.room || (x4.name ? String(x4.name).split(",")[0] : "");
+    const vipRows = arr.filter((x4) => flagsOf(x4).vip), reqRows = [...arr, ...dep, ...inh].filter((x4) => {
+      const f = flagsOf(x4);
+      return f.req && !f.vip;
+    }), nsRows = arr.filter((x4) => flagsOf(x4).noShow), elRows = [...arr, ...dep].filter((x4) => {
+      const f = flagsOf(x4);
+      return f.early || f.late;
+    });
+    const bpRows = arr.filter((x4) => flagsOf(x4).burn);
+    if (bpRows.length) acts.push({ c: "y", t: "Burn points", s: bpRows.slice(0, 4).map(lab3).join(", "), n: bpRows.length, to: "arrivals", f: "flag" });
+    if (nsRows.length) acts.push({ c: "r", t: "No-shows", s: nsRows.slice(0, 4).map(lab3).join(", "), n: nsRows.length, to: "arrivals", f: "flag" });
+    if (elRows.length) acts.push({ c: "y", t: "Early check-in and late check-out", s: elRows.slice(0, 4).map(lab3).join(", "), n: elRows.length, to: arr.some((x4) => flagsOf(x4).early || flagsOf(x4).late) ? "arrivals" : "departures", f: "flag" });
+    if (vipRows.length) acts.push({ c: "b", t: "VIP arrivals", s: vipRows.slice(0, 4).map(lab3).join(", "), n: vipRows.length, to: "arrivals", f: "flag" });
+    if (reqRows.length) acts.push({ c: "b", t: "Special requests", s: reqRows.slice(0, 4).map(lab3).join(", "), n: reqRows.length, to: arr.some((x4) => x4.specials) ? "arrivals" : "inhouse", f: "flag" });
+    const dd2 = deskDue();
+    if (dd2.cases.length) acts.push({ c: "r", t: "Guest follow-ups due", s: dd2.cases.slice(0, 4).map((c) => "Room " + (c.room || "-")).join(", "), n: dd2.cases.length, to: "cases", f: "all" });
+    if (dd2.late.length) acts.push({ c: "r", t: "Supervisor tasks overdue", s: dd2.late.slice(0, 2).map((t) => t.text.slice(0, 24)).join(", "), n: dd2.late.length, to: "tasks", f: "all" });
+    else if (dd2.tasks.length) acts.push({ c: "y", t: "Supervisor tasks open", s: dd2.tasks.slice(0, 2).map((t) => t.text.slice(0, 24)).join(", "), n: dd2.tasks.length, to: "tasks", f: "all" });
+    const inhDue = inh.filter(dueRow).length;
+    if (inhDue && !over.length) acts.push({ c: "y", t: "In-house balances", s: roomsOf(inh.filter(dueRow)), n: inhDue, to: "inhouse", f: "due" });
+    const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x4) => x4.at).concat(d && d.receivedAt ? [d.receivedAt] : []);
+    const last = times.length ? Math.max(...times) : 0;
+    const go2 = (k3) => openView(k3);
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-top", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "d-h2", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Needs action now" }),
+        acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: "d-dot " + x4.c }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-t", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4.t }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: x4.s })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-n", children: x4.n }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-chev", children: "\u203A" })
+        ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
+        pages.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
+          "Captured pages \xB7 ",
+          pages.length,
+          " \u203A"
+        ] }) : null
+      ] })
+    ] });
+  }
   function OperaPanel() {
     const [, bump] = (0, import_react6.useState)(0);
     const [sel, setSel] = (0, import_react6.useState)(() => {
@@ -19178,43 +19256,17 @@ Error generating stack: ` + i.message + `
     ] });
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec d-light", children: [
       banner,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", style: { display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
           sfAsk("start");
           go2("shiftS");
         }, children: "START OF THE SHIFT" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-navy", onClick: () => {
           sfAsk("end");
           go2("shiftE");
         }, children: "END OF THE SHIFT" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { width: "100%", justifyContent: "center", fontWeight: 800 }, onClick: () => go2("upsell"), children: "UPSELL SHEET" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-top", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "d-h2", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." })
-      ] }) }),
-      kpis,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-cols", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Needs action now" }),
-          acts.length ? acts.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-act", onClick: () => go2(x4.to, x4.f), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: "d-dot " + x4.c }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-t", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4.t }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: x4.s })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-n", children: x4.n }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-chev", children: "\u203A" })
-          ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA." }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-link", onClick: () => go2("dash"), children: "All dashboard figures \u203A" }),
-          pages.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-link", onClick: () => go2("pages"), children: [
-            "Captured pages \xB7 ",
-            pages.length,
-            " \u203A"
-          ] }) : null
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: keyOps })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-gold d-actb-wide", onClick: () => go2("upsell"), children: "UPSELL SHEET" })
     ] });
   }
 
@@ -104057,6 +104109,7 @@ ${S}
     ] }, kind);
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Group, { label: "Today at a glance", children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvBoard, { st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(NeedsCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(ReportsChecklist, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(RoomNotesCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CheckedInToday, {}),
@@ -105469,7 +105522,15 @@ ${note.trim()}`].filter(Boolean).join("\n");
       setBusy(false);
     };
     const fact = [all.length && `${ar2.recs.length} arrivals, ${dr.recs.length} departures`, td2 && "transaction report", roomsRes && "room count", checkin && "check-in log"].filter(Boolean).join(" \xB7 ") || "Nothing loaded yet";
-    const ICON = { Home: "\u2302", Accor: "\u2605", Guests: "\u263A", Shift: "\u25F7", Checks: "\u2713", Sheets: "\u25A4", Tools: "\u21C4" };
+    const ICON = {
+      Home: "M3 10.5 12 3l9 7.5M5 9.5V21h5v-6h4v6h5V9.5",
+      Accor: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z",
+      Guests: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-1a6 6 0 0 1 12 0v1M16 4.6a3.5 3.5 0 0 1 0 6.3M17.6 13.7A6 6 0 0 1 21 19v1",
+      Shift: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3.5 2",
+      Checks: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.5 12.5l2.5 2.5 5-5.5",
+      Sheets: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 9.5h16M9.5 9.5V20",
+      Tools: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"
+    };
     const toTop = () => setTimeout(() => document.querySelector(".hub-purpose")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hubx", children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Banner, {}),
@@ -105505,7 +105566,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           setTab(groupOf(tab) === g ? tab : ts2[0]);
           toTop();
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: ICON[g] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: ICON[g] }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: g })
         ] }, g)) }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("nav", { className: "hub-pages", "aria-label": "Section pages", children: (GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", "aria-current": tab === t ? "page" : void 0, onClick: () => {

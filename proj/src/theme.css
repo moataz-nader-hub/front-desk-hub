@@ -921,3 +921,16 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
   .shg-hub .d-card,.shg-hub .d-kpi,.hubx .fk-card{transition:box-shadow .18s ease,transform .18s ease}
   .shg-hub .d-card:hover,.shg-hub .d-kpi:hover{box-shadow:0 12px 28px rgba(16,29,50,.09)!important}
 }
+/* Shape language: soft rounded action buttons, pill chips, one icon style */
+.d-actions{display:flex;gap:10px;margin:0 0 12px}
+.d-actb{display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;border:0;border-radius:14px;font:800 14px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.55);transition:transform .06s ease}
+.d-actb:active{transform:scale(.985)}
+.d-actb.t-teal{background:#1f8a70;color:#eafff8}
+.d-actb.t-navy{background:#24406e;color:#eaf0ff}
+.d-actb.t-gold{background:#d6a84a;color:#1b1405}
+.d-actb-wide{width:100%;margin:0 0 12px}
+.hubx .hub-pages button{border-radius:999px;padding:7px 14px}
+.hubx .hub-g b svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hubx .hub-g{border-radius:14px}
+/* merged home: shift actions sit on top, Luxuria board below */
+.shg-hub:has(.d-light)>.d-sec{order:-2!important;margin:0 0 14px!important}
