@@ -187,7 +187,7 @@ export function SyncPanel({ origin, st, applyStore, cfg, setCfg }) {
   };
   return <div className="hub-card">
     <div className="hub-card-top"><span className="hub-card-name">Sync</span></div>
-    <Caption>Sync runs by itself: anything you save here is sent to the other side, and opening the app or page pulls what is new, then checks again every minute while it is open. The buttons are only a backup. It works like a mailbox: what is uploaded reaches the other side and is deleted from the server right away (or after 24 hours on its own). No names, no emails, no notes: rooms, dates, prices, payment and confirmation numbers only. The upsell log syncs the same way from the notebook tab: room, type, amount and date only.</Caption>
+    <Caption>Sync runs by itself between your phone and this page - rooms, dates, prices, payment and confirmation numbers only, never names or notes. The buttons are only a backup.</Caption>
     {!ready && <>
       <input aria-label="Sync server" placeholder="Sync server address" value={cfg.url} onChange={(e) => setCfg({ ...cfg, url: e.target.value.trim() })} style={{ minHeight: 44, width: '100%' }} dir="ltr" />
       <input aria-label="Sync key" placeholder="Sync key" value={cfg.key} onChange={(e) => setCfg({ ...cfg, key: e.target.value.trim() })} style={{ minHeight: 44, width: '100%' }} dir="ltr" />

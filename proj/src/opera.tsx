@@ -1339,7 +1339,7 @@ export function OperaPanel() {
     <div className="d-btxt"><svg className="d-blogo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg>
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
-    {banner}<RoomLookup />{roles}
+    {banner}{roles}
     <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
@@ -1349,5 +1349,5 @@ export function OperaPanel() {
       {acts.length ? acts.map((x, i) => <button key={i} className="d-act" onClick={() => go(x.to, x.f)}><i className={'d-dot ' + x.c} /><span className="d-t"><b>{x.t}</b><small>{x.s}</small></span><span className="d-n">{x.n}</span><span className="d-chev">›</span></button>) : <p className="st-m">Balances due, departures in the next hour, VIPs, requests and follow-ups show up here after you send lists from OPERA.</p>}
       <button className="d-link" onClick={() => go('dash')}>All dashboard figures ›</button>
       {pages.length ? <button className="d-link" onClick={() => go('pages')}>Captured pages · {pages.length} ›</button> : null}
-    </div><div>{keyOps}{quick2}</div></div></section>;
+    </div><div>{keyOps}</div></div></section>;
 }

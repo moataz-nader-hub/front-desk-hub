@@ -45,7 +45,7 @@ import { TranslatePanel } from './translate';
 
 const TAB_INFO = {
   'Guest reply': ['Guest reply', 'Prepare a short guest reply in a chosen tone and language.'],
-  'Ask': ['Ask', 'Ask about the loaded reports or get a short guest reply. Runs on this device only.'],
+  'Ask AI': ['Ask AI', 'Ask about the loaded reports or get a short guest reply. Runs on this device only. For OPERA commands use Ask assistant.'],
   'Sheet': ['Check-in sheet rows', 'Arrivals as rows in the column order of the monthly check-in sheet, ready to copy and paste.'],
   'Overview': ['Overview', 'Today at a glance: what was read, what needs attention.'],
   'Problems': ['Full problems', 'The detailed version: fees, guest counts and names, with the long-stay filters.'],
@@ -76,7 +76,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Overview', 'Now', 'Find room', 'Ask']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Now', 'Find room', 'Ask AI']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -239,6 +239,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     ['Daily Report', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', () => openView('pages')],
     ['In-House', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', () => openView('inhouse')],
     ['Departures', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
+    ['Ask assistant', 'M4 6h16v10H9l-5 4z', () => openAsk()],
     ['Guest Notes', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', () => nav(2)],
     ['Handover', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => nav(1)],
   ];
@@ -891,7 +892,7 @@ function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
 }
 
 export function HubApp() {
-  const [tab, setTab] = useState('Overview');
+  const [tab, setTab] = useState('Now');
   const [at, setAt] = useState(''); const [dt, setDt] = useState('');
   const [checkin, setCheckin] = useState(null); const [tdFull, setTd] = useState(null); const [portalIn, setPortalIn] = useState(null); const [journalIn, setJournalIn] = useState(null); const [roomFile, setRoomFile] = useState(null);
   const [ro, setRo] = useState(''); const [rv, setRv] = useState('');
@@ -1000,7 +1001,6 @@ export function HubApp() {
       <nav className="hub-pages" aria-label="Section pages">{(GROUPS.find((g) => g[0] === groupOf(tab)) || GROUPS[0])[1].map((t) => <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); toTop(); }}>{TAB_INFO[t][0]}</button>)}</nav>
     </div>
     <p className="hub-purpose">{TAB_INFO[tab][1]}</p>
-    {tab === 'Overview' && <Overview ar={ar} dr={dr} traces={traces} log={actLog} payIn={payIn} rateIn={rateIn} go={setTab} items={items} />}
     {tab === 'Problems' && <Problems longStay={td ? td.rooms.filter((e) => zeroHidden(e, ZERO_MODES[0])) : []} td={tdView} tdAll={td} zero={zero} hidden={zeroList} mode={zeroMode} rooms={roomsRes} half={vicasIn && !operaIn ? 'VICAS in-house report loaded. Now drop the OPERA in-house report (Guests INH - By Room).' : operaIn && !vicasIn ? 'OPERA in-house report loaded. Now drop the VICAS in-house report.' : ''} />}
     {tab === 'Details' && <Details all={all} />}
     {tab === 'Sheet' && <SheetTab ar={ar} hist={hist} mem={mem} imm={imm} log={actLog} />}
@@ -1028,7 +1028,7 @@ export function HubApp() {
     {tab === 'Returning' && <Group label="Returning guests"><Returning ar={ar} past={past} /></Group>}
     {tab === 'End of shift' && <Group label="End of shift"><EndShift ar={ar} traces={traces} tdList={tdProblems(tdView)} /></Group>}
     {tab === 'Tonight' && <Group label="Tonight"><Tonight ar={ar} /></Group>}
-    {tab === 'Ask' && <Group label="Ask"><AiChat /></Group>}
+    {tab === 'Ask AI' && <Group label="Ask AI"><AiChat /></Group>}
     {tab === 'Translate' && <TranslatePanel />}
     <div className="hub-foot">Runs in your browser. No guest data is uploaded or saved. <span>{`Hub version ${HUB_VERSION}`}</span></div>
     <Ticker ar={ar} dr={dr} traces={traces} log={actLog} go={setTab} pasted={pasted} />
