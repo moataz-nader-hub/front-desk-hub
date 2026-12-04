@@ -8242,3 +8242,8 @@ body[data-look=modern] .d-chips i.via {
 .shg-bar button {
   position: relative;
 }
+.st-btns button.clr-arm {
+  background: #ef6a62 !important;
+  border-color: #ef6a62 !important;
+  color: #fff !important;
+}

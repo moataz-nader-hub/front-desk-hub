@@ -224,6 +224,8 @@ const CKEY = 'hub.chat.v1';
 export const chatData: any = { cur: null };
 const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['valet', 'Valet'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
 function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
+export function clearOperaData() { clearNames(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function clearFileRecs() { Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); clearReports(); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
 // Same mask the extension applies, re-applied here so a phone/card number can never show even if a payload slips one through.

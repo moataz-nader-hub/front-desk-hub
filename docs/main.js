@@ -15968,6 +15968,26 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   }
+  function clearOperaData() {
+    clearNames();
+    try {
+      localStorage.removeItem(KEY3);
+      localStorage.removeItem(TKEY);
+      localStorage.removeItem(TDK);
+      localStorage.removeItem("hub.daycounts.v1");
+    } catch (e6) {
+    }
+    pages.length = 0;
+    Object.keys(fileRecs).forEach((k3) => delete fileRecs[k3]);
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  function clearFileRecs() {
+    Object.keys(fileRecs).forEach((k3) => delete fileRecs[k3]);
+    clearReports();
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new Event("hub-page"));
+  }
   function clearChat() {
     chatData.cur = null;
     try {
@@ -41255,6 +41275,59 @@ This typically indicates that your device does not have a healthy Internet conne
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var VERSION = "2.0.0";
   var P3 = "hub.state.";
+  var clrHm = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }).format(/* @__PURE__ */ new Date());
+  function ClearData() {
+    const [arm, setArm] = (0, import_react10.useState)("");
+    const [done, setDone] = (0, import_react10.useState)("");
+    const go2 = (k3, fn, label2) => {
+      if (arm !== k3) {
+        setArm(k3);
+        return;
+      }
+      fn();
+      setArm("");
+      setDone(label2 + " - cleared " + clrHm());
+    };
+    const wipeAll = () => {
+      try {
+        const keep = {};
+        ["hub.guest"].forEach((k3) => {
+          const v = localStorage.getItem(k3);
+          if (v != null) keep[k3] = v;
+        });
+        const rm4 = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k3 = localStorage.key(i);
+          if (!(k3 in keep) && !k3.startsWith("firebase")) rm4.push(k3);
+        }
+        rm4.forEach((k3) => localStorage.removeItem(k3));
+        Object.keys(keep).forEach((k3) => localStorage.setItem(k3, keep[k3]));
+      } catch (e6) {
+      }
+      location.reload();
+    };
+    const Row2 = ({ k: k3, fn, label: label2, desc }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { margin: "0 0 14px" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: arm === k3 ? "clr-arm" : "", onClick: () => go2(k3, fn, label2), children: arm === k3 ? "Tap again to erase" : label2 }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-m", children: desc })
+    ] }, k3);
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-panel", id: "g-clear", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: "Clear data on this device" }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "opera", label: "Clear OPERA data", desc: "Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend and per-day counts. Keeps your notes, upsell sheet and settings.", fn: () => clearOperaData() }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "reps", label: "Clear saved reports", desc: "Erases only the remembered report kinds and counts and the imported report files.", fn: () => {
+        clearReports();
+        clearFileRecs();
+      } }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "alerts", label: "Bring back dismissed alerts", desc: "Erases the smart-alert dismissals, so warnings you dismissed show again.", fn: () => {
+        try {
+          localStorage.removeItem("hub.alerts.dismissed.v1");
+          window.dispatchEvent(new Event("hub-page"));
+        } catch (e6) {
+        }
+      } }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "all", label: "Clear everything", desc: "Erases all of the above plus your notes, handover record, upsell sheet, shift record, look choice and sync pairing on this device. The page reloads afterwards. You stay signed in.", fn: wipeAll }),
+      done ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-m", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: done }) }) : null
+    ] });
+  }
   function SettingsPane() {
     const [, tick2] = (0, import_react10.useState)(0);
     (0, import_react10.useEffect)(() => onSync(() => tick2((n6) => n6 + 1)), []);
@@ -41321,6 +41394,7 @@ This typically indicates that your device does not have a healthy Internet conne
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LookSettings, {}),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DeviceSync, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ClearData, {}),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "st-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: "Account" }),
         u ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
@@ -104001,7 +104075,8 @@ ${S}
       ["To do", s6.todoTot ? s6.todoTot - s6.todoDone : 0, "M5 12l4 4 10-10", () => openView("todo")],
       ["Upsell sheet", s6.upN, "M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6", () => openView("upsell")],
       ["Ask assistant", 0, "M4 6h16v10H9l-5 4z", () => openAsk()],
-      ["End of shift", 0, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => go2("End of shift")]
+      ["End of shift", 0, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => go2("End of shift")],
+      ["Clear data", 0, "M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14", () => nav(4)]
     ];
     const reqs = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((r) => !isPM(r.room));
     const pm2 = /* @__PURE__ */ new Map();

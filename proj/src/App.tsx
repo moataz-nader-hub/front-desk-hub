@@ -167,6 +167,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     ['Upsell sheet', s.upN, 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', () => openView('upsell')],
     ['Ask assistant', 0, 'M4 6h16v10H9l-5 4z', () => openAsk()],
     ['End of shift', 0, 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => go('End of shift')],
+    ['Clear data', 0, 'M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14', () => nav(4)],
   ];
   // Service requests from the work chats the extension read.
   const reqs = ((chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : [])).filter((r) => !isPM(r.room));

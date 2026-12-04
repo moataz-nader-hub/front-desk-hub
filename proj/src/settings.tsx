@@ -3,10 +3,29 @@ import { DeviceSync } from './sync2';
 import React, { useEffect, useState } from 'react';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
-import { OperaSettings } from './opera';
+import { OperaSettings, clearOperaData, clearFileRecs } from './opera';
+import { clearReports } from './reports';
 
 const VERSION = '2.0.0';
 const P = 'hub.state.';
+
+const clrHm = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date());
+function ClearData() {
+  const [arm, setArm] = useState(''); const [done, setDone] = useState('');
+  const go = (k: string, fn: () => void, label: string) => { if (arm !== k) { setArm(k); return; } fn(); setArm(''); setDone(label + ' - cleared ' + clrHm()); };
+  const wipeAll = () => { try { const keep: any = {}; ['hub.guest'].forEach((k) => { const v = localStorage.getItem(k); if (v != null) keep[k] = v; }); const rm: string[] = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!(k in keep) && !k.startsWith('firebase')) rm.push(k); } rm.forEach((k) => localStorage.removeItem(k)); Object.keys(keep).forEach((k) => localStorage.setItem(k, keep[k])); } catch (e) {} location.reload(); };
+  const Row = ({ k, fn, label, desc }: any) => <div style={{ margin: '0 0 14px' }} key={k}>
+    <div className="st-btns"><button type="button" className={arm === k ? 'clr-arm' : ''} onClick={() => go(k, fn, label)}>{arm === k ? 'Tap again to erase' : label}</button></div>
+    <p className="st-m">{desc}</p></div>;
+  return <div className="hub-panel" id="g-clear"><h3>Clear data on this device</h3>
+    <Row k="opera" label="Clear OPERA data" desc="Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend and per-day counts. Keeps your notes, upsell sheet and settings." fn={() => clearOperaData()} />
+    <Row k="reps" label="Clear saved reports" desc="Erases only the remembered report kinds and counts and the imported report files." fn={() => { clearReports(); clearFileRecs(); }} />
+    <Row k="alerts" label="Bring back dismissed alerts" desc="Erases the smart-alert dismissals, so warnings you dismissed show again." fn={() => { try { localStorage.removeItem('hub.alerts.dismissed.v1'); window.dispatchEvent(new Event('hub-page')); } catch (e) {} }} />
+    <Row k="all" label="Clear everything" desc="Erases all of the above plus your notes, handover record, upsell sheet, shift record, look choice and sync pairing on this device. The page reloads afterwards. You stay signed in." fn={wipeAll} />
+    {done ? <p className="st-m"><b>{done}</b></p> : null}
+  </div>;
+}
+
 export function SettingsPane() {
   const [, tick] = useState(0);
   useEffect(() => onSync(() => tick((n) => n + 1)), []);
@@ -27,7 +46,7 @@ export function SettingsPane() {
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
-  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync />
+  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync /><ClearData />
     <section className="st-card"><h3>Account</h3>
       {u ? <><div className="st-row"><span>Signed in as</span><b>{u.email}</b></div>
         <div className="st-row"><span>Cloud sync</span><b className={'st-pill ' + st}>{st === 'syncing' ? 'Syncing...' : st === 'ok' ? 'Synced' : st === 'error' ? 'Error' : 'Ready'}</b></div>
