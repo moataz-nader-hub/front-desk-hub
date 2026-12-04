@@ -311,13 +311,14 @@ function Dashboard({ st, go }) {
     {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
   </div>;
   return <Group label="Today at a glance">
+    <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} />
     <ReportsChecklist />
     <RoomNotesCard />
     <CheckedInToday />
     <WarningsCard />
-    <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} />
     {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
       : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.')}{sec('Departures', depT, 'dep', 'No departures saved for today.')}{sec('Bookings', up, 'book', 'No upcoming bookings saved.')}</>}
+    <p className="hub-ver">Front Desk Hub v{String(window.__HUB_VERSION__ || '-')}</p>
   </Group>;
 }
 

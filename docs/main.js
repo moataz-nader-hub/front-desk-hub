@@ -40957,6 +40957,10 @@ This typically indicates that your device does not have a healthy Internet conne
     const st4 = syncState.status;
     if (adm) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AdminPanel, { back: () => setAdm(false), me: u && u.uid });
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "hub-ver", children: [
+        "Front Desk Hub v",
+        String(window.__HUB_VERSION__ || "-")
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LookSettings, {}),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DeviceSync, {}),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "st-card", children: [
@@ -103917,15 +103921,19 @@ ${S}
       list2.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-dempty", children: emptyMsg }) : list2.slice(0, 3).map((r, i) => row(r, i, kind))
     ] }, kind);
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Group, { label: "Today at a glance", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvBoard, { st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(ReportsChecklist, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(RoomNotesCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CheckedInToday, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(WarningsCard, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvBoard, { st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }),
       empty2 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         sec("Arrivals", arrT, "arr", "No arrivals saved for today."),
         sec("Departures", depT, "dep", "No departures saved for today."),
         sec("Bookings", up2, "book", "No upcoming bookings saved.")
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "hub-ver", children: [
+        "Front Desk Hub v",
+        String(window.__HUB_VERSION__ || "-")
       ] })
     ] });
   }

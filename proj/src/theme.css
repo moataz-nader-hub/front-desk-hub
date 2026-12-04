@@ -635,3 +635,78 @@ body[data-look="modern"] .hubx .hub-st-pill.k-book{background:rgba(52,120,200,.1
 @media(min-width:900px){body[data-look="modern"] .shg-prof{position:fixed;top:8px;left:10px;width:188px;margin:0;z-index:41}}
 .hubx .ov-avail-grid b,.hubx .ov-svc3 b,.hubx .ov-donut-c b{color:#f4f6fc!important}
 .hubx .ov-avail-grid small,.hubx .ov-svc3 small,.hubx .ov-donut-c small{color:#8b98b8!important}
+.hub-ver{margin:10px 0 4px;text-align:center;font:700 11.5px/1.2 "Nunito",system-ui,sans-serif;color:#8b98b8}
+/* Desktop modern home: the Luxuria board comes first, the older Now cards move below it */
+@media(min-width:900px){
+ body[data-look="modern"] .shg-hub:has(.d-light){display:flex;flex-direction:column}
+ body[data-look="modern"] .shg-hub:has(.d-light)>main{order:1}
+ body[data-look="modern"] .shg-hub:has(.d-light)>.d-sec{order:2;margin-top:18px}
+ body[data-look="modern"] .shg-hub:has(.d-light) .hubx{display:flex;flex-direction:column}
+ body[data-look="modern"] .shg-hub:has(.d-light) .hubx>*{order:5}
+ body[data-look="modern"] .shg-hub:has(.d-light) .hubx>section.file-group:first-of-type{order:0}
+ body[data-look="modern"] .shg-hub:has(.d-light) .hubx>.hub-ticker{order:-1}
+}
+/* ===== Luxuria whole-page replica (desktop modern home) ===== */
+@media(min-width:900px){
+ body[data-look="modern"]:has(.ov-lux){background:#141829!important}
+ body[data-look="modern"]:has(.ov-lux) .shg-wrap{background:#141829;padding-left:228px;padding-top:56px;min-height:100vh}
+ /* sidebar */
+ body[data-look="modern"]:has(.ov-lux) .shg-wrap .shg-bar{width:208px;background:#1a1f36!important;padding:268px 12px 16px;border-right:1px solid #232a48;overflow-y:auto}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar::before{content:"DASHBOARDS";position:absolute;top:236px;left:22px;font:700 10px/1 "Nunito",system-ui,sans-serif;letter-spacing:.08em;color:#6f7a99}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar button{min-height:40px;font-size:13.5px;color:#aeb8d4;border-radius:10px;background:transparent}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar button svg{stroke:#8f9bbd}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar button[aria-pressed=true]{background:#232a4d!important}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar button[aria-pressed=true] *{color:#8f7bff!important;stroke:#8f7bff!important}
+ /* logo area */
+ body[data-look="modern"]:has(.ov-lux) .shg-top{position:fixed;top:0;left:0;width:208px;height:64px;background:#1a1f36!important;z-index:42;display:flex;align-items:center;padding:0 16px;border-bottom:0;border-right:1px solid #232a48}
+ body[data-look="modern"]:has(.ov-lux) .shg-top small{display:none}
+ body[data-look="modern"]:has(.ov-lux) .shg-top b{font-size:16px}
+ body[data-look="modern"]:has(.ov-lux) .shg-top .lg{background:transparent;width:30px;height:30px}
+ /* profile block */
+ body[data-look="modern"]:has(.ov-lux) .shg-prof{top:72px;left:0;width:208px;height:150px;flex-direction:column;justify-content:center;text-align:center;background:#1a1f36;border:0;border-radius:0;padding:0;gap:6px}
+ body[data-look="modern"]:has(.ov-lux) .shg-prof .shg-ava{width:56px;height:56px;border-radius:12px}
+ body[data-look="modern"]:has(.ov-lux) .shg-prof .shg-ava svg{width:32px;height:32px}
+ body[data-look="modern"]:has(.ov-lux) .shg-prof b{font-size:13px}
+ /* top bar */
+ body[data-look="modern"]:has(.ov-lux)::before{content:"\2630";position:fixed;top:0;left:208px;right:0;height:56px;background:#1a1f36;border-bottom:1px solid #232a48;z-index:39;color:#aeb8d4;font:400 18px/56px "Nunito",system-ui,sans-serif;padding-left:22px}
+ body[data-look="modern"]:has(.ov-lux)::after{content:"admin";position:fixed;top:0;right:28px;height:56px;z-index:40;color:#e6eaf7;font:700 13px/56px "Nunito",system-ui,sans-serif}
+ /* content */
+ body[data-look="modern"] .shg-hub:has(.ov-lux)>main.file-card{max-width:none;width:100%;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0}
+ body[data-look="modern"] .shg-hub:has(.ov-lux) .hubx{padding:18px 6px 0!important}
+ body[data-look="modern"] .shg-hub:has(.ov-lux) .file-group-label{display:none}
+ body[data-look="modern"] .shg-hub:has(.ov-lux) .file-group:first-of-type{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+ .hubx .ov-lux{width:auto!important;position:static!important;transform:none!important;left:auto!important;background:transparent!important;border:0!important;padding:0!important;margin:0 0 18px}
+ .hubx .ov-lux-cards,.hubx .ov-lux-mid,.hubx .ov-lux-row{gap:16px}
+ .hubx .ov-lux-mid{margin-top:16px;grid-template-columns:minmax(300px,.9fr) 1.4fr}
+ .hubx .ov-lux-row{margin-top:16px}
+ .hubx .ov-lux-card,.hubx .ov-lux-panel{background:#1c2140!important;border:0!important;border-radius:12px!important;padding:16px 18px}
+ .hubx .ov-lux-card{min-height:104px}
+ .hubx .ov-lux-cl small{font-size:14px;font-weight:700;color:#e6eaf7!important}
+ .hubx .ov-lux-cl b{font-size:22px}
+ .hubx .ov-lux-panel h3{font:700 15px/1.2 "Nunito",system-ui,sans-serif;color:#f4f6fc;margin:0 0 12px}
+ .hubx .ov-avail span{border-radius:4px}
+ .hubx .ov-avail{height:40px;gap:2px;margin:14px 0 18px}
+ .hubx .ov-avail-grid>div{border-left:3px solid #ffb27d;padding-left:10px}
+ .hubx .ov-avail-grid b{font-size:22px;order:2}
+}
+/* Phone (and any width): home board first, older Now cards below it */
+@media(max-width:899px){
+ .shg-hub:has(.d-light){display:flex;flex-direction:column}
+ .shg-hub:has(.d-light)>main{order:1}
+ .shg-hub:has(.d-light)>.d-sec{order:2;margin-top:16px}
+ .shg-hub:has(.d-light) .hubx{display:flex;flex-direction:column}
+ .shg-hub:has(.d-light) .hubx>*{order:5}
+ .shg-hub:has(.d-light) .hubx>section.file-group:first-of-type{order:0}
+ .shg-hub:has(.d-light) .hubx>.hub-ticker{order:-1}
+}
+@media(min-width:900px){body[data-look="modern"] .shg-hub:has(.ov-lux) .hubx{max-width:none!important;margin:0!important;width:100%}
+ body[data-look="modern"] .shg-hub:has(.ov-lux) .shg-hub,body[data-look="modern"] .shg-hub:has(.ov-lux){max-width:none}
+ .hubx .ov-lux-cards{grid-template-columns:repeat(4,1fr)!important}
+ .hubx .ov-lux-card{flex-wrap:nowrap}
+ .hubx .ov-lux-cl b{font-size:24px;white-space:nowrap}
+ .hubx .ov-lux-cl small{white-space:nowrap}}
+@media(min-width:900px){
+ html:has(.ov-lux),body[data-look="modern"]:has(.ov-lux) .shg-hub,body[data-look="modern"]:has(.ov-lux) .shg-wrap,body[data-look="modern"]:has(.ov-lux) .shg-hub>*{background-color:#141829!important}
+ body[data-look="modern"]:has(.ov-lux) .shg-wrap>.fk-caption,body[data-look="modern"]:has(.ov-lux) .shg-wrap>p{color:#6f7a99!important}
+ body[data-look="modern"]:has(.ov-lux) .hubx .ov-lux-panel,body[data-look="modern"]:has(.ov-lux) .hubx .ov-lux-card{background-color:#1c2140!important}
+}
