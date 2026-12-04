@@ -18963,6 +18963,102 @@ Error generating stack: ` + i.message + `
       ] })
     ] });
   }
+  var ALERTK = "hub.alerts.dismissed.v1";
+  var alertLoad = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(ALERTK) || "{}");
+      return o && typeof o === "object" ? o : {};
+    } catch (e6) {
+      return {};
+    }
+  };
+  var alertDismiss = (sig) => {
+    try {
+      const o = alertLoad();
+      const now = Date.now();
+      Object.keys(o).forEach((k3) => {
+        if (now - o[k3] > 3 * 864e5) delete o[k3];
+      });
+      o[sig] = now;
+      localStorage.setItem(ALERTK, JSON.stringify(o));
+    } catch (e6) {
+    }
+  };
+  function AlertsCard() {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener(EVT, f);
+      window.addEventListener("hub-page", f);
+      const t = setInterval(f, 6e4);
+      return () => {
+        window.removeEventListener(EVT, f);
+        window.removeEventListener("hub-page", f);
+        clearInterval(t);
+      };
+    }, []);
+    const arr = (lists.arrivals ? lists.arrivals.rows : []).filter((x4) => !isPM(x4.room));
+    const notReady = (x4) => String(x4.roomStatus || "").toUpperCase() !== "INSPECTED";
+    const hm3 = (x4) => {
+      const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String(x4.arrTime || x4.eta || ""));
+      return m ? +m[1] * 60 + +m[2] : -1;
+    };
+    const nowM = (() => {
+      const p = dubaiHM(Date.now()).split(":");
+      return +p[0] * 60 + +p[1];
+    })();
+    const soonMin = (x4) => {
+      const t = hm3(x4);
+      if (t < 0) return -1;
+      let dff = t - nowM;
+      if (dff < -720) dff += 1440;
+      return dff;
+    };
+    const noRoom = arr.filter((x4) => !x4.room);
+    const vipNR = arr.filter((x4) => flagsOf(x4).vip && notReady(x4));
+    const soon = arr.filter((x4) => {
+      const dff = soonMin(x4);
+      return dff >= 0 && dff <= 60 && notReady(x4) && !vipNR.includes(x4);
+    });
+    const dd2 = deskDue();
+    const nTasks = dd2.late.length + dd2.cases.length;
+    const times = [lists.departures, lists.arrivals, lists.inhouse].filter(Boolean).map((x4) => x4.at);
+    const ddash = loadDash();
+    if (ddash && ddash.receivedAt) times.push(ddash.receivedAt);
+    const last = times.length ? Math.max(...times) : 0;
+    const stale = last && Date.now() - last > 45 * 6e4;
+    const rooms = (xs) => xs.map((x4) => x4.room).filter(Boolean).slice(0, 5).join(", ");
+    const all = [];
+    if (noRoom.length) all.push({ c: "r", t: "Arrival without a room", s: noRoom.length + " arrival" + (noRoom.length === 1 ? "" : "s") + " not assigned yet", n: noRoom.length, to: "arrivals", sig: "noroom|" + noRoom.length });
+    if (vipNR.length) all.push({ c: "r", t: "VIP room not ready", s: rooms(vipNR) || vipNR.length + " VIP, no room yet", n: vipNR.length, to: "arrivals", sig: "vip|" + vipNR.map((x4) => x4.room || x4.conf).join(",") });
+    if (soon.length) all.push({ c: "y", t: "Arriving soon, room not ready", s: rooms(soon), n: soon.length, to: "arrivals", sig: "soon|" + soon.map((x4) => x4.room || x4.conf).join(",") });
+    if (nTasks) all.push({ c: "r", t: "Overdue tasks and follow-ups", s: dd2.cases.length + " follow-up" + (dd2.cases.length === 1 ? "" : "s") + ", " + dd2.late.length + " task" + (dd2.late.length === 1 ? "" : "s"), n: nTasks, to: dd2.late.length ? "tasks" : "cases", sig: "tasks|" + nTasks });
+    if (stale) all.push({ c: "y", t: "OPERA data is stale", s: "Last read " + ago(last) + ". Send a fresh list or dashboard.", n: "", to: "dash", sig: "stale|" + Math.floor((Date.now() - last) / 6e4 / 30) });
+    const dis = alertLoad();
+    const shown = all.filter((a) => !dis[a.sig]);
+    if (!shown.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card al-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+        "Smart alerts ",
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "al-n", children: shown.length })
+      ] }),
+      shown.map((a) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-act al-row", role: "button", tabIndex: 0, onClick: () => openView(a.to), onKeyDown: (e6) => {
+        if (e6.key === "Enter") openView(a.to);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: "d-dot " + a.c }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: a.t }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: a.s })
+        ] }),
+        a.n !== "" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-n", children: a.n }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "al-x", "aria-label": "Dismiss alert", onClick: (e6) => {
+          e6.stopPropagation();
+          alertDismiss(a.sig);
+          bump((n6) => n6 + 1);
+        }, children: "x" })
+      ] }, a.sig))
+    ] });
+  }
   function OperaPanel() {
     const [, bump] = (0, import_react6.useState)(0);
     const [sel, setSel] = (0, import_react6.useState)(() => {
@@ -104110,6 +104206,7 @@ ${S}
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Group, { label: "Today at a glance", children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvBoard, { st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(NeedsCard, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(AlertsCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(ReportsChecklist, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(RoomNotesCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CheckedInToday, {}),

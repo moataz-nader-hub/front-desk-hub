@@ -8146,3 +8146,34 @@ body[data-look=modern] .d-chips i.via {
 .d-filters {
   flex-wrap: wrap;
 }
+.al-card h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.al-n {
+  background: #ef6a62;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 12px;
+  padding: 1px 9px;
+  font-weight: 800;
+}
+.al-row {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.al-x {
+  border: 0;
+  background: transparent;
+  color: var(--ink3,#8b98b8);
+  font-size: 15px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.al-x:hover {
+  color: var(--ink,#e9ecf6);
+  background: var(--fill,#1a2444);
+}
