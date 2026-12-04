@@ -2,16 +2,17 @@ import React, { useEffect, useState } from 'react';
 
 // Discreet looks. Own generic styling and own icons. The Hub keeps working in every look; only colours,
 // the header text, the page title and the tab icon change. Panic toggles to the chosen cover look.
-export type Look = 'normal' | 'chat' | 'notes' | 'sheet';
+export type Look = 'normal' | 'modern' | 'chat' | 'notes' | 'sheet';
 const KEY = 'hub.look.v1';
 const META: Record<Look, { title: string; head: string; color: string; icon: string }> = {
   normal: { title: 'Front Desk Hub', head: '', color: '#0b0f17', icon: '' },
+  modern: { title: 'Front Desk Hub', head: '', color: '#14243A', icon: '' },
   chat: { title: 'Messages', head: 'Messages', color: '#2f7d6d', icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='#2f7d6d'/><path d='M18 22h28a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H33l-8 7v-7h-7a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z' fill='#fff'/></svg>" },
   notes: { title: 'Notes', head: 'Notes', color: '#f5e6a8', icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='10' y='6' width='44' height='52' rx='5' fill='#f5e6a8'/><path d='M18 20h28M18 30h28M18 40h20' stroke='#9a8440' stroke-width='3' stroke-linecap='round'/></svg>" },
   sheet: { title: 'Sheet1', head: 'Sheet1', color: '#f3f3f3', icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='8' width='48' height='48' fill='#fff' stroke='#8a8a8a' stroke-width='3'/><path d='M8 24h48M8 40h48M24 8v48M40 8v48' stroke='#8a8a8a' stroke-width='2'/></svg>" },
 };
 type St = { look: Look; panic: Look; covered: boolean };
-const load = (): St => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); const ok = (v: any, d: Look) => (['normal', 'chat', 'notes', 'sheet'].includes(v) ? v : d); return { look: ok(o.look, 'normal'), panic: ok(o.panic === 'normal' ? 'notes' : o.panic, 'notes'), covered: o.covered === true }; } catch (e) { return { look: 'normal', panic: 'notes', covered: false }; } };
+const load = (): St => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); const ok = (v: any, d: Look) => (['normal', 'modern', 'chat', 'notes', 'sheet'].includes(v) ? v : d); return { look: ok(o.look, 'modern'), panic: ok(o.panic === 'normal' ? 'notes' : o.panic, 'notes'), covered: o.covered === true }; } catch (e) { return { look: 'normal', panic: 'notes', covered: false }; } };
 let st: St = load();
 const subs = new Set<() => void>();
 export const effective = (): Look => (st.covered ? st.panic : st.look);
@@ -42,7 +43,7 @@ export function closeNow() {
   setTimeout(() => { try { window.location.replace('about:blank'); } catch (e) { window.location.href = 'about:blank'; } }, 60);
 }
 if (typeof window !== 'undefined') {
-  try { const q = new URLSearchParams(window.location.search).get('look'); if (q && ['normal', 'chat', 'notes', 'sheet'].includes(q)) { st = { ...st, look: q as Look, covered: false }; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} const u = new URL(window.location.href); u.searchParams.delete('look'); window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {}
+  try { const q = new URLSearchParams(window.location.search).get('look'); if (q && ['normal', 'modern', 'chat', 'notes', 'sheet'].includes(q)) { st = { ...st, look: q as Look, covered: false }; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} const u = new URL(window.location.href); u.searchParams.delete('look'); window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } } catch (e) {}
   const boot = () => apply(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   let lastEsc = 0;
   window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'X' || e.key === 'x')) { e.preventDefault(); togglePanic(); return; } if (e.shiftKey && (e.ctrlKey || e.altKey || e.metaKey) && (e.key === 'Q' || e.key === 'q')) { e.preventDefault(); closeNow(); return; } if (e.key === 'Escape') { const n = Date.now(); if (n - lastEsc < 500) { lastEsc = 0; togglePanic(); } else lastEsc = n; } });
@@ -59,7 +60,7 @@ export function ExitHotspot() {
 }
 export function LookSettings() {
   const [xc, setXc] = useState(getExitClear());
-  const s = useLook(); const opts: [Look, string, string][] = [['normal', 'Normal', 'The usual Front Desk Hub look'], ['chat', 'Chat', 'Light green messages look'], ['notes', 'Notes', 'Plain paper notes look'], ['sheet', 'Sheet', 'Grey spreadsheet look']];
+  const s = useLook(); const opts: [Look, string, string][] = [['normal', 'Classic dark', 'The earlier navy and gold look'], ['modern', 'Modern Hotel Dashboard', 'Navy and blue on a light page, side menu on wide screens (default)'], ['chat', 'Chat', 'Light green messages look'], ['notes', 'Notes', 'Plain paper notes look'], ['sheet', 'Sheet', 'Grey spreadsheet look']];
   return <div className="look-set">
     <h3>Look</h3>
     <p className="st-m">Changes colours, the header text, the page title and the tab icon. All features work in every look.</p>

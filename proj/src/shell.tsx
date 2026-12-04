@@ -3,7 +3,7 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { OperaPanel } from './opera';
+import { OperaPanel, openView } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
@@ -19,6 +19,9 @@ const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook', 'Guest cases'];
 const GM = 'gemini-3.5-flash-lite';
 const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs', 'Settings'];
 const ICONS = ['M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', 'M4 8h16v11H4zM9 8V5h6v3', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z'];
+const LABELS = ['Dashboard', 'Shift Handover', 'Notes & Follow-ups', 'Jobs', 'Settings'];
+const XNAV: [string, string, string, number][] = [['pages', 'Daily Reports', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', 2], ['arrivals', 'Arrivals', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', 3], ['departures', 'Departures', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', 4], ['inhouse', 'In-House Guests', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 5]];
+const NAVORD = [1, 6, 7, 8, 9];
 const SUBT = ['Drop reports, see what matters', 'Counters, checklist, handover', 'Upsell, incidents, notes', 'Your applications in one place', 'Account, sync and app options'];
 if (typeof document !== 'undefined' && !document.getElementById('nunito-font')) {
   const l = document.createElement('link');
@@ -317,8 +320,8 @@ export function Shell() {
   useNotesPull(upd, Sref);
   const pane = (c) => <FileCard><div className="shg-sh" dir="ltr">{c}<p className="m" style={{ textAlign: 'center' }}>Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device.</p></div></FileCard>;
   return <div className="shg-wrap">
-    <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : TABS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
-    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{t}</span></button>)}</nav>
+    <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : LABELS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
+    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span></button>)}{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span></button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     {S.tab === 0 ? <div className="shg-hub" dir="ltr"><OperaPanel /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}

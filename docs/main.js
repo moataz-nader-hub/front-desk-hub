@@ -14252,6 +14252,7 @@ Error generating stack: ` + i.message + `
   var KEY = "hub.look.v1";
   var META = {
     normal: { title: "Front Desk Hub", head: "", color: "#0b0f17", icon: "" },
+    modern: { title: "Front Desk Hub", head: "", color: "#14243A", icon: "" },
     chat: { title: "Messages", head: "Messages", color: "#2f7d6d", icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='#2f7d6d'/><path d='M18 22h28a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H33l-8 7v-7h-7a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z' fill='#fff'/></svg>" },
     notes: { title: "Notes", head: "Notes", color: "#f5e6a8", icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='10' y='6' width='44' height='52' rx='5' fill='#f5e6a8'/><path d='M18 20h28M18 30h28M18 40h20' stroke='#9a8440' stroke-width='3' stroke-linecap='round'/></svg>" },
     sheet: { title: "Sheet1", head: "Sheet1", color: "#f3f3f3", icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='8' width='48' height='48' fill='#fff' stroke='#8a8a8a' stroke-width='3'/><path d='M8 24h48M8 40h48M24 8v48M40 8v48' stroke='#8a8a8a' stroke-width='2'/></svg>" }
@@ -14259,8 +14260,8 @@ Error generating stack: ` + i.message + `
   var load = () => {
     try {
       const o = JSON.parse(localStorage.getItem(KEY) || "{}");
-      const ok = (v, d) => ["normal", "chat", "notes", "sheet"].includes(v) ? v : d;
-      return { look: ok(o.look, "normal"), panic: ok(o.panic === "normal" ? "notes" : o.panic, "notes"), covered: o.covered === true };
+      const ok = (v, d) => ["normal", "modern", "chat", "notes", "sheet"].includes(v) ? v : d;
+      return { look: ok(o.look, "modern"), panic: ok(o.panic === "normal" ? "notes" : o.panic, "notes"), covered: o.covered === true };
     } catch (e6) {
       return { look: "normal", panic: "notes", covered: false };
     }
@@ -14351,7 +14352,7 @@ Error generating stack: ` + i.message + `
   if (typeof window !== "undefined") {
     try {
       const q3 = new URLSearchParams(window.location.search).get("look");
-      if (q3 && ["normal", "chat", "notes", "sheet"].includes(q3)) {
+      if (q3 && ["normal", "modern", "chat", "notes", "sheet"].includes(q3)) {
         st2 = { ...st2, look: q3, covered: false };
         try {
           localStorage.setItem(KEY, JSON.stringify(st2));
@@ -14425,7 +14426,7 @@ Error generating stack: ` + i.message + `
   function LookSettings() {
     const [xc2, setXc] = (0, import_react.useState)(getExitClear());
     const s6 = useLook();
-    const opts = [["normal", "Normal", "The usual Front Desk Hub look"], ["chat", "Chat", "Light green messages look"], ["notes", "Notes", "Plain paper notes look"], ["sheet", "Sheet", "Grey spreadsheet look"]];
+    const opts = [["normal", "Classic dark", "The earlier navy and gold look"], ["modern", "Modern Hotel Dashboard", "Navy and blue on a light page, side menu on wide screens (default)"], ["chat", "Chat", "Light green messages look"], ["notes", "Notes", "Plain paper notes look"], ["sheet", "Sheet", "Grey spreadsheet look"]];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "look-set", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Look" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "st-m", children: "Changes colours, the header text, the page title and the tab icon. All features work in every look." }),
@@ -16286,6 +16287,11 @@ Error generating stack: ` + i.message + `
     }
     return ok ? nc2 ? "Not confirmed: the assistant may not have it. Open Ask assistant and tap Retry if no reply comes." : "" : err;
   }
+  function openView(k3) {
+    lastKind = k3;
+    nav(0);
+    setTimeout(() => window.dispatchEvent(new Event("hub-page")), 60);
+  }
   function openAsk() {
     lastKind = "ask";
     nav(0);
@@ -16595,7 +16601,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depTot: ov && ov.depTot, depAt: ov && ov.depAt, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function shiftText(kind, notes) {
     const s6 = shiftData();
@@ -16614,7 +16620,7 @@ Error generating stack: ` + i.message + `
     }
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
-    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 && s6.depTot !== null ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
     crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
@@ -105007,6 +105013,9 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var GM2 = "gemini-3.5-flash-lite";
   var TABS2 = ["Hub", "Shift", "Notebook", "Jobs", "Settings"];
   var ICONS = ["M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6", "M4 8h16v11H4zM9 8V5h6v3", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z"];
+  var LABELS2 = ["Dashboard", "Shift Handover", "Notes & Follow-ups", "Jobs", "Settings"];
+  var XNAV = [["pages", "Daily Reports", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8", 2], ["arrivals", "Arrivals", "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3", 3], ["departures", "Departures", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", 4], ["inhouse", "In-House Guests", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", 5]];
+  var NAVORD = [1, 6, 7, 8, 9];
   var SUBT = ["Drop reports, see what matters", "Counters, checklist, handover", "Upsell, incidents, notes", "Your applications in one place", "Account, sync and app options"];
   if (typeof document !== "undefined" && !document.getElementById("nunito-font")) {
     const l = document.createElement("link");
@@ -105677,14 +105686,20 @@ ${note.trim()}`].filter(Boolean).join("\n");
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: "M13 35h22", stroke: "#f1d58b", strokeWidth: "2.4", strokeLinecap: "round" })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Front Desk Hub" : TABS2[S.tab] }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { children: TABS2[S.tab] === "Hub" ? "Front Desk Hub" : LABELS2[S.tab] }),
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: TABS2[S.tab] === "Hub" ? "PLAN \xB7 OPERATE \xB7 DELIGHT" : SUBT[S.tab] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", "aria-pressed": S.tab === i, onClick: () => upd((s6) => ({ ...s6, tab: i })), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: ICONS[i] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: t })
-      ] }, t)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: [
+        TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", style: { order: NAVORD[i] }, "aria-pressed": S.tab === i, onClick: () => upd((s6) => ({ ...s6, tab: i })), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: ICONS[i] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: LABELS2[i] })
+        ] }, t)),
+        XNAV.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "shg-x", style: { order: x4[3] }, "aria-pressed": false, onClick: () => openView(x4[0]), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: x4[2] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: x4[1] })
+        ] }, x4[0]))
+      ] }),
       saved.message ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Caption, { children: saved.message }) : null,
       S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(OperaPanel, {}),
