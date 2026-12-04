@@ -1338,6 +1338,7 @@ export function OperaPanel() {
   return <section className="d-sec d-light">
     {banner}
     <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
+    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
     {kpis}
