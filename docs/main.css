@@ -6585,3 +6585,15 @@ body[data-covered] .sai-ask {
     --bg:#F6F3EC;
   }
 }
+body[data-look=modern] .hubx .hub-st-pill.k-arr {
+  background: rgba(31, 157, 99, .12) !important;
+  color: #14784a !important;
+}
+body[data-look=modern] .hubx .hub-st-pill.k-dep {
+  background: rgba(201, 122, 18, .12) !important;
+  color: #9a5f0e !important;
+}
+body[data-look=modern] .hubx .hub-st-pill.k-book {
+  background: rgba(52, 120, 200, .12) !important;
+  color: #2f6aab !important;
+}
