@@ -1,3 +1,4 @@
+import { hotelFee, ruleText } from './hotelfee';
 import React, { useState } from 'react';
 import { lists, inhouseKeys } from './opera';
 import { noteStore } from './roomnotes';
@@ -14,7 +15,7 @@ const rm = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
 const rowsOf = (k: string) => (lists[k] && (k === 'arrivals' ? (lists[k].rows || []).concat(lists[k].ciRows || []) : lists[k].baseRows || lists[k].rows)) || [];
 const lab = (r: any) => (r.room ? 'Room ' + rm(r.room) : 'No room') + (r.name ? ' ' + r.name : '') + (r.conf ? ' (conf ' + r.conf + ')' : '');
 const list = (a: any[], n = 25) => a.slice(0, n).map(lab).join('\n') + (a.length > n ? '\n... and ' + (a.length - n) + ' more' : '');
-const need = (r: any) => { const rate = parseFloat(String(r.rate || '').replace(/[^0-9.]/g, '')); const ng = parseInt(String(r.nights || ''), 10); return rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN; };
+const need = (r: any) => { const rate = parseFloat(String(r.rate || '').replace(/[^0-9.]/g, '')); const ng = parseInt(String(r.nights || ''), 10); return rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN; };
 
 const tagRooms = (re: RegExp) => Object.keys(noteStore.rooms).filter((r) => noteStore.rooms[r][0] && (noteStore.rooms[r][0].tags.some((x: string) => re.test(x)) || re.test(noteStore.rooms[r][0].text)));
 function dataAnswer(t: string): string {
@@ -50,7 +51,7 @@ function answerBase(q: string): string {
     let out = 'From ' + src + ' (' + rs.length + ' rows): balance due ' + pos.length + ', credit ' + neg.length + ', zero ' + (rs.length - pos.length - neg.length) + '.\n';
     const chk = rs.map((r: any) => ({ r, n: need(r) })).filter((x) => !isNaN(x.n) && num(x.r.balanceNum) < 0);
     const short = chk.filter((x) => -num(x.r.balanceNum) + 0.5 < x.n);
-    out += 'Payment check (rate x 1.225 + 10 AED, per night, from rate and nights): ' + chk.length + ' rooms with a credit and a readable rate. Short ' + short.length + (short.length ? ':\n' + short.slice(0, 20).map((x) => lab(x.r) + ' paid ' + (-num(x.r.balanceNum)).toFixed(2) + ' of ' + x.n.toFixed(2) + ', short ' + (x.n + num(x.r.balanceNum)).toFixed(2)).join('\n') : '.');
+    out += 'Payment check ' + ruleText() + ', from rate and nights: ' + chk.length + ' rooms with a credit and a readable rate. Short ' + short.length + (short.length ? ':\n' + short.slice(0, 20).map((x) => lab(x.r) + ' paid ' + (-num(x.r.balanceNum)).toFixed(2) + ' of ' + x.n.toFixed(2) + ', short ' + (x.n + num(x.r.balanceNum)).toFixed(2)).join('\n') : '.');
     return out + '\nThe check cannot tell company accounts or points redemptions apart. Treat it as a pointer, not a verdict.';
   }
   if (/over.?limit|credit limit/.test(t)) { const o = ['inhouse', 'arrivals'].flatMap((k) => rowsOf(k)).filter((r: any) => r.overLimit === true); return o.length ? 'Over limit ' + o.length + ':\n' + list(o) : 'No over-limit rows in the loaded lists.'; }

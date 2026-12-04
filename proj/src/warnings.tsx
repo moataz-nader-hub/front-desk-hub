@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { lists } from './opera';
+import { HOTELS, getHotel, setHotel, ruleText, hotelFee } from './hotelfee';
 import { billLine } from './billing';
 import { creditFor, creditFlags } from './credit';
 
 // Checked in today, payment check. Runs on this device from the lists already loaded.
-// Rule (Moataz): required = (rate x 1.225 + 10 AED) x nights. A negative balance at or above required is paid enough;
+// Rule (Moataz): required = (rate x 1.225 + fee per night, set by hotel) x nights. A negative balance at or above required is paid enough;
 // negative but short is underpaid; zero or positive is not paid. Not a verdict: company accounts and points redemptions look unpaid.
 const WK = 'hub.warn.dismiss.v1'; const WDAYS = 3;
 const rn = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
@@ -21,7 +22,7 @@ export function computeWarnings(): { items: Warn[]; total: number; inhouseLoaded
     const h = (dg(a.conf) && byC.get(dg(a.conf))) || (a.room && byR.get(rn(a.room))) || null;
     const bal = h && typeof h.balanceNum === 'number' ? h.balanceNum : typeof a.balanceNum === 'number' ? a.balanceNum : NaN;
     const rate = money(a.rateAmt || a.rate || (h && h.rate)); const ng = parseInt(String(a.nights || (h && h.nights) || ''), 10);
-    const req = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
+    const req = rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN;
     const key = (rn(a.room) || 'x') + '|' + (dg(a.conf) || '-'); const room = a.room ? 'Room ' + rn(a.room) : 'No room';
     const co = String(a.company || (h && h.company) || '');
     const cf = a.room ? creditFor(a.room).flatMap((x) => creditFlags(x).filter((f) => f.k !== 'split').map((f) => f.t)) : [];
@@ -50,6 +51,6 @@ export function WarningsCard() {
     {act.slice(0, open ? 200 : 5).map((i) => <div className={'hub-warn-r w-' + i.state} key={i.key}><div><b>{i.label}</b><small>{i.text}</small></div><button type="button" className="op-x" onClick={() => dismiss(i.key)}>Dismiss</button></div>)}
     {act.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : 'Show all ' + act.length}</button> : null}
     {!act.length ? <p className="st-m">Nothing to check.</p> : null}
-    <p className="st-m">Rule: (rate x 1.225 + 10 AED) x nights. A pointer, not a verdict: company accounts and points redemptions can look unpaid. Dismissals stay on this device for 3 days.</p>
+    <p className="st-m">Rule: {ruleText()}. Hotel: <select value={getHotel()} onChange={(e) => { setHotel(e.target.value); bump((x) => x + 1); window.dispatchEvent(new Event('hub-page')); }} aria-label="Hotel">{Object.keys(HOTELS).map((h) => <option key={h} value={h}>{h} ({HOTELS[h]} AED/night)</option>)}</select>. A pointer, not a verdict: company accounts and points redemptions can look unpaid. Dismissals stay on this device for 3 days.</p>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { hotelFee, getHotel } from './hotelfee';
 import React, { useRef, useState } from 'react';
 import { lists, openAsk } from './opera';
 import { answer } from './chatai';
@@ -34,7 +35,7 @@ export function roomContext(): any {
   return c;
 }
 export function buildPrompt(q: string, cfg: any, S: any): string {
-  return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + 10 AED) x nights; a negative balance at or above required means paid enough. '
+  return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + ' + hotelFee() + ' AED) x nights (' + getHotel() + '); a negative balance at or above required means paid enough. '
   + 'Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): '
   + '{"type":"handover_note","kind":one of ' + JSON.stringify(cfg.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg.tabs) + '}.\n'
   + (teach.rules.length ? 'Rules taught by the user (apply them, they override your guesses): ' + JSON.stringify(teach.rules.slice(0, 25).map((r: any) => scrub(r.text))) + '\n' : '')

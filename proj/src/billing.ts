@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { lists } from './opera';
+import { hotelFee } from './hotelfee';
 import { recordReport } from './reports';
 // Billing screen read by the extension (opera-billing). On this device only (localStorage, 3 days).
 // Kept: room, confirmation, totals, counts. NOT kept: posting descriptions, references, names, emails.
@@ -21,13 +22,13 @@ export function acceptBilling(p: any): boolean {
 }
 export const billFor = (room: any, conf?: any) => { const c = String(conf || '').replace(/\D/g, ''); const r = rn(room); return (c && billStore.rows[c]) || Object.values(billStore.rows).find((x: any) => r && x.room === r) || null; };
 const money = (v: any) => { const x = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(x) ? NaN : x; };
-// Rule (Moataz): required = (rate x 1.225 + 10 AED) x nights. Pointer, not a verdict.
+// Rule (Moataz): required = (rate x 1.225 + hotel fee per night) x nights. Pointer, not a verdict.
 export function billLine(room: any, conf?: any): string {
   const b: any = billFor(room, conf); if (!b) return '';
   const rows = ['inhouse', 'arrivals'].flatMap((k) => { const L = lists[k]; return L ? (L.baseRows || L.rows || []).concat(L.ciRows || []) : []; });
   const r: any = rows.find((x: any) => (b.conf && String(x.conf || '').replace(/\D/g, '') === b.conf) || (rn(x.room) === b.room && b.room));
   const rate = r ? money(r.rateAmt || r.rate) : NaN; const ng = r ? parseInt(String(r.nights || ''), 10) : NaN;
-  const req = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
+  const req = rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN;
   let t = b.paid == null ? 'Billing read: no payments figure' : 'Payments posted ' + b.paid.toFixed(2) + (isNaN(req) ? ', required unknown (rate or nights not read)' : ' of required ' + req.toFixed(2));
   if (b.balance != null) t += ', balance ' + b.balance.toFixed(2);
   if (b.partial) t += '. Not all postings read (' + b.read + ' of ' + b.tot + '): the real figure may be higher';

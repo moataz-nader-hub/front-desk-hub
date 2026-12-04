@@ -15280,6 +15280,26 @@ Error generating stack: ` + i.message + `
     return c;
   }
 
+  // src/hotelfee.ts
+  var HOTELS = { Novotel: 15, Mercure: 10, Ibis: 10 };
+  var HK = "hub.hotel.v1";
+  function getHotel() {
+    try {
+      const h = localStorage.getItem(HK);
+      if (h && HOTELS[h] !== void 0) return h;
+    } catch (e6) {
+    }
+    return "Novotel";
+  }
+  function setHotel(h) {
+    try {
+      if (HOTELS[h] !== void 0) localStorage.setItem(HK, h);
+    } catch (e6) {
+    }
+  }
+  var hotelFee = () => HOTELS[getHotel()];
+  var ruleText = () => "(rate x 1.225 + " + hotelFee() + " AED) x nights (" + getHotel() + ")";
+
   // src/billing.ts
   var BK = "hub.billing.v1";
   var BDAYS = 3;
@@ -15346,7 +15366,7 @@ Error generating stack: ` + i.message + `
     const r = rows.find((x4) => b.conf && String(x4.conf || "").replace(/\D/g, "") === b.conf || rn2(x4.room) === b.room && b.room);
     const rate = r ? money(r.rateAmt || r.rate) : NaN;
     const ng = r ? parseInt(String(r.nights || ""), 10) : NaN;
-    const req2 = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
+    const req2 = rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN;
     let t = b.paid == null ? "Billing read: no payments figure" : "Payments posted " + b.paid.toFixed(2) + (isNaN(req2) ? ", required unknown (rate or nights not read)" : " of required " + req2.toFixed(2));
     if (b.balance != null) t += ", balance " + b.balance.toFixed(2);
     if (b.partial) t += ". Not all postings read (" + b.read + " of " + b.tot + "): the real figure may be higher";
@@ -41306,7 +41326,7 @@ This typically indicates that your device does not have a healthy Internet conne
   var need = (r) => {
     const rate = parseFloat(String(r.rate || "").replace(/[^0-9.]/g, ""));
     const ng = parseInt(String(r.nights || ""), 10);
-    return rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
+    return rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN;
   };
   var tagRooms = (re) => Object.keys(noteStore.rooms).filter((r) => noteStore.rooms[r][0] && (noteStore.rooms[r][0].tags.some((x4) => re.test(x4)) || re.test(noteStore.rooms[r][0].text)));
   function dataAnswer(t) {
@@ -41396,7 +41416,7 @@ This typically indicates that your device does not have a healthy Internet conne
       let out = "From " + src + " (" + rs2.length + " rows): balance due " + pos.length + ", credit " + neg.length + ", zero " + (rs2.length - pos.length - neg.length) + ".\n";
       const chk = rs2.map((r) => ({ r, n: need(r) })).filter((x4) => !isNaN(x4.n) && num3(x4.r.balanceNum) < 0);
       const short = chk.filter((x4) => -num3(x4.r.balanceNum) + 0.5 < x4.n);
-      out += "Payment check (rate x 1.225 + 10 AED, per night, from rate and nights): " + chk.length + " rooms with a credit and a readable rate. Short " + short.length + (short.length ? ":\n" + short.slice(0, 20).map((x4) => lab2(x4.r) + " paid " + (-num3(x4.r.balanceNum)).toFixed(2) + " of " + x4.n.toFixed(2) + ", short " + (x4.n + num3(x4.r.balanceNum)).toFixed(2)).join("\n") : ".");
+      out += "Payment check " + ruleText() + ", from rate and nights: " + chk.length + " rooms with a credit and a readable rate. Short " + short.length + (short.length ? ":\n" + short.slice(0, 20).map((x4) => lab2(x4.r) + " paid " + (-num3(x4.r.balanceNum)).toFixed(2) + " of " + x4.n.toFixed(2) + ", short " + (x4.n + num3(x4.r.balanceNum)).toFixed(2)).join("\n") : ".");
       return out + "\nThe check cannot tell company accounts or points redemptions apart. Treat it as a pointer, not a verdict.";
     }
     if (/over.?limit|credit limit/.test(t)) {
@@ -41502,7 +41522,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const bal = h && typeof h.balanceNum === "number" ? h.balanceNum : typeof a.balanceNum === "number" ? a.balanceNum : NaN;
       const rate = money3(a.rateAmt || a.rate || h && h.rate);
       const ng = parseInt(String(a.nights || h && h.nights || ""), 10);
-      const req2 = rate > 0 && ng > 0 ? (rate * 1.225 + 10) * ng : NaN;
+      const req2 = rate > 0 && ng > 0 ? (rate * 1.225 + hotelFee()) * ng : NaN;
       const key2 = (rn4(a.room) || "x") + "|" + (dg2(a.conf) || "-");
       const room = a.room ? "Room " + rn4(a.room) : "No room";
       const co2 = String(a.company || h && h.company || "");
@@ -41575,7 +41595,22 @@ This typically indicates that your device does not have a healthy Internet conne
       ] }, i.key)),
       act.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "op-x", onClick: () => setOpen(!open2), children: open2 ? "Show fewer" : "Show all " + act.length }) : null,
       !act.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "st-m", children: "Nothing to check." }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "st-m", children: "Rule: (rate x 1.225 + 10 AED) x nights. A pointer, not a verdict: company accounts and points redemptions can look unpaid. Dismissals stay on this device for 3 days." })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "st-m", children: [
+        "Rule: ",
+        ruleText(),
+        ". Hotel: ",
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("select", { value: getHotel(), onChange: (e6) => {
+          setHotel(e6.target.value);
+          bump((x4) => x4 + 1);
+          window.dispatchEvent(new Event("hub-page"));
+        }, "aria-label": "Hotel", children: Object.keys(HOTELS).map((h) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("option", { value: h, children: [
+          h,
+          " (",
+          HOTELS[h],
+          " AED/night)"
+        ] }, h)) }),
+        ". A pointer, not a verdict: company accounts and points redemptions can look unpaid. Dismissals stay on this device for 3 days."
+      ] })
     ] });
   }
 
@@ -41646,7 +41681,7 @@ This typically indicates that your device does not have a healthy Internet conne
     return c;
   }
   function buildPrompt(q3, cfg2, S) {
-    return 'You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + 10 AED) x nights; a negative balance at or above required means paid enough. Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): {"type":"handover_note","kind":one of ' + JSON.stringify(cfg2.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg2.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg2.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg2.tabs) + "}.\n" + (teach.rules.length ? "Rules taught by the user (apply them, they override your guesses): " + JSON.stringify(teach.rules.slice(0, 25).map((r) => scrub2(r.text))) + "\n" : "") + "Shift counters now: " + JSON.stringify(S.counts) + "\nRoom data (no names): " + JSON.stringify(roomContext()) + "\nQuestion: " + q3;
+    return "You are Shoghli AI, an assistant for a hotel night front-desk agent. Answer briefly in plain English. Use only the data below. If something is not in the data, say so. Never ask for or invent guest names, emails or phone numbers; rooms are the only identifier. The payment rule is: required = (rate x 1.225 + " + hotelFee() + " AED) x nights (" + getHotel() + '); a negative balance at or above required means paid enough. Reply with ONLY a JSON object: {"reply": string, "actions": []}. Allowed actions (max 3, only when the user clearly asks to do something): {"type":"handover_note","kind":one of ' + JSON.stringify(cfg2.kinds) + ',"text":string}, {"type":"upsell","kind":one of ' + JSON.stringify(cfg2.upsell) + ',"room":string,"amount":number}, {"type":"counter","key":"checkin"|"checkout"|"upsell","delta":1 or -1}, {"type":"checklist","item":one of ' + JSON.stringify(cfg2.tasks) + ',"done":boolean}, {"type":"notebook_note","room":string,"text":string}, {"type":"job","company":string,"role":string,"note":string}, {"type":"open","tab":one of ' + JSON.stringify(cfg2.tabs) + "}.\n" + (teach.rules.length ? "Rules taught by the user (apply them, they override your guesses): " + JSON.stringify(teach.rules.slice(0, 25).map((r) => scrub2(r.text))) + "\n" : "") + "Shift counters now: " + JSON.stringify(S.counts) + "\nRoom data (no names): " + JSON.stringify(roomContext()) + "\nQuestion: " + q3;
   }
   var gtext = (j6) => {
     const out = [];
@@ -100269,8 +100304,10 @@ ${S}
   var PAY = {
     MULTIPLIER: 1.225,
     // Rate Amount x this (his rule, e.g. taxes and service)
-    PER_NIGHT_FEE: 10,
-    // added per night (his rule, dirhams)
+    get PER_NIGHT_FEE() {
+      return hotelFee();
+    },
+    // added per night, set by hotel (Novotel 15, Mercure/Ibis 10)
     TOLERANCE: 1,
     // paid within this much of expected still counts as enough (rounding)
     NIGHTS_BASIS: "remaining",

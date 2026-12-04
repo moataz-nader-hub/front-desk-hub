@@ -1,9 +1,10 @@
 // @ts-nocheck
 // Payment check: OPERA in-house report (Rate Amount, Balance) against the user's own formula, and the Check In activity log.
 // All numbers below are settings, change them here.
+import { hotelFee } from './hotelfee';
 export const PAY = {
   MULTIPLIER: 1.225,      // Rate Amount x this (his rule, e.g. taxes and service)
-  PER_NIGHT_FEE: 10,      // added per night (his rule, dirhams)
+  get PER_NIGHT_FEE() { return hotelFee(); }, // added per night, set by hotel (Novotel 15, Mercure/Ibis 10)
   TOLERANCE: 1,           // paid within this much of expected still counts as enough (rounding)
   NIGHTS_BASIS: 'remaining', // 'remaining' = nights from the report date to departure, 'full' = arrival to departure as printed
   COMPANY_PREFIX: /^C-/i, // Company column prefix that marks company-billed rooms
