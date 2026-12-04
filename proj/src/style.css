@@ -542,3 +542,16 @@ body{--ds-page:#121826;--ds-raised:#192133;--ds-ink:#eef1f8;--ds-ink-2:#a9b2c6;-
 @media(min-width:521px) and (max-width:760px){
   .hubx .hub-groups-row{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Import feedback: make each processed report easy to scan. */
+.hub-loaded { gap: 8px; }
+.hub-chip { min-width: 0; padding: 9px 11px; border: 1px solid var(--ds-hairline); border-radius: 10px; background: var(--ds-raised); overflow-wrap: anywhere; }
+.hub-chip > span { min-width: 0; flex: 1; }
+.hub-chip.is-bad { border-color: color-mix(in srgb, var(--ds-red) 42%, var(--ds-hairline)); background: color-mix(in srgb, var(--ds-red) 7%, var(--ds-raised)); }
+.hub-chip.is-bad > span { color: var(--ds-ink-2); }
+.hub-chip.is-bad i { color: var(--ds-red); }
+.hub-chip b { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .hub-chip { gap: 8px; padding: 9px; font-size: 12px; line-height: 17px; }
+  .hub-chip b { flex-basis: 22px; width: 22px; height: 22px; line-height: 22px; }
+}
