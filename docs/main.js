@@ -15488,7 +15488,7 @@ Error generating stack: ` + i.message + `
       return { key: key2, label: label2 || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === "more" || o.primary === false) };
     }).filter((c) => c.key);
     if (lt3 !== "unknown") listCols[lt3] = cols;
-    const rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
+    let rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
       conf: sstr(r.conf, 20),
       key: sstr(r.key, 16),
       rateIcon: !!r.rateIcon,
@@ -15557,6 +15557,15 @@ Error generating stack: ` + i.message + `
         if (old && blank(r) && !blank(old)) rows[i] = old;
       });
     }
+    if (prevL && lt3 !== "unknown") {
+      const ukey = (r) => digits(r.conf) ? "c" + digits(r.conf) : r.room ? "r" + String(r.room).replace(/^0+(?=\d)/, "") : "";
+      const inNew = new Set(rows.map((r) => ukey(r)).filter(Boolean));
+      const carried = (prevL.baseRows || prevL.rows || []).filter((r) => {
+        const k3 = ukey(r);
+        return k3 && !inNew.has(k3);
+      });
+      if (carried.length) rows = rows.concat(carried).slice(0, 1200);
+    }
     const emptyN = rows.filter(blank).length;
     if (lt3 !== "unknown") listWarn[lt3] = rows.length && emptyN === rows.length ? "The " + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + " of " + rows.length + " rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again." : "";
     if (lt3 !== "unknown" && p.ext && typeof p.ext === "object") {
@@ -15572,7 +15581,9 @@ Error generating stack: ` + i.message + `
       return acceptPage({ type: "opera-page", v: 1, title: "Unrecognised page" + (p.title || p.pageTitle ? ": " + lstr(p.title || p.pageTitle, 120) : ""), breadcrumb: lstr(p.breadcrumb, 160), warnings: ["The Hub could not tell if this is Arrivals, Departures or In house."], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r) => ks.map((k3) => r[k3] === void 0 ? "" : String(r[k3]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
     }
     const refresh = !!lists[lt3];
-    pendingList = { refresh, rates: lrates, listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+    const readN = Number(p.rowsRead) || rows.length, readM = Number(p.totalResults) || 0;
+    const read = { n: readN, m: readM, complete: p.merged && typeof p.merged === "object" && p.merged.complete !== void 0 ? p.merged.complete === true : readM ? readN >= readM : true };
+    pendingList = { refresh, rates: lrates, listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read };
     window.dispatchEvent(new Event(refresh ? "hub-reslist-refresh" : "hub-reslist"));
     return true;
   }
@@ -15701,9 +15712,9 @@ Error generating stack: ` + i.message + `
     }
   })();
   var lastKind = "";
-  function saveList(lt3, rows, total, rates, refresh) {
+  function saveList(lt3, rows, total, rates, refresh, read) {
     const had = !!lists[lt3];
-    lists[lt3] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() };
+    lists[lt3] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, at: Date.now() };
     if (fileRecs[lt3]) applyMerge(lt3);
     else reconcile();
     if (guestMem.size) applyGuests();
@@ -17184,6 +17195,13 @@ Error generating stack: ` + i.message + `
         " ",
         sum2("children") === 1 ? "child" : "children"
       ] }),
+      l.read && l.read.m ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        l.read.n,
+        " of ",
+        l.read.m,
+        " read",
+        l.read.complete === false ? " \xB7 partial read. Open the other pages of the list in OPERA; each page is added automatically." : ""
+      ] }) : null,
       lt3 === "arrivals" && l.sig ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: ciFoot(l) }) : null,
       l.movedNote ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: l.movedNote }) : null,
       l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
@@ -103528,7 +103546,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     };
     const applyList = (p, lt3) => {
       const n6 = p.rows.length;
-      saveList(lt3, p.rows, p.totalResults, p.rates, p.refresh);
+      saveList(lt3, p.rows, p.totalResults, p.rates, p.refresh, p.read);
       if (lt3 === "inhouse") {
         const ad2 = p.rows.reduce((a, r) => a + (r.adults || 0), 0);
         const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0);

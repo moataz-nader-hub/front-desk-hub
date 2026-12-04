@@ -70,7 +70,7 @@ function acceptList(p: any): boolean {
     return { key, label: label || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === 'more' || o.primary === false) };
   }).filter((c: any) => c.key);
   if (lt !== 'unknown') listCols[lt] = cols;
-  const rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
+  let rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: LABELWORD.test(sstr(r.name).trim()) ? '' : sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), checkedIn: (r.checkedIn === true || r.statusSource === 'checkInBy') ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), queue: sstr(r.queuePriority !== undefined && r.queuePriority !== '' ? r.queuePriority : r.priority !== undefined && r.priority !== '' ? r.priority : r.queue, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
     email: sstr(r.email, 120), purposeOfStay: sstr(r.purposeOfStay, 40), payment: sstr(r.payment, 60), phone: sstr(r.phone, 30), specialRequests: sstr(r.specialRequests, 140), membership: sstr(r.membership, 40), country: sstr(r.country, 40), nat: sstr(r.nat, 40), market: sstr(r.market, 40),
@@ -78,6 +78,13 @@ function acceptList(p: any): boolean {
   if (lt !== 'unknown') rows.forEach((r: any) => { const cf = digits(r.conf); if (!cf) return; const nat = r.nat || r.country; if (!(r.email || r.purposeOfStay || nat || r.phone)) return; const g: any = guestMem.get(cf) || { confirmation: cf }; if (!g.email && r.email) g.email = r.email; if (!g.nationality && nat) g.nationality = nat; if (!g.phone && r.phone) g.phone = r.phone; if (!g.purposeOfStay && r.purposeOfStay) g.purposeOfStay = r.purposeOfStay; if (!g.guestName && r.name) g.guestName = r.name; if (!g.room && r.room) g.room = r.room; guestMem.set(cf, g); if (guestMem.size > 600) guestMem.delete(guestMem.keys().next().value as string); });
   const prevL = lists[lt]; const blank = (r: any) => !(r.name || r.room || r.balance || r.rate);
   if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
+  // Paged reads: keep rows from earlier sends that this read did not include (union by confirmation number, room as fallback key), so a partial read or an extension restart never shrinks the list.
+  if (prevL && lt !== 'unknown') {
+    const ukey = (r: any) => digits(r.conf) ? 'c' + digits(r.conf) : (r.room ? 'r' + String(r.room).replace(/^0+(?=\d)/, '') : '');
+    const inNew = new Set(rows.map((r: any) => ukey(r)).filter(Boolean));
+    const carried = (prevL.baseRows || prevL.rows || []).filter((r: any) => { const k = ukey(r); return k && !inNew.has(k); });
+    if (carried.length) rows = rows.concat(carried).slice(0, 1200);
+  }
   const emptyN = rows.filter(blank).length;
   if (lt !== 'unknown') listWarn[lt] = rows.length && emptyN === rows.length ? 'The ' + rows.length + ' rows arrived with no names, rooms or balances. The extension read the confirmation numbers but not the columns. Open the extension options, check "Last list read", and send the page again.' : emptyN ? emptyN + ' of ' + rows.length + ' rows arrived empty (names and rooms missing). Scroll the OPERA list so all rows load, then send again.' : '';
   if (lt !== 'unknown' && p.ext && typeof p.ext === 'object') { const e = p.ext; const t = typeof e.readAt === 'number' ? e.readAt : Date.parse(e.readAt || ''); const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined); listExt[lt] = { v: sstr(e.version, 20), t: isNaN(t) ? 0 : t, name: n(e.filledName), room: n(e.filledRoom), total: rows.length, fill: (e.fill && typeof e.fill === 'object') ? Object.fromEntries(Object.entries(e.fill).slice(0, 20).filter(([k, v]: any) => typeof v === 'number').map(([k, v]: any) => [sstr(k, 20), v])) : null, pj: (e.partnerJoin && typeof e.partnerJoin === 'object') ? Object.fromEntries(Object.entries(e.partnerJoin).slice(0, 10).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 60)])) : null, hs: sstr(e.hscroll, 20), cs: e.cellShapes && typeof e.cellShapes === 'object' ? JSON.stringify(e.cellShapes).slice(0, 2500) : undefined, bd: e.badgeDiag && typeof e.badgeDiag === 'object' ? JSON.stringify(e.badgeDiag).slice(0, 700) : undefined, sf: (e.statusFill && typeof e.statusFill === 'object') ? Object.fromEntries(Object.entries(e.statusFill).slice(0, 8).map(([k, v]: any) => [sstr(k, 20), typeof v === 'number' ? v : sstr(v, 80)])) : null, mh: typeof e.matchedHeaders === 'number' ? e.matchedHeaders : undefined, hc: typeof e.headerCount === 'number' ? e.headerCount : undefined, ht: Array.isArray(e.headerTexts) ? e.headerTexts.slice(0, 60).map((x: any) => sstr(x, 40)) : undefined, nm: Array.isArray(e.nameMiss) && e.nameMiss.length ? JSON.stringify(e.nameMiss).slice(0, 1500) : undefined }; } else if (lt !== 'unknown') delete listExt[lt];
@@ -88,7 +95,9 @@ function acceptList(p: any): boolean {
     return acceptPage({ type: 'opera-page', v: 1, title: 'Unrecognised page' + (p.title || p.pageTitle ? ': ' + lstr(p.title || p.pageTitle, 120) : ''), breadcrumb: lstr(p.breadcrumb, 160), warnings: ['The Hub could not tell if this is Arrivals, Departures or In house.'], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r: any) => ks.map((k: string) => (r as any)[k] === undefined ? '' : String((r as any)[k]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
   }
   const refresh = !!lists[lt];
-  pendingList = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: Number(p.rowsRead) || rows.length, totalResults: Number(p.totalResults) || 0 };
+  const readN = Number(p.rowsRead) || rows.length, readM = Number(p.totalResults) || 0;
+  const read = { n: readN, m: readM, complete: p.merged && typeof p.merged === 'object' && p.merged.complete !== undefined ? p.merged.complete === true : (readM ? readN >= readM : true) };
+  pendingList = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read };
   window.dispatchEvent(new Event(refresh ? 'hub-reslist-refresh' : 'hub-reslist'));
   return true;
 }
@@ -137,7 +146,7 @@ if (typeof window !== 'undefined') (window as any).__hubClear = clearNames;
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean, read?: any) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const LABELWORD = /^(status|name|room|rooms?\s*no\.?|balance|confirmation|arrival|departure|rate|guest|date|type|code|amount)$/i;
@@ -668,6 +677,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + lists[k].rows.length : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {r.length}</h1>
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
+    {l.read && l.read.m ? <p className="st-m">{l.read.n} of {l.read.m} read{l.read.complete === false ? ' · partial read. Open the other pages of the list in OPERA; each page is added automatically.' : ''}</p> : null}
     {lt === 'arrivals' && l.sig ? <p className="st-m">{ciFoot(l)}</p> : null}
     {l.movedNote ? <p className="st-m">{l.movedNote}</p> : null}
     {l.mergeNote ? <p className="st-m">{l.mergeNote}</p> : null}
