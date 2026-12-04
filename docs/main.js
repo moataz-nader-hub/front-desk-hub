@@ -103971,7 +103971,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       });
       return out.length ? out[out.length - 1] : "";
     };
-    const aiPrompt = () => "Write a short guest-profile note for a hotel front office, in clear professional English. Use this exact first line: Profile Note - Room " + (d.ir.trim() || "___") + "\nThen 1 to 3 short sentences: what happened, the action taken, and any follow-up. Use ONLY the facts below, translate from Arabic if needed, do not invent anything. Never write a guest name: say 'the guest'. Output only the note.\n\nType: " + IE2[d.ik] + "\nWhat happened: " + d.id + "\nAction taken: " + d.ia + "\nFollow-up: " + d.ifu;
+    const aiPrompt = () => "Write a short guest-profile note for a hotel front office, in clear professional English. Use this exact first line: Profile Note - Room " + (d.ir.trim() || "___") + "\nThen 1 to 3 short sentences: what happened, the action taken, and any follow-up. Use ONLY the facts below, translate from Arabic if needed, do not invent anything. Never write a guest name: say 'the guest'. Output only the note.\n\nType: " + IE2[d.ik] + "\nWhat happened: " + scrub2(d.id) + "\nAction taken: " + scrub2(d.ia) + "\nFollow-up: " + scrub2(d.ifu);
     const aiErr = (st4) => {
       if (st4 === 0) return "No internet or the connection dropped";
       if (st4 === 400 || st4 === 403) return "The key was not accepted (" + st4 + "). Check it at aistudio.google.com/apikey";
@@ -103988,9 +103988,6 @@ ${note.trim()}`].filter(Boolean).join("\n");
         setD((o) => ({ ...o, ai: "Write what happened first." }));
         return;
       }
-      const fin0 = (txt4, msg) => setD((o) => ({ ...o, out: txt4, ai: msg }));
-      fin0(mkNote(), "AI is off for incident text: it can hold real guest details and the free Gemini tier may be reviewed by people. Made the plain note instead.");
-      return;
       setD((o) => ({ ...o, ai: "busy" }));
       const fin = (txt4, msg) => setD((o) => ({ ...o, out: txt4, ai: msg }));
       const off = (why) => fin(mkNote(), why + ". Made the plain note instead (no AI).");
@@ -104095,6 +104092,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { id: "shg-id", label: "What happened", value: d.id, onChange: set("id"), area: true, placeholder: "Pillows were missing from the room" }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { id: "shg-ia", label: "Action taken", value: d.ia, onChange: set("ia"), placeholder: "Sent housekeeping, delivered in 10 minutes" }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { id: "shg-if", label: "Follow-up (optional)", value: d.ifu, onChange: set("ifu") }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { className: "m", children: '"Write it with AI": the text you typed is sent to Google (free Gemini, may be reviewed by people). Names, emails and numbers are masked first. No guest names or personal details, please.' }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "acts", children: [
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b", onClick: runAi, children: "Write it with AI" }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b g", onClick: () => setD((o) => ({ ...o, out: mkNote(), ai: "" })), children: "Plain note (offline)" })
