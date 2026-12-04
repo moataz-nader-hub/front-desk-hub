@@ -7427,6 +7427,5 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   .hubx{max-width:100%}
 }
 
-/* Hide repeated home shortcuts while preserving the two shift actions. */
-.d-sec.d-light > .d-roles,
-.d-sec.d-light > .d-roles + .d-card + .d-card { display:none!important; }
+/* Hide repeated role cards; keep the upsell shortcut visible. */
+.d-sec.d-light > .d-roles { display:none!important; }
