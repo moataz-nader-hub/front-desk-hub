@@ -8143,3 +8143,6 @@ body[data-look=modern] .d-chips i.via {
   border-radius: 10px;
   padding: 8px 12px;
 }
+.d-filters {
+  flex-wrap: wrap;
+}
