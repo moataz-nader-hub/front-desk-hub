@@ -260,7 +260,7 @@ const rn0 = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
 type TItem = { key: string; room: string; note: string };
 type TGroup = { id: string; title: string; hint: string; items: TItem[]; info?: boolean };
 const RELAY = /@(guest\.|.*(ctrip|trip\.com|booking\.com|expedia|agoda|airbnb|hotelbeds|webbeds|tripadvisor|makemytrip|despegar|fliggy|marketplace|relay|reservations?\.))/i;
-function emailType(r: any): 'real' | 'relay' | 'none' | 'unknown' { if (r.emailType) return r.emailType; const e = String(r.email || '').trim(); if (e) return RELAY.test(e) ? 'relay' : 'real'; const L: any = lists.inhouse; const has = L && (L.rows || []).some((x: any) => String(x.email || '').trim() || x.emailType === 'real' || x.emailType === 'relay'); return has ? 'none' : 'unknown'; }
+function emailType(r: any): 'real' | 'relay' | 'none' | 'unknown' { try { const ov = emtLoad().map[String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)]; if (ov) return ov as any; } catch (e) { } if (r.emailType) return r.emailType; const e = String(r.email || '').trim(); if (e) return RELAY.test(e) ? 'relay' : 'real'; const L: any = lists.inhouse; const has = L && (L.rows || []).some((x: any) => String(x.email || '').trim() || x.emailType === 'real' || x.emailType === 'relay'); return has ? 'none' : 'unknown'; }
 function todoGroups(): TGroup[] {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const g: TGroup[] = [];
   const inh = L('inhouse'), arr = L('arrivals'), dep = L('departures');
@@ -306,10 +306,17 @@ function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) 
 function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
 export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
 export function openAsk() { lastKind = 'ask'; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
+
+const EMK = 'hub.emt.v1';
+function emtLoad(): { day: string; map: { [room: string]: string } } { try { const o = JSON.parse(localStorage.getItem(EMK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && o.map) return o; } catch (e) { } return { day: dubaiDay(Date.now()), map: {} }; }
+function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+let askBusy = false;
+async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
+if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
 function AskView({ go }: { go: (k: string) => void }) {
   const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const upd = (n: any) => { askSave(n); setO(n); };
-  const poll = async (cur: any) => { if (!cur.code) return; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0)); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => n.m.push({ from: 'a', t: String(x.t).slice(0, 2000), at: x.i })); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); setO(n); } } } catch (e) { } };
+  const poll = async (cur: any) => { await askPoll(); setO(askLoad()); };
   useEffect(() => { poll(askLoad()); const t = setInterval(() => poll(askLoad()), 15000); return () => clearInterval(t); }, []);
   const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const body = JSON.stringify({ code: o.code, id, text: t }); let ok = false;
     try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) ok = true; else setErr(j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'); }

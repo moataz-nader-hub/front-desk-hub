@@ -16048,6 +16048,11 @@ Error generating stack: ` + i.message + `
   var rn0 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
   var RELAY = /@(guest\.|.*(ctrip|trip\.com|booking\.com|expedia|agoda|airbnb|hotelbeds|webbeds|tripadvisor|makemytrip|despegar|fliggy|marketplace|relay|reservations?\.))/i;
   function emailType(r) {
+    try {
+      const ov = emtLoad().map[String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4)];
+      if (ov) return ov;
+    } catch (e10) {
+    }
     if (r.emailType) return r.emailType;
     const e6 = String(r.email || "").trim();
     if (e6) return RELAY.test(e6) ? "relay" : "real";
@@ -16133,6 +16138,68 @@ Error generating stack: ` + i.message + `
     nav(0);
     setTimeout(() => window.dispatchEvent(new Event("hub-page")), 60);
   }
+  var EMK = "hub.emt.v1";
+  function emtLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(EMK) || "null");
+      if (o && o.day === dubaiDay(Date.now()) && o.map) return o;
+    } catch (e6) {
+    }
+    return { day: dubaiDay(Date.now()), map: {} };
+  }
+  function emtApply(j6) {
+    try {
+      if (j6.d !== dubaiDay(Date.now())) return;
+      const o = emtLoad();
+      const put = (arr, v) => (Array.isArray(arr) ? arr : []).forEach((r) => {
+        const k3 = String(r).replace(/\D/g, "").padStart(4, "0").slice(-4);
+        if (/^\d{4}$/.test(k3)) o.map[k3] = v;
+      });
+      put(j6.r, "real");
+      put(j6.x, "relay");
+      put(j6.n, "none");
+      localStorage.setItem(EMK, JSON.stringify(o));
+      window.dispatchEvent(new Event("hub-page"));
+    } catch (e6) {
+    }
+  }
+  var askBusy = false;
+  async function askPoll() {
+    const cur = askLoad();
+    if (!cur.code || askBusy) return;
+    askBusy = true;
+    try {
+      const r = await fetch(ASK_URL + "?a=replies&code=" + encodeURIComponent(cur.code));
+      const j6 = await r.json();
+      if (j6 && Array.isArray(j6.replies)) {
+        j6.replies.forEach((x4) => {
+          const t = String(x4.t);
+          if (t.startsWith("#emailtypes ")) {
+            try {
+              emtApply(JSON.parse(t.slice(12)));
+            } catch (e6) {
+            }
+          }
+        });
+        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes "));
+        if (fresh.length) {
+          const n6 = askLoad();
+          fresh.forEach((x4) => {
+            const t = String(x4.t);
+            if (false) {
+            } else n6.m.push({ from: "a", t: t.slice(0, 2e3), at: x4.i });
+          });
+          n6.seen = Math.max(...fresh.map((x4) => x4.i));
+          askSave(n6);
+        }
+      }
+    } catch (e6) {
+    }
+    askBusy = false;
+  }
+  if (typeof window !== "undefined") setInterval(() => {
+    askPoll();
+  }, 45e3);
   function AskView({ go: go2 }) {
     const [o, setO] = (0, import_react6.useState)(askLoad());
     const [txt4, setTxt] = (0, import_react6.useState)("");
@@ -16144,22 +16211,8 @@ Error generating stack: ` + i.message + `
       setO(n6);
     };
     const poll = async (cur) => {
-      if (!cur.code) return;
-      try {
-        const r = await fetch(ASK_URL + "?a=replies&code=" + encodeURIComponent(cur.code));
-        const j6 = await r.json();
-        if (j6 && Array.isArray(j6.replies)) {
-          const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0));
-          if (fresh.length) {
-            const n6 = askLoad();
-            fresh.forEach((x4) => n6.m.push({ from: "a", t: String(x4.t).slice(0, 2e3), at: x4.i }));
-            n6.seen = Math.max(...fresh.map((x4) => x4.i));
-            askSave(n6);
-            setO(n6);
-          }
-        }
-      } catch (e6) {
-      }
+      await askPoll();
+      setO(askLoad());
     };
     (0, import_react6.useEffect)(() => {
       poll(askLoad());
