@@ -19153,6 +19153,8 @@ Error generating stack: ` + i.message + `
     if (soon.length) all.push({ c: "y", t: "Arriving soon, room not ready", s: rooms(soon), n: soon.length, to: "arrivals", sig: "soon|" + soon.map((x4) => x4.room || x4.conf).join(",") });
     if (nTasks) all.push({ c: "r", t: "Overdue tasks and follow-ups", s: dd2.cases.length + " follow-up" + (dd2.cases.length === 1 ? "" : "s") + ", " + dd2.late.length + " task" + (dd2.late.length === 1 ? "" : "s"), n: nTasks, to: dd2.late.length ? "tasks" : "cases", sig: "tasks|" + nTasks });
     if (stale) all.push({ c: "y", t: "OPERA data is stale", s: "Last read " + ago(last) + ". Send a fresh list or dashboard.", n: "", to: "dash", sig: "stale|" + Math.floor((Date.now() - last) / 6e4 / 30) });
+    const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q3) => q3 && q3.type !== "checkout" && !isPM(q3.room));
+    if (chatOpen.length) all.push({ c: "r", t: "Work chat needs action", s: chatOpen.slice(0, 4).map((q3) => (q3.room ? "Room " + q3.room : "") + (q3.type ? " " + String(q3.type).replace(/_/g, " ") : "")).filter(Boolean).join(", "), n: chatOpen.length, to: "chat", sig: "chat|" + chatOpen.map((q3) => String(q3.room) + q3.type).join(",") });
     const dis = alertLoad();
     return all.filter((a) => !dis[a.sig]);
   }
@@ -19475,7 +19477,8 @@ Error generating stack: ` + i.message + `
     ];
     const QL2 = [
       ["To do", "M5 12l4 4 10-10", () => go2("todo")],
-      ["Ask assistant", "M4 6h16v10H9l-5 4z", () => go2("ask")],
+      ["Work chat", "M4 6h16v10H9l-5 4z", () => go2("chat")],
+      ["Ask assistant", "M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z", () => go2("ask")],
       ["Arrivals", "M3 12h14M12 6l6 6-6 6", () => go2("arrivals")],
       ["Departures", "M21 12H7M12 6l-6 6 6 6", () => go2("departures")],
       ["Checklists", "M5 12l4 4 10-10", () => nav(1, void 0, "g-ci")],
@@ -104241,7 +104244,9 @@ ${S}
       ["Departures", depT.length, "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", () => openView("departures")],
       ["To do", s6.todoTot ? s6.todoTot - s6.todoDone : 0, "M5 12l4 4 10-10", () => openView("todo")],
       ["Upsell sheet", s6.upN, "M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6", () => openView("upsell")],
-      ["Ask assistant", 0, "M4 6h16v10H9l-5 4z", () => openAsk()],
+      ["Check-in sheet", checkedIn || 0, "M3 5h18v14H3zM3 10h18M9 10v9", () => go2("Sheet")],
+      ["Work chat", (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((r) => !isPM(r.room) && r.type !== "checkout").length, "M4 6h16v10H9l-5 4z", () => openView("chat")],
+      ["Ask assistant", 0, "M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z", () => openAsk()],
       ["End of shift", 0, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => go2("End of shift")],
       ["Clear data", 0, "M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14", () => nav(4)]
     ];

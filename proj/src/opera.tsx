@@ -1303,6 +1303,8 @@ export function smartAlerts(): SmartAlert[] {
   if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'arrivals', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
   if (nTasks) all.push({ c: 'r', t: 'Overdue tasks and follow-ups', s: dd.cases.length + ' follow-up' + (dd.cases.length === 1 ? '' : 's') + ', ' + dd.late.length + ' task' + (dd.late.length === 1 ? '' : 's'), n: nTasks, to: dd.late.length ? 'tasks' : 'cases', sig: 'tasks|' + nTasks });
   if (stale) all.push({ c: 'y', t: 'OPERA data is stale', s: 'Last read ' + ago(last) + '. Send a fresh list or dashboard.', n: '', to: 'dash', sig: 'stale|' + Math.floor((Date.now() - last) / 60000 / 30) });
+  const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q: any) => q && q.type !== 'checkout' && !isPM(q.room));
+  if (chatOpen.length) all.push({ c: 'r', t: 'Work chat needs action', s: chatOpen.slice(0, 4).map((q: any) => (q.room ? 'Room ' + q.room : '') + (q.type ? ' ' + String(q.type).replace(/_/g, ' ') : '')).filter(Boolean).join(', '), n: chatOpen.length, to: 'chat', sig: 'chat|' + chatOpen.map((q: any) => String(q.room) + q.type).join(',') });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
 function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }
@@ -1433,7 +1435,7 @@ export function OperaPanel() {
     ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
   ];
   const QL: [string, string, () => void][] = [
-    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Ask assistant', 'M4 6h16v10H9l-5 4z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Work chat', 'M4 6h16v10H9l-5 4z', () => go('chat')], ['Ask assistant', 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
   const tr = trendAll();
