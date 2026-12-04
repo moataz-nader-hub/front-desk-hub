@@ -15531,6 +15531,7 @@ Error generating stack: ` + i.message + `
         localStorage.setItem(KEY3, JSON.stringify(p));
       } catch (e6) {
       }
+      daySnapPut(typeof p.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.day) ? p.day : dubaiDay(Date.now()), { dash: p });
       pushTrend(p);
       window.dispatchEvent(new Event(EVT));
       return true;
@@ -15718,6 +15719,55 @@ Error generating stack: ` + i.message + `
   var clickStore = { items: [] };
   var ENK = "hub.enroll.v1";
   var dubaiDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date(t));
+  var DAYK = "hub.opera.days.v1";
+  function daySnaps() {
+    try {
+      const o = JSON.parse(localStorage.getItem(DAYK) || "{}");
+      return o && typeof o === "object" ? o : {};
+    } catch (e6) {
+      return {};
+    }
+  }
+  function daySnapPut(day3, patch) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day3)) return;
+    try {
+      const o = daySnaps();
+      o[day3] = Object.assign({}, o[day3], patch);
+      const ks = Object.keys(o).sort();
+      while (ks.length > 3) delete o[ks.shift()];
+      localStorage.setItem(DAYK, JSON.stringify(o));
+    } catch (e6) {
+    }
+  }
+  function daySnap(day3) {
+    const s6 = daySnaps()[day3];
+    return s6 && typeof s6 === "object" ? s6 : null;
+  }
+  function daySnapDays() {
+    return Object.keys(daySnaps()).sort().reverse();
+  }
+  function clearDay(day3) {
+    try {
+      const o = daySnaps();
+      delete o[day3];
+      localStorage.setItem(DAYK, JSON.stringify(o));
+    } catch (e6) {
+    }
+    if (day3 === dubaiDay(Date.now())) {
+      try {
+        localStorage.removeItem(KEY3);
+        localStorage.removeItem(SOK);
+        localStorage.removeItem(SNK);
+        localStorage.removeItem(ALERTK);
+      } catch (e6) {
+      }
+      clearNames();
+      pages.length = 0;
+      Object.keys(fileRecs).forEach((k3) => delete fileRecs[k3]);
+    }
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new Event("hub-page"));
+  }
   var dubaiHM = (t) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
   function enrollTimes() {
     try {
@@ -15827,8 +15877,10 @@ Error generating stack: ` + i.message + `
       Object.keys(lists).forEach((k3) => {
         keep[k3] = lists[k3];
       });
-      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) }));
-      else localStorage.removeItem(NKEY);
+      if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) {
+        localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) }));
+        daySnapPut(dubaiDay(Date.now()), { lists: keep });
+      } else localStorage.removeItem(NKEY);
     } catch (e6) {
     }
   }
@@ -15975,6 +16027,10 @@ Error generating stack: ` + i.message + `
       localStorage.removeItem(TKEY);
       localStorage.removeItem(TDK);
       localStorage.removeItem("hub.daycounts.v1");
+      localStorage.removeItem(DAYK);
+      localStorage.removeItem(SOK);
+      localStorage.removeItem(SNK);
+      localStorage.removeItem(ALERTK);
     } catch (e6) {
     }
     pages.length = 0;
@@ -16817,6 +16873,7 @@ Error generating stack: ` + i.message + `
       put("depAt", tm2(j6.depAt));
       o.at = Date.now();
       localStorage.setItem(SOK, JSON.stringify(o));
+      daySnapPut(o.day, { sh: o });
       window.dispatchEvent(new Event("hub-page"));
     } catch (e6) {
     }
@@ -17455,6 +17512,7 @@ Error generating stack: ` + i.message + `
       setNotes(t);
       try {
         localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1e3) }));
+        daySnapPut(dubaiDay(Date.now()), { notes: t.slice(0, 1e3) });
       } catch (e6) {
       }
     };
@@ -17621,6 +17679,7 @@ Error generating stack: ` + i.message + `
             localStorage.setItem(KEY3, JSON.stringify(dash));
           } catch (e6) {
           }
+          daySnapPut(typeof dash.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dash.day) ? dash.day : dubaiDay(Date.now()), { dash });
           window.dispatchEvent(new Event(EVT));
           n6++;
         }
@@ -19024,7 +19083,7 @@ Error generating stack: ` + i.message + `
     ] });
   }
   var ALERTK = "hub.alerts.dismissed.v1";
-  var alertLoad = () => {
+  var alertLoadAll = () => {
     try {
       const o = JSON.parse(localStorage.getItem(ALERTK) || "{}");
       return o && typeof o === "object" ? o : {};
@@ -19032,15 +19091,27 @@ Error generating stack: ` + i.message + `
       return {};
     }
   };
+  var alertLoad = () => {
+    const o = alertLoadAll();
+    const t = dubaiDay(Date.now());
+    if (o[t] && typeof o[t] === "object") return o[t];
+    const out = {};
+    Object.keys(o).forEach((k3) => {
+      if (typeof o[k3] === "number" && dubaiDay(o[k3]) === t) out[k3] = o[k3];
+    });
+    return out;
+  };
   var alertDismiss = (sig) => {
     try {
-      const o = alertLoad();
-      const now = Date.now();
-      Object.keys(o).forEach((k3) => {
-        if (now - o[k3] > 3 * 864e5) delete o[k3];
+      const all = alertLoadAll();
+      const t = dubaiDay(Date.now());
+      const nu = {};
+      Object.keys(all).filter((k3) => /^\d{4}-\d{2}-\d{2}$/.test(k3) && k3 !== t).sort().slice(-2).forEach((k3) => {
+        nu[k3] = all[k3];
       });
-      o[sig] = now;
-      localStorage.setItem(ALERTK, JSON.stringify(o));
+      nu[t] = alertLoad();
+      nu[t][sig] = Date.now();
+      localStorage.setItem(ALERTK, JSON.stringify(nu));
     } catch (e6) {
     }
   };
@@ -19177,6 +19248,84 @@ Error generating stack: ` + i.message + `
     const n6 = smartAlerts().length;
     return n6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "al-bd", children: n6 }) : null;
   }
+  function DayStrip({ view, setView }) {
+    const days = [0, 1, 2].map((i) => dubaiDay(Date.now() - i * 864e5));
+    const label2 = (d, i) => i === 0 ? "Today" : i === 1 ? "Yesterday" : (/* @__PURE__ */ new Date(d + "T12:00:00")).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-filters d-days", children: days.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: view === d ? "on" : "", onClick: () => setView(d), children: [
+      label2(d, i),
+      daySnap(d) ? " \u2022" : ""
+    ] }, d)) });
+  }
+  function DayView({ day: day3, back }) {
+    const [arm, setArm] = (0, import_react6.useState)(false);
+    const s6 = daySnap(day3);
+    const sh = s6 && s6.sh;
+    const d = s6 && s6.dash;
+    const p = d && d.projections || {};
+    const occ = p.occupiedTonight || {};
+    const a = d && d.arrivals || {};
+    const h = d && d.inHouse || {};
+    const dp2 = d && d.departures || {};
+    const num7 = (x4) => typeof x4 === "number" ? nf(x4) : "-";
+    const cnt = (o) => o && typeof o.rooms === "number" ? o.rooms : void 0;
+    const lsts = s6 && s6.lists || {};
+    const ln2 = (k3) => lsts[k3] && Array.isArray(lsts[k3].rows) ? lsts[k3].rows.length : 0;
+    const title = (/* @__PURE__ */ new Date(day3 + "T12:00:00")).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const shRow = (t, v) => v === void 0 || v === null || v === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ko", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: "g", children: String(v) })
+    ] }, t);
+    const vacTxt = sh && sh.vac !== void 0 ? String(sh.vac) + (sh.vacIns !== void 0 || sh.vacCln !== void 0 || sh.vacDty !== void 0 || sh.vacPick !== void 0 ? " (" + [sh.vacIns !== void 0 ? sh.vacIns + " inspected" : "", sh.vacCln !== void 0 ? sh.vacCln + " clean" : "", sh.vacDty !== void 0 ? sh.vacDty + " dirty" : "", sh.vacPick !== void 0 ? sh.vacPick + " pickup" : ""].filter(Boolean).join(", ") + ")" : "") : void 0;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec d-light", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: back, children: "\u2039 Back to today" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: title }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Past day. Kept on this device for 3 days. View only." }),
+      !s6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "Nothing saved for this day yet." }) : null,
+      d ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+          "Dashboard read",
+          d.receivedAt ? " \xB7 " + dubaiHM(d.receivedAt) : ""
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-kpis", children: [["Arrivals", a.expected], ["Departures", cnt(dp2.expected)], ["In house", h.rooms], ["Rooms tonight", occ.rooms], ["ADR", p.adr], ["RevPAR", p.revpar]].map(([t, v]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-kpi", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: num7(v) })
+        ] }, t)) })
+      ] }) : null,
+      sh ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+          "Shift summary",
+          sh.at ? " \xB7 " + dubaiHM(sh.at) : ""
+        ] }),
+        shRow("Occupied rooms", sh.occRooms),
+        shRow("Persons in house", sh.persons),
+        shRow("VIP in house", sh.occVip),
+        shRow("Vacant", vacTxt),
+        shRow("Room revenue", sh.rev !== void 0 ? "AED " + nf(sh.rev) : void 0),
+        shRow("Queue", sh.qn),
+        shRow("Average wait", sh.qw),
+        shRow("Wait for check-in", sh.wci),
+        shRow("Departures", sh.dep !== void 0 ? String(sh.dep) + " of " + (sh.depTot !== void 0 ? sh.depTot : "?") : void 0)
+      ] }) : null,
+      s6 && (ln2("arrivals") || ln2("departures") || ln2("inhouse")) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Lists read" }),
+        shRow("Arrivals list", ln2("arrivals") + " rows"),
+        shRow("Departures list", ln2("departures") + " rows"),
+        shRow("In-house list", ln2("inhouse") + " rows")
+      ] }) : null,
+      s6 && s6.notes ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Shift notes" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { whiteSpace: "pre-wrap" }, children: s6.notes })
+      ] }) : null,
+      s6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: arm ? "clr-arm" : "", onClick: () => {
+        if (!arm) {
+          setArm(true);
+          return;
+        }
+        clearDay(day3);
+        back();
+      }, children: arm ? "Tap again to erase this day" : "Clear this day" }) }) : null
+    ] });
+  }
   function OperaPanel() {
     const [, bump] = (0, import_react6.useState)(0);
     const [sel, setSel] = (0, import_react6.useState)(() => {
@@ -19184,6 +19333,7 @@ Error generating stack: ` + i.message + `
       lastKind = "";
       return k3 ? k3 === "page" ? "pages" : k3 : "now";
     });
+    const [viewDay, setViewDay] = (0, import_react6.useState)(() => dubaiDay(Date.now()));
     const [flt, setFlt] = (0, import_react6.useState)("all");
     const [pi, setPi] = (0, import_react6.useState)(0);
     (0, import_react6.useEffect)(() => {
@@ -19240,6 +19390,7 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DashCard, {})
     ] });
+    if (viewDay !== dubaiDay(Date.now())) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DayView, { day: viewDay, back: () => setViewDay(dubaiDay(Date.now())) });
     if (sel === "pages") {
       const pg2 = pages[Math.min(pi, pages.length - 1)];
       return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
@@ -19470,6 +19621,7 @@ Error generating stack: ` + i.message + `
     ] });
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec d-light", children: [
       banner,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DayStrip, { view: viewDay, setView: setViewDay }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
           sfAsk("start");
@@ -41279,6 +41431,8 @@ This typically indicates that your device does not have a healthy Internet conne
   function ClearData() {
     const [arm, setArm] = (0, import_react10.useState)("");
     const [done, setDone] = (0, import_react10.useState)("");
+    const [dayPick, setDayPick] = (0, import_react10.useState)(() => dubaiDay(Date.now()));
+    const dayOpts = [dubaiDay(Date.now()), dubaiDay(Date.now() - 864e5), dubaiDay(Date.now() - 2 * 864e5)];
     const go2 = (k3, fn, label2) => {
       if (arm !== k3) {
         setArm(k3);
@@ -41312,7 +41466,20 @@ This typically indicates that your device does not have a healthy Internet conne
     ] }, k3);
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "hub-panel", id: "g-clear", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: "Clear data on this device" }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "opera", label: "Clear OPERA data", desc: "Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend and per-day counts. Keeps your notes, upsell sheet and settings.", fn: () => clearOperaData() }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "opera", label: "Clear OPERA data - all days", desc: "Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend, per-day counts, saved day snapshots, shift summary, shift notes and alert dismissals, for every saved day. Keeps your upsell sheet and settings.", fn: () => clearOperaData() }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { margin: "0 0 14px" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("select", { className: "op-in", value: dayPick, onChange: (e6) => {
+            setDayPick(e6.target.value);
+            setArm("");
+          }, style: { maxWidth: 150 }, children: dayOpts.map((d, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("option", { value: d, children: [
+            i === 0 ? "Today" : i === 1 ? "Yesterday" : d,
+            daySnapDays().includes(d) ? "" : ""
+          ] }, d)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: arm === "day" ? "clr-arm" : "", onClick: () => go2("day", () => clearDay(dayPick), "Day " + dayPick), children: arm === "day" ? "Tap again to erase" : "Clear one day" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-m", children: "Erases one day only: its dashboard read, shift summary, saved lists, notes and alert dismissals for that day. Other days stay." })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Row2, { k: "reps", label: "Clear saved reports", desc: "Erases only the remembered report kinds and counts and the imported report files.", fn: () => {
         clearReports();
         clearFileRecs();

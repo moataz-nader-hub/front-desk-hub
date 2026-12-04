@@ -3,7 +3,7 @@ import { DeviceSync } from './sync2';
 import React, { useEffect, useState } from 'react';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
-import { OperaSettings, clearOperaData, clearFileRecs } from './opera';
+import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay } from './opera';
 import { clearReports } from './reports';
 
 const VERSION = '2.0.0';
@@ -11,14 +11,18 @@ const P = 'hub.state.';
 
 const clrHm = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date());
 function ClearData() {
-  const [arm, setArm] = useState(''); const [done, setDone] = useState('');
+  const [arm, setArm] = useState(''); const [done, setDone] = useState(''); const [dayPick, setDayPick] = useState(() => dubaiDay(Date.now()));
+  const dayOpts = [dubaiDay(Date.now()), dubaiDay(Date.now() - 864e5), dubaiDay(Date.now() - 2 * 864e5)];
   const go = (k: string, fn: () => void, label: string) => { if (arm !== k) { setArm(k); return; } fn(); setArm(''); setDone(label + ' - cleared ' + clrHm()); };
   const wipeAll = () => { try { const keep: any = {}; ['hub.guest'].forEach((k) => { const v = localStorage.getItem(k); if (v != null) keep[k] = v; }); const rm: string[] = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!(k in keep) && !k.startsWith('firebase')) rm.push(k); } rm.forEach((k) => localStorage.removeItem(k)); Object.keys(keep).forEach((k) => localStorage.setItem(k, keep[k])); } catch (e) {} location.reload(); };
   const Row = ({ k, fn, label, desc }: any) => <div style={{ margin: '0 0 14px' }} key={k}>
     <div className="st-btns"><button type="button" className={arm === k ? 'clr-arm' : ''} onClick={() => go(k, fn, label)}>{arm === k ? 'Tap again to erase' : label}</button></div>
     <p className="st-m">{desc}</p></div>;
   return <div className="hub-panel" id="g-clear"><h3>Clear data on this device</h3>
-    <Row k="opera" label="Clear OPERA data" desc="Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend and per-day counts. Keeps your notes, upsell sheet and settings." fn={() => clearOperaData()} />
+    <Row k="opera" label="Clear OPERA data - all days" desc="Erases the arrivals, departures and in-house lists, dashboard figures, queue and revenue reads, chat reads, captured pages, check-in events, credit and billing reads, saved names, report memory, trend, per-day counts, saved day snapshots, shift summary, shift notes and alert dismissals, for every saved day. Keeps your upsell sheet and settings." fn={() => clearOperaData()} />
+    <div style={{ margin: '0 0 14px' }}>
+      <div className="st-btns"><select className="op-in" value={dayPick} onChange={(e) => { setDayPick(e.target.value); setArm(''); }} style={{ maxWidth: 150 }}>{dayOpts.map((d, i) => <option key={d} value={d}>{i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d}{daySnapDays().includes(d) ? '' : ''}</option>)}</select><button type="button" className={arm === 'day' ? 'clr-arm' : ''} onClick={() => go('day', () => clearDay(dayPick), 'Day ' + dayPick)}>{arm === 'day' ? 'Tap again to erase' : 'Clear one day'}</button></div>
+      <p className="st-m">Erases one day only: its dashboard read, shift summary, saved lists, notes and alert dismissals for that day. Other days stay.</p></div>
     <Row k="reps" label="Clear saved reports" desc="Erases only the remembered report kinds and counts and the imported report files." fn={() => { clearReports(); clearFileRecs(); }} />
     <Row k="alerts" label="Bring back dismissed alerts" desc="Erases the smart-alert dismissals, so warnings you dismissed show again." fn={() => { try { localStorage.removeItem('hub.alerts.dismissed.v1'); window.dispatchEvent(new Event('hub-page')); } catch (e) {} }} />
     <Row k="all" label="Clear everything" desc="Erases all of the above plus your notes, handover record, upsell sheet, shift record, look choice and sync pairing on this device. The page reloads afterwards. You stay signed in." fn={wipeAll} />

@@ -51,6 +51,7 @@ function accept(data: any): boolean {
     if (typeof p.capturedAt !== 'string' && typeof p.capturedAt !== 'number') p.capturedAt = Date.now();
     p.receivedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+    daySnapPut(typeof p.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.day) ? p.day : dubaiDay(Date.now()), { dash: p });
     pushTrend(p);
     window.dispatchEvent(new Event(EVT));
     return true;
@@ -142,6 +143,13 @@ const clickStore: { items: any[]; on?: boolean; count?: number } = { items: [] }
 // Enrollments done today: counted from the extension click log ("enroll-save" entries), times only, deduped by time, one Dubai day at a time.
 const ENK = 'hub.enroll.v1';
 export const dubaiDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(t));
+// Per-day snapshots: each Dubai day's reads kept separate, 3 days retained.
+const DAYK = 'hub.opera.days.v1';
+function daySnaps(): any { try { const o = JSON.parse(localStorage.getItem(DAYK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function daySnapPut(day: string, patch: any) { if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return; try { const o = daySnaps(); o[day] = Object.assign({}, o[day], patch); const ks = Object.keys(o).sort(); while (ks.length > 3) delete o[ks.shift()!]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} }
+export function daySnap(day: string): any { const s = daySnaps()[day]; return s && typeof s === 'object' ? s : null; }
+export function daySnapDays(): string[] { return Object.keys(daySnaps()).sort().reverse(); }
+export function clearDay(day: string) { try { const o = daySnaps(); delete o[day]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} if (day === dubaiDay(Date.now())) { try { localStorage.removeItem(KEY); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} clearNames(); pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 const dubaiHM = (t: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
 function enrollTimes(): string[] { try { const o = JSON.parse(localStorage.getItem(ENK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x: any) => typeof x === 'string' && /^\d{2}:\d{2}$/.test(x)).slice(0, 300); } catch (e) {} return []; }
 function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollTimes()); times.forEach((x) => { if (/^\d{2}:\d{2}$/.test(x)) set.add(x); }); localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) })); } catch (e) {} }
@@ -168,7 +176,7 @@ function erApply(o: any) { try { localStorage.setItem(ERK, JSON.stringify({ ...o
 // Enrollment detail stays hidden until he asks: one button, counts only.
 const ENROLL_ON = false;
 function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
-function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
+function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) { localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); daySnapPut(dubaiDay(Date.now()), { lists: keep }); } else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
 import { acceptCheckin, clearCiEvents, evStore } from './cievents';
 import { clearRoomNotes } from './roomnotes';
@@ -224,7 +232,7 @@ const CKEY = 'hub.chat.v1';
 export const chatData: any = { cur: null };
 const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['valet', 'Valet'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
 function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
-export function clearOperaData() { clearNames(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function clearOperaData() { clearNames(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); localStorage.removeItem(DAYK); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearFileRecs() { Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); clearReports(); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
@@ -463,7 +471,7 @@ function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(
 const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
 function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
-  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); daySnapPut(o.day, { sh: o }); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 function shiftData() {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
   const pend = arr.filter((r: any) => !r.ciBy); const withRoom = pend.filter((r: any) => r.room);
@@ -660,7 +668,7 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
   const [, bump] = useState(0); const [notes, setNotes] = useState(shiftNotes()); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); const t = setInterval(f, 20000); return () => { window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
   const text = shiftText(kind, notes); const lastReply = [...askLoad().m].reverse().find((x: any) => x.from === 'a');
-  const saveN = (t: string) => { setNotes(t); try { localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1000) })); } catch (e) { } };
+  const saveN = (t: string) => { setNotes(t); try { localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1000) })); daySnapPut(dubaiDay(Date.now()), { notes: t.slice(0, 1000) }); } catch (e) { } };
   const ask = async () => { const e = await askPost('SHIFT ' + (kind === 'start' ? 'START' : 'END') + ' REQUEST: please send the OPERA values the Hub does not have (check-in review (#review: my check-ins today, rooms with registration form not filled, passport/nationality not updated, VCC not charged, Agoda fee missing), room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.'); setMsg(e || 'Request sent. The reply shows below when it arrives.'); };
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setMsg('Copy failed. Select the text and copy it.'); } };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
@@ -717,7 +725,7 @@ export function mergeListFacts(lv: any, chat: any, dash: any, en: any): number {
       const sig = JSON.stringify(reqs);
       if (!chatData.cur || chatData.cur.sig !== sig) { chatData.cur = { checkoutRooms: [], title: sstr(chat.title, 120), readAt: sstr(chat.readAt, 40), total: 0, messages: [], requests: reqs, tagCounts: {}, privacy: 'synced from your other device: requests only, no message text', ext: '', at: Number(chat.at) || Date.now(), remote: true, sig }; n++; window.dispatchEvent(new Event('hub-page')); }
     }
-    if (dash && typeof dash === 'object' && typeof dash.projections === 'object') { const cur = loadDash(); if (!cur || (Number(dash.receivedAt) || 0) > (Number(cur.receivedAt) || 0)) { dash.remote = true; try { localStorage.setItem(KEY, JSON.stringify(dash)); } catch (e) {} window.dispatchEvent(new Event(EVT)); n++; } }
+    if (dash && typeof dash === 'object' && typeof dash.projections === 'object') { const cur = loadDash(); if (!cur || (Number(dash.receivedAt) || 0) > (Number(cur.receivedAt) || 0)) { dash.remote = true; try { localStorage.setItem(KEY, JSON.stringify(dash)); } catch (e) {} daySnapPut(typeof dash.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dash.day) ? dash.day : dubaiDay(Date.now()), { dash }); window.dispatchEvent(new Event(EVT)); n++; } }
     if (Array.isArray(en) && en.length) { const b = enrollTimes().join(','); addEnrolls(en.slice(0, 300).map((x: any) => sstr(x, 5))); if (enrollTimes().join(',') !== b) { n++; window.dispatchEvent(new Event('hub-page')); } }
   } catch (e) {}
   return n;
@@ -1270,8 +1278,10 @@ export function NeedsCard() {
 
 // ---- Smart Alerts: one list on the home, computed from the OPERA reads already on this device ----
 const ALERTK = 'hub.alerts.dismissed.v1';
-const alertLoad = (): any => { try { const o = JSON.parse(localStorage.getItem(ALERTK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-const alertDismiss = (sig: string) => { try { const o = alertLoad(); const now = Date.now(); Object.keys(o).forEach((k) => { if (now - o[k] > 3 * 864e5) delete o[k]; }); o[sig] = now; localStorage.setItem(ALERTK, JSON.stringify(o)); } catch (e) {} };
+const alertLoadAll = (): any => { try { const o = JSON.parse(localStorage.getItem(ALERTK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+// Dismissals are scoped to the Dubai day, so each day's alerts stand on their own.
+const alertLoad = (): any => { const o = alertLoadAll(); const t = dubaiDay(Date.now()); if (o[t] && typeof o[t] === 'object') return o[t]; const out: any = {}; Object.keys(o).forEach((k) => { if (typeof o[k] === 'number' && dubaiDay(o[k]) === t) out[k] = o[k]; }); return out; };
+const alertDismiss = (sig: string) => { try { const all = alertLoadAll(); const t = dubaiDay(Date.now()); const nu: any = {}; Object.keys(all).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k !== t).sort().slice(-2).forEach((k) => { nu[k] = all[k]; }); nu[t] = alertLoad(); nu[t][sig] = Date.now(); localStorage.setItem(ALERTK, JSON.stringify(nu)); } catch (e) {} };
 export type SmartAlert = { c: string; t: string; s: string; n: number | string; to: string; sig: string };
 export function smartAlerts(): SmartAlert[] {
   const arr = ((lists.arrivals ? lists.arrivals.rows : []) as any[]).filter((x: any) => !isPM(x.room));
@@ -1331,9 +1341,40 @@ export function AlertsBadge() {
   return n ? <span className="al-bd">{n}</span> : null;
 }
 
+function DayStrip({ view, setView }: { view: string; setView: (d: string) => void }) {
+  const days = [0, 1, 2].map((i) => dubaiDay(Date.now() - i * 864e5));
+  const label = (d: string, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
+  return <div className="d-filters d-days">{days.map((d, i) => <button key={d} className={view === d ? 'on' : ''} onClick={() => setView(d)}>{label(d, i)}{daySnap(d) ? ' •' : ''}</button>)}</div>;
+}
+function DayView({ day, back }: { day: string; back: () => void }) {
+  const [arm, setArm] = useState(false);
+  const s = daySnap(day); const sh = s && s.sh; const d = s && s.dash; const p = (d && d.projections) || {};
+  const occ = p.occupiedTonight || {}; const a = (d && d.arrivals) || {}; const h = (d && d.inHouse) || {}; const dp = (d && d.departures) || {};
+  const num = (x: any) => (typeof x === 'number' ? nf(x) : '-');
+  const cnt = (o: any) => (o && typeof o.rooms === 'number' ? o.rooms : undefined);
+  const lsts = (s && s.lists) || {}; const ln = (k: string) => (lsts[k] && Array.isArray(lsts[k].rows) ? lsts[k].rows.length : 0);
+  const title = new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const shRow = (t: string, v: any) => (v === undefined || v === null || v === '' ? null : <div className="d-ko" key={t}><span>{t}</span><b className="g">{String(v)}</b></div>);
+  const vacTxt = sh && sh.vac !== undefined ? String(sh.vac) + (sh.vacIns !== undefined || sh.vacCln !== undefined || sh.vacDty !== undefined || sh.vacPick !== undefined ? ' (' + [sh.vacIns !== undefined ? sh.vacIns + ' inspected' : '', sh.vacCln !== undefined ? sh.vacCln + ' clean' : '', sh.vacDty !== undefined ? sh.vacDty + ' dirty' : '', sh.vacPick !== undefined ? sh.vacPick + ' pickup' : ''].filter(Boolean).join(', ') + ')' : '') : undefined;
+  return <section className="d-sec d-light"><button className="d-back" onClick={back}>‹ Back to today</button>
+    <h1 className="d-h1">{title}</h1>
+    <p className="d-sub">Past day. Kept on this device for 3 days. View only.</p>
+    {!s ? <p className="op-warn">Nothing saved for this day yet.</p> : null}
+    {d ? <div className="d-card"><h3>Dashboard read{d.receivedAt ? ' · ' + dubaiHM(d.receivedAt) : ''}</h3><div className="d-kpis">
+      {([['Arrivals', a.expected], ['Departures', cnt(dp.expected)], ['In house', h.rooms], ['Rooms tonight', occ.rooms], ['ADR', p.adr], ['RevPAR', p.revpar]] as any[]).map(([t, v]) => <div key={t} className="d-kpi"><small>{t}</small><b>{num(v)}</b></div>)}
+    </div></div> : null}
+    {sh ? <div className="d-card"><h3>Shift summary{sh.at ? ' · ' + dubaiHM(sh.at) : ''}</h3>
+      {shRow('Occupied rooms', sh.occRooms)}{shRow('Persons in house', sh.persons)}{shRow('VIP in house', sh.occVip)}{shRow('Vacant', vacTxt)}{shRow('Room revenue', sh.rev !== undefined ? 'AED ' + nf(sh.rev) : undefined)}{shRow('Queue', sh.qn)}{shRow('Average wait', sh.qw)}{shRow('Wait for check-in', sh.wci)}{shRow('Departures', sh.dep !== undefined ? String(sh.dep) + ' of ' + (sh.depTot !== undefined ? sh.depTot : '?') : undefined)}
+    </div> : null}
+    {s && (ln('arrivals') || ln('departures') || ln('inhouse')) ? <div className="d-card"><h3>Lists read</h3>{shRow('Arrivals list', ln('arrivals') + ' rows')}{shRow('Departures list', ln('departures') + ' rows')}{shRow('In-house list', ln('inhouse') + ' rows')}</div> : null}
+    {s && s.notes ? <div className="d-card"><h3>Shift notes</h3><p style={{ whiteSpace: 'pre-wrap' }}>{s.notes}</p></div> : null}
+    {s ? <div className="st-btns"><button className={arm ? 'clr-arm' : ''} onClick={() => { if (!arm) { setArm(true); return; } clearDay(day); back(); }}>{arm ? 'Tap again to erase this day' : 'Clear this day'}</button></div> : null}
+  </section>;
+}
 export function OperaPanel() {
   const [, bump] = useState(0);
   const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'now'; });
+  const [viewDay, setViewDay] = useState(() => dubaiDay(Date.now()));
   const [flt, setFlt] = useState('all'); const [pi, setPi] = useState(0);
   useEffect(() => {
     const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };
@@ -1349,6 +1390,7 @@ export function OperaPanel() {
   if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
+  if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[];
@@ -1449,6 +1491,7 @@ export function OperaPanel() {
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
     {banner}
+    <DayStrip view={viewDay} setView={setViewDay} />
     <div className="d-actions"><button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button></div>
     <button className="d-actb t-gold d-actb-wide" onClick={() => go('upsell')}>UPSELL SHEET</button>
 
