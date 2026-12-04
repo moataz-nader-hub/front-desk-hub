@@ -4901,6 +4901,17 @@ body,
   border-radius: 10px;
   padding: 1px 7px;
 }
+.d-req {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid #1d2a47;
+}
+.d-req small {
+  color: #9aa7c4;
+  margin-left: auto;
+}
 .d-card .d-chat {
   border-top-color: #d9deea;
 }
@@ -4912,6 +4923,12 @@ body,
 }
 .d-card .d-badge {
   color: #b3261e;
+}
+.d-card .d-req {
+  border-top-color: #d9deea;
+}
+.d-card .d-req small {
+  color: #5a6480;
 }
 .d-tog {
   margin-left: 8px;

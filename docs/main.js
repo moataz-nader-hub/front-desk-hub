@@ -15783,7 +15783,7 @@ Error generating stack: ` + i.message + `
   }
   var CKEY2 = "hub.chat.v1";
   var chatData = { cur: null };
-  var TAGS2 = [["request", "Requests"], ["timing", "Timing"], ["room_change", "Room changes"], ["maintenance", "Maintenance"], ["handover", "Handover"], ["guest_issue", "Guest issues"], ["housekeeping", "Housekeeping"], ["key_access", "Key and access"], ["cancellation", "Cancellations"]];
+  var TAGS2 = [["request", "Requests"], ["luggage", "Luggage"], ["checkout", "Checkouts"], ["timing", "Timing"], ["room_change", "Room changes"], ["maintenance", "Maintenance"], ["handover", "Handover"], ["guest_issue", "Guest issues"], ["housekeeping", "Housekeeping"], ["key_access", "Key and access"], ["cancellation", "Cancellations"]];
   function persistChat() {
     try {
       if (chatData.cur) localStorage.setItem(CKEY2, JSON.stringify({ saved: Date.now(), chat: chatData.cur }));
@@ -15811,13 +15811,13 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   })();
+  var maskNum = (t) => String(t || "").replace(/\+?\d[\d\s\-()]{8,}\d/g, (m) => m.replace(/\D/g, "").length >= 12 ? "[card/number]" : "[number]");
   function acceptChat(p) {
     if (!p || p.type !== "opera-chat" || !Array.isArray(p.messages)) return false;
-    const msgs = p.messages.slice(0, 3e3).filter((m) => m && typeof m === "object" && (typeof m.text === "string" || typeof m.sender === "string")).map((m) => ({
+    const msgs = p.messages.slice(0, 3e3).filter((m) => m && typeof m === "object" && typeof m.text === "string").map((m) => ({
       date: sstr(m.date, 24),
       time: sstr(m.time, 10),
-      sender: sstr(m.sender, 60),
-      text: sstr(m.text, 2e3),
+      text: maskNum(sstr(m.text, 2e3)),
       tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 8).map((t) => sstr(t, 24).toLowerCase().replace(/[^a-z_]/g, "")).filter(Boolean),
       rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r) => sstr(r, 8)).filter(Boolean)
     }));
@@ -15826,7 +15826,13 @@ Error generating stack: ` + i.message + `
       tc2[t] = (tc2[t] || 0) + 1;
     }));
     const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r) => sstr(r, 8).replace(/^0+(?=\d)/, "")).filter(Boolean);
-    chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, tagCounts: tc2, ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
+    const reqs = (Array.isArray(p.requests) ? p.requests : []).slice(0, 200).filter((r) => r && typeof r === "object").map((r) => ({
+      room: sstr(r.room, 8).replace(/^0+(?=\d)/, ""),
+      type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, "") || "note",
+      time: sstr(r.time, 10),
+      date: sstr(r.date, 24)
+    })).filter((r) => r.room);
+    chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc2, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
     persistChat();
     lastKind = "chat";
     window.dispatchEvent(new Event("hub-page"));
@@ -15848,13 +15854,11 @@ Error generating stack: ` + i.message + `
       rooms[r] = (rooms[r] || 0) + 1;
     }));
     const ql2 = q3.trim().toLowerCase();
-    const shown = c.messages.filter((m) => (!room || m.rooms.includes(room)) && (!tag || (tag === "_none" ? !m.tags.length : m.tags.includes(tag))) && (!ql2 || (m.text + " " + m.sender).toLowerCase().includes(ql2)));
+    const reqs = [...Array.isArray(c.requests) ? c.requests : []].reverse();
+    const shown = c.messages.filter((m) => (!room || m.rooms.includes(room)) && (!tag || (tag === "_none" ? !m.tags.length : m.tags.includes(tag))) && (!ql2 || m.text.toLowerCase().includes(ql2)));
     const order = [...TAGS2.map((x4) => x4[0]), ...Object.keys(c.tagCounts).filter((t) => !TAGS2.some((x4) => x4[0] === t))];
     const msg = (m, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-chat", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { children: [
-        [m.date, m.time].filter(Boolean).join(" "),
-        m.sender ? " \xB7 " + m.sender : ""
-      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: [m.date, m.time].filter(Boolean).join(" ") }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: m.text }),
       m.rooms.length || m.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-cchips", children: [
         m.rooms.map((r) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-badge", onClick: () => setRoom(r), children: [
@@ -15895,6 +15899,21 @@ Error generating stack: ` + i.message + `
         " messages loaded. Scroll the chat up in WhatsApp Web and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "d-room-in", type: "search", placeholder: "Search messages", value: q3, onChange: (e6) => setQ(e6.target.value), "aria-label": "Search messages" }),
+      reqs.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+          "Requests \xB7 ",
+          reqs.length
+        ] }),
+        reqs.slice(0, lim.req || 40).map((rq, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-req", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-badge", onClick: () => setRoom(rq.room), children: [
+            "Room ",
+            rq.room
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-tg", children: lab3(rq.type) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: [rq.date, rq.time].filter(Boolean).join(" ") })
+        ] }, i)),
+        reqs.length > (lim.req || 40) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "op-more", onClick: () => setLim({ ...lim, req: (lim.req || 40) + 80 }), children: "Show more" }) : null
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-filters", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: !tag ? "on" : "", onClick: () => setTag(""), children: [
           "All ",
@@ -15924,7 +15943,9 @@ Error generating stack: ` + i.message + `
         block("gnone", "Other", shown.filter((m) => !m.tags.length))
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
-        "Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days. ",
+        "Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days.",
+        c.privacy ? " Extension note: " + c.privacy + "." : "",
+        " ",
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "op-x", onClick: () => {
           clearChat();
           go2("now");
