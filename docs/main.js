@@ -103781,11 +103781,12 @@ ${S}
     const notReady = s6.vacTot != null ? (s6.vacDty || 0) + (s6.vacPick || 0) : s6.haveSt ? s6.dty : null;
     const arrCardN = arrT.length || num7(s6.arrTot);
     const depCardN = depT.length || (s6.depExp != null || s6.depOut != null ? (s6.depExp || 0) + (s6.depOut || 0) : null);
+    const ofN = (done, tot, label2) => done == null ? null : tot != null && done <= tot ? done + " of " + tot + " " + label2 : done + " " + label2;
     const topCards = [
-      { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? s6.arrArrived + " of " + (arrCardN == null ? "?" : arrCardN) + " checked in" : checkedIn ? checkedIn + " of " + (arrCardN == null ? "?" : arrCardN) + " checked in" : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? ofN(s6.arrArrived, arrCardN, "checked in") : checkedIn ? ofN(checkedIn, arrCardN, "checked in") : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
       { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
       { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
-      { t: "Departures today", n: depCardN, b: s6.depOut != null ? s6.depOut + " of " + (depCardN == null ? "?" : depCardN) + " checked out" : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+      { t: "Departures today", n: depCardN, b: s6.depOut != null ? ofN(s6.depOut, depCardN, "checked out") : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
     const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
     const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));

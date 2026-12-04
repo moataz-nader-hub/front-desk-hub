@@ -838,3 +838,13 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .hubx .ovm-shift-n{color:#dbe2f5!important}
 .hubx .ovm-shift-go{color:#dbe2f5!important;border-top-color:#263154}
 .hubx .ovm-qa-h h3{color:#e9ecf6!important}
+/* audit fixes: remaining dark-text-on-dark and light islands */
+.shg-wrap .d-light .d-h2{color:#e9ecf6!important}
+.d-h2{color:#e9ecf6}
+.hubx .hub-drop:not(.is-compact) .hub-drop-title,.hubx .hub-drop:not(.is-compact) .fk-caption{color:#e9ecf6!important}
+.hubx .hub-drop:not(.is-compact) .hub-meta,.hubx .hub-drop:not(.is-compact) p,.hubx .hub-drop:not(.is-compact) span,.hubx .hub-drop:not(.is-compact) div{color:#c6cfe8!important}
+.hubx .hub-drop:not(.is-compact) .hub-drop-ico{background:rgba(255,255,255,.08)!important}
+.hubx .hub-drop:not(.is-compact) .hub-drop-ico svg{stroke:#c9a14a!important}
+.hubx .hub-drop:not(.is-compact) .file-button{background:#d6a84a!important;border-color:#d6a84a!important;color:#1b1405!important}
+.ai-m.bot{background:#1a2444;color:#e9ecf6}
+.ai-m.me{color:#1b1405}

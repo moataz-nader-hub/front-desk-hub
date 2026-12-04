@@ -184,11 +184,12 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const notReady = s.vacTot != null ? (s.vacDty || 0) + (s.vacPick || 0) : (s.haveSt ? s.dty : null);
   const arrCardN = arrT.length || num(s.arrTot);
   const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
+  const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label);
   const topCards = [
-    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? s.arrArrived + ' of ' + (arrCardN == null ? '?' : arrCardN) + ' checked in' : (checkedIn ? checkedIn + ' of ' + (arrCardN == null ? '?' : arrCardN) + ' checked in' : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? ofN(s.arrArrived, arrCardN, 'checked in') : (checkedIn ? ofN(checkedIn, arrCardN, 'checked in') : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
     { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
-    { t: 'Departures today', n: depCardN, b: s.depOut != null ? s.depOut + ' of ' + (depCardN == null ? '?' : depCardN) + ' checked out' : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+    { t: 'Departures today', n: depCardN, b: s.depOut != null ? ofN(s.depOut, depCardN, 'checked out') : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
