@@ -16176,7 +16176,8 @@ Error generating stack: ` + i.message + `
     if (inh.length) {
       const isId = (r) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim());
       const noMem = inh.filter((r) => r.room && (!String(r.membership || "").trim() || isId(r)));
-      const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
+      const emm = emtLoad().map;
+      const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4)] !== "enrolled");
       if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) {
         const by = (f, note) => normal.filter(f).map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: note(r), et: emailType(r) }));
         const idOnly = by((r) => isId(r), (r) => "ID card only, check ALL" + (emailType(r) === "relay" ? " \xB7 agency relay email" : emailType(r) === "none" ? " \xB7 no email" : ""));
@@ -16292,6 +16293,7 @@ Error generating stack: ` + i.message + `
       put(j6.r, "real");
       put(j6.x, "relay");
       put(j6.n, "none");
+      put(j6.e, "enrolled");
       localStorage.setItem(EMK, JSON.stringify(o));
       window.dispatchEvent(new Event("hub-page"));
     } catch (e6) {

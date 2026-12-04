@@ -292,7 +292,7 @@ function todoGroups(): TGroup[] {
   if (inh.length) {
     const isId = (r: any) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || '').trim());
     const noMem = inh.filter((r) => r.room && (!String(r.membership || '').trim() || isId(r)));
-    const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
+    const emm = emtLoad().map; const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)] !== 'enrolled');
     if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) {
       const by = (f: (r: any) => boolean, note: (r: any) => string) => normal.filter(f).map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: note(r), et: emailType(r) }));
       const idOnly = by((r) => isId(r), (r) => 'ID card only, check ALL' + (emailType(r) === 'relay' ? ' · agency relay email' : emailType(r) === 'none' ? ' · no email' : ''));
@@ -338,7 +338,7 @@ export function openAsk() { lastKind = 'ask'; nav(0); setTimeout(() => window.di
 
 const EMK = 'hub.emt.v1';
 function emtLoad(): { day: string; map: { [room: string]: string } } { try { const o = JSON.parse(localStorage.getItem(EMK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && o.map) return o; } catch (e) { } return { day: dubaiDay(Date.now()), map: {} }; }
-function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
 async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
 if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
