@@ -16248,7 +16248,7 @@ Error generating stack: ` + i.message + `
     const o = askLoad();
     if (!o.code) return "Open Ask assistant once and enter the access code first.";
     const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
-    let ok = false, err = "";
+    let ok = false, err = "", nc2 = false;
     try {
       const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
       const j6 = await r.json();
@@ -16258,16 +16258,17 @@ Error generating stack: ` + i.message + `
       try {
         await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
         ok = true;
+        nc2 = true;
       } catch (e22) {
         err = "No connection.";
       }
     }
     if (ok) {
       const n6 = askLoad();
-      n6.m.push({ from: "u", t, at: Date.now() });
+      n6.m.push({ from: "u", t, at: Date.now(), nc: nc2 || void 0 });
       askSave(n6);
     }
-    return ok ? "" : err;
+    return ok ? nc2 ? "Not confirmed: the assistant may not have it. Open Ask assistant and tap Retry if no reply comes." : "" : err;
   }
   function openAsk() {
     lastKind = "ask";
@@ -16378,7 +16379,7 @@ Error generating stack: ` + i.message + `
       setErr("");
       const id2 = Math.random().toString(36).slice(2, 10);
       const body = JSON.stringify({ code: o.code, id: id2, text: t });
-      let ok = false;
+      let ok = false, nc2 = false;
       try {
         const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
         const j6 = await r.json();
@@ -16388,18 +16389,39 @@ Error generating stack: ` + i.message + `
         try {
           await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
           ok = true;
+          nc2 = true;
         } catch (e22) {
-          setErr("No connection. Try again.");
+          setErr("No connection. Your text is kept. Try again.");
         }
       }
       setBusy(false);
       if (ok) {
         const n6 = askLoad();
-        n6.m.push({ from: "u", t, at: Date.now() });
+        n6.m.push({ from: "u", t, at: Date.now(), nc: nc2 || void 0 });
         askSave(n6);
         setO(n6);
         setTxt("");
+        if (nc2) setErr("Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.");
       }
+    };
+    const retry = async (at2, t) => {
+      if (busy2) return;
+      setBusy(true);
+      setErr("");
+      const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t });
+      try {
+        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
+        const j6 = await r.json();
+        if (j6.ok) {
+          const n6 = askLoad();
+          n6.m = n6.m.map((x4) => x4.at === at2 ? { ...x4, nc: void 0 } : x4);
+          askSave(n6);
+          setO(n6);
+        } else setErr(j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.");
+      } catch (e6) {
+        setErr("Still not confirmed. Check the connection and tap Retry again.");
+      }
+      setBusy(false);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -16422,7 +16444,12 @@ Error generating stack: ` + i.message + `
           " \xB7 ",
           new Date(x4.at).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
-          x4.t
+          x4.t,
+          x4.from === "u" && x4.nc ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { color: "#b3261e" }, children: "Not confirmed " }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => retry(x4.at, x4.t), children: "Retry" })
+          ] }) : null
         ] }, i)) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "op-in", rows: 3, maxLength: 800, value: txt4, onChange: (e6) => setTxt(e6.target.value), placeholder: "Type your message (room numbers only)", style: { width: "100%" } }),
