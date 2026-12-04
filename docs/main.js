@@ -103703,7 +103703,7 @@ ${S}
     const depCardN = depT.length || (s6.depExp != null || s6.depOut != null ? (s6.depExp || 0) + (s6.depOut || 0) : null);
     const topCards = [
       { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? s6.arrArrived + " checked in" : checkedIn ? checkedIn + " checked in" : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
-      { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Inspected", n: s6.vacIns || 0, color: OV_COL.ok }, { label: "Clean", n: s6.vacCln || 0, color: OV_COL.teal }, { label: "Pickup", n: s6.vacPick || 0, color: OV_COL.info }, { label: "Dirty", n: s6.vacDty || 0, color: OV_COL.bad }] }) : null },
+      { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
       { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
       { t: "Departures today", n: depCardN, b: s6.depOut != null ? s6.depOut + " checked out" : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
@@ -103741,7 +103741,7 @@ ${S}
     const dMax = Math.max(1, ...dSer.map((x4) => x4.a + x4.d));
     const availQ = [
       { label: "Occupied", n: occCard, color: OV_COL.warn },
-      { label: "Reserved", n: res || null, color: "#e8c07d" },
+      { label: "Reserved", n: arrT.length ? res : null, color: "#e8c07d" },
       { label: "Available", n: availReady, color: OV_COL.ok },
       { label: "Not ready", n: notReady, color: OV_COL.bad }
     ];

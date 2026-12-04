@@ -199,7 +199,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
   const topCards = [
     { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? s.arrArrived + ' checked in' : (checkedIn ? checkedIn + ' checked in' : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
-    { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Inspected', n: s.vacIns || 0, color: OV_COL.ok }, { label: 'Clean', n: s.vacCln || 0, color: OV_COL.teal }, { label: 'Pickup', n: s.vacPick || 0, color: OV_COL.info }, { label: 'Dirty', n: s.vacDty || 0, color: OV_COL.bad }]} /> : null },
+    { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
     { t: 'Departures today', n: depCardN, b: s.depOut != null ? s.depOut + ' checked out' : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
@@ -219,7 +219,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
   const availQ = [
     { label: 'Occupied', n: occCard, color: OV_COL.warn },
-    { label: 'Reserved', n: res || null, color: '#e8c07d' },
+    { label: 'Reserved', n: arrT.length ? res : null, color: '#e8c07d' },
     { label: 'Available', n: availReady, color: OV_COL.ok },
     { label: 'Not ready', n: notReady, color: OV_COL.bad },
   ];

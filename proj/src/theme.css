@@ -730,3 +730,11 @@ body[data-look="modern"] .hubx .hub-st-pill.k-book{background:rgba(52,120,200,.1
  body[data-look="modern"] .shg-tb-u .shg-ava{width:30px;height:30px}
  body[data-look="modern"]:not(:has(.ov-lux)) .shg-tb{display:none}
 }
+/* Hard guards: never wider than the window at any width or zoom */
+@media(min-width:900px){
+ body[data-look="modern"]:has(.ov-lux){overflow-x:clip}
+ body[data-look="modern"] .hubx .ov-lux-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ body[data-look="modern"] .hubx .ov-lux-mid{grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr)}
+ body[data-look="modern"] .hubx .ov-lux-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-look="modern"] .hubx .ov-lux-card,body[data-look="modern"] .hubx .ov-lux-panel,body[data-look="modern"] .hubx .ov-lux-cl{min-width:0}
+}
