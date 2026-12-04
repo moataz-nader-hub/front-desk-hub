@@ -17719,7 +17719,8 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   };
-  var status = { on: false, msg: "", lastPush: 0, lastPull: 0, got: 0, err: "" };
+  var status = { on: false, msg: "", lastPush: 0, lastPull: 0, got: 0, err: "", sent: "", other: "" };
+  var fastUntil = 0;
   var subs2 = /* @__PURE__ */ new Set();
   var tick = () => subs2.forEach((f) => f());
   var enc = new TextEncoder();
@@ -17826,7 +17827,7 @@ Error generating stack: ` + i.message + `
     if (!cfg || !keys) return 0;
     const snap = buildSnapshot();
     if (isEmpty(snap)) {
-      status.msg = "Nothing to send yet.";
+      status.sent = "Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Guest lists (arrivals, in house, departures) do not sync.";
       tick();
       return 0;
     }
@@ -17837,7 +17838,7 @@ Error generating stack: ` + i.message + `
     lastHash = h;
     status.lastPush = Date.now();
     status.err = "";
-    status.msg = "Sent.";
+    status.sent = "Sent: " + snap.ci.length + " check-ins, " + snap.bill.length + " billing, " + (snap.credit.rows || []).length + " credit rows, " + Object.keys(snap.notes).length + " rooms with notes, " + snap.co.length + " checkout rooms, " + snap.rules.length + " rules.";
     tick();
     return 1;
   }
@@ -17873,10 +17874,11 @@ Error generating stack: ` + i.message + `
       }
     }
     status.lastPull = Date.now();
+    status.other = devs.length ? "Other device found." : "Other device not found yet (it appears within about a minute after it connects and has something to send).";
     if (devs.length) {
       status.got = n6;
       status.msg = n6 ? "Received " + n6 + " update" + (n6 === 1 ? "" : "s") + " from the other device." : "Nothing new from the other device.";
-    } else status.msg = "Waiting for the other device.";
+    } else if (!status.msg.startsWith("Received")) status.msg = "";
     status.err = "";
     if (n6) suppress = Date.now() + 2e4;
     tick();
@@ -17916,15 +17918,20 @@ Error generating stack: ` + i.message + `
     if (!started2) {
       started2 = true;
       const pull = () => {
-        if (!cfg || document.visibilityState === "hidden" || Date.now() - lastPullAt < 15e3) return;
+        if (!cfg || document.visibilityState === "hidden" || Date.now() - lastPullAt < 9e3) return;
         run(pullNow);
+      };
+      const tickPull = () => {
+        if (!cfg) return;
+        if (Date.now() < fastUntil || Date.now() - lastPullAt >= 6e4) pull();
       };
       window.addEventListener("hub-page", schedulePush);
       window.addEventListener("hub-teach", schedulePush);
       document.addEventListener("visibilitychange", pull);
       window.addEventListener("focus", pull);
-      setInterval(pull, 6e4);
+      setInterval(tickPull, 1e4);
     }
+    fastUntil = Date.now() + 12e4;
     run(async () => {
       await pullNow();
       await pushNow();
@@ -17947,10 +17954,13 @@ Error generating stack: ` + i.message + `
     clearTimeout(pushT);
     tick();
   }
-  var syncNow = () => run(async () => {
-    await pullNow();
-    await pushNow(true);
-  });
+  var syncNow = () => {
+    fastUntil = Date.now() + 12e4;
+    return run(async () => {
+      await pullNow();
+      await pushNow(true);
+    });
+  };
   if (typeof window !== "undefined" && typeof crypto !== "undefined" && crypto.subtle) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => start());
     else setTimeout(() => start(), 0);
@@ -17982,11 +17992,14 @@ Error generating stack: ` + i.message + `
         msg && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-m", children: msg })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "st-m", children: [
-          "Connected. The other device must use the same passphrase. Last sent: ",
-          ago2(status.lastPush),
-          ". Last checked: ",
+          "Connected. The other device must use the same passphrase. Last checked: ",
           ago2(status.lastPull),
-          ". ",
+          "."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-m", children: status.sent || "Nothing sent yet." }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "st-m", children: [
+          status.other,
+          " ",
           status.msg
         ] }),
         status.err && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-m", children: status.err }),

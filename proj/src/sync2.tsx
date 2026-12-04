@@ -17,7 +17,8 @@ const DEFAULT_URL = 'https://hub-room-sync.shoghli-relay.workers.dev';
 export const remoteCo: any = { rooms: [], at: 0 };
 const load = () => { try { const o = JSON.parse(localStorage.getItem(CK) || 'null'); if (o && typeof o.pass === 'string' && o.pass.length >= 8) return { url: o.url || DEFAULT_URL, pass: o.pass, dev: o.dev || '' }; } catch (e) {} return null; };
 const save = (c: any) => { try { if (c) localStorage.setItem(CK, JSON.stringify(c)); else localStorage.removeItem(CK); } catch (e) {} };
-const status: any = { on: false, msg: '', lastPush: 0, lastPull: 0, got: 0, err: '' };
+const status: any = { on: false, msg: '', lastPush: 0, lastPull: 0, got: 0, err: '', sent: '', other: '' };
+let fastUntil = 0;
 const subs = new Set<() => void>(); const tick = () => subs.forEach((f) => f());
 
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -64,11 +65,11 @@ const base = () => cfg.url.replace(/\/$/, '') + '/s/' + keys.id;
 
 export async function pushNow(force?: boolean) {
   if (!cfg || !keys) return 0;
-  const snap = buildSnapshot(); if (isEmpty(snap)) { status.msg = 'Nothing to send yet.'; tick(); return 0; }
+  const snap = buildSnapshot(); if (isEmpty(snap)) { status.sent = 'Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Guest lists (arrivals, in house, departures) do not sync.'; tick(); return 0; }
   const h = hash(snap); if (!force && h === lastHash) return 0;
   const r = await fetchT(base() + '/' + cfg.dev, { method: 'PUT', body: await seal(snap) });
   if (!r.ok) throw new Error('server ' + r.status);
-  lastHash = h; status.lastPush = Date.now(); status.err = ''; status.msg = 'Sent.'; tick(); return 1;
+  lastHash = h; status.lastPush = Date.now(); status.err = ''; status.sent = 'Sent: ' + snap.ci.length + ' check-ins, ' + snap.bill.length + ' billing, ' + (snap.credit.rows || []).length + ' credit rows, ' + Object.keys(snap.notes).length + ' rooms with notes, ' + snap.co.length + ' checkout rooms, ' + snap.rules.length + ' rules.'; tick(); return 1;
 }
 export async function pullNow() {
   if (!cfg || !keys) return 0; lastPullAt = Date.now();
@@ -81,7 +82,7 @@ export async function pullNow() {
     n += mergeCi(s.ci) + mergeBill(s.bill) + mergeCredit(s.credit) + mergeNotes(s.notes) + mergeRules(s.rules) + mergeReports(s.reports);
     if (Array.isArray(s.co) && s.co.length) { const before = remoteCo.rooms.join(','); remoteCo.rooms = s.co.slice(0, 200).map((x: any) => String(x).slice(0, 8)); remoteCo.at = Date.now(); if (before !== remoteCo.rooms.join(',')) { n++; window.dispatchEvent(new Event('hub-page')); } }
   }
-  status.lastPull = Date.now(); if (devs.length) { status.got = n; status.msg = n ? 'Received ' + n + ' update' + (n === 1 ? '' : 's') + ' from the other device.' : 'Nothing new from the other device.'; } else status.msg = 'Waiting for the other device.';
+  status.lastPull = Date.now(); status.other = devs.length ? 'Other device found.' : 'Other device not found yet (it appears within about a minute after it connects and has something to send).'; if (devs.length) { status.got = n; status.msg = n ? 'Received ' + n + ' update' + (n === 1 ? '' : 's') + ' from the other device.' : 'Nothing new from the other device.'; } else if (!status.msg.startsWith('Received')) status.msg = '';
   status.err = ''; if (n) suppress = Date.now() + 20000; tick(); return n;
 }
 const run = async (fn: any) => { if (busy) return; busy = true; try { await fn(); } catch (e) { status.err = /abort|Failed to fetch|NetworkError|Load failed/i.test(String(e)) ? 'No internet right now.' : 'Sync problem: ' + (e && e.message ? e.message : e); tick(); } busy = false; };
@@ -93,15 +94,16 @@ async function start() {
   keys = await derive(cfg.pass);
   if (!started) {
     started = true;
-    const pull = () => { if (!cfg || document.visibilityState === 'hidden' || Date.now() - lastPullAt < 15000) return; run(pullNow); };
+    const pull = () => { if (!cfg || document.visibilityState === 'hidden' || Date.now() - lastPullAt < 9000) return; run(pullNow); };
+    const tickPull = () => { if (!cfg) return; if (Date.now() < fastUntil || Date.now() - lastPullAt >= 60000) pull(); };
     window.addEventListener('hub-page', schedulePush); window.addEventListener('hub-teach', schedulePush);
-    document.addEventListener('visibilitychange', pull); window.addEventListener('focus', pull); setInterval(pull, 60000);
+    document.addEventListener('visibilitychange', pull); window.addEventListener('focus', pull); setInterval(tickPull, 10000);
   }
-  run(async () => { await pullNow(); await pushNow(); }); tick();
+  fastUntil = Date.now() + 120000; run(async () => { await pullNow(); await pushNow(); }); tick();
 }
 export async function connect(pass: string) { pass = String(pass || '').trim(); if (pass.length < 8) throw new Error('Use at least 8 characters.'); save({ url: DEFAULT_URL, pass, dev: '' }); lastHash = ''; await start(); }
 export function disconnect() { save(null); cfg = null; keys = null; status.on = false; status.msg = ''; clearTimeout(pushT); tick(); }
-export const syncNow = () => run(async () => { await pullNow(); await pushNow(true); });
+export const syncNow = () => { fastUntil = Date.now() + 120000; return run(async () => { await pullNow(); await pushNow(true); }); };
 if (typeof window !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start()); else setTimeout(() => start(), 0); }
 
 const ago = (t: number) => (t ? Math.max(0, Math.round((Date.now() - t) / 1000)) + 's ago' : 'not yet');
@@ -116,7 +118,8 @@ export function DeviceSync() {
       <div className="st-btns"><button onClick={() => { setMsg(''); connect(pass).catch((e) => setMsg(e.message)); }}>Connect</button></div>
       {msg && <p className="st-m">{msg}</p>}
     </> : <>
-      <p className="st-m">Connected. The other device must use the same passphrase. Last sent: {ago(status.lastPush)}. Last checked: {ago(status.lastPull)}. {status.msg}</p>
+      <p className="st-m">Connected. The other device must use the same passphrase. Last checked: {ago(status.lastPull)}.</p>
+      <p className="st-m">{status.sent || 'Nothing sent yet.'}</p><p className="st-m">{status.other} {status.msg}</p>
       {status.err && <p className="st-m">{status.err}</p>}
       <div className="st-btns"><button onClick={() => syncNow()}>Sync now</button><button onClick={() => disconnect()}>Disconnect</button></div>
       <p className="st-m">Data only arrives after the other device has sent it, so keep the Hub open on the desktop with the extension feeding it. Received data follows the same 3-day expiry and the Clear saved names button.</p>
