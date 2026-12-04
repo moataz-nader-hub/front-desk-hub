@@ -151,25 +151,12 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const evs = Object.values(evStore.rows).filter((r) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now()); }).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
   const conf = evs.filter((e) => e.confirmed).length;
   const known = (v) => v !== undefined && v !== null && v !== '';
-  const cards = [];
+  // Shared chart data for the desktop dashboard; the mobile dashboard
+  // renders its own compact summary from the same source values.
   const arrH = hourBucketT(arrT, (r) => r.arrTime);
-  if (arrT.length) cards.push({ t: 'Arrivals today', n: arrT.length, b: checkedIn + ' checked in', tone: 'ok', chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null });
-  if (ik.n) { const vip = known(s.occVip) ? +s.occVip : null;
-    cards.push({ t: 'In house', n: ik.n, b: 'rooms occupied' + (vip !== null ? ' · ' + vip + ' VIP' : ''), tone: 'info', chart: vip !== null && vip <= ik.n ? <OvMiniDonut segs={[{ label: 'VIP', n: vip, color: OV_COL.teal }, { label: 'Other', n: ik.n - vip, color: OV_COL.info }]} /> : null }); }
   const depH = hourBucketT(depT, (r) => r.depTime);
-  if (depT.length) cards.push({ t: 'Departures today', n: depT.length, b: known(s.depTot) ? s.depTot + ' total in OPERA' : 'in the saved list', tone: 'warn', chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null });
-  const ciH = hourBucket(evs, (e) => e.at);
-  if (s.ci) cards.push({ t: 'Your check-ins today', n: s.ci, b: conf + ' confirmed', tone: 'ok', chart: ciH.length > 1 ? <OvMiniBars points={ciH} color={OV_COL.info} /> : null });
-  if (s.upN) cards.push({ t: 'Upsells today', n: s.upN, b: s.upAmt !== null ? 'AED ' + s.upAmt.toLocaleString('en-US') : 'amounts not verified', tone: 'teal' });
-  if (s.todoTot) cards.push({ t: 'To do open', n: s.todoTot - s.todoDone, b: 'done ' + s.todoDone + ' of ' + s.todoTot, tone: 'info' });
   // Room availability bar: only the parts the Hub really knows.
   const res = arrT.filter((r) => r.room && !inH(r)).length;
-  const avail = [];
-  if (ik.n) avail.push({ label: 'Occupied', n: ik.n, color: OV_COL.warn });
-  if (res) avail.push({ label: 'Reserved', n: res, color: '#e8c07d' });
-  if (s.haveSt && s.dty) avail.push({ label: 'Not ready', n: s.dty, color: OV_COL.bad });
-  if (s.haveSt && (s.ins || s.cln)) avail.push({ label: 'Ready', n: s.ins + s.cln, color: OV_COL.ok });
-  const availTot = avail.reduce((a, x) => a + x.n, 0);
   // Arrivals by day, from the reports saved on this device.
   const dayCounts = daysOf(st, 'A').map((d) => ({ d, n: st.A.filter((r) => r.arr === d).length }));
   // Quick access tiles.
@@ -224,7 +211,6 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     { label: 'Not ready', n: notReady, color: OV_COL.bad },
   ];
   const availQTot = availQ.reduce((a, x) => a + (x.n || 0), 0);
-  const purposeTot = purposes.reduce((a, x) => a + x[1], 0);
   // Phone home (mock design): navy hero with today's counts, gold quick
   // actions, shift overview card. Same real numbers as the desktop panel.
   const hr = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date());
