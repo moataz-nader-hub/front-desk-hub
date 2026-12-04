@@ -95,18 +95,18 @@ function Status({ label, res, text }) {
 
 function Drop({ onFiles, busy, loaded }) {
   const [over, setOver] = useState(false);
-  const take = (list) => { const fs = [...(list || [])]; if (fs.length) onFiles(fs); };
-  const pick = <label className="file-button hub-pick" data-variant="primary" data-compact="true">{loaded ? 'Choose files' : 'Upload'}
-    <input type="file" multiple accept=".pdf,.xlsx,.xlsm,.csv,.txt" aria-label="Choose report files" onChange={(e) => { const l = e.target.files; take(l); e.target.value = ''; }} />
+  const take = (list) => { if (busy) return; const fs = [...(list || [])]; if (fs.length) onFiles(fs); };
+  const pick = <label className="file-button hub-pick" data-variant="primary" data-compact="true" aria-disabled={busy}>{busy ? 'Reading…' : loaded ? 'Choose files' : 'Upload'}
+    <input type="file" multiple accept=".pdf,.xlsx,.xlsm,.csv,.txt" aria-label="Choose report files" disabled={busy} onChange={(e) => { const l = e.target.files; take(l); e.target.value = ''; }} />
   </label>;
-  const drag = { onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files); } };
-  if (!loaded) return <div className={'hub-drop' + (over ? ' is-over' : '')} {...drag}>
+  const drag = { onDragOver: (e) => { e.preventDefault(); if (!busy) setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); if (!busy) take(e.dataTransfer && e.dataTransfer.files); } };
+  if (!loaded) return <div className={'hub-drop' + (over && !busy ? ' is-over' : '')} aria-busy={busy} {...drag}>
     <div className="hub-drop-ico"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4l4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
     <div className="hub-drop-tx"><div className="hub-drop-title">{busy ? 'Reading…' : 'Import PDF / Excel report'}</div>
     <div className="hub-meta">Upload guest list or bookings to update today. Everything is read in this page, nothing is uploaded.</div></div>
     {pick}
   </div>;
-  return <div className={'hub-drop is-compact' + (over ? ' is-over' : '')} {...drag}>
+  return <div className={'hub-drop is-compact' + (over && !busy ? ' is-over' : '')} aria-busy={busy} {...drag}>
     <div className="hub-drop-title">{busy ? 'Reading…' : 'Drop more reports'}</div>
     {pick}
   </div>;
@@ -902,6 +902,7 @@ export function HubApp() {
   const [hist, setHist] = useState([]); const [mem, setMem] = useState([]); const [imm, setImm] = useState(null);
   const [pasted, setPasted] = useState('');
   const [items, setItems] = useState([]); const [busy, setBusy] = useState(false); const [prog, setProg] = useState('');
+  const importLock = useRef(false);
   const [extra, setExtra] = useState({ A: null, D: null }); const [incoming, setIncoming] = useState(null);
   useEffect(() => { if (at) setExtra((e) => (e.A ? { ...e, A: null } : e)); }, [at]); useEffect(() => { if (dt) setExtra((e) => (e.D ? { ...e, D: null } : e)); }, [dt]);
   const arP = useMemo(() => { const p = parseReport(at, 'A'); return extra.A ? { ...p, recs: extra.A } : p; }, [at, extra.A]); const drP = useMemo(() => { const p = parseReport(dt, 'D'); return extra.D ? { ...p, recs: extra.D } : p; }, [dt, extra.D]);
@@ -970,7 +971,8 @@ export function HubApp() {
     setItems((old) => [...out, ...old].slice(0, 12)); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
   };
   const onFiles = async (files) => {
-    setBusy(true); globalThis.__hubProg = setProg; const out = []; let go = ''; let hasLog = false;
+    if (importLock.current || !files || !files.length) return;
+    importLock.current = true; setBusy(true); globalThis.__hubProg = setProg; const out = []; let go = ''; let hasLog = false;
     out.push({ name: `${files.length} file${files.length === 1 ? '' : 's'} received`, label: files.map((f) => `${f.name} (${Math.round(f.size / 1024)} KB)`).join(', ') });
     for (const f of files) {
       try {
@@ -981,7 +983,8 @@ export function HubApp() {
     }
     if (hasLog) go = out.some((o) => /^Arrivals report/.test(o.label || '')) && !out.some((o) => /^OPERA in-house/.test(o.label || '')) ? 'Sheet' : 'Payments';
     if (!out.length) out.push({ name: 'No files', error: 'The browser gave no files. Try "Choose files" instead of dragging.' });
-    setItems((old) => [...out, ...old].slice(0, 12)); setBusy(false); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
+    setItems((old) => [...out, ...old].slice(0, 12)); if (go) { setTab(go); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
+    importLock.current = false; setBusy(false);
   };
   const fact = [all.length && `${ar.recs.length} arrivals, ${dr.recs.length} departures`, td && 'transaction report', roomsRes && 'room count', checkin && 'check-in log'].filter(Boolean).join(' · ') || 'Nothing loaded yet';
   const ICON = { Home: '\u2302', Accor: '\u2605', Guests: '\u263A', Shift: '\u25F7', Checks: '\u2713', Sheets: '\u25A4', Tools: '\u21C4' };
