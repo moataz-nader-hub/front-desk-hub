@@ -16550,6 +16550,47 @@ Error generating stack: ` + i.message + `
     const by = UP_HOW.map((h) => [h, a.filter((x4) => x4.how === h).length]).filter((x4) => x4[1] > 0).map((x4) => x4[1] + " " + String(x4[0]).toLowerCase()).join(", ");
     return "- Upsells: " + a.length + " sold, AED " + tot + " (" + by + ")";
   }
+  var USK = "hub.upsugg.v1";
+  function sgLoad() {
+    try {
+      const a = JSON.parse(localStorage.getItem(USK) || "[]");
+      const cut2 = Date.now() - 14 * 864e5;
+      return (Array.isArray(a) ? a : []).filter((x4) => x4 && typeof x4.id === "string" && x4.at > cut2).slice(0, 400);
+    } catch (e6) {
+      return [];
+    }
+  }
+  function sgSave(a) {
+    try {
+      localStorage.setItem(USK, JSON.stringify(a.slice(0, 400)));
+    } catch (e6) {
+    }
+  }
+  var SG_KIND = { product_added: "Product added", fixed_rate: "Fixed rate / charge", extension: "Stay extended", alert_offer: "Offer in alerts", created: "Reservation created", created_by: "Reservation created", updated_by: "Reservation updated" };
+  var SG_HOW = { product_added: "Fixed charge", fixed_rate: "Fixed charge", extension: "Extension", alert_offer: "Offer in alerts", created: "Created reservation", created_by: "Created reservation", updated_by: "Fixed charge" };
+  function acceptUpsell(p) {
+    if (!p || p.v !== 1 || !Array.isArray(p.events)) return false;
+    const room = String(p.roomNumber == null ? "" : p.roomNumber).replace(/\D/g, "").padStart(4, "0").slice(-4);
+    if (!/^\d{4}$/.test(room) || isPM(room)) return true;
+    const cur = sgLoad();
+    const have = new Set(cur.map((x4) => x4.id));
+    let n6 = 0;
+    const cl = (v, m) => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, m);
+    p.events.slice(0, 60).forEach((e6) => {
+      if (!e6 || !SG_KIND[e6.kind]) return;
+      const item = cl(e6.product || e6.offer || "", 60);
+      const id2 = [room, e6.kind, cl(e6.date, 12), cl(e6.time, 8), cl(e6.user, 40), item, cl(e6.nightsTo, 4)].join("|");
+      if (have.has(id2)) return;
+      have.add(id2);
+      n6++;
+      cur.unshift({ id: id2, room, kind: e6.kind, user: cl(e6.user, 40), mine: !!e6.mine, date: cl(e6.date, 12), time: cl(e6.time, 8), item, nf: cl(e6.nightsFrom, 4), nt: cl(e6.nightsTo, 4), st: "new", at: Date.now() });
+    });
+    if (n6) {
+      sgSave(cur);
+      window.dispatchEvent(new Event("hub-page"));
+    }
+    return true;
+  }
   function UpsellView({ go: go2 }) {
     const [, bump] = (0, import_react6.useState)(0);
     const [room, setRoom] = (0, import_react6.useState)("");
@@ -16621,6 +16662,60 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Upsell sheet" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "By room number. No guest names. Kept on this device for 14 days." }),
+      (() => {
+        const ns2 = sgLoad().filter((x4) => x4.st === "new");
+        if (!ns2.length) return null;
+        const rooms = Array.from(new Set(ns2.map((x4) => x4.room))).sort();
+        const setSt = (id2, st4, extra) => {
+          const cur = sgLoad().map((x4) => x4.id === id2 ? { ...x4, st: st4 } : x4);
+          sgSave(cur);
+          if (extra) upSave([extra, ...upLoad()]);
+          bump((n6) => n6 + 1);
+        };
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+            "Suggestions from OPERA \xB7 ",
+            ns2.length
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Read from the Changes Log you opened. Staff user codes only. Check the amount, then add or dismiss." }),
+          rooms.map((rm4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { borderTop: "1px solid #dde", paddingTop: 6, marginTop: 6 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { fontWeight: 800, color: "#13203a" }, children: [
+              "Room ",
+              rm4
+            ] }),
+            ns2.filter((x4) => x4.room === rm4).map((x4) => {
+              const amtId = "sg" + x4.id;
+              const label2 = (SG_KIND[x4.kind] || x4.kind) + (x4.item ? ": " + x4.item : "") + (x4.kind === "extension" && (x4.nf || x4.nt) ? " (nights " + (x4.nf || "?") + " to " + (x4.nt || "?") + ")" : "");
+              const who2 = x4.kind === "created" || x4.kind === "created_by" ? "Created by " : x4.kind === "alert_offer" ? "Offered by " : "Done by ";
+              return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { color: "#13203a", fontSize: 13, margin: "6px 0" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: label2 }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-m", children: [
+                  who2,
+                  x4.user || "-",
+                  x4.mine ? " (you)" : "",
+                  " \xB7 ",
+                  x4.date,
+                  " ",
+                  x4.time
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", gap: 6, marginTop: 4 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { id: amtId, className: "op-in", inputMode: "decimal", placeholder: "AED", style: { width: 80 } }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => {
+                    const v = document.getElementById(amtId).value;
+                    const a = Math.round(parseFloat(v));
+                    if (isNaN(a) || a < 0) {
+                      setMsg("Enter the amount in AED first.");
+                      return;
+                    }
+                    setSt(x4.id, "added", { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), day: day3, room: x4.room, item: label2.slice(0, 60), amt: a, how: SG_HOW[x4.kind] || "Fixed charge", note: (who2 + (x4.user || "-") + (x4.mine ? " (you)" : "")).slice(0, 120) });
+                  }, children: "Add to sheet" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => setSt(x4.id, "dismissed"), children: "Dismiss" })
+                ] })
+              ] }, x4.id);
+            })
+          ] }, rm4))
+        ] });
+      })(),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Add an upsell" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", inputMode: "numeric", placeholder: "Room number", value: room, onChange: (e6) => setRoom(e6.target.value.replace(/\D/g, "").slice(0, 4)), style: { width: "100%", marginBottom: 6 } }),
@@ -17207,7 +17302,7 @@ Error generating stack: ` + i.message + `
         const ty = d.payload.type;
         takeClicks(d.payload);
         takeEnroll(d.payload);
-        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : false;
+        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : ty === "opera-upsell" ? acceptUpsell(d.payload) : false;
         if (good) {
           window.__opGot = true;
           requestAnimationFrame(() => requestAnimationFrame(() => {
