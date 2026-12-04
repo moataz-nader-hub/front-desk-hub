@@ -512,3 +512,19 @@ body{--ds-page:#121826;--ds-raised:#192133;--ds-ink:#eef1f8;--ds-ink-2:#a9b2c6;-
 .hubx .tr-models{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:600 13px "Nunito",system-ui,Roboto,sans-serif;color:#a9b2c6}
 .hubx .tr-out{border-radius:14px;background:#2b2517;border:1px solid #2b2517;padding:12px;font:600 15px/1.55 "Nunito",system-ui,Roboto,sans-serif;color:#eef1f8;white-space:pre-wrap}
 .hubx .tr-note{margin:0;font:600 13.5px/1.5 "Nunito",system-ui,Roboto,sans-serif;color:#a9b2c6}
+
+
+/* Front Desk Hub responsive and keyboard-accessibility refinement */
+.hubx :focus-visible{outline:2px solid #e8c07d!important;outline-offset:3px}
+@media(max-width:640px){
+  .hubx{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .hubx .hub-drop:not(.is-compact){flex-wrap:wrap;align-items:flex-start;padding:14px!important}
+  .hubx .hub-drop-tx{flex:1 1 calc(100% - 58px);min-width:0}
+  .hubx .hub-drop:not(.is-compact) .file-button{margin-left:56px;flex:0 0 auto}
+  .hubx .hub-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hubx table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .hubx input,.hubx select,.hubx textarea,.hubx button{max-width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .hubx *, .hubx *::before, .hubx *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
