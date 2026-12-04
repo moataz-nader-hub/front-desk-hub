@@ -305,6 +305,7 @@ const ASKK = 'hub.ask.v1', ASK_URL = 'https://script.google.com/macros/s/AKfycby
 function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) || 'null'); if (o && Array.isArray(o.m)) { o.m = o.m.filter((x: any) => Date.now() - x.at < 3 * 864e5); return o; } } catch (e) { } return { code: '', since: 0, m: [], seen: 0 }; }
 function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
 export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
+export function openAsk() { lastKind = 'ask'; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
 function AskView({ go }: { go: (k: string) => void }) {
   const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const upd = (n: any) => { askSave(n); setO(n); };

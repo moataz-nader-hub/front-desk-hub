@@ -16128,6 +16128,11 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   }
+  function openAsk() {
+    lastKind = "ask";
+    nav(0);
+    setTimeout(() => window.dispatchEvent(new Event("hub-page")), 60);
+  }
   function AskView({ go: go2 }) {
     const [o, setO] = (0, import_react6.useState)(askLoad());
     const [txt4, setTxt] = (0, import_react6.useState)("");
@@ -40985,6 +40990,10 @@ This typically indicates that your device does not have a healthy Internet conne
       return a;
     }) } : m));
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("button", { type: "button", className: "sai-fab sai-ask", "aria-label": "Ask assistant", onClick: () => openAsk(), children: [
+        "Ask",
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { children: "assistant" })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "sai-fab", "aria-label": "Open Shoghli AI", onClick: () => setOpen(!open2), children: open2 ? "\xD7" : "AI" }),
       open2 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "sai-panel", role: "dialog", "aria-label": "Shoghli AI", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "sai-h", children: [

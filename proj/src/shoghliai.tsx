@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { lists } from './opera';
+import { lists, openAsk } from './opera';
 import { answer } from './chatai';
 import { teach, addRule, removeRule, clearRules } from './teach';
 import { noteStore } from './roomnotes';
@@ -101,6 +101,7 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
   };
   const doAct = (mid: number, i: number) => setMsgs((o) => o.map((m) => (m.id === mid ? { ...m, acts: m.acts.map((a: any, j: number) => { if (j === i && a.st === 'ask') { try { a.run(); } catch (e) {} return { ...a, st: 'done' }; } return a; }) } : m)));
   return <>
+    <button type="button" className="sai-fab sai-ask" aria-label="Ask assistant" onClick={() => openAsk()}>Ask<small>assistant</small></button>
     <button type="button" className="sai-fab" aria-label="Open Shoghli AI" onClick={() => setOpen(!open)}>{open ? '×' : 'AI'}</button>
     {open ? <div className="sai-panel" role="dialog" aria-label="Shoghli AI">
       <div className="sai-h"><div><b>Shoghli AI</b><small className="sai-st">{key.trim() && !realDataLoaded() ? 'Gemini connected (demo data only)' : key.trim() ? 'Offline (Gemini blocked: real data)' : 'Offline assistant'}</small></div><button type="button" className="sai-clear" onClick={() => setMsgs([{ who: 'bot', text: GREET }])} disabled={busy}>New chat</button></div>

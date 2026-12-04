@@ -435,3 +435,6 @@ body:not([data-look=normal])[data-look] .shg-hub{background:none!important}
 
 .d-todo{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #1d2a47;font-size:14px}.d-todo input{width:20px;height:20px;accent-color:#c9a14a}.d-todo small{margin-left:auto;color:#9aa7c4}.d-card .d-todo{border-top-color:#d9deea}.d-card .d-todo small{color:#5a6480}
 .d-card .d-todo b{color:#141b2e}.d-todo b{color:#f3efe4}.d-todo input{flex:none}
+
+.sai-ask{right:86px;width:auto;height:58px;border-radius:29px;padding:0 16px;font-size:15px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center}.sai-ask small{font-size:10px;font-weight:600;opacity:.85}
+body[data-covered] .sai-ask{display:none!important}

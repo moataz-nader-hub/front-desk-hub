@@ -5645,3 +5645,24 @@ body:not([data-look=normal])[data-look] .shg-hub {
 .d-todo input {
   flex: none;
 }
+.sai-ask {
+  right: 86px;
+  width: auto;
+  height: 58px;
+  border-radius: 29px;
+  padding: 0 16px;
+  font-size: 15px;
+  line-height: 1.05;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.sai-ask small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: .85;
+}
+body[data-covered] .sai-ask {
+  display: none !important;
+}
