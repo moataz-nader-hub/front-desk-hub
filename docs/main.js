@@ -15644,6 +15644,48 @@ Error generating stack: ` + i.message + `
   var NKEY = "hub.names.v1";
   var NDAYS = 3;
   var clickStore = { items: [] };
+  var ENK = "hub.enroll.v1";
+  var dubaiDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date(t));
+  var dubaiHM = (t) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+  function enrollTimes() {
+    try {
+      const o = JSON.parse(localStorage.getItem(ENK) || "null");
+      if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x4) => typeof x4 === "string" && /^\d{2}:\d{2}$/.test(x4)).slice(0, 300);
+    } catch (e6) {
+    }
+    return [];
+  }
+  function addEnrolls(times) {
+    try {
+      const set = new Set(enrollTimes());
+      times.forEach((x4) => {
+        if (/^\d{2}:\d{2}$/.test(x4)) set.add(x4);
+      });
+      localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) }));
+    } catch (e6) {
+    }
+  }
+  function takeEnroll(p) {
+    try {
+      const e6 = p && p.enrollLog;
+      if (e6 && typeof e6 === "object" && e6.type === "opera-enroll-log" && Array.isArray(e6.times)) addEnrolls(e6.times.slice(0, 300).map((x4) => sstr(x4, 5)));
+    } catch (x4) {
+    }
+  }
+  function noteEnrolls(items) {
+    try {
+      const today3 = dubaiDay(Date.now());
+      const out = [];
+      (items || []).forEach((c) => {
+        if (c && c.label === "enroll-save") {
+          const t = typeof c.at === "number" ? c.at : Date.parse(c.at || "");
+          if (!isNaN(t) && dubaiDay(t) === today3) out.push(dubaiHM(t));
+        }
+      });
+      if (out.length) addEnrolls(out);
+    } catch (e6) {
+    }
+  }
   function takeClicks(p) {
     try {
       const e6 = p && p.ext;
@@ -15654,6 +15696,7 @@ Error generating stack: ` + i.message + `
       if (p && Array.isArray(p.clicks)) {
         clickStore.items = p.clicks.slice(-100).filter((c) => c && typeof c === "object").map((c) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === "number" ? c.at : sstr(c.at, 30) }));
         if (typeof clickStore.count !== "number") clickStore.count = clickStore.items.length;
+        noteEnrolls(clickStore.items);
       } else return;
       persistNames();
     } catch (x4) {
@@ -16046,6 +16089,21 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "To do" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow." }),
+      (() => {
+        const et2 = enrollTimes();
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+            "Done today: ",
+            et2.length,
+            " enrollment",
+            et2.length === 1 ? "" : "s"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+            et2.length ? et2.join(", ") + ". " : "",
+            "Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names."
+          ] })
+        ] });
+      })(),
       !gs.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here." }) : gs.map((x4) => {
         const n6 = x4.items.filter((i) => !done.has(i.key)).length;
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
@@ -16061,8 +16119,7 @@ Error generating stack: ` + i.message + `
             i.note ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: i.note }) : null
           ] }, i.key))
         ] }, x4.id);
-      }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Enrollments done today are not counted yet: that needs the OPERA User Activity Log read." })
+      })
     ] });
   }
   var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
@@ -16424,6 +16481,7 @@ Error generating stack: ` + i.message + `
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
         takeClicks(d.payload);
+        takeEnroll(d.payload);
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : false;
         if (good) {
           window.__opGot = true;

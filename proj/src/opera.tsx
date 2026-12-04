@@ -133,7 +133,17 @@ const listWarn: any = {}; const listExt: any = {};
 const listCols: any = {};
 const NKEY = 'hub.names.v1'; const NDAYS = 3;
 const clickStore: { items: any[]; on?: boolean; count?: number } = { items: [] };
-function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; } else return; persistNames(); } catch (x) {} }
+
+// Enrollments done today: counted from the extension click log ("enroll-save" entries), times only, deduped by time, one Dubai day at a time.
+const ENK = 'hub.enroll.v1';
+const dubaiDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(t));
+const dubaiHM = (t: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+function enrollTimes(): string[] { try { const o = JSON.parse(localStorage.getItem(ENK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x: any) => typeof x === 'string' && /^\d{2}:\d{2}$/.test(x)).slice(0, 300); } catch (e) {} return []; }
+function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollTimes()); times.forEach((x) => { if (/^\d{2}:\d{2}$/.test(x)) set.add(x); }); localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) })); } catch (e) {} }
+// Preferred source: payload.enrollLog from the extension (v1.13.20+). Fallback: enroll-save entries in the click log.
+function takeEnroll(p: any) { try { const e = p && p.enrollLog; if (e && typeof e === 'object' && e.type === 'opera-enroll-log' && Array.isArray(e.times)) addEnrolls(e.times.slice(0, 300).map((x: any) => sstr(x, 5))); } catch (x) {} }
+function noteEnrolls(items: any[]) { try { const today = dubaiDay(Date.now()); const out: string[] = []; (items || []).forEach((c: any) => { if (c && c.label === 'enroll-save') { const t = typeof c.at === 'number' ? c.at : Date.parse(c.at || ''); if (!isNaN(t) && dubaiDay(t) === today) out.push(dubaiHM(t)); } }); if (out.length) addEnrolls(out); } catch (e) {} }
+function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
 import { acceptCheckin, clearCiEvents } from './cievents';
@@ -276,8 +286,8 @@ function TodoView({ go }: { go: (k: string) => void }) {
   const tick = (k: string) => { const s = tdDone(); if (s.has(k)) s.delete(k); else s.add(k); tdSave(s); bump((n) => n + 1); };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
+    {(() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
-    <p className="st-m">Enrollments done today are not counted yet: that needs the OPERA User Activity Log read.</p>
   </section>;
 }
 
@@ -431,7 +441,7 @@ export function startOperaReceiver() {
     // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
     const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
     if (ok && d.payload && typeof d.payload === 'object') {
-      const ty = d.payload.type; takeClicks(d.payload);
+      const ty = d.payload.type; takeClicks(d.payload); takeEnroll(d.payload);
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : false;
       if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
