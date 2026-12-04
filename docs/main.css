@@ -5756,8 +5756,8 @@ body[data-look=modern] .d-sec button.d-mk {
   color: #fff;
 }
 body[data-look=modern] .d-chips i {
-  background: #fff4e5;
-  color: #8a5200;
+  background: #fff4e5 !important;
+  color: #8a5200 !important;
 }
 body[data-look=modern] .d-chips i.sp {
   background: #e7f0fb;
