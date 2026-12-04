@@ -16199,11 +16199,11 @@ Error generating stack: ` + i.message + `
     const pend = (A && A.rows ? A.rows : arr).filter((r) => !r.ciBy);
     const prep = pend.filter((r) => {
       const f = flagsOf(r);
-      return f.vip || f.early || r.specials || r.specialRequests;
+      return f.vip || f.early || f.burn || r.specials || r.specialRequests;
     });
-    if (prep.length) g.push({ id: "prep", title: "Arrivals to prepare", hint: "VIP, early check-in or special requests.", items: prep.map((r) => {
+    if (prep.length) g.push({ id: "prep", title: "Arrivals to prepare", hint: "VIP, early check-in, burn points or special requests.", items: prep.map((r) => {
       const f = flagsOf(r);
-      return { key: "pr" + rn0(r.room || r.conf), room: String(r.room || ""), note: [f.vip ? "VIP" : "", f.early ? "early" : "", r.specials || r.specialRequests ? "request" : ""].filter(Boolean).join(", ") };
+      return { key: "pr" + rn0(r.room || r.conf), room: String(r.room || ""), note: [f.burn ? "BURN POINTS" : "", f.vip ? "VIP" : "", f.early ? "early" : "", r.specials || r.specialRequests ? "request" : ""].filter(Boolean).join(", ") };
     }) });
     const rs2 = (r) => String(r.roomStatus || "").trim();
     const withRoom = pend.filter((r) => r.room);
@@ -16517,7 +16517,7 @@ Error generating stack: ` + i.message + `
         return { c: String(r.conf || "").replace(/\D/g, "").slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === "number" ? r.balanceNum : void 0, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === "number" || typeof r.nights === "string" ? sstr(r.nights, 4) : "", et: (() => {
           const t = emailType(r);
           return t === "real" ? "r" : t === "relay" ? "x" : t === "none" ? "n" : "";
-        })(), m: /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim()) ? 2 : String(r.membership || "").trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || "VIP" : "", sp: sp2, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 };
+        })(), m: /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim()) ? 2 : String(r.membership || "").trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || "VIP" : "", sp: sp2, bp: f.burn ? 1 : 0, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 };
       }) };
     });
     return out;
@@ -16540,7 +16540,7 @@ Error generating stack: ` + i.message + `
         const ra2 = Number(R6.at) || 0;
         const loc = lists[lt3];
         if (loc && (loc.remote ? (loc.rat || 0) >= ra2 : (loc.at || 0) >= ra2)) return;
-        const rows = R6.rows.slice(0, 700).filter((x4) => x4 && typeof x4 === "object" && !isPM(x4.r)).map((x4) => ({ conf: sstr(x4.c, 20), key: "", rateIcon: false, name: "", room: sstr(x4.r, 8), roomStatus: sstr(x4.rs, 20), adults: Number(x4.a) || 0, children: Number(x4.h) || 0, balance: sstr(x4.b, 20), balanceNum: typeof x4.bn === "number" ? x4.bn : void 0, rate: sstr(x4.rt, 20), etd: sstr(x4.e, 8), nights: x4.n === "" || x4.n == null ? void 0 : sstr(x4.n, 4), emailType: x4.et === "r" ? "real" : x4.et === "x" ? "relay" : x4.et === "n" ? "none" : void 0, membership: x4.m === 2 ? "ID" : x4.m ? "member" : "", vip: sstr(x4.v, 12), specials: sstr(x4.sp, 80), checkedIn: x4.ci ? true : void 0, status: sstr(x4.st, 30), arrival: sstr(x4.ar, 20), departure: sstr(x4.dp, 20), roomType: sstr(x4.rtp, 12), overLimit: x4.ol ? true : void 0, company: "", source: "" }));
+        const rows = R6.rows.slice(0, 700).filter((x4) => x4 && typeof x4 === "object" && !isPM(x4.r)).map((x4) => ({ conf: sstr(x4.c, 20), key: "", rateIcon: false, name: "", room: sstr(x4.r, 8), roomStatus: sstr(x4.rs, 20), adults: Number(x4.a) || 0, children: Number(x4.h) || 0, balance: sstr(x4.b, 20), balanceNum: typeof x4.bn === "number" ? x4.bn : void 0, rate: sstr(x4.rt, 20), etd: sstr(x4.e, 8), nights: x4.n === "" || x4.n == null ? void 0 : sstr(x4.n, 4), emailType: x4.et === "r" ? "real" : x4.et === "x" ? "relay" : x4.et === "n" ? "none" : void 0, membership: x4.m === 2 ? "ID" : x4.m ? "member" : "", vip: sstr(x4.v, 12), specials: sstr(x4.sp, 80), burnPoints: x4.bp ? true : void 0, checkedIn: x4.ci ? true : void 0, status: sstr(x4.st, 30), arrival: sstr(x4.ar, 20), departure: sstr(x4.dp, 20), roomType: sstr(x4.rtp, 12), overLimit: x4.ol ? true : void 0, company: "", source: "" }));
         if (!rows.length) return;
         const total = Number(R6.total) || rows.length;
         pendingList = { refresh: true, rates: null, listType: lt3, todayGuess: "", rows, rowsRead: rows.length, totalResults: total, read: { n: rows.length, m: total, complete: rows.length >= total } };
@@ -17663,11 +17663,11 @@ Error generating stack: ` + i.message + `
   };
   var flagsOf = (x4) => {
     const t = [x4.specials, x4.status, x4.resType].filter(Boolean).join(" ");
-    return { early: /early\s*(check|c\/?i|arriv)/i.test(t), late: /late\s*(check|c\/?o|dep)/i.test(t), noShow: /no[\s-]?show/i.test(t), vip: !!x4.vip && !/^(0|no|none|-)$/i.test(x4.vip), req: !!x4.specials };
+    return { early: /early\s*(check|c\/?i|arriv)/i.test(t), late: /late\s*(check|c\/?o|dep)/i.test(t), noShow: /no[\s-]?show/i.test(t), burn: x4.burnPoints === true || /burn\s*-?\s*points?/i.test([x4.specials, x4.specialRequests, x4.notes, x4.comments].filter(Boolean).join(" ")), vip: !!x4.vip && !/^(0|no|none|-)$/i.test(x4.vip), req: !!x4.specials };
   };
   var anyFlag = (x4) => {
     const f = flagsOf(x4);
-    return f.early || f.late || f.noShow || f.vip || f.req;
+    return f.early || f.late || f.noShow || f.vip || f.req || f.burn;
   };
   var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag };
   var roomsOf = (rows, n6 = 4) => rows.slice(0, n6).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n6 ? " +" + (rows.length - n6) : "");
@@ -17678,7 +17678,8 @@ Error generating stack: ` + i.message + `
     if (f.early) c.push("Early check-in");
     if (f.late) c.push("Late check-out");
     if (f.noShow) c.push("No-show");
-    const sp2 = x4.specials && !(f.early || f.late || f.noShow) ? String(x4.specials).slice(0, 60) : "";
+    if (f.burn) c.push("Burn points");
+    const sp2 = x4.specials && !(f.early || f.late || f.noShow || f.burn) ? String(x4.specials).slice(0, 60) : "";
     const via = [x4.source && "Via " + x4.source, x4.rateCode && "Rate code " + x4.rateCode, x4.agent && "Agent " + x4.agent].filter(Boolean);
     return c.length || sp2 || via.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-chips", children: [
       c.map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { children: t }, t)),
@@ -18091,6 +18092,8 @@ Error generating stack: ` + i.message + `
       const f = flagsOf(x4);
       return f.early || f.late;
     });
+    const bpRows = arr.filter((x4) => flagsOf(x4).burn);
+    if (bpRows.length) acts.push({ c: "y", t: "Burn points", s: bpRows.slice(0, 4).map(lab3).join(", "), n: bpRows.length, to: "arrivals", f: "flag" });
     if (nsRows.length) acts.push({ c: "r", t: "No-shows", s: nsRows.slice(0, 4).map(lab3).join(", "), n: nsRows.length, to: "arrivals", f: "flag" });
     if (elRows.length) acts.push({ c: "y", t: "Early check-in and late check-out", s: elRows.slice(0, 4).map(lab3).join(", "), n: elRows.length, to: arr.some((x4) => flagsOf(x4).early || flagsOf(x4).late) ? "arrivals" : "departures", f: "flag" });
     if (vipRows.length) acts.push({ c: "b", t: "VIP arrivals", s: vipRows.slice(0, 4).map(lab3).join(", "), n: vipRows.length, to: "arrivals", f: "flag" });
