@@ -7400,3 +7400,29 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 .hub-pick[aria-disabled="true"] { opacity: .58; cursor: wait; }
 .hub-pick[aria-disabled="true"] input { cursor: wait; }
 .hub-drop[aria-busy="true"] { cursor: progress; }
+
+
+/* Design pass: one consistent navy + blue system, with clearer desktop spacing. */
+.shg-wrap{--card:#111d30;--ink:#edf4ff;--ink2:#b8c7df;--ink3:#8498b8;--line:#263a59;--fill:#172943;--pri:#4f8fff;--pri2:#1b355a;--ok:#55d6a0;--ok2:#12372f;--warn:#f3b45e;--warn2:#3b2d1c}
+.hubx{--bg:#0b1424;--card:#111d30;--ink:#edf4ff;--ink2:#b8c7df;--ink3:#8498b8;--line:#263a59;--fill:#172943;--pri:#4f8fff;--pri2:#1b355a;--ok:#55d6a0;--warn:#f3b45e}
+.shg-top .lg{background:linear-gradient(135deg,#4f8fff,#2458a6)}
+.shg-bar button[aria-pressed="true"]{background:#1b355a;color:#fff}
+.shg-hub main.file-card,html body .shg-hub main.file-card{max-width:1120px}
+.hubx{max-width:1040px}
+.shg-hub .hub-head{background:linear-gradient(120deg,#173b69,#245aa0)}
+.shg-hub .hub-g[aria-current=page],.hubx .hub-g[aria-current=page]{background:#245aa0!important;border-color:#3979d4!important;color:#fff!important}
+.shg-hub .hub-pages button[aria-current=page],.hubx .hub-pages button[aria-current=page]{background:#1b355a!important;border-color:#3979d4!important;color:#dceaff!important}
+.hubx .hub-g-accor[aria-current=page]{background:#245aa0!important;border-color:#3979d4!important}
+.hubx .hub-drop:not(.is-compact) .file-button,.hubx .hub-pick{background:#245aa0!important;border-color:#3979d4!important;color:#fff!important}
+.hubx .hub-stats .s1,.hubx .hub-stats .s2{background:#1b2b45;border-color:#2a4163}
+.hubx .hub-st-pill.k-dep,.hubx .hub-st-pill.k-book{background:#253650;color:#c9d9f3}
+.hubx .hub-count.has{background:#1b355a;color:#dceaff}
+.hubx .hub-pill{background:#1b355a;color:#dceaff}
+.hubx .hub-fold{border-left-color:#4f8fff}
+.hubx .hub-fold[data-k="long"]{border-left-color:#6f8db9}
+.hubx .hub-chip.is-bad{background:rgba(239,106,98,.08)}
+.hubx .hub-nav{border-bottom:1px solid var(--line)!important}
+@media(max-width:760px){
+  .shg-hub main.file-card,html body .shg-hub main.file-card{max-width:100%;padding:12px 12px 22px!important}
+  .hubx{max-width:100%}
+}
