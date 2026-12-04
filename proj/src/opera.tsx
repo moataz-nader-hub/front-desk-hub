@@ -147,6 +147,20 @@ function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollT
 // Preferred source: payload.enrollLog from the extension (v1.13.20+). Fallback: enroll-save entries in the click log.
 function takeEnroll(p: any) { try { const e = p && p.enrollLog; if (e && typeof e === 'object' && e.type === 'opera-enroll-log' && Array.isArray(e.times)) addEnrolls(e.times.slice(0, 300).map((x: any) => sstr(x, 5))); } catch (x) {} }
 function noteEnrolls(items: any[]) { try { const today = dubaiDay(Date.now()); const out: string[] = []; (items || []).forEach((c: any) => { if (c && c.label === 'enroll-save') { const t = typeof c.at === 'number' ? c.at : Date.parse(c.at || ''); if (!isNaN(t) && dubaiDay(t) === today) out.push(dubaiHM(t)); } }); if (out.length) addEnrolls(out); } catch (e) {} }
+// Shift feed / enroll run state coming from the extension bridge. Counts only.
+const SFK = 'hub.shiftfeed.v1';
+export function sfLoad(): any { try { return JSON.parse(localStorage.getItem(SFK) || 'null'); } catch (e) { } return null; }
+function sfApply(o: any) { try { localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function sfAsk(kind: 'start' | 'end') {
+  sfApply({ state: 'requested', kind });
+  try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, location.origin); } catch (e) { }
+  setTimeout(() => { const o = sfLoad(); if (o && o.state === 'requested') sfApply({ ...o, state: 'no-bridge' }); }, 4000);
+}
+const ERK = 'hub.enrollrun.v1';
+function erLoad(): any { try { return JSON.parse(localStorage.getItem(ERK) || 'null'); } catch (e) { } return null; }
+function erApply(o: any) { try { localStorage.setItem(ERK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+// Enrollment detail stays hidden until he asks: one button, counts only.
+const ENROLL_ON = false;
 function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
@@ -294,7 +308,7 @@ function todoGroups(): TGroup[] {
     const isId = (r: any) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || '').trim());
     const noMem = inh.filter((r) => r.room && (!String(r.membership || '').trim() || isId(r)));
     const emm = emtLoad().map; const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)] !== 'enrolled');
-    if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) {
+    if (ENROLL_ON && lists.inhouse && inh.some((r) => String(r.membership || '').trim())) {
       const by = (f: (r: any) => boolean, note: (r: any) => string) => normal.filter(f).map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: note(r), et: emailType(r) }));
       const idOnly = by((r) => isId(r), (r) => 'ID card only, check ALL' + (emailType(r) === 'relay' ? ' · agency relay email' : emailType(r) === 'none' ? ' · no email' : ''));
       const real = by((r) => !isId(r) && (emailType(r) === 'real' || emailType(r) === 'unknown'), (r) => emailType(r) === 'unknown' ? 'email not read yet' : '');
@@ -479,7 +493,7 @@ function shiftText(kind: string, notes: string): string {
   }
   const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms)'];
   if (s.burn.length) L.push('- Burn points: ' + s.burn.length + ' reservations - rooms ' + s.burn.join(', '));
-  L.push('- Departures today: ' + dash(s.dep) + (s.depTot !== undefined && s.depTot !== null ? ' pending (' + s.depTot + ' total' + (s.depAt ? ' at ' + s.depAt : '') + ')' : ''), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + (typeof s.rev === 'number' ? s.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s.rev)), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- Enrollments done: ' + s.enr + (s.realLeft !== null ? ' (' + s.realLeft + ' real-email rooms still open)' : ''), '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
+  L.push('- Departures today: ' + dash(s.dep) + (s.depTot !== undefined && s.depTot !== null ? ' pending (' + s.depTot + ' total' + (s.depAt ? ' at ' + s.depAt : '') + ')' : ''), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + (typeof s.rev === 'number' ? s.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s.rev)), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
   L.push(upLine()); crLines().forEach((x) => L.push(x));
   if (notes.trim()) L.push('- Notes: ' + notes.trim().replace(/\s*\n\s*/g, '; ')); return L.join('\n');
 }
@@ -567,6 +581,51 @@ function CheckinReview() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>{CR_STEPS.filter((x) => x[0] !== 'fee' || r.agoda).map((x) => { const on = (cr.m[r.room] || []).includes(x[0]) || (x[0] === 'nat' && r.nat); return <button key={x[0]} className="d-ko" aria-pressed={on} style={{ fontWeight: on ? 800 : 400, opacity: on ? 1 : 0.75 }} onClick={() => { if (x[0] === 'nat' && r.nat) return; tick(r.room, x[0]); }}>{on ? '✓ ' : ''}{x[1]}</button>; })}</div></div>)}
   </div>;
 }
+// Eligible enrollment rooms: real email, no membership, not 9xxx, not already enrolled. Rooms only.
+function enrollRoomsList(): string[] {
+  try {
+    const L: any = lists.inhouse; if (!L) return [];
+    const inh = (L.rows || []) as any[];
+    if (!inh.some((r) => String(r.membership || '').trim())) return [];
+    const isId = (r: any) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || '').trim());
+    const noMem = inh.filter((r) => r.room && (!String(r.membership || '').trim() || isId(r)));
+    const emm = emtLoad().map;
+    return noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)] !== 'enrolled')
+      .filter((r) => !isId(r) && (emailType(r) === 'real' || emailType(r) === 'unknown'))
+      .map((r) => String(r.room || '')).filter(Boolean).slice(0, 60);
+  } catch (e) { return []; }
+}
+function EnrollButton() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const rooms = enrollRoomsList(); const st = erLoad();
+  if (!rooms.length && !(st && (st.state === 'running' || st.state === 'requested'))) return null;
+  const run = (rs: string[]) => { erApply({ state: 'requested', of: rs.length }); try { window.postMessage({ source: 'front-desk-hub', type: 'hub-enroll-run', rooms: rs }, location.origin); } catch (e) { } setTimeout(() => { const o = erLoad(); if (o && o.state === 'requested') erApply({ ...o, state: 'no-bridge' }); }, 4000); };
+  return <div className="d-card"><h3>Enroll ({rooms.length} room{rooms.length === 1 ? '' : 's'})</h3>
+    <p className="st-m">{rooms.length ? 'Rooms: ' + rooms.join(', ') + '. ' : ''}One tap enrolls these rooms through the extension. Counts only come back here.</p>
+    {st && st.state === 'running' ? <p className="st-m">Enrolling: {st.done || 0} of {st.of || rooms.length}</p> : null}
+    {st && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
+    {st && st.state === 'no-bridge' ? <p className="op-warn">The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.</p> : null}
+    {st && st.state === 'finished' ? <p className="st-m"><b>{st.enrolled || 0} enrolled</b>{st.failed ? ', ' + st.failed + ' failed' : ''}{st.skipped ? ', ' + st.skipped + ' skipped' : ''}.</p> : null}
+    {st && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
+    {rooms.length ? <div className="st-btns"><button className="d-ko" onClick={() => run(rooms)} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Enroll ({rooms.length} room{rooms.length === 1 ? '' : 's'})</button>{rooms.length > 1 ? <button onClick={() => run(rooms.slice(0, 1))} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Test with room {rooms[0]} only</button> : null}</div> : null}
+  </div>;
+}
+function FeedCard({ kind }: { kind: string }) {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const st = sfLoad(); const mine = st && (!st.kind || st.kind === kind || st.state === 'finished' || st.state === 'stopped');
+  return <div className="d-card"><h3>Feed the Hub from OPERA</h3>
+    {mine && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
+    {mine && st.state === 'starting' ? <p className="st-m">Starting…</p> : null}
+    {mine && st.state === 'running' ? <p className="st-m">Fetching from OPERA: {st.name || ''}{st.step ? ' (' + st.step + ' of ' + st.of + ')' : ''}</p> : null}
+    {mine && st.state === 'finished' ? <p className="st-m">Updated {new Date(st.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}{st.done && st.done.length ? ' · ' + st.done.join(', ') : ''}. Cards that got nothing keep their "no data yet" state.</p> : null}
+    {mine && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
+    {mine && st.state === 'no-bridge' ? <p className="op-warn">The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.</p> : null}
+    {!mine || st.state === 'finished' || st.state === 'stopped' || st.state === 'no-bridge' || st.state === 'bridge' ? <div className="st-btns"><button className="d-ko" onClick={() => sfAsk(kind === 'start' ? 'start' : 'end')}>Feed the Hub from OPERA</button></div> : null}
+    <p className="st-m">One OPERA tab open and logged in, no dialogs, and leave OPERA alone for about 30 seconds while it reads.</p>
+  </div>;
+}
 function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
   const [, bump] = useState(0); const [notes, setNotes] = useState(shiftNotes()); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); const t = setInterval(f, 20000); return () => { window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
@@ -577,6 +636,7 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">{kind === 'start' ? 'Start of the shift' : 'End of the shift'}</h1>
     <p className="d-sub">Built from what the Hub has read. Counts and room numbers only, no guest names.</p>
+    <FeedCard kind={kind} />
     {!shiftData().has ? <p className="op-warn">No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first.</p> : null}
     <div className="d-card"><pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'inherit', color: '#13203a', direction: kind === 'start' ? 'rtl' : 'ltr', textAlign: kind === 'start' ? 'right' : 'left' }}>{text}</pre>
       <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button onClick={ask}>Get missing OPERA values from the assistant</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
@@ -592,7 +652,8 @@ function TodoView({ go }: { go: (k: string) => void }) {
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Upsell sheet ({upToday().length} today)</button></div>
-    {(() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
+    <EnrollButton />
+    {ENROLL_ON && (() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.id === 'enroll' ? <EnrollRequest rooms={x.items.filter((i) => i.et === 'real' && !done.has(i.key)).map((i) => i.room)} /> : null}{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
@@ -782,6 +843,12 @@ export function startOperaReceiver() {
     if (!d || typeof d !== 'object') return;
     // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
     const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
+    if (ok && !d.payload && (d.bridge || d.shift || d.enroll)) {
+      if (d.bridge) sfApply({ state: 'bridge', v: String(d.bridge) });
+      else if (d.shift && typeof d.shift === 'object') sfApply(d.shift);
+      else if (d.enroll && typeof d.enroll === 'object') erApply(d.enroll);
+      return;
+    }
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type; takeClicks(d.payload); takeEnroll(d.payload);
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : false;
@@ -1245,7 +1312,7 @@ export function OperaPanel() {
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
     {banner}<RoomLookup />{roles}
-    <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftS')}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftE')}>END OF THE SHIFT</button></div>
+    <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>

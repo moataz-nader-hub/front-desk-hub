@@ -15718,6 +15718,50 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   }
+  var SFK = "hub.shiftfeed.v1";
+  function sfLoad() {
+    try {
+      return JSON.parse(localStorage.getItem(SFK) || "null");
+    } catch (e6) {
+    }
+    return null;
+  }
+  function sfApply(o) {
+    try {
+      localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() }));
+    } catch (e6) {
+    }
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  function sfAsk(kind) {
+    sfApply({ state: "requested", kind });
+    try {
+      window.postMessage({ source: "front-desk-hub", type: "hub-shift-feed", kind }, location.origin);
+    } catch (e6) {
+    }
+    setTimeout(() => {
+      const o = sfLoad();
+      if (o && o.state === "requested") sfApply({ ...o, state: "no-bridge" });
+    }, 4e3);
+  }
+  var ERK = "hub.enrollrun.v1";
+  function erLoad() {
+    try {
+      return JSON.parse(localStorage.getItem(ERK) || "null");
+    } catch (e6) {
+    }
+    return null;
+  }
+  function erApply(o) {
+    try {
+      localStorage.setItem(ERK, JSON.stringify({ ...o, at: Date.now() }));
+    } catch (e6) {
+    }
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new Event("hub-page"));
+  }
+  var ENROLL_ON = false;
   function takeClicks(p) {
     try {
       const e6 = p && p.ext;
@@ -16206,7 +16250,7 @@ Error generating stack: ` + i.message + `
       const noMem = inh.filter((r) => r.room && (!String(r.membership || "").trim() || isId(r)));
       const emm = emtLoad().map;
       const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4)] !== "enrolled");
-      if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) {
+      if (ENROLL_ON && lists.inhouse && inh.some((r) => String(r.membership || "").trim())) {
         const by = (f, note) => normal.filter(f).map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: note(r), et: emailType(r) }));
         const idOnly = by((r) => isId(r), (r) => "ID card only, check ALL" + (emailType(r) === "relay" ? " \xB7 agency relay email" : emailType(r) === "none" ? " \xB7 no email" : ""));
         const real = by((r) => !isId(r) && (emailType(r) === "real" || emailType(r) === "unknown"), (r) => emailType(r) === "unknown" ? "email not read yet" : "");
@@ -16791,7 +16835,7 @@ Error generating stack: ` + i.message + `
     }
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
-    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 && s6.depTot !== null ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 && s6.depTot !== null ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
     crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
@@ -17182,6 +17226,117 @@ Error generating stack: ` + i.message + `
       ] }, r.room))
     ] });
   }
+  function enrollRoomsList() {
+    try {
+      const L3 = lists.inhouse;
+      if (!L3) return [];
+      const inh = L3.rows || [];
+      if (!inh.some((r) => String(r.membership || "").trim())) return [];
+      const isId = (r) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim());
+      const noMem = inh.filter((r) => r.room && (!String(r.membership || "").trim() || isId(r)));
+      const emm = emtLoad().map;
+      return noMem.filter((r) => !/^9/.test(rn0(r.room)) && emm[String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4)] !== "enrolled").filter((r) => !isId(r) && (emailType(r) === "real" || emailType(r) === "unknown")).map((r) => String(r.room || "")).filter(Boolean).slice(0, 60);
+    } catch (e6) {
+      return [];
+    }
+  }
+  function EnrollButton() {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const rooms = enrollRoomsList();
+    const st4 = erLoad();
+    if (!rooms.length && !(st4 && (st4.state === "running" || st4.state === "requested"))) return null;
+    const run2 = (rs2) => {
+      erApply({ state: "requested", of: rs2.length });
+      try {
+        window.postMessage({ source: "front-desk-hub", type: "hub-enroll-run", rooms: rs2 }, location.origin);
+      } catch (e6) {
+      }
+      setTimeout(() => {
+        const o = erLoad();
+        if (o && o.state === "requested") erApply({ ...o, state: "no-bridge" });
+      }, 4e3);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+        "Enroll (",
+        rooms.length,
+        " room",
+        rooms.length === 1 ? "" : "s",
+        ")"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        rooms.length ? "Rooms: " + rooms.join(", ") + ". " : "",
+        "One tap enrolls these rooms through the extension. Counts only come back here."
+      ] }),
+      st4 && st4.state === "running" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        "Enrolling: ",
+        st4.done || 0,
+        " of ",
+        st4.of || rooms.length
+      ] }) : null,
+      st4 && st4.state === "requested" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Asking the extension\u2026" }) : null,
+      st4 && st4.state === "no-bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in." }) : null,
+      st4 && st4.state === "finished" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("b", { children: [
+          st4.enrolled || 0,
+          " enrolled"
+        ] }),
+        st4.failed ? ", " + st4.failed + " failed" : "",
+        st4.skipped ? ", " + st4.skipped + " skipped" : "",
+        "."
+      ] }) : null,
+      st4 && st4.state === "stopped" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: st4.reason || "Stopped." }) : null,
+      rooms.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", onClick: () => run2(rooms), disabled: !!st4 && (st4.state === "running" || st4.state === "requested"), children: [
+          "Enroll (",
+          rooms.length,
+          " room",
+          rooms.length === 1 ? "" : "s",
+          ")"
+        ] }),
+        rooms.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { onClick: () => run2(rooms.slice(0, 1)), disabled: !!st4 && (st4.state === "running" || st4.state === "requested"), children: [
+          "Test with room ",
+          rooms[0],
+          " only"
+        ] }) : null
+      ] }) : null
+    ] });
+  }
+  function FeedCard({ kind }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const st4 = sfLoad();
+    const mine = st4 && (!st4.kind || st4.kind === kind || st4.state === "finished" || st4.state === "stopped");
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Feed the Hub from OPERA" }),
+      mine && st4.state === "requested" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Asking the extension\u2026" }) : null,
+      mine && st4.state === "starting" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Starting\u2026" }) : null,
+      mine && st4.state === "running" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        "Fetching from OPERA: ",
+        st4.name || "",
+        st4.step ? " (" + st4.step + " of " + st4.of + ")" : ""
+      ] }) : null,
+      mine && st4.state === "finished" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        "Updated ",
+        new Date(st4.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" }),
+        st4.done && st4.done.length ? " \xB7 " + st4.done.join(", ") : "",
+        '. Cards that got nothing keep their "no data yet" state.'
+      ] }) : null,
+      mine && st4.state === "stopped" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: st4.reason || "Stopped." }) : null,
+      mine && st4.state === "no-bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in." }) : null,
+      !mine || st4.state === "finished" || st4.state === "stopped" || st4.state === "no-bridge" || st4.state === "bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => sfAsk(kind === "start" ? "start" : "end"), children: "Feed the Hub from OPERA" }) }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "One OPERA tab open and logged in, no dialogs, and leave OPERA alone for about 30 seconds while it reads." })
+    ] });
+  }
   function ShiftView({ go: go2, kind }) {
     const [, bump] = (0, import_react6.useState)(0);
     const [notes, setNotes] = (0, import_react6.useState)(shiftNotes());
@@ -17222,6 +17377,7 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: kind === "start" ? "Start of the shift" : "End of the shift" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Counts and room numbers only, no guest names." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(FeedCard, { kind }),
       !shiftData().has ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("pre", { style: { whiteSpace: "pre-wrap", margin: 0, fontFamily: "inherit", color: "#13203a", direction: kind === "start" ? "rtl" : "ltr", textAlign: kind === "start" ? "right" : "left" }, children: text }),
@@ -17268,7 +17424,8 @@ Error generating stack: ` + i.message + `
         upToday().length,
         " today)"
       ] }) }),
-      (() => {
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollButton, {}),
+      ENROLL_ON && (() => {
         const et2 = enrollTimes();
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
@@ -17739,6 +17896,12 @@ Error generating stack: ` + i.message + `
     const handle = (d, origin, source, t02) => {
       if (!d || typeof d !== "object") return;
       const ok = d.source === "opera-bm" && origin === OPERA_ORIGIN || d.source === "opera-ext" && origin === location.origin;
+      if (ok && !d.payload && (d.bridge || d.shift || d.enroll)) {
+        if (d.bridge) sfApply({ state: "bridge", v: String(d.bridge) });
+        else if (d.shift && typeof d.shift === "object") sfApply(d.shift);
+        else if (d.enroll && typeof d.enroll === "object") erApply(d.enroll);
+        return;
+      }
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
         takeClicks(d.payload);
@@ -19072,8 +19235,14 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RoomLookup, {}),
       roles,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", style: { display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftS"), children: "START OF THE SHIFT" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftE"), children: "END OF THE SHIFT" })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => {
+          sfAsk("start");
+          go2("shiftS");
+        }, children: "START OF THE SHIFT" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => {
+          sfAsk("end");
+          go2("shiftE");
+        }, children: "END OF THE SHIFT" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { width: "100%", justifyContent: "center", fontWeight: 800 }, onClick: () => go2("upsell"), children: "UPSELL SHEET" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-top", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
