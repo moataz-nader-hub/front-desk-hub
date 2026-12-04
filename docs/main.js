@@ -19157,9 +19157,9 @@ Error generating stack: ` + i.message + `
     const stale = last && Date.now() - last > 45 * 6e4;
     const rooms = (xs) => xs.map((x4) => x4.room).filter(Boolean).slice(0, 5).join(", ");
     const all = [];
-    if (noRoom.length) all.push({ c: "r", t: "Arrival without a room", s: noRoom.length + " arrival" + (noRoom.length === 1 ? "" : "s") + " not assigned yet", n: noRoom.length, to: "arrivals", sig: "noroom|" + noRoom.length });
-    if (vipNR.length) all.push({ c: "r", t: "VIP room not ready", s: rooms(vipNR) || vipNR.length + " VIP, no room yet", n: vipNR.length, to: "arrivals", sig: "vip|" + vipNR.map((x4) => x4.room || x4.conf).join(",") });
-    if (soon.length) all.push({ c: "y", t: "Arriving soon, room not ready", s: rooms(soon), n: soon.length, to: "arrivals", sig: "soon|" + soon.map((x4) => x4.room || x4.conf).join(",") });
+    if (noRoom.length) all.push({ c: "r", t: "Arrival without a room", s: noRoom.length + " arrival" + (noRoom.length === 1 ? "" : "s") + " not assigned yet", n: noRoom.length, to: "ready", sig: "noroom|" + noRoom.length });
+    if (vipNR.length) all.push({ c: "r", t: "VIP room not ready", s: rooms(vipNR) || vipNR.length + " VIP, no room yet", n: vipNR.length, to: "ready", sig: "vip|" + vipNR.map((x4) => x4.room || x4.conf).join(",") });
+    if (soon.length) all.push({ c: "y", t: "Arriving soon, room not ready", s: rooms(soon), n: soon.length, to: "ready", sig: "soon|" + soon.map((x4) => x4.room || x4.conf).join(",") });
     if (nTasks) all.push({ c: "r", t: "Overdue tasks and follow-ups", s: dd2.cases.length + " follow-up" + (dd2.cases.length === 1 ? "" : "s") + ", " + dd2.late.length + " task" + (dd2.late.length === 1 ? "" : "s"), n: nTasks, to: dd2.late.length ? "tasks" : "cases", sig: "tasks|" + nTasks });
     if (stale) all.push({ c: "y", t: "OPERA data is stale", s: "Last read " + ago(last) + ". Send a fresh list or dashboard.", n: "", to: "dash", sig: "stale|" + Math.floor((Date.now() - last) / 6e4 / 30) });
     const ovA = shOv();
@@ -19169,7 +19169,7 @@ Error generating stack: ` + i.message + `
         const row = arr.find((r) => String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4) === x4.room);
         return row && notReady(row);
       });
-      if (nr2.length) all.push({ c: "r", t: "VIP arriving, room not ready", s: vfmtA(nr2), n: nr2.length, to: "arrivals", sig: "vipnr|" + nr2.map((x4) => x4.room).join(",") });
+      if (nr2.length) all.push({ c: "r", t: "VIP arriving, room not ready", s: vfmtA(nr2), n: nr2.length, to: "ready", sig: "vipnr|" + nr2.map((x4) => x4.room).join(",") });
       all.push({ c: "b", t: "VIP today", s: "Arriving: " + vfmtA(ovA.vipArr) + (Array.isArray(ovA.vipInh) && ovA.vipInh.length ? " \xB7 In house: " + vfmtA(ovA.vipInh) : ""), n: ovA.vipArr.length + (Array.isArray(ovA.vipInh) ? ovA.vipInh.length : 0), to: "dash", sig: "viptd|" + ovA.vipArr.map((x4) => x4.room).join(",") + "|" + (Array.isArray(ovA.vipInh) ? ovA.vipInh.map((x4) => x4.room).join(",") : "") });
     }
     const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q3) => q3 && q3.type !== "checkout" && !isPM(q3.room));
@@ -19269,6 +19269,157 @@ Error generating stack: ` + i.message + `
     const n6 = smartAlerts().length;
     return n6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "al-bd", children: n6 }) : null;
   }
+  function Room360View({ go: go2, room0 }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    const [room, setRoom] = (0, import_react6.useState)(room0 || "");
+    (0, import_react6.useEffect)(() => {
+      const f6 = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f6);
+      window.addEventListener(EVT, f6);
+      return () => {
+        window.removeEventListener("hub-page", f6);
+        window.removeEventListener(EVT, f6);
+      };
+    }, []);
+    const norm6 = room.replace(/\D/g, "").padStart(4, "0").slice(-4);
+    const ok = /^\d{4}$/.test(norm6);
+    const rk5 = rn0(norm6);
+    const find = (lt3) => {
+      const L3 = lists[lt3];
+      return L3 && ok ? (L3.rows || []).find((r) => rn0(r.room) === rk5) : null;
+    };
+    const a = find("arrivals"), d = find("departures"), h = find("inhouse");
+    const row = a || d || h;
+    const where = a ? "Arriving" + (a.arrTime || a.eta ? " \xB7 ETA " + (a.arrTime || a.eta) : "") : d ? "Departing" + (d.etd ? " \xB7 ETD " + d.etd : "") : h ? "In house" : "";
+    const f = row ? flagsOf(row) : null;
+    const chatR = ok && chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests.filter((q3) => rn0(q3.room) === rk5) : [];
+    const chatOut = ok && chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms.some((q3) => rn0(q3) === rk5) : false;
+    const ups = ok ? upLoad().filter((x4) => rn0(x4.room) === rk5) : [];
+    const sug = ok ? sgLoad().filter((x4) => rn0(x4.room) === rk5) : [];
+    const emt = ok ? (emtLoad().map || {})[norm6] : void 0;
+    const rv = ok ? rvLoad() : null;
+    const rvHas = (arr) => Array.isArray(arr) && arr.some((r) => rn0(r) === rk5);
+    const R6 = ({ t, c, children }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t }),
+      children
+    ] });
+    const row2 = (t, v) => v === void 0 || v === null || v === "" || v === false ? null : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ko", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: "g", children: String(v) })
+    ] }, t);
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Room 360" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Everything the Hub knows about one room. Room numbers and counts only, no guest names. On this device only." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", style: { maxWidth: 140 }, inputMode: "numeric", placeholder: "Room number", value: room, onChange: (e6) => setRoom(e6.target.value.replace(/[^0-9]/g, "").slice(0, 4)) }) }),
+      ok && isPM(norm6) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "9xxx rooms are not real rooms." }) : null,
+      ok && !isPM(norm6) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        "Room ",
+        norm6
+      ] }) : null,
+      ok && !isPM(norm6) && !row && !chatR.length && !ups.length && !sug.length && !emt ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "op-warn", children: [
+        "Nothing read for room ",
+        norm6,
+        " yet. Send the OPERA lists or the work chat, or ask the assistant."
+      ] }) : null,
+      ok && row ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(R6, { t: "Stay", c: "", children: [
+        row2("Room", norm6),
+        row2("Status", where),
+        row2("Room status", row.roomStatus || void 0),
+        row2("VIP", row.vip && !/^(0|no|none|-)$/i.test(String(row.vip)) ? String(row.vip) : void 0),
+        row2("Membership", row.membership || void 0),
+        row2("Nights", row.nights || void 0),
+        row2("Rate", row.rate || void 0),
+        row2("Source", row.source || row.agent || row.company || void 0),
+        row2("Balance", row.balance !== void 0 && row.balance !== "" ? row.balance + (row.creditLimit ? " / limit " + row.creditLimit : "") : void 0),
+        row2("Balance due", dueRow(row) ? "Yes" : void 0),
+        row2("Over credit limit", isOver(row) ? "Yes" : void 0),
+        f && (f.early || f.late || f.noShow || f.burn || f.req) ? row2("Flags", [f.early && "early check-in", f.late && "late check-out", f.noShow && "no-show", f.burn && "burn points", f.req && "special request"].filter(Boolean).join(", ")) : null
+      ] }) : null,
+      ok && (chatR.length || chatOut) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(R6, { t: "Work chat", c: "", children: [
+        chatR.map((q3, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ko", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: String(q3.type || "request").replace(/_/g, " ") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: "g", children: [q3.date, q3.time].filter(Boolean).join(" ") })
+        ] }, i)),
+        chatOut ? row2("Check-out mentioned in chat", "Yes") : null
+      ] }) : null,
+      ok && (ups.length || sug.length) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(R6, { t: "Upsell", c: "", children: [
+        ups.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ko", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+            x4.day,
+            " \xB7 ",
+            x4.item
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: "g", children: x4.amt === null ? "amount not verified" : "AED " + x4.amt })
+        ] }, x4.id)),
+        sug.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ko", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+            x4.date,
+            " \xB7 ",
+            (SG_KIND[x4.kind] || x4.kind) + (x4.item ? ": " + x4.item : "")
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: "g", children: x4.mine ? "you" : x4.user || "" })
+        ] }, x4.id))
+      ] }) : null,
+      ok && (emt || rv) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(R6, { t: "Today", c: "", children: [
+        emt ? row2("Enrollment", emt === "enrolled" ? "Enrolled" : emt === "real" ? "Real member" : emt === "relay" ? "Relay member" : "Not enrolled") : null,
+        rvHas(rv && rv.reg) ? row2("Registration form", "Not filled") : null,
+        rvHas(rv && rv.pass) ? row2("Passport / nationality", "Not updated") : null,
+        rvHas(rv && rv.bcc) ? row2("VCC", "Not charged") : null,
+        rvHas(rv && rv.agoda) ? row2("Agoda fee", "Missing") : null
+      ] }) : null
+    ] });
+  }
+  function ReadyBoard({ go: go2, openRoom }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      window.addEventListener(EVT, f);
+      return () => {
+        window.removeEventListener("hub-page", f);
+        window.removeEventListener(EVT, f);
+      };
+    }, []);
+    const L3 = lists.arrivals;
+    if (!L3) return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Room readiness" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No arrivals list yet. Open the Arrivals list in OPERA and send it." })
+    ] });
+    const arr = L3.rows.filter((x4) => !isPM(x4.room));
+    const mins = (x4) => {
+      const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String(x4.arrTime || x4.eta || ""));
+      return m ? +m[1] * 60 + +m[2] : 9999;
+    };
+    const stU = (x4) => String(x4.roomStatus || "").toUpperCase();
+    const noRoom = arr.filter((x4) => !x4.room).sort((x4, y) => mins(x4) - mins(y));
+    const notReady = arr.filter((x4) => x4.room && stU(x4) !== "INSPECTED").sort((x4, y) => mins(x4) - mins(y));
+    const ready = arr.filter((x4) => x4.room && stU(x4) === "INSPECTED").sort((x4, y) => mins(x4) - mins(y));
+    const G10 = ({ t, c, rows, showSt }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+        t,
+        " \xB7 ",
+        rows.length
+      ] }),
+      rows.length ? rows.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", onClick: () => x4.room ? openRoom(String(x4.room)) : go2("arrivals"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: "d-st " + c }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+          x4.room || "Conf " + (x4.conf || "?"),
+          flagsOf(x4).vip ? " \xB7 " + x4.vip : ""
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { className: c, children: [x4.arrTime || x4.eta || "", showSt ? stU(x4) : ""].filter(Boolean).join(" \xB7 ") })
+      ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "None." })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Room readiness" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Arrivals still to check in, sorted by arrival time. Tap a room for Room 360. No guest names." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(G10, { t: "No room assigned", c: "r", rows: noRoom, showSt: false }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(G10, { t: "Room not ready", c: "y", rows: notReady, showSt: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(G10, { t: "Ready", c: "g", rows: ready, showSt: false })
+    ] });
+  }
   function DayStrip({ view, setView }) {
     const days = [0, 1, 2].map((i) => dubaiDay(Date.now() - i * 864e5));
     const label2 = (d, i) => i === 0 ? "Today" : i === 1 ? "Yesterday" : (/* @__PURE__ */ new Date(d + "T12:00:00")).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -19355,6 +19506,7 @@ Error generating stack: ` + i.message + `
       return k3 ? k3 === "page" ? "pages" : k3 : "now";
     });
     const [viewDay, setViewDay] = (0, import_react6.useState)(() => dubaiDay(Date.now()));
+    const [room360, setRoom360] = (0, import_react6.useState)("");
     const [flt, setFlt] = (0, import_react6.useState)("all");
     const [pi, setPi] = (0, import_react6.useState)(0);
     (0, import_react6.useEffect)(() => {
@@ -19405,6 +19557,11 @@ Error generating stack: ` + i.message + `
     if (sel === "todo") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TodoView, { go: go2 });
     if (sel === "ask") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AskView, { go: go2 });
     if (sel === "upsell") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(UpsellView, { go: go2 });
+    if (sel === "room360") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Room360View, { go: go2, room0: room360 });
+    if (sel === "ready") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ReadyBoard, { go: go2, openRoom: (r) => {
+      setRoom360(r);
+      setSel("room360");
+    } });
     if (sel === "shiftS" || sel === "shiftE") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftView, { go: go2, kind: sel === "shiftS" ? "start" : "end" });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
@@ -19496,6 +19653,8 @@ Error generating stack: ` + i.message + `
     ];
     const QL2 = [
       ["To do", "M5 12l4 4 10-10", () => go2("todo")],
+      ["Room 360", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3", () => go2("room360")],
+      ["Room readiness", "M3 5h18v14H3zM3 10h18M9 10v9", () => go2("ready")],
       ["Work chat", "M4 6h16v10H9l-5 4z", () => go2("chat")],
       ["Ask assistant", "M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z", () => go2("ask")],
       ["Arrivals", "M3 12h14M12 6l6 6-6 6", () => go2("arrivals")],
@@ -104264,6 +104423,7 @@ ${S}
       ["To do", s6.todoTot ? s6.todoTot - s6.todoDone : 0, "M5 12l4 4 10-10", () => openView("todo")],
       ["Upsell sheet", s6.upN, "M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6", () => openView("upsell")],
       ["Check-in sheet", checkedIn || 0, "M3 5h18v14H3zM3 10h18M9 10v9", () => go2("Sheet")],
+      ["Room readiness", (lists.arrivals ? lists.arrivals.rows : []).filter((r) => !isPM(r.room) && (!r.room || String(r.roomStatus || "").toUpperCase() !== "INSPECTED")).length, "M5 12l4 4 10-10M19 5v14", () => openView("ready")],
       ["Work chat", (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((r) => !isPM(r.room) && r.type !== "checkout").length, "M4 6h16v10H9l-5 4z", () => openView("chat")],
       ["Ask assistant", 0, "M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z", () => openAsk()],
       ["End of shift", 0, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => go2("End of shift")],

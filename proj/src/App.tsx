@@ -166,6 +166,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     ['To do', s.todoTot ? s.todoTot - s.todoDone : 0, 'M5 12l4 4 10-10', () => openView('todo')],
     ['Upsell sheet', s.upN, 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', () => openView('upsell')],
     ['Check-in sheet', checkedIn || 0, 'M3 5h18v14H3zM3 10h18M9 10v9', () => go('Sheet')],
+    ['Room readiness', ((lists.arrivals ? lists.arrivals.rows : [])).filter((r) => !isPM(r.room) && (!r.room || String(r.roomStatus || '').toUpperCase() !== 'INSPECTED')).length, 'M5 12l4 4 10-10M19 5v14', () => openView('ready')],
     ['Work chat', ((chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : [])).filter((r) => !isPM(r.room) && r.type !== 'checkout').length, 'M4 6h16v10H9l-5 4z', () => openView('chat')],
     ['Ask assistant', 0, 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => openAsk()],
     ['End of shift', 0, 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => go('End of shift')],

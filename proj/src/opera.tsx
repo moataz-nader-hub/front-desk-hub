@@ -1306,15 +1306,15 @@ export function smartAlerts(): SmartAlert[] {
   const stale = last && Date.now() - last > 45 * 60000;
   const rooms = (xs: any[]) => xs.map((x: any) => x.room).filter(Boolean).slice(0, 5).join(', ');
   const all: SmartAlert[] = [];
-  if (noRoom.length) all.push({ c: 'r', t: 'Arrival without a room', s: noRoom.length + ' arrival' + (noRoom.length === 1 ? '' : 's') + ' not assigned yet', n: noRoom.length, to: 'arrivals', sig: 'noroom|' + noRoom.length });
-  if (vipNR.length) all.push({ c: 'r', t: 'VIP room not ready', s: rooms(vipNR) || vipNR.length + ' VIP, no room yet', n: vipNR.length, to: 'arrivals', sig: 'vip|' + vipNR.map((x: any) => x.room || x.conf).join(',') });
-  if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'arrivals', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
+  if (noRoom.length) all.push({ c: 'r', t: 'Arrival without a room', s: noRoom.length + ' arrival' + (noRoom.length === 1 ? '' : 's') + ' not assigned yet', n: noRoom.length, to: 'ready', sig: 'noroom|' + noRoom.length });
+  if (vipNR.length) all.push({ c: 'r', t: 'VIP room not ready', s: rooms(vipNR) || vipNR.length + ' VIP, no room yet', n: vipNR.length, to: 'ready', sig: 'vip|' + vipNR.map((x: any) => x.room || x.conf).join(',') });
+  if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'ready', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
   if (nTasks) all.push({ c: 'r', t: 'Overdue tasks and follow-ups', s: dd.cases.length + ' follow-up' + (dd.cases.length === 1 ? '' : 's') + ', ' + dd.late.length + ' task' + (dd.late.length === 1 ? '' : 's'), n: nTasks, to: dd.late.length ? 'tasks' : 'cases', sig: 'tasks|' + nTasks });
   if (stale) all.push({ c: 'y', t: 'OPERA data is stale', s: 'Last read ' + ago(last) + '. Send a fresh list or dashboard.', n: '', to: 'dash', sig: 'stale|' + Math.floor((Date.now() - last) / 60000 / 30) });
   const ovA = shOv(); const vfmtA = (a: any[]) => a.slice(0, 5).map((x: any) => x.room + (x.lvl ? ' ' + x.lvl : '')).join(', ');
   if (ovA && Array.isArray(ovA.vipArr) && ovA.vipArr.length) {
     const nr = ovA.vipArr.filter((x: any) => { const row = arr.find((r: any) => String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4) === x.room); return row && notReady(row); });
-    if (nr.length) all.push({ c: 'r', t: 'VIP arriving, room not ready', s: vfmtA(nr), n: nr.length, to: 'arrivals', sig: 'vipnr|' + nr.map((x: any) => x.room).join(',') });
+    if (nr.length) all.push({ c: 'r', t: 'VIP arriving, room not ready', s: vfmtA(nr), n: nr.length, to: 'ready', sig: 'vipnr|' + nr.map((x: any) => x.room).join(',') });
     all.push({ c: 'b', t: 'VIP today', s: 'Arriving: ' + vfmtA(ovA.vipArr) + (Array.isArray(ovA.vipInh) && ovA.vipInh.length ? ' · In house: ' + vfmtA(ovA.vipInh) : ''), n: ovA.vipArr.length + (Array.isArray(ovA.vipInh) ? ovA.vipInh.length : 0), to: 'dash', sig: 'viptd|' + ovA.vipArr.map((x: any) => x.room).join(',') + '|' + (Array.isArray(ovA.vipInh) ? ovA.vipInh.map((x: any) => x.room).join(',') : '') });
   }
   const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q: any) => q && q.type !== 'checkout' && !isPM(q.room));
@@ -1357,6 +1357,76 @@ export function AlertsBadge() {
   return n ? <span className="al-bd">{n}</span> : null;
 }
 
+// ---- Room 360: everything the Hub knows about one room. Room numbers and counts only, never guest names. ----
+function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string }) {
+  const [, bump] = useState(0); const [room, setRoom] = useState(room0 || '');
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); }; }, []);
+  const norm = room.replace(/\D/g, '').padStart(4, '0').slice(-4); const ok = /^\d{4}$/.test(norm);
+  const rk = rn0(norm);
+  const find = (lt: string) => { const L = lists[lt]; return L && ok ? ((L.rows || []) as any[]).find((r) => rn0(r.room) === rk) : null; };
+  const a = find('arrivals'), d = find('departures'), h = find('inhouse');
+  const row = a || d || h;
+  const where = a ? 'Arriving' + (a.arrTime || a.eta ? ' · ETA ' + (a.arrTime || a.eta) : '') : d ? 'Departing' + (d.etd ? ' · ETD ' + d.etd : '') : h ? 'In house' : '';
+  const f = row ? flagsOf(row) : null;
+  const chatR = ok && chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests.filter((q: any) => rn0(q.room) === rk) : [];
+  const chatOut = ok && chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms.some((q: any) => rn0(q) === rk) : false;
+  const ups = ok ? upLoad().filter((x) => rn0(x.room) === rk) : [];
+  const sug = ok ? sgLoad().filter((x) => rn0(x.room) === rk) : [];
+  const emt = ok ? (emtLoad().map || {})[norm] : undefined;
+  const rv = ok ? rvLoad() : null;
+  const rvHas = (arr: any) => Array.isArray(arr) && arr.some((r: any) => rn0(r) === rk);
+  const R = ({ t, c, children }: any) => <div className="d-card"><h3>{t}</h3>{children}</div>;
+  const row2 = (t: string, v: any) => (v === undefined || v === null || v === '' || v === false ? null : <div className="d-ko" key={t}><span>{t}</span><b className="g">{String(v)}</b></div>);
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Room 360</h1>
+    <p className="d-sub">Everything the Hub knows about one room. Room numbers and counts only, no guest names. On this device only.</p>
+    <div className="st-btns"><input className="op-in" style={{ maxWidth: 140 }} inputMode="numeric" placeholder="Room number" value={room} onChange={(e) => setRoom(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} /></div>
+    {ok && isPM(norm) ? <p className="op-warn">9xxx rooms are not real rooms.</p> : null}
+    {ok && !isPM(norm) ? <p className="st-m">Room {norm}</p> : null}
+    {ok && !isPM(norm) && !row && !chatR.length && !ups.length && !sug.length && !emt ? <p className="op-warn">Nothing read for room {norm} yet. Send the OPERA lists or the work chat, or ask the assistant.</p> : null}
+    {ok && row ? <R t="Stay" c="">
+      {row2('Room', norm)}{row2('Status', where)}{row2('Room status', row.roomStatus || undefined)}{row2('VIP', row.vip && !/^(0|no|none|-)$/i.test(String(row.vip)) ? String(row.vip) : undefined)}{row2('Membership', row.membership || undefined)}{row2('Nights', row.nights || undefined)}{row2('Rate', row.rate || undefined)}{row2('Source', row.source || row.agent || row.company || undefined)}{row2('Balance', row.balance !== undefined && row.balance !== '' ? row.balance + (row.creditLimit ? ' / limit ' + row.creditLimit : '') : undefined)}{row2('Balance due', dueRow(row) ? 'Yes' : undefined)}{row2('Over credit limit', isOver(row) ? 'Yes' : undefined)}
+      {f && (f.early || f.late || f.noShow || f.burn || f.req) ? row2('Flags', [f.early && 'early check-in', f.late && 'late check-out', f.noShow && 'no-show', f.burn && 'burn points', f.req && 'special request'].filter(Boolean).join(', ')) : null}
+    </R> : null}
+    {ok && (chatR.length || chatOut) ? <R t="Work chat" c="">
+      {chatR.map((q: any, i: number) => <div className="d-ko" key={i}><span>{String(q.type || 'request').replace(/_/g, ' ')}</span><b className="g">{[q.date, q.time].filter(Boolean).join(' ')}</b></div>)}
+      {chatOut ? row2('Check-out mentioned in chat', 'Yes') : null}
+    </R> : null}
+    {ok && (ups.length || sug.length) ? <R t="Upsell" c="">
+      {ups.map((x) => <div className="d-ko" key={x.id}><span>{x.day} · {x.item}</span><b className="g">{x.amt === null ? 'amount not verified' : 'AED ' + x.amt}</b></div>)}
+      {sug.map((x) => <div className="d-ko" key={x.id}><span>{x.date} · {(SG_KIND[x.kind] || x.kind) + (x.item ? ': ' + x.item : '')}</span><b className="g">{x.mine ? 'you' : x.user || ''}</b></div>)}
+    </R> : null}
+    {ok && (emt || rv) ? <R t="Today" c="">
+      {emt ? row2('Enrollment', emt === 'enrolled' ? 'Enrolled' : emt === 'real' ? 'Real member' : emt === 'relay' ? 'Relay member' : 'Not enrolled') : null}
+      {rvHas(rv && rv.reg) ? row2('Registration form', 'Not filled') : null}
+      {rvHas(rv && rv.pass) ? row2('Passport / nationality', 'Not updated') : null}
+      {rvHas(rv && rv.bcc) ? row2('VCC', 'Not charged') : null}
+      {rvHas(rv && rv.agoda) ? row2('Agoda fee', 'Missing') : null}
+    </R> : null}
+  </section>;
+}
+// ---- Room readiness board: arrivals without a room and rooms not ready, by ETA. ----
+function ReadyBoard({ go, openRoom }: { go: (k: string) => void; openRoom: (r: string) => void }) {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); }; }, []);
+  const L = lists.arrivals;
+  if (!L) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">Room readiness</h1><p className="st-m">No arrivals list yet. Open the Arrivals list in OPERA and send it.</p></section>;
+  const arr = (L.rows as any[]).filter((x) => !isPM(x.room));
+  const mins = (x: any) => { const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String(x.arrTime || x.eta || '')); return m ? (+m[1]) * 60 + (+m[2]) : 9999; };
+  const stU = (x: any) => String(x.roomStatus || '').toUpperCase();
+  const noRoom = arr.filter((x) => !x.room).sort((x, y) => mins(x) - mins(y));
+  const notReady = arr.filter((x) => x.room && stU(x) !== 'INSPECTED').sort((x, y) => mins(x) - mins(y));
+  const ready = arr.filter((x) => x.room && stU(x) === 'INSPECTED').sort((x, y) => mins(x) - mins(y));
+  const G = ({ t, c, rows, showSt }: any) => <div className="d-card"><h3>{t} · {rows.length}</h3>
+    {rows.length ? rows.map((x: any, i: number) => <button key={i} className="d-ko" onClick={() => x.room ? openRoom(String(x.room)) : go('arrivals')}><i className={'d-st ' + c} /><span>{x.room || 'Conf ' + (x.conf || '?')}{flagsOf(x).vip ? ' · ' + x.vip : ''}</span><b className={c}>{[x.arrTime || x.eta || '', showSt ? stU(x) : ''].filter(Boolean).join(' · ')}</b></button>) : <p className="st-m">None.</p>}</div>;
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Room readiness</h1>
+    <p className="d-sub">Arrivals still to check in, sorted by arrival time. Tap a room for Room 360. No guest names.</p>
+    <G t="No room assigned" c="r" rows={noRoom} showSt={false} />
+    <G t="Room not ready" c="y" rows={notReady} showSt={true} />
+    <G t="Ready" c="g" rows={ready} showSt={false} />
+  </section>;
+}
 function DayStrip({ view, setView }: { view: string; setView: (d: string) => void }) {
   const days = [0, 1, 2].map((i) => dubaiDay(Date.now() - i * 864e5));
   const label = (d: string, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
@@ -1391,6 +1461,7 @@ export function OperaPanel() {
   const [, bump] = useState(0);
   const [sel, setSel] = useState(() => { const k = lastKind; lastKind = ''; return k ? (k === 'page' ? 'pages' : k) : 'now'; });
   const [viewDay, setViewDay] = useState(() => dubaiDay(Date.now()));
+  const [room360, setRoom360] = useState('');
   const [flt, setFlt] = useState('all'); const [pi, setPi] = useState(0);
   useEffect(() => {
     const f = () => { bump((n) => n + 1); if (lastKind) { setSel(lastKind === 'page' ? 'pages' : lastKind); setPi(0); lastKind = ''; } };
@@ -1403,6 +1474,8 @@ export function OperaPanel() {
   if (sel === 'todo') return <TodoView go={go} />;
   if (sel === 'ask') return <AskView go={go} />;
   if (sel === 'upsell') return <UpsellView go={go} />;
+  if (sel === 'room360') return <Room360View go={go} room0={room360} />;
+  if (sel === 'ready') return <ReadyBoard go={go} openRoom={(r) => { setRoom360(r); setSel('room360'); }} />
   if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
@@ -1449,7 +1522,7 @@ export function OperaPanel() {
     ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
   ];
   const QL: [string, string, () => void][] = [
-    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Work chat', 'M4 6h16v10H9l-5 4z', () => go('chat')], ['Ask assistant', 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Room 360', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3', () => go('room360')], ['Room readiness', 'M3 5h18v14H3zM3 10h18M9 10v9', () => go('ready')], ['Work chat', 'M4 6h16v10H9l-5 4z', () => go('chat')], ['Ask assistant', 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
   const tr = trendAll();
