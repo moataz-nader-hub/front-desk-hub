@@ -15536,7 +15536,7 @@ Error generating stack: ` + i.message + `
       country: sstr(r.country, 40),
       nat: sstr(r.nat, 40),
       market: sstr(r.market, 40),
-      xf: r.flags && typeof r.flags === "object" ? { natOk: typeof r.flags.natOk === "boolean" ? r.flags.natOk : null, settled: typeof r.flags.settled === "boolean" ? r.flags.settled : null, st: ["Agoda", "Booking.com", "other"].includes(r.flags.sourceType) ? r.flags.sourceType : null, walkIn: typeof r.flags.walkIn === "boolean" ? r.flags.walkIn : null } : void 0
+      xf: r.flags && typeof r.flags === "object" ? { natOk: typeof r.flags.natOk === "boolean" ? r.flags.natOk : null, settled: typeof r.flags.settled === "boolean" ? r.flags.settled : null, st: ["Agoda", "MakeMyTrip", "HotelBeds", "Emirates", "Booking.com", "other"].includes(r.flags.sourceType) ? r.flags.sourceType : null, fee: typeof r.flags.tourismFeeAED === "number" && r.flags.tourismFeeAED >= 0 && r.flags.tourismFeeAED < 1e5 ? Math.round(r.flags.tourismFeeAED) : null, walkIn: typeof r.flags.walkIn === "boolean" ? r.flags.walkIn : null } : void 0
     }));
     if (lt3 !== "unknown") rows.forEach((r) => {
       const cf = digits(r.conf);
@@ -16751,7 +16751,7 @@ Error generating stack: ` + i.message + `
   }
   var CRK = "hub.cirev.v1";
   var RVK = "hub.review.v1";
-  var CR_STEPS = [["reg", "Registration form"], ["pass", "Passport scanned"], ["nat", "Nationality updated"], ["bcc", "VCC / payment charged"], ["fee", "Agoda 15 AED fee"], ["key", "Key and instructions"]];
+  var CR_STEPS = [["reg", "Registration form"], ["pass", "Passport scanned"], ["nat", "Nationality updated"], ["bcc", "VCC / payment charged"], ["fee", "Tourism fee (15 AED/night)"], ["key", "Key and instructions"]];
   function crLoad() {
     try {
       const o = JSON.parse(localStorage.getItem(CRK) || "null");
@@ -16786,7 +16786,7 @@ Error generating stack: ` + i.message + `
       if (!r.room || isPM(r.room) || !isNaN(t) && dubaiDay(t) !== day3) return;
       const k3 = String(r.room).replace(/\D/g, "").padStart(4, "0").slice(-4);
       const row = src.find((x4) => String(x4.conf || "").replace(/\D/g, "") === String(r.conf || "").replace(/\D/g, "") && r.conf) || src.find((x4) => String(x4.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4) === k3);
-      seen2[k3] = { room: k3, nat: row && row.xf && typeof row.xf.natOk === "boolean" ? row.xf.natOk : !!(row && (row.nat || row.country)), bal: row && typeof row.balanceNum === "number" ? row.balanceNum : null, settled: row && row.xf ? row.xf.settled : null, agoda: !!(row && (row.xf && row.xf.st === "Agoda" || /agoda/i.test(String(row.source || row.agent || row.company || "")))), booking: !!(row && row.xf && row.xf.st === "Booking.com"), walk: !!(row && row.xf && row.xf.walkIn === true) };
+      seen2[k3] = { room: k3, nat: row && row.xf && typeof row.xf.natOk === "boolean" ? row.xf.natOk : !!(row && (row.nat || row.country)), bal: row && typeof row.balanceNum === "number" ? row.balanceNum : null, settled: row && row.xf ? row.xf.settled : null, agoda: !!(row && (row.xf && ["Agoda", "MakeMyTrip", "HotelBeds", "Emirates"].includes(row.xf.st) || /agoda|makemytrip|hotelbeds|emirates/i.test(String(row.source || row.agent || row.company || "")))), src: row && row.xf && row.xf.st ? row.xf.st : "", feeAed: row && row.xf && typeof row.xf.fee === "number" ? row.xf.fee : null, booking: !!(row && row.xf && row.xf.st === "Booking.com"), walk: !!(row && row.xf && row.xf.walkIn === true) };
     });
     return Object.keys(seen2).sort().map((k3) => seen2[k3]);
   }
@@ -16811,7 +16811,7 @@ Error generating stack: ` + i.message + `
     }
     const f = (a) => a.length ? a.length + " - rooms " + a.join(", ") : "0";
     L3.push("- Your check-ins today: " + s6.n + " rooms");
-    const ls2 = [["Registration form not filled", s6.reg], ["Passport/nationality not updated", s6.pass], ["VCC not charged", s6.bcc], ["Agoda tourism fee (15 AED) missing", s6.fee]];
+    const ls2 = [["Registration form not filled", s6.reg], ["Passport/nationality not updated", s6.pass], ["VCC not charged", s6.bcc], ["Tourism fee (15 AED/night) missing", s6.fee]];
     if (ls2.every((x4) => !x4[1].length)) L3.push("- All clear");
     else ls2.forEach((x4) => L3.push("- " + x4[0] + ": " + f(x4[1])));
     return L3;
@@ -16847,7 +16847,7 @@ Error generating stack: ` + i.message + `
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "st-m", style: { fontWeight: 400 }, children: [
             "\xB7 checked in",
             r.settled === false ? " \xB7 balance not settled" : r.settled === true ? " \xB7 settled" : r.bal !== null ? r.bal > 0 ? " \xB7 balance AED " + r.bal : " \xB7 balance 0" : "",
-            r.agoda ? " \xB7 Agoda" : r.booking ? " \xB7 Booking.com" : "",
+            r.agoda ? " \xB7 " + (r.src && r.src !== "other" ? r.src : "fee source") + (r.feeAed !== null ? " \xB7 Tourism fee (15 AED/night): " + r.feeAed + " AED" : "") : r.booking ? " \xB7 Booking.com (VCC)" : "",
             r.walk ? " \xB7 walk-in" : "",
             r.nat ? "" : " \xB7 nationality missing"
           ] })
