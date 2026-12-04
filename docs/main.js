@@ -15740,9 +15740,12 @@ Error generating stack: ` + i.message + `
       window.postMessage({ source: "front-desk-hub", type: "hub-shift-feed", kind }, location.origin);
     } catch (e6) {
     }
-    setTimeout(() => {
+    setTimeout(async () => {
       const o = sfLoad();
-      if (o && o.state === "requested") sfApply({ ...o, state: "no-bridge" });
+      if (!o || o.state !== "requested") return;
+      const e6 = await relayCmd(kind === "start" ? "shift.start" : "shift.end", kind === "start" ? "Shift start: read OPERA" : "Shift end: read OPERA");
+      if (e6) sfApply({ state: "no-bridge", kind, msg: e6 });
+      else sfApply({ state: "sent-relay", kind });
     }, 4e3);
   }
   var ERK = "hub.enrollrun.v1";
@@ -16378,6 +16381,25 @@ Error generating stack: ` + i.message + `
     }
   }
   var askBusy = false;
+  async function relayCmd(cmd, label2) {
+    const o = askLoad();
+    if (!o.code) return "Open Ask assistant once and enter the access code first.";
+    const id2 = Math.random().toString(36).slice(2, 10);
+    const body = JSON.stringify({ code: o.code, id: id2, text: ("#cmd " + cmd + " " + id2).slice(0, 800) });
+    try {
+      const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
+      const j6 = await r.json();
+      if (j6 && j6.ok) {
+        const n6 = askLoad();
+        n6.m.push({ from: "u", t: label2, at: Date.now(), id: id2, cmd });
+        askSave(n6);
+        return "";
+      }
+      return j6 && j6.error === "code" ? "Wrong access code in Ask assistant." : j6 && j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.";
+    } catch (e6) {
+      return "No connection. Try again.";
+    }
+  }
   async function askPoll() {
     const cur = askLoad();
     if (!cur.code || askBusy) return;
@@ -16451,6 +16473,8 @@ Error generating stack: ` + i.message + `
     askPoll();
   }, 45e3);
   var ASK_CMDS = [
+    ["shift.start", "Shift start: read OPERA"],
+    ["shift.end", "Shift end: read OPERA"],
     ["dash.read", "Read OPERA dashboard now"],
     ["dep.count", "Departures count"],
     ["arr.burn", "Arrivals + burn points"],
@@ -16720,7 +16744,13 @@ Error generating stack: ` + i.message + `
   }
   function shApply(j6) {
     try {
-      if (!j6 || j6.d !== dubaiDay(Date.now())) return;
+      const td2 = dubaiDay(Date.now());
+      const yd2 = dubaiDay(Date.now() - 864e5);
+      if (!j6 || j6.d !== td2 && j6.d !== yd2) return;
+      if (j6.d === yd2) {
+        const old0 = shOv();
+        if (old0 && old0.day === td2) return;
+      }
       const o = shOv() || { day: j6.d };
       const num7 = (v) => typeof v === "number" && isFinite(v) && v >= 0 ? v : void 0;
       const tm2 = (v) => typeof v === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : void 0;
@@ -17316,6 +17346,17 @@ Error generating stack: ` + i.message + `
     }, []);
     const st4 = sfLoad();
     const mine = st4 && (!st4.kind || st4.kind === kind || st4.state === "finished" || st4.state === "stopped");
+    const shAt = shOv() ? shOv().at : 0;
+    const relayDone = mine && st4.state === "sent-relay" && shAt > st4.at;
+    (0, import_react6.useEffect)(() => {
+      if (!mine || !st4 || st4.state !== "sent-relay" || relayDone) return;
+      let n6 = 0;
+      const t = setInterval(() => {
+        askPoll().then(() => bump((x4) => x4 + 1));
+        if (++n6 >= 30) clearInterval(t);
+      }, 2e4);
+      return () => clearInterval(t);
+    }, [mine, st4 && st4.state, st4 && st4.at, relayDone]);
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Feed the Hub from OPERA" }),
       mine && st4.state === "requested" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Asking the extension\u2026" }) : null,
@@ -17332,9 +17373,17 @@ Error generating stack: ` + i.message + `
         '. Cards that got nothing keep their "no data yet" state.'
       ] }) : null,
       mine && st4.state === "stopped" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: st4.reason || "Stopped." }) : null,
-      mine && st4.state === "no-bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in." }) : null,
-      !mine || st4.state === "finished" || st4.state === "stopped" || st4.state === "no-bridge" || st4.state === "bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => sfAsk(kind === "start" ? "start" : "end"), children: "Feed the Hub from OPERA" }) }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "One OPERA tab open and logged in, no dialogs, and leave OPERA alone for about 30 seconds while it reads." })
+      mine && st4.state === "no-bridge" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: st4.msg ? st4.msg + " (No extension on this device either.)" : "The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in." }) : null,
+      mine && st4.state === "sent-relay" && !relayDone ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Fetching from OPERA in the cloud - about 2-3 minutes. Works anywhere; nothing needs to run at work. This card updates when it lands." }) : null,
+      relayDone ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("b", { children: [
+          "OPERA read at ",
+          new Date(shAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" })
+        ] }),
+        " - cards updated. The full reply is in Ask assistant."
+      ] }) : null,
+      !mine || st4.state === "finished" || st4.state === "stopped" || st4.state === "no-bridge" || st4.state === "bridge" || relayDone ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => sfAsk(kind === "start" ? "start" : "end"), children: "Feed the Hub from OPERA" }) }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "On a work computer with the extension: reads in about 30 seconds (one OPERA tab open and logged in, no dialogs). Otherwise it fetches through the cloud in about 2-3 minutes." })
     ] });
   }
   function ShiftView({ go: go2, kind }) {

@@ -154,7 +154,12 @@ function sfApply(o: any) { try { localStorage.setItem(SFK, JSON.stringify({ ...o
 export function sfAsk(kind: 'start' | 'end') {
   sfApply({ state: 'requested', kind });
   try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, location.origin); } catch (e) { }
-  setTimeout(() => { const o = sfLoad(); if (o && o.state === 'requested') sfApply({ ...o, state: 'no-bridge' }); }, 4000);
+  setTimeout(async () => {
+    const o = sfLoad(); if (!o || o.state !== 'requested') return;
+    const e = await relayCmd(kind === 'start' ? 'shift.start' : 'shift.end', kind === 'start' ? 'Shift start: read OPERA' : 'Shift end: read OPERA');
+    if (e) sfApply({ state: 'no-bridge', kind, msg: e });
+    else sfApply({ state: 'sent-relay', kind });
+  }, 4000);
 }
 const ERK = 'hub.enrollrun.v1';
 function erLoad(): any { try { return JSON.parse(localStorage.getItem(ERK) || 'null'); } catch (e) { } return null; }
@@ -356,12 +361,25 @@ const EMK = 'hub.emt.v1';
 function emtLoad(): { day: string; map: { [room: string]: string } } { try { const o = JSON.parse(localStorage.getItem(EMK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && o.map) return o; } catch (e) { } return { day: dubaiDay(Date.now()), map: {} }; }
 function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
+async function relayCmd(cmd: string, label: string): Promise<string> {
+  const o = askLoad(); if (!o.code) return 'Open Ask assistant once and enter the access code first.';
+  const id = Math.random().toString(36).slice(2, 10);
+  const body = JSON.stringify({ code: o.code, id, text: ('#cmd ' + cmd + ' ' + id).slice(0, 800) });
+  try {
+    const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json();
+    if (j && j.ok) { const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd }); askSave(n); return ''; }
+    return j && j.error === 'code' ? 'Wrong access code in Ask assistant.' : j && j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.';
+  } catch (e) { return 'No connection. Try again.'; }
+}
+
 async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
 if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
 // Quick commands: one-tap buttons that send a structured order to the assistant
 // over the Ask relay (#cmd <id> <msgId> [args]). Status lives on the button card:
 // Sent -> Received by assistant -> Done, with the result shown on the card.
 const ASK_CMDS: [string, string][] = [
+  ['shift.start', 'Shift start: read OPERA'],
+  ['shift.end', 'Shift end: read OPERA'],
   ['dash.read', 'Read OPERA dashboard now'],
   ['dep.count', 'Departures count'],
   ['arr.burn', 'Arrivals + burn points'],
@@ -444,7 +462,7 @@ const SNK = 'hub.shift.notes.v1';
 function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(SNK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return String(o.t || ''); } catch (e) { } return ''; }
 const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
-function shApply(j: any) { try { if (!j || j.d !== dubaiDay(Date.now())) return; const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
+function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
   put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 function shiftData() {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
@@ -615,15 +633,25 @@ function FeedCard({ kind }: { kind: string }) {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const st = sfLoad(); const mine = st && (!st.kind || st.kind === kind || st.state === 'finished' || st.state === 'stopped');
+  const shAt = shOv() ? shOv().at : 0;
+  const relayDone = mine && st.state === 'sent-relay' && shAt > st.at;
+  useEffect(() => {
+    if (!mine || !st || st.state !== 'sent-relay' || relayDone) return;
+    let n = 0;
+    const t = setInterval(() => { askPoll().then(() => bump((x) => x + 1)); if (++n >= 30) clearInterval(t); }, 20000);
+    return () => clearInterval(t);
+  }, [mine, st && st.state, st && st.at, relayDone]);
   return <div className="d-card"><h3>Feed the Hub from OPERA</h3>
     {mine && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
     {mine && st.state === 'starting' ? <p className="st-m">Starting…</p> : null}
     {mine && st.state === 'running' ? <p className="st-m">Fetching from OPERA: {st.name || ''}{st.step ? ' (' + st.step + ' of ' + st.of + ')' : ''}</p> : null}
     {mine && st.state === 'finished' ? <p className="st-m">Updated {new Date(st.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}{st.done && st.done.length ? ' · ' + st.done.join(', ') : ''}. Cards that got nothing keep their "no data yet" state.</p> : null}
     {mine && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
-    {mine && st.state === 'no-bridge' ? <p className="op-warn">The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.</p> : null}
-    {!mine || st.state === 'finished' || st.state === 'stopped' || st.state === 'no-bridge' || st.state === 'bridge' ? <div className="st-btns"><button className="d-ko" onClick={() => sfAsk(kind === 'start' ? 'start' : 'end')}>Feed the Hub from OPERA</button></div> : null}
-    <p className="st-m">One OPERA tab open and logged in, no dialogs, and leave OPERA alone for about 30 seconds while it reads.</p>
+    {mine && st.state === 'no-bridge' ? <p className="op-warn">{st.msg ? st.msg + ' (No extension on this device either.)' : 'The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.'}</p> : null}
+    {mine && st.state === 'sent-relay' && !relayDone ? <p className="st-m">Fetching from OPERA in the cloud - about 2-3 minutes. Works anywhere; nothing needs to run at work. This card updates when it lands.</p> : null}
+    {relayDone ? <p className="st-m"><b>OPERA read at {new Date(shAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}</b> - cards updated. The full reply is in Ask assistant.</p> : null}
+    {!mine || st.state === 'finished' || st.state === 'stopped' || st.state === 'no-bridge' || st.state === 'bridge' || relayDone ? <div className="st-btns"><button className="d-ko" onClick={() => sfAsk(kind === 'start' ? 'start' : 'end')}>Feed the Hub from OPERA</button></div> : null}
+    <p className="st-m">On a work computer with the extension: reads in about 30 seconds (one OPERA tab open and logged in, no dialogs). Otherwise it fetches through the cloud in about 2-3 minutes.</p>
   </div>;
 }
 function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
