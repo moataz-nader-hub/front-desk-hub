@@ -403,7 +403,37 @@ function shiftText(kind: string, notes: string): string {
   const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms)'];
   if (s.burn.length) L.push('- Burn points: ' + s.burn.length + ' reservations - rooms ' + s.burn.join(', '));
   L.push('- Departures today: ' + dash(s.dep), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + dash(s.rev), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- Enrollments done: ' + s.enr + (s.realLeft !== null ? ' (' + s.realLeft + ' real-email rooms still open)' : ''), '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
+  L.push(upLine());
   if (notes.trim()) L.push('- Notes: ' + notes.trim().replace(/\s*\n\s*/g, '; ')); return L.join('\n');
+}
+// Upsell sheet. Room number, item, AED, how it was sold. No guest names. Stays on this device (14 days).
+const UPK = 'hub.upsell.v1'; const UP_HOW = ['Fixed charge', 'Created reservation', 'Offer in alerts', 'Extension'];
+type Upsell = { id: string; day: string; room: string; item: string; amt: number; how: string; note: string };
+function upLoad(): Upsell[] { try { const a = JSON.parse(localStorage.getItem(UPK) || '[]'); const cut = dubaiDay(Date.now() - 14 * 864e5); return (Array.isArray(a) ? a : []).filter((x: any) => x && typeof x.day === 'string' && x.day >= cut).slice(0, 500); } catch (e) { return []; } }
+function upSave(a: Upsell[]) { try { localStorage.setItem(UPK, JSON.stringify(a.slice(0, 500))); } catch (e) { } }
+function upToday() { const d = dubaiDay(Date.now()); return upLoad().filter((x) => x.day === d); }
+function upLine(): string { const a = upToday(); if (!a.length) return '- Upsells: 0'; const tot = a.reduce((n, x) => n + (+x.amt || 0), 0); const by = UP_HOW.map((h) => [h, a.filter((x) => x.how === h).length]).filter((x) => x[1] as number > 0).map((x) => x[1] + ' ' + String(x[0]).toLowerCase()).join(', '); return '- Upsells: ' + a.length + ' sold, AED ' + tot + ' (' + by + ')'; }
+function UpsellView({ go }: { go: (k: string) => void }) {
+  const [, bump] = useState(0); const [room, setRoom] = useState(''); const [item, setItem] = useState(''); const [amt, setAmt] = useState(''); const [how, setHow] = useState(UP_HOW[0]); const [note, setNote] = useState(''); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
+  const all = upLoad(); const day = dubaiDay(Date.now()); const rows = all.filter((x) => x.day === day).sort((a, b) => a.room.localeCompare(b.room)); const older = all.filter((x) => x.day !== day).sort((a, b) => b.day.localeCompare(a.day) || a.room.localeCompare(b.room));
+  const add = () => { const r = room.trim(); const a = Math.round(parseFloat(amt)); if (!/^\d{3,4}$/.test(r)) { setMsg('Enter a room number (3 or 4 digits).'); return; } if (isPM(r)) { setMsg('9xxx rooms are not real rooms.'); return; } if (!item.trim()) { setMsg('Write what was sold.'); return; } if (!(a >= 0) || isNaN(a)) { setMsg('Enter the amount in AED.'); return; } upSave([{ id: Date.now().toString(36), day, room: r, item: item.trim().slice(0, 60), amt: a, how, note: note.trim().slice(0, 120) }, ...all]); setRoom(''); setItem(''); setAmt(''); setNote(''); setMsg('Added.'); bump((n) => n + 1); };
+  const del = (id: string) => { upSave(all.filter((x) => x.id !== id)); bump((n) => n + 1); };
+  const tot = rows.reduce((n, x) => n + x.amt, 0);
+  const txt = ['Upsell sheet - ' + day, 'Date | Room | Sold | AED | How | Notes'].concat(rows.map((x) => [x.day, x.room, x.item, x.amt, x.how, x.note || '-'].join(' | '))).concat(['Total: ' + rows.length + ' sold, AED ' + tot]).join('\n');
+  const copy = async () => { try { await navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setMsg('Copy failed. Select the text and copy it.'); } };
+  const tbl = (L: Upsell[]) => <div style={{ overflowX: 'auto' }}><table className="up-t" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: '#13203a' }}><thead><tr>{['Date', 'Room', 'Sold', 'AED', 'How', 'Notes', ''].map((h) => <th key={h} style={{ textAlign: 'left', padding: '4px 6px', borderBottom: '1px solid #ccd' }}>{h}</th>)}</tr></thead><tbody>{L.map((x) => <tr key={x.id}><td style={{ padding: '4px 6px' }}>{x.day.slice(5)}</td><td style={{ padding: '4px 6px', fontWeight: 800 }}>{x.room}</td><td style={{ padding: '4px 6px' }}>{x.item}</td><td style={{ padding: '4px 6px' }}>{x.amt}</td><td style={{ padding: '4px 6px' }}>{x.how}</td><td style={{ padding: '4px 6px' }}>{x.note || '-'}</td><td><button className="d-ko" aria-label={'Remove ' + x.room} onClick={() => del(x.id)}>x</button></td></tr>)}</tbody></table></div>;
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Upsell sheet</h1><p className="d-sub">By room number. No guest names. Kept on this device for 14 days.</p>
+    <div className="d-card"><h3>Add an upsell</h3>
+      <input className="op-in" inputMode="numeric" placeholder="Room number" value={room} onChange={(e) => setRoom(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{ width: '100%', marginBottom: 6 }} />
+      <input className="op-in" placeholder="What was sold (e.g. Room upgrade)" maxLength={60} value={item} onChange={(e) => setItem(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
+      <input className="op-in" inputMode="decimal" placeholder="Amount in AED" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, '').slice(0, 7))} style={{ width: '100%', marginBottom: 6 }} />
+      <select className="op-in" value={how} onChange={(e) => setHow(e.target.value)} style={{ width: '100%', marginBottom: 6 }}>{UP_HOW.map((h) => <option key={h}>{h}</option>)}</select>
+      <input className="op-in" placeholder="Notes (no guest names)" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
+      <div className="st-btns"><button onClick={add}>Add to sheet</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
+    <div className="d-card"><h3>Today: {rows.length} sold, AED {tot}</h3>{rows.length ? tbl(rows) : <p className="st-m">Nothing yet today.</p>}<div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy sheet'}</button></div></div>
+    {older.length ? <div className="d-card"><h3>Earlier (14 days)</h3>{tbl(older)}</div> : null}
+  </section>;
 }
 function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
   const [, bump] = useState(0); const [notes, setNotes] = useState(shiftNotes()); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
@@ -418,6 +448,7 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
     {!shiftData().has ? <p className="op-warn">No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first.</p> : null}
     <div className="d-card"><pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'inherit', color: '#13203a', direction: kind === 'start' ? 'rtl' : 'ltr', textAlign: kind === 'start' ? 'right' : 'left' }}>{text}</pre>
       <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button onClick={ask}>Get missing OPERA values from the assistant</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
+    {kind === 'end' ? <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Open the upsell sheet ({upToday().length} today)</button></div> : null}
     {kind === 'end' ? <div className="d-card"><h3>Handover notes</h3><p className="st-m">No guest names. Added to the handover above. Kept on this device for today.</p><textarea className="op-in" rows={3} maxLength={1000} style={{ width: '100%' }} value={notes} onChange={(e) => saveN(e.target.value)} placeholder="Notes for the next shift (room numbers only)" /></div> : null}
     {lastReply ? <div className="d-card"><h3>Latest reply from the assistant</h3><p className="st-m" style={{ whiteSpace: 'pre-wrap' }}>{lastReply.t}</p></div> : null}
   </section>;
@@ -427,6 +458,7 @@ function TodoView({ go }: { go: (k: string) => void }) {
   const tick = (k: string) => { const s = tdDone(); if (s.has(k)) s.delete(k); else s.add(k); tdSave(s); bump((n) => n + 1); };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
+    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Upsell sheet ({upToday().length} today)</button></div>
     {(() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.id === 'enroll' ? <EnrollRequest rooms={x.items.filter((i) => i.et === 'real' && !done.has(i.key)).map((i) => i.room)} /> : null}{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
@@ -976,6 +1008,7 @@ export function OperaPanel() {
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'todo') return <TodoView go={go} />;
   if (sel === 'ask') return <AskView go={go} />;
+  if (sel === 'upsell') return <UpsellView go={go} />;
   if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
@@ -1080,6 +1113,7 @@ export function OperaPanel() {
   return <section className="d-sec d-light">
     {banner}<RoomLookup />{roles}
     <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftS')}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftE')}>END OF THE SHIFT</button></div>
+    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center', fontWeight: 800 }} onClick={() => go('upsell')}>UPSELL SHEET</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
     {kpis}

@@ -16516,8 +16516,134 @@ Error generating stack: ` + i.message + `
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
     L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + dash(s6.rev), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push(upLine());
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
     return L3.join("\n");
+  }
+  var UPK = "hub.upsell.v1";
+  var UP_HOW = ["Fixed charge", "Created reservation", "Offer in alerts", "Extension"];
+  function upLoad() {
+    try {
+      const a = JSON.parse(localStorage.getItem(UPK) || "[]");
+      const cut2 = dubaiDay(Date.now() - 14 * 864e5);
+      return (Array.isArray(a) ? a : []).filter((x4) => x4 && typeof x4.day === "string" && x4.day >= cut2).slice(0, 500);
+    } catch (e6) {
+      return [];
+    }
+  }
+  function upSave(a) {
+    try {
+      localStorage.setItem(UPK, JSON.stringify(a.slice(0, 500)));
+    } catch (e6) {
+    }
+  }
+  function upToday() {
+    const d = dubaiDay(Date.now());
+    return upLoad().filter((x4) => x4.day === d);
+  }
+  function upLine() {
+    const a = upToday();
+    if (!a.length) return "- Upsells: 0";
+    const tot = a.reduce((n6, x4) => n6 + (+x4.amt || 0), 0);
+    const by = UP_HOW.map((h) => [h, a.filter((x4) => x4.how === h).length]).filter((x4) => x4[1] > 0).map((x4) => x4[1] + " " + String(x4[0]).toLowerCase()).join(", ");
+    return "- Upsells: " + a.length + " sold, AED " + tot + " (" + by + ")";
+  }
+  function UpsellView({ go: go2 }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    const [room, setRoom] = (0, import_react6.useState)("");
+    const [item, setItem] = (0, import_react6.useState)("");
+    const [amt, setAmt] = (0, import_react6.useState)("");
+    const [how, setHow] = (0, import_react6.useState)(UP_HOW[0]);
+    const [note, setNote] = (0, import_react6.useState)("");
+    const [msg, setMsg] = (0, import_react6.useState)("");
+    const [copied, setCopied] = (0, import_react6.useState)(false);
+    const all = upLoad();
+    const day3 = dubaiDay(Date.now());
+    const rows = all.filter((x4) => x4.day === day3).sort((a, b) => a.room.localeCompare(b.room));
+    const older = all.filter((x4) => x4.day !== day3).sort((a, b) => b.day.localeCompare(a.day) || a.room.localeCompare(b.room));
+    const add = () => {
+      const r = room.trim();
+      const a = Math.round(parseFloat(amt));
+      if (!/^\d{3,4}$/.test(r)) {
+        setMsg("Enter a room number (3 or 4 digits).");
+        return;
+      }
+      if (isPM(r)) {
+        setMsg("9xxx rooms are not real rooms.");
+        return;
+      }
+      if (!item.trim()) {
+        setMsg("Write what was sold.");
+        return;
+      }
+      if (!(a >= 0) || isNaN(a)) {
+        setMsg("Enter the amount in AED.");
+        return;
+      }
+      upSave([{ id: Date.now().toString(36), day: day3, room: r, item: item.trim().slice(0, 60), amt: a, how, note: note.trim().slice(0, 120) }, ...all]);
+      setRoom("");
+      setItem("");
+      setAmt("");
+      setNote("");
+      setMsg("Added.");
+      bump((n6) => n6 + 1);
+    };
+    const del = (id2) => {
+      upSave(all.filter((x4) => x4.id !== id2));
+      bump((n6) => n6 + 1);
+    };
+    const tot = rows.reduce((n6, x4) => n6 + x4.amt, 0);
+    const txt4 = ["Upsell sheet - " + day3, "Date | Room | Sold | AED | How | Notes"].concat(rows.map((x4) => [x4.day, x4.room, x4.item, x4.amt, x4.how, x4.note || "-"].join(" | "))).concat(["Total: " + rows.length + " sold, AED " + tot]).join("\n");
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(txt4);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      } catch (e6) {
+        setMsg("Copy failed. Select the text and copy it.");
+      }
+    };
+    const tbl = (L3) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "up-t", style: { width: "100%", borderCollapse: "collapse", fontSize: 13, color: "#13203a" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { children: ["Date", "Room", "Sold", "AED", "How", "Notes", ""].map((h) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { textAlign: "left", padding: "4px 6px", borderBottom: "1px solid #ccd" }, children: h }, h)) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: L3.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.day.slice(5) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px", fontWeight: 800 }, children: x4.room }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.item }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.amt }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.how }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.note || "-" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", "aria-label": "Remove " + x4.room, onClick: () => del(x4.id), children: "x" }) })
+      ] }, x4.id)) })
+    ] }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Upsell sheet" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "By room number. No guest names. Kept on this device for 14 days." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Add an upsell" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", inputMode: "numeric", placeholder: "Room number", value: room, onChange: (e6) => setRoom(e6.target.value.replace(/\D/g, "").slice(0, 4)), style: { width: "100%", marginBottom: 6 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", placeholder: "What was sold (e.g. Room upgrade)", maxLength: 60, value: item, onChange: (e6) => setItem(e6.target.value), style: { width: "100%", marginBottom: 6 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", inputMode: "decimal", placeholder: "Amount in AED", value: amt, onChange: (e6) => setAmt(e6.target.value.replace(/[^\d.]/g, "").slice(0, 7)), style: { width: "100%", marginBottom: 6 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { className: "op-in", value: how, onChange: (e6) => setHow(e6.target.value), style: { width: "100%", marginBottom: 6 }, children: UP_HOW.map((h) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { children: h }, h)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", placeholder: "Notes (no guest names)", maxLength: 120, value: note, onChange: (e6) => setNote(e6.target.value), style: { width: "100%", marginBottom: 6 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: add, children: "Add to sheet" }) }),
+        msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+          "Today: ",
+          rows.length,
+          " sold, AED ",
+          tot
+        ] }),
+        rows.length ? tbl(rows) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Nothing yet today." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: copy, children: copied ? "Copied" : "Copy sheet" }) })
+      ] }),
+      older.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Earlier (14 days)" }),
+        tbl(older)
+      ] }) : null
+    ] });
   }
   function ShiftView({ go: go2, kind }) {
     const [, bump] = (0, import_react6.useState)(0);
@@ -16568,6 +16694,11 @@ Error generating stack: ` + i.message + `
         ] }),
         msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
       ] }),
+      kind === "end" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", style: { width: "100%", justifyContent: "center" }, onClick: () => go2("upsell"), children: [
+        "Open the upsell sheet (",
+        upToday().length,
+        " today)"
+      ] }) }) : null,
       kind === "end" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Handover notes" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No guest names. Added to the handover above. Kept on this device for today." }),
@@ -16594,6 +16725,11 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "To do" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", style: { width: "100%", justifyContent: "center" }, onClick: () => go2("upsell"), children: [
+        "Upsell sheet (",
+        upToday().length,
+        " today)"
+      ] }) }),
       (() => {
         const et2 = enrollTimes();
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
@@ -18158,6 +18294,7 @@ Error generating stack: ` + i.message + `
     if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChatView, { go: go2 });
     if (sel === "todo") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TodoView, { go: go2 });
     if (sel === "ask") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AskView, { go: go2 });
+    if (sel === "upsell") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(UpsellView, { go: go2 });
     if (sel === "shiftS" || sel === "shiftE") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftView, { go: go2, kind: sel === "shiftS" ? "start" : "end" });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
@@ -18400,6 +18537,7 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftS"), children: "START OF THE SHIFT" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftE"), children: "END OF THE SHIFT" })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { width: "100%", justifyContent: "center", fontWeight: 800 }, onClick: () => go2("upsell"), children: "UPSELL SHEET" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-top", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "d-h2", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." })
