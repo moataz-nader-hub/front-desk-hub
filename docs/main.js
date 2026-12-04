@@ -16042,6 +16042,15 @@ Error generating stack: ` + i.message + `
     }
   }
   var rn0 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
+  var RELAY = /@(guest\.|.*(ctrip|trip\.com|booking\.com|expedia|agoda|airbnb|hotelbeds|webbeds|tripadvisor|makemytrip|despegar|fliggy|marketplace|relay|reservations?\.))/i;
+  function emailType(r) {
+    if (r.emailType) return r.emailType;
+    const e6 = String(r.email || "").trim();
+    if (e6) return RELAY.test(e6) ? "relay" : "real";
+    const L3 = lists.inhouse;
+    const has = L3 && (L3.rows || []).some((x4) => String(x4.email || "").trim() || x4.emailType === "real" || x4.emailType === "relay");
+    return has ? "none" : "unknown";
+  }
   function todoGroups() {
     const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
     const g = [];
@@ -16049,8 +16058,19 @@ Error generating stack: ` + i.message + `
     if (inh.length) {
       const isId = (r) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim());
       const noMem = inh.filter((r) => r.room && (!String(r.membership || "").trim() || isId(r)));
-      const normal = noMem.filter((r) => !/^9/.test(rn0(r.room))).sort((x4, y) => Number(isId(x4)) - Number(isId(y)));
-      if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) g.push({ id: "enroll", title: "Enroll candidates (in house, no membership)", hint: "Normal rooms only, the 9xxx block is left out. Rooms marked ID card only show just the Accor ID in the grid, open the reservation and check ALL for an A1-A5 tier. Tick a room once done.", items: normal.map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: isId(r) ? "ID card only, check ALL" : "" })) });
+      const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
+      if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) {
+        const by = (f, note) => normal.filter(f).map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: note(r) }));
+        const idOnly = by((r) => isId(r), (r) => "ID card only, check ALL" + (emailType(r) === "relay" ? " \xB7 agency relay email" : emailType(r) === "none" ? " \xB7 no email" : ""));
+        const real = by((r) => !isId(r) && (emailType(r) === "real" || emailType(r) === "unknown"), (r) => emailType(r) === "unknown" ? "email not read yet" : "");
+        const none = by((r) => !isId(r) && emailType(r) === "none", () => "no email on the reservation");
+        const relay = by((r) => !isId(r) && emailType(r) === "relay", () => "agency relay email");
+        const tot = real.length + none.length + relay.length + idOnly.length;
+        g.push({ id: "enroll", title: "Enroll candidates: real email (no membership)", hint: "Can be enrolled: " + tot + " rooms in all. Real email " + real.length + ", no email " + none.length + ", agency relay email " + relay.length + " (usually skipped), ID card only " + idOnly.length + ". Normal rooms only, the 9xxx block is left out. Tick a room once done.", items: real });
+        if (none.length) g.push({ id: "enroll-none", title: "Enroll candidates: no email", hint: "No email on the reservation.", items: none });
+        if (idOnly.length) g.push({ id: "enroll-id", title: "ID card only, check ALL", hint: "The grid shows just the Accor ID. Open the reservation and check ALL for an A1-A5 tier before enrolling.", items: idOnly });
+        if (relay.length) g.push({ id: "enroll-relay", title: "Agency relay email (not enrolled)", hint: "Travel agency relay address, the guest cannot be reached. Info only.", info: true, items: relay });
+      }
     }
     const c = chatData.cur;
     if (c && Array.isArray(c.requests)) {
@@ -16136,7 +16156,10 @@ Error generating stack: ` + i.message + `
       out[lt3] = { at: L3.at || 0, total: L3.rawTotal || L3.total || rows.length, rows: rows.slice(0, 700).map((r) => {
         const f = flagsOf(r);
         const sp2 = [f.early ? "early check-in" : "", f.late ? "late check-out" : "", f.noShow ? "no-show" : "", r.specials || r.specialRequests ? "special request" : ""].filter(Boolean).join("; ");
-        return { c: String(r.conf || "").replace(/\D/g, "").slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === "number" ? r.balanceNum : void 0, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === "number" || typeof r.nights === "string" ? sstr(r.nights, 4) : "", m: /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim()) ? 2 : String(r.membership || "").trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || "VIP" : "", sp: sp2, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 };
+        return { c: String(r.conf || "").replace(/\D/g, "").slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === "number" ? r.balanceNum : void 0, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === "number" || typeof r.nights === "string" ? sstr(r.nights, 4) : "", et: (() => {
+          const t = emailType(r);
+          return t === "real" ? "r" : t === "relay" ? "x" : t === "none" ? "n" : "";
+        })(), m: /^(id|accor customer id( card)?)$/i.test(String(r.membership || "").trim()) ? 2 : String(r.membership || "").trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || "VIP" : "", sp: sp2, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 };
       }) };
     });
     return out;
@@ -16159,7 +16182,7 @@ Error generating stack: ` + i.message + `
         const ra2 = Number(R6.at) || 0;
         const loc = lists[lt3];
         if (loc && (loc.remote ? (loc.rat || 0) >= ra2 : (loc.at || 0) >= ra2)) return;
-        const rows = R6.rows.slice(0, 700).filter((x4) => x4 && typeof x4 === "object" && !isPM(x4.r)).map((x4) => ({ conf: sstr(x4.c, 20), key: "", rateIcon: false, name: "", room: sstr(x4.r, 8), roomStatus: sstr(x4.rs, 20), adults: Number(x4.a) || 0, children: Number(x4.h) || 0, balance: sstr(x4.b, 20), balanceNum: typeof x4.bn === "number" ? x4.bn : void 0, rate: sstr(x4.rt, 20), etd: sstr(x4.e, 8), nights: x4.n === "" || x4.n == null ? void 0 : sstr(x4.n, 4), membership: x4.m === 2 ? "ID" : x4.m ? "member" : "", vip: sstr(x4.v, 12), specials: sstr(x4.sp, 80), checkedIn: x4.ci ? true : void 0, status: sstr(x4.st, 30), arrival: sstr(x4.ar, 20), departure: sstr(x4.dp, 20), roomType: sstr(x4.rtp, 12), overLimit: x4.ol ? true : void 0, company: "", source: "" }));
+        const rows = R6.rows.slice(0, 700).filter((x4) => x4 && typeof x4 === "object" && !isPM(x4.r)).map((x4) => ({ conf: sstr(x4.c, 20), key: "", rateIcon: false, name: "", room: sstr(x4.r, 8), roomStatus: sstr(x4.rs, 20), adults: Number(x4.a) || 0, children: Number(x4.h) || 0, balance: sstr(x4.b, 20), balanceNum: typeof x4.bn === "number" ? x4.bn : void 0, rate: sstr(x4.rt, 20), etd: sstr(x4.e, 8), nights: x4.n === "" || x4.n == null ? void 0 : sstr(x4.n, 4), emailType: x4.et === "r" ? "real" : x4.et === "x" ? "relay" : x4.et === "n" ? "none" : void 0, membership: x4.m === 2 ? "ID" : x4.m ? "member" : "", vip: sstr(x4.v, 12), specials: sstr(x4.sp, 80), checkedIn: x4.ci ? true : void 0, status: sstr(x4.st, 30), arrival: sstr(x4.ar, 20), departure: sstr(x4.dp, 20), roomType: sstr(x4.rtp, 12), overLimit: x4.ol ? true : void 0, company: "", source: "" }));
         if (!rows.length) return;
         const total = Number(R6.total) || rows.length;
         pendingList = { refresh: true, rates: null, listType: lt3, todayGuess: "", rows, rowsRead: rows.length, totalResults: total, read: { n: rows.length, m: total, complete: rows.length >= total } };
