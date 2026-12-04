@@ -585,3 +585,7 @@ body{--ds-page:#121826;--ds-raised:#192133;--ds-ink:#eef1f8;--ds-ink-2:#a9b2c6;-
   .shg-hub main.file-card,html body .shg-hub main.file-card{max-width:100%;padding:12px 12px 22px!important}
   .hubx{max-width:100%}
 }
+
+/* Hide repeated home shortcuts while preserving the two shift actions. */
+.d-sec.d-light > .d-roles,
+.d-sec.d-light > .d-roles + .d-card + .d-card { display:none!important; }
