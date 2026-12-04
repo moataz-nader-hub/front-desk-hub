@@ -32,13 +32,13 @@ export function CheckedInToday() {
   if (!ev.length && !fb.length) return null;
   const ok = ev.filter((e) => e.confirmed).length;
   return <div className="hub-warn" role="region" aria-label="Checked in today">
-    <div className="hub-warn-h"><b>Checked in today</b><span>{ev.length + fb.length}</span></div>
-    <p className="st-m">Confirmed by the screen {ok}. Clicked, verify {ev.length - ok}. Found by In House against this morning's arrivals {fb.length}. Names and details stay on this device for 3 days.</p>
+    <div className="hub-warn-h"><b>{ev.length ? 'Your check-ins today' : 'In house arrivals today (anyone)'}</b><span>{ev.length || fb.length}</span></div>
+    <p className="st-m">{ev.length ? 'Confirmed by the screen ' + ok + '. Clicked, verify ' + (ev.length - ok) + '. ' : ''}{fb.length ? 'In house arrivals today, checked in by anyone (not only you): ' + fb.length + '. ' : ''}Names and details stay on this device for 3 days.</p>
     {ev.map((e) => <div className={'hub-warn-r ' + (e.confirmed ? 'w-full' : 'w-short')} key={e.key}><div>
       <b>{e.room ? 'Room ' + e.room : 'No room read'} · {e.confirmed ? 'checked in' : 'clicked, verify'}</b>
       <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || purposeFallback(e) || 'not read')].filter(Boolean).join(' · ')}</small>
       {open && e.det.length ? <small>{e.det.map((d) => d[0] + ': ' + d[1]).join(' · ')}</small> : null}</div></div>)}
-    {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list'].filter(Boolean).join(' · ')}</small></div></div>)}
+    {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house, any staff</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list, not necessarily yours'].filter(Boolean).join(' · ')}</small></div></div>)}
     {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}
   </div>;
 }

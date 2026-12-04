@@ -14938,17 +14938,13 @@ Error generating stack: ` + i.message + `
     const ok = ev.filter((e6) => e6.confirmed).length;
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "hub-warn", role: "region", "aria-label": "Checked in today", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "hub-warn-h", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "Checked in today" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: ev.length + fb2.length })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: ev.length ? "Your check-ins today" : "In house arrivals today (anyone)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: ev.length || fb2.length })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-m", children: [
-        "Confirmed by the screen ",
-        ok,
-        ". Clicked, verify ",
-        ev.length - ok,
-        ". Found by In House against this morning's arrivals ",
-        fb2.length,
-        ". Names and details stay on this device for 3 days."
+        ev.length ? "Confirmed by the screen " + ok + ". Clicked, verify " + (ev.length - ok) + ". " : "",
+        fb2.length ? "In house arrivals today, checked in by anyone (not only you): " + fb2.length + ". " : "",
+        "Names and details stay on this device for 3 days."
       ] }),
       ev.map((e6) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "hub-warn-r " + (e6.confirmed ? "w-full" : "w-short"), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("b", { children: [
@@ -14962,9 +14958,9 @@ Error generating stack: ` + i.message + `
       fb2.slice(0, open2 ? 100 : 5).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "hub-warn-r w-company", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("b", { children: [
           x4.room ? "Room " + rn(x4.room) : "No room",
-          " \xB7 in house"
+          " \xB7 in house, any staff"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [x4.name, x4.conf && "conf " + x4.conf, "from In House list"].filter(Boolean).join(" \xB7 ") })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [x4.name, x4.conf && "conf " + x4.conf, "from In House list, not necessarily yours"].filter(Boolean).join(" \xB7 ") })
       ] }) }, "f" + i)),
       ev.some((e6) => e6.det.length) || fb2.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "op-x", onClick: () => setOpen(!open2), children: open2 ? "Show less" : "Show details" }) : null
     ] });
@@ -16538,6 +16534,8 @@ Error generating stack: ` + i.message + `
       put("qw", tm2(j6.qw));
       put("wci", tm2(j6.wci));
       put("dep", num7(j6.dep));
+      put("depTot", num7(j6.depTot));
+      put("depAt", tm2(j6.depAt));
       o.at = Date.now();
       localStorage.setItem(SOK, JSON.stringify(o));
       window.dispatchEvent(new Event("hub-page"));
@@ -16577,7 +16575,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depTot: ov && ov.depTot, depAt: ov && ov.depAt, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function shiftText(kind, notes) {
     const s6 = shiftData();
@@ -16596,7 +16594,7 @@ Error generating stack: ` + i.message + `
     }
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
-    L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
     crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
