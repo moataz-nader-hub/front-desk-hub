@@ -16321,9 +16321,14 @@ Error generating stack: ` + i.message + `
               rvApply(JSON.parse(t.slice(8)));
             } catch (e6) {
             }
+          } else if (t.startsWith("#upsells ")) {
+            try {
+              upsApply(JSON.parse(t.slice(9)));
+            } catch (e6) {
+            }
           }
         });
-        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review "));
+        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review ") && !String(x4.t).startsWith("#upsells "));
         if (fresh.length) {
           const n6 = askLoad();
           fresh.forEach((x4) => {
@@ -16554,8 +16559,9 @@ Error generating stack: ` + i.message + `
     const a = upToday();
     if (!a.length) return "- Upsells: 0";
     const tot = a.reduce((n6, x4) => n6 + (+x4.amt || 0), 0);
+    const unv = a.filter((x4) => x4.amt === null).length;
     const by = UP_HOW.map((h) => [h, a.filter((x4) => x4.how === h).length]).filter((x4) => x4[1] > 0).map((x4) => x4[1] + " " + String(x4[0]).toLowerCase()).join(", ");
-    return "- Upsells: " + a.length + " sold, AED " + tot + " (" + by + ")";
+    return "- Upsells: " + a.length + " sold, AED " + tot + " (" + by + ")" + (unv ? ", " + unv + " amounts not verified" : "");
   }
   var USK = "hub.upsugg.v1";
   function sgLoad() {
@@ -16575,6 +16581,27 @@ Error generating stack: ` + i.message + `
   }
   var SG_KIND = { product_added: "Product added", fixed_rate: "Fixed rate / charge", extension: "Stay extended", alert_offer: "Offer in alerts", created: "Reservation created", created_by: "Reservation created", updated_by: "Reservation updated" };
   var SG_HOW = { product_added: "Fixed charge", fixed_rate: "Fixed charge", extension: "Extension", alert_offer: "Offer in alerts", created: "Created reservation", created_by: "Created reservation", updated_by: "Fixed charge" };
+  function upsApply(j6) {
+    try {
+      if (!j6 || j6.d !== dubaiDay(Date.now()) || !Array.isArray(j6.rows)) return;
+      const ups = upLoad();
+      const have = new Set(ups.map((x4) => x4.id));
+      j6.rows.slice(0, 40).forEach((r) => {
+        const room = String(r && r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4);
+        if (!/^\d{4}$/.test(room) || isPM(room)) return;
+        const item = String(r.item || "").replace(/[<>]/g, "").slice(0, 60);
+        const how = UP_HOW.includes(r.how) ? r.how : "Fixed charge";
+        const id2 = "au|" + j6.d + "|" + room + "|" + item + "|" + how;
+        if (!item || have.has(id2)) return;
+        have.add(id2);
+        const a = typeof r.amt === "number" && r.amt >= 0 ? Math.round(r.amt) : null;
+        ups.unshift({ id: id2, day: j6.d, room, item, amt: a, how, note: a === null ? "added by assistant, amount not verified" : "added by assistant" });
+      });
+      upSave(ups);
+      window.dispatchEvent(new Event("hub-page"));
+    } catch (e6) {
+    }
+  }
   function acceptUpsell(p) {
     if (!p || p.v !== 1 || !Array.isArray(p.events)) return false;
     const room = String(p.roomNumber == null ? "" : p.roomNumber).replace(/\D/g, "").padStart(4, "0").slice(-4);
@@ -16593,6 +16620,21 @@ Error generating stack: ` + i.message + `
       cur.unshift({ id: id2, room, kind: e6.kind, user: cl(e6.user, 40), mine: !!e6.mine, date: cl(e6.date, 12), time: cl(e6.time, 8), item, nf: cl(e6.nightsFrom, 4), nt: cl(e6.nightsTo, 4), st: "new", at: Date.now() });
     });
     if (n6) {
+      const ups = upLoad();
+      const uid = new Set(ups.map((x4) => x4.id));
+      const day3 = dubaiDay(Date.now());
+      cur.forEach((x4) => {
+        if (x4.st === "new" && x4.mine && x4.at > Date.now() - 5e3) {
+          const label2 = (SG_KIND[x4.kind] || x4.kind) + (x4.item ? ": " + x4.item : "") + (x4.kind === "extension" && (x4.nf || x4.nt) ? " (nights " + (x4.nf || "?") + " to " + (x4.nt || "?") + ")" : "");
+          const id2 = "as|" + x4.id;
+          if (!uid.has(id2)) {
+            uid.add(id2);
+            ups.unshift({ id: id2, day: day3, room: x4.room, item: label2.slice(0, 60), amt: null, how: SG_HOW[x4.kind] || "Fixed charge", note: "added by assistant, amount not verified. " + (x4.user || "-") + (x4.mine ? " (you)" : "") });
+          }
+          x4.st = "auto";
+        }
+      });
+      upSave(ups);
       sgSave(cur);
       window.dispatchEvent(new Event("hub-page"));
     }
@@ -16642,8 +16684,8 @@ Error generating stack: ` + i.message + `
       upSave(all.filter((x4) => x4.id !== id2));
       bump((n6) => n6 + 1);
     };
-    const tot = rows.reduce((n6, x4) => n6 + x4.amt, 0);
-    const txt4 = ["Upsell sheet - " + day3, "Date | Room | Sold | AED | How | Notes"].concat(rows.map((x4) => [x4.day, x4.room, x4.item, x4.amt, x4.how, x4.note || "-"].join(" | "))).concat(["Total: " + rows.length + " sold, AED " + tot]).join("\n");
+    const tot = rows.reduce((n6, x4) => n6 + (x4.amt || 0), 0);
+    const txt4 = ["Upsell sheet - " + day3, "Date | Room | Sold | AED | How | Notes"].concat(rows.map((x4) => [x4.day, x4.room, x4.item, x4.amt === null ? "?" : x4.amt, x4.how, x4.note || "-"].join(" | "))).concat(["Total: " + rows.length + " sold, AED " + tot]).join("\n");
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(txt4);
@@ -16659,7 +16701,14 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.day.slice(5) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px", fontWeight: 800 }, children: x4.room }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.item }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.amt }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", inputMode: "decimal", "aria-label": "AED for " + x4.room, placeholder: "?", defaultValue: x4.amt === null ? "" : String(x4.amt), style: { width: 62 }, onBlur: (e6) => {
+          const v = e6.target.value.trim();
+          const a = v === "" ? null : Math.round(parseFloat(v));
+          if (a !== null && (isNaN(a) || a < 0)) return;
+          if (a === x4.amt) return;
+          upSave(upLoad().map((y) => y.id === x4.id ? { ...y, amt: a, note: a === null ? y.note : y.note.replace(/added by assistant, amount not verified/, "added by assistant, amount edited") } : y));
+          bump((n6) => n6 + 1);
+        } }) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.how }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { style: { padding: "4px 6px" }, children: x4.note || "-" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", "aria-label": "Remove " + x4.room, onClick: () => del(x4.id), children: "x" }) })
