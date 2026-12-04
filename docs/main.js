@@ -16321,6 +16321,11 @@ Error generating stack: ` + i.message + `
               rvApply(JSON.parse(t.slice(8)));
             } catch (e6) {
             }
+          } else if (t.startsWith("#shift ")) {
+            try {
+              shApply(JSON.parse(t.slice(7)));
+            } catch (e6) {
+            }
           } else if (t.startsWith("#upsells ")) {
             try {
               upsApply(JSON.parse(t.slice(9)));
@@ -16328,7 +16333,7 @@ Error generating stack: ` + i.message + `
             }
           }
         });
-        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review ") && !String(x4.t).startsWith("#upsells "));
+        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review ") && !String(x4.t).startsWith("#upsells ") && !String(x4.t).startsWith("#shift "));
         if (fresh.length) {
           const n6 = askLoad();
           fresh.forEach((x4) => {
@@ -16478,6 +16483,40 @@ Error generating stack: ` + i.message + `
     }
     return "";
   }
+  var SOK = "hub.shiftov.v1";
+  function shOv() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SOK) || "null");
+      if (o && o.day === dubaiDay(Date.now())) return o;
+    } catch (e6) {
+    }
+    return null;
+  }
+  function shApply(j6) {
+    try {
+      if (!j6 || j6.d !== dubaiDay(Date.now())) return;
+      const o = shOv() || { day: j6.d };
+      const num7 = (v) => typeof v === "number" && isFinite(v) && v >= 0 ? v : void 0;
+      const tm2 = (v) => typeof v === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : void 0;
+      const put = (k3, v) => {
+        if (v !== void 0) o[k3] = v;
+      };
+      put("occRooms", num7(j6.occRooms));
+      put("persons", num7(j6.persons));
+      put("occVip", num7(j6.vip));
+      put("vac", num7(j6.vac));
+      put("rev", num7(j6.rev));
+      put("revTotal", num7(j6.revTotal));
+      put("qn", num7(j6.qn));
+      put("qw", tm2(j6.qw));
+      put("wci", tm2(j6.wci));
+      put("dep", num7(j6.dep));
+      o.at = Date.now();
+      localStorage.setItem(SOK, JSON.stringify(o));
+      window.dispatchEvent(new Event("hub-page"));
+    } catch (e6) {
+    }
+  }
   function shiftData() {
     const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
     const arr = L3("arrivals"), dep = L3("departures"), inh = L3("inhouse");
@@ -16499,6 +16538,8 @@ Error generating stack: ` + i.message + `
     const occ = p.occupiedTonight || {};
     const h = d.inHouse || {};
     const q3 = d.queue || {};
+    const ov = shOv();
+    const pk = (k3, v) => ov && ov[k3] !== void 0 && (v === void 0 || v === null || v === "" || ov.at > (d.receivedAt || 0)) ? ov[k3] : v;
     const ts2 = tdDone();
     const gs = todoGroups().filter((x4) => !x4.info);
     const tot = gs.reduce((a, x4) => a + x4.items.length, 0);
@@ -16509,7 +16550,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: occ.rooms, occVip: occ.vip, dep: lists.departures ? dep.length : d.departures && d.departures.total, inhRes: inh.length, inhRooms: h.rooms, rev: p.roomRevenue, qn: q3.count ?? q3.total ?? q3.waiting, qw: q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime, occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function shiftText(kind, notes) {
     const s6 = shiftData();
@@ -16528,7 +16569,7 @@ Error generating stack: ` + i.message + `
     }
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
-    L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + dash(s6.rev), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
     crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
