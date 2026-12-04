@@ -6,10 +6,11 @@ import { parseReport, sharedNames, show } from './parse';
 import { rowsToRecs } from './reslist';
 import { AiChat } from './chatai';
 import { ReportsChecklist, recordReport, recordUnknown } from './reports';
-import { CheckedInToday } from './cievents';
-import { WarningsCard } from './warnings';
+import { CheckedInToday, evStore } from './cievents';
+import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay } from './opera';
+import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
@@ -115,6 +116,149 @@ function Drop({ onFiles, busy, loaded }) {
 // list cards, all computed from the reports saved on this device. No sample
 // data: empty sections say so in words. Names never leave the device.
 const dInitials = (nm) => { const w = String(nm || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+// Luxuria-style ops overview: a dark panel of stat cards with big counts,
+// mini bar / donut / line charts, a room-availability bar, quick-access
+// tiles and service requests. Every number is real data read on this device
+// (plain counts, no percentages, no names). A card or chart without real
+// data is left out, never faked.
+const OV_COL = { ok: '#3ddc97', warn: '#f2994a', bad: '#ef6a62', info: '#8b7cf6', teal: '#2dd4bf', mut: '#5b6785' };
+const hourBucket = (list, get) => { const m = new Map(); list.forEach((r) => { const d = new Date(get(r)); if (isNaN(+d)) return; const h = d.getHours(); m.set(h, (m.get(h) || 0) + 1); }); return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) })); };
+// OPERA times come as '01:30' or '0305'; bucket them by hour.
+const timeHour = (v) => { const m = String(v || '').trim().match(/^(\d{1,2}):?(\d{2})\b/); return m ? +m[1] % 24 : null; };
+const hourBucketT = (list, get) => { const m = new Map(); list.forEach((r) => { const h = timeHour(get(r)); if (h === null) return; m.set(h, (m.get(h) || 0) + 1); }); return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) })); };
+function OvMiniBars({ points, color }) {
+  const max = Math.max(1, ...points.map((p) => p.n));
+  return <div className="ov-mini-bars">{points.map((p, i) => <span key={i} style={{ height: Math.max(Math.round((p.n / max) * 100), 8) + '%', background: color }} title={p.h + ':00: ' + p.n} />)}</div>;
+}
+function OvMiniLine({ points, color }) {
+  const max = Math.max(1, ...points.map((p) => p.n)); const W = 120, H = 40, pad = 4;
+  const xs = (i) => pad + (i * (W - 2 * pad)) / Math.max(1, points.length - 1);
+  const ys = (n) => H - pad - (n / max) * (H - 2 * pad);
+  const line = points.map((p, i) => xs(i).toFixed(1) + ',' + ys(p.n).toFixed(1)).join(' ');
+  return <svg viewBox={'0 0 ' + W + ' ' + H} className="ov-mini-line" aria-hidden="true"><polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+}
+function OvMiniDonut({ segs, size }) {
+  const total = segs.reduce((a, x) => a + x.n, 0); const R = 20, C = 2 * Math.PI * R; let acc = 0;
+  return <svg viewBox="0 0 56 56" className="ov-mini-donut" style={{ width: size || 56 }} role="img" aria-label={segs.map((x) => x.label + ' ' + x.n).join(', ')}>
+    <circle cx="28" cy="28" r={R} fill="none" stroke="#262f52" strokeWidth="9" />
+    {total > 0 && segs.filter((x) => x.n > 0).map((x, i) => { const frac = x.n / total; const dash = Math.max(frac * C - 1, 0.5); const off = -acc * C; acc += frac;
+      return <circle key={i} cx="28" cy="28" r={R} fill="none" stroke={x.color} strokeWidth="9" strokeDasharray={dash + ' ' + (C - dash)} strokeDashoffset={off} transform="rotate(-90 28 28)" />; })}
+  </svg>;
+}
+function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
+  const s = overviewStats(); const today = todayIso();
+  const evs = Object.values(evStore.rows).filter((r) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now()); }).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
+  const conf = evs.filter((e) => e.confirmed).length;
+  const known = (v) => v !== undefined && v !== null && v !== '';
+  const cards = [];
+  const arrH = hourBucketT(arrT, (r) => r.arrTime);
+  if (arrT.length) cards.push({ t: 'Arrivals today', n: arrT.length, b: checkedIn + ' checked in', tone: 'ok', chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null });
+  if (ik.n) { const vip = known(s.occVip) ? +s.occVip : null;
+    cards.push({ t: 'In house', n: ik.n, b: 'rooms occupied' + (vip !== null ? ' · ' + vip + ' VIP' : ''), tone: 'info', chart: vip !== null && vip <= ik.n ? <OvMiniDonut segs={[{ label: 'VIP', n: vip, color: OV_COL.teal }, { label: 'Other', n: ik.n - vip, color: OV_COL.info }]} /> : null }); }
+  const depH = hourBucketT(depT, (r) => r.depTime);
+  if (depT.length) cards.push({ t: 'Departures today', n: depT.length, b: known(s.depTot) ? s.depTot + ' total in OPERA' : 'in the saved list', tone: 'warn', chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null });
+  const ciH = hourBucket(evs, (e) => e.at);
+  if (s.ci) cards.push({ t: 'Your check-ins today', n: s.ci, b: conf + ' confirmed', tone: 'ok', chart: ciH.length > 1 ? <OvMiniBars points={ciH} color={OV_COL.info} /> : null });
+  if (s.upN) cards.push({ t: 'Upsells today', n: s.upN, b: s.upAmt !== null ? 'AED ' + s.upAmt.toLocaleString('en-US') : 'amounts not verified', tone: 'teal' });
+  if (s.todoTot) cards.push({ t: 'To do open', n: s.todoTot - s.todoDone, b: 'done ' + s.todoDone + ' of ' + s.todoTot, tone: 'info' });
+  // Room availability bar: only the parts the Hub really knows.
+  const res = arrT.filter((r) => r.room && !inH(r)).length;
+  const avail = [];
+  if (ik.n) avail.push({ label: 'Occupied', n: ik.n, color: OV_COL.warn });
+  if (res) avail.push({ label: 'Reserved', n: res, color: '#e8c07d' });
+  if (s.haveSt && s.dty) avail.push({ label: 'Not ready', n: s.dty, color: OV_COL.bad });
+  if (s.haveSt && (s.ins || s.cln)) avail.push({ label: 'Ready', n: s.ins + s.cln, color: OV_COL.ok });
+  const availTot = avail.reduce((a, x) => a + x.n, 0);
+  // Arrivals by day, from the reports saved on this device.
+  const dayCounts = daysOf(st, 'A').map((d) => ({ d, n: st.A.filter((r) => r.arr === d).length }));
+  // Quick access tiles.
+  const tiles = [
+    ['Arrivals', arrT.length, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', () => openView('arrivals')],
+    ['Departures', depT.length, 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
+    ['To do', s.todoTot ? s.todoTot - s.todoDone : 0, 'M5 12l4 4 10-10', () => openView('todo')],
+    ['Upsell sheet', s.upN, 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', () => openView('upsell')],
+    ['Ask assistant', 0, 'M4 6h16v10H9l-5 4z', () => openAsk()],
+    ['End of shift', 0, 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => go('End of shift')],
+  ];
+  // Service requests from the work chats the extension read.
+  const reqs = ((chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : [])).filter((r) => !isPM(r.room));
+  // Guest purpose donut from your check-in events today.
+  const pm = new Map(); evs.forEach((e) => { const p = String(e.purpose || '').trim(); if (!p) return; const k = p[0].toUpperCase() + p.slice(1); pm.set(k, (pm.get(k) || 0) + 1); });
+  const purposes = [...pm.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const P_COL = [OV_COL.teal, OV_COL.info, OV_COL.warn, OV_COL.bad];
+  if (!cards.length && !avail.length && !reqs.length && !dayCounts.length) return null;
+  // Phone home (mock design): navy hero with today's counts, gold quick
+  // actions, shift overview card. Same real numbers as the desktop panel.
+  const hr = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date());
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const shiftName = hr >= 6 && hr < 14 ? 'Morning shift' : hr >= 14 && hr < 22 ? 'Evening shift' : 'Night shift';
+  const pend = s.todoTot ? s.todoTot - s.todoDone : null;
+  const occN = ik.n || (known(s.inhRooms) ? +s.inhRooms : null);
+  const hasA = arrT.length > 0 || st.A.length > 0 || !!lists.arrivals;
+  const hasD = depT.length > 0 || st.D.length > 0 || !!lists.departures;
+  const mTiles = [
+    ['Arrivals', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', () => openView('arrivals')],
+    ['Daily Report', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', () => openView('pages')],
+    ['In-House', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', () => openView('inhouse')],
+    ['Departures', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
+    ['Guest Notes', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', () => nav(2)],
+    ['Handover', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => nav(1)],
+  ];
+  const mobile = <div className="ov-only-ph"><div className="ovm">
+    <div className="ovm-hero">
+      <div className="ovm-hi"><span className="ovm-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><div><b>{greet}</b><span>Welcome to your dashboard</span></div></div>
+      <div className="ovm-ov"><h4>TODAY'S OVERVIEW</h4>
+        <div className="ovm-grid">
+          <div><b>{hasD ? depT.length : '-'}</b><span>Departures</span></div>
+          <div><b>{hasA ? arrT.length : '-'}</b><span>Arrivals</span></div>
+          <div><b>{pend !== null ? pend : '-'}</b><span>Pending tasks</span></div>
+          <div><b>{occN !== null ? occN : '-'}</b><span>Occupancy, rooms</span></div>
+        </div>
+      </div>
+    </div>
+    <div className="ovm-qa-h"><h3>Quick Actions</h3></div>
+    <div className="ovm-tiles">{mTiles.map(([label, d, fn], i) => <button type="button" className="ovm-tile" key={i} onClick={fn}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{label}</span></button>)}</div>
+    <div className="ovm-shift">
+      <div className="ovm-shift-h"><span className="ovm-active">Active</span><h3>Shift Overview</h3></div>
+      <p className="ovm-shift-s">{shiftName} · Front Office</p>
+      <p className="ovm-shift-n">{[s.ci ? s.ci + ' check-ins today' : '', s.upN ? s.upN + ' upsell' + (s.upN > 1 ? 's' : '') : '', pend ? pend + ' task' + (pend > 1 ? 's' : '') + ' open' : ''].filter(Boolean).join(' · ') || 'No shift activity yet today'}</p>
+      <button type="button" className="ovm-shift-go" onClick={() => openView('todo')}>Shift handover and pending tasks<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg></button>
+    </div>
+  </div></div>;
+  return <>{mobile}<div className="ov-only-pc"><div className="ov-lux">
+    {cards.length ? <div className="ov-lux-cards">{cards.map((c, i) => <div className="ov-lux-card" key={i}>
+      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n}</b><span className={'ov-lux-badge t-' + c.tone}>{c.b}</span></div>
+      {c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
+    </div>)}</div> : null}
+    <div className="ov-lux-mid">
+      {avail.length ? <div className="ov-lux-panel"><h3>Room availability</h3>
+        <div className="ov-avail">{avail.map((x, i) => <span key={i} style={{ width: Math.max((x.n / availTot) * 100, 4) + '%', background: x.color }} />)}</div>
+        <div className="ov-avail-legend">{avail.map((x, i) => <div key={i}><small><i style={{ background: x.color }} />{x.label}</small><b>{x.n}</b></div>)}</div>
+      </div> : null}
+      {dayCounts.length > 1 ? <div className="ov-lux-panel"><h3>Arrivals by day</h3>
+        <div className="ov-daybars">{dayCounts.map((x, i) => { const max = Math.max(...dayCounts.map((y) => y.n)); return <div className="ov-daybar" key={i}><b>{x.n}</b><div className="ov-daybar-c"><span style={{ height: Math.max(Math.round((x.n / max) * 100), 6) + '%' }} /></div><small>{x.d.slice(5).split('-').reverse().join('/')}</small></div>; })}
+        </div>
+      </div> : null}
+    </div>
+    <div className="ov-lux-row">
+      <div className="ov-lux-panel"><h3>Quick access</h3>
+        <div className="ov-tiles">{tiles.map(([label, n, d, fn], i) => <button type="button" className="ov-tile" key={i} onClick={fn}>
+          <span className="ov-tile-ic"><svg viewBox="0 0 24 24"><path d={d} /></svg>{n ? <em>{n}</em> : null}</span><span className="ov-tile-tx">{label}</span>
+        </button>)}</div>
+      </div>
+      {reqs.length ? <div className="ov-lux-panel"><h3>Service requests</h3>
+        <p className="ov-lux-sub">{reqs.length} open request{reqs.length > 1 ? 's' : ''} from the work chats</p>
+        {reqs.slice(-3).reverse().map((r, i) => <div className="ov-req" key={i}><b>{r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : 'No room'}</b><span>{[r.type, r.time].filter(Boolean).join(' · ')}</span></div>)}
+        <button type="button" className="ov-link" onClick={() => openView('todo')}>Open to do</button>
+      </div> : null}
+      {purposes.length ? <div className="ov-lux-panel"><h3>Guest purpose, your check-ins</h3>
+        <div className="ov-purpose"><OvMiniDonut segs={purposes.map((x, i) => ({ label: x[0], n: x[1], color: P_COL[i % P_COL.length] }))} size={84} />
+          <ul className="ov-legend">{purposes.map((x, i) => <li key={i}><i style={{ background: P_COL[i % P_COL.length] }} />{x[0]}<b>{x[1]}</b></li>)}</ul>
+        </div>
+      </div> : null}
+    </div>
+  </div></div></>;
+}
 function Dashboard({ st, go }) {
   const [, hb] = useState(0); useEffect(() => { const f = () => hb((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const ik = inhouseKeys(); const nr = (v) => String(v || '').replace(/^0+(?=\d)/, '');
@@ -144,11 +288,7 @@ function Dashboard({ st, go }) {
     <RoomNotesCard />
     <CheckedInToday />
     <WarningsCard />
-    <div className="hub-stats">
-      <div className="s0"><small>Checked-in</small><b>{checkedIn}</b></div>
-      <div className="s1"><small>Departures today</small><b>{depT.length}</b></div>
-      <div className="s2"><small>Bookings</small><b>{up.length}</b></div>
-    </div>
+    <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} />
     {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
       : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.')}{sec('Departures', depT, 'dep', 'No departures saved for today.')}{sec('Bookings', up, 'book', 'No upcoming bookings saved.')}</>}
   </Group>;

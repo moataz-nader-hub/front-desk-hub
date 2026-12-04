@@ -140,7 +140,7 @@ const clickStore: { items: any[]; on?: boolean; count?: number } = { items: [] }
 
 // Enrollments done today: counted from the extension click log ("enroll-save" entries), times only, deduped by time, one Dubai day at a time.
 const ENK = 'hub.enroll.v1';
-const dubaiDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(t));
+export const dubaiDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(t));
 const dubaiHM = (t: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
 function enrollTimes(): string[] { try { const o = JSON.parse(localStorage.getItem(ENK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x: any) => typeof x === 'string' && /^\d{2}:\d{2}$/.test(x)).slice(0, 300); } catch (e) {} return []; }
 function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollTimes()); times.forEach((x) => { if (/^\d{2}:\d{2}$/.test(x)) set.add(x); }); localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) })); } catch (e) {} }
@@ -394,9 +394,17 @@ function shiftData() {
   const d: any = loadDash() || {}; const p = d.projections || {}; const occ = p.occupiedTonight || {}; const h = d.inHouse || {}; const q = d.queue || {};
   const ov = shOv(); const pk = (k: string, v: any) => (ov && ov[k] !== undefined && (v === undefined || v === null || v === '' || ov.at > (d.receivedAt || 0)) ? ov[k] : v);
   const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
-  const day = new Date().toISOString().slice(0, 10); const ci = Object.values(evStore.rows).filter((r: any) => String(r.at || '').slice(0, 10) === day).length;
+  const day = dubaiDay(Date.now()); const ci = Object.values(evStore.rows).filter((r: any) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === day; }).length;
   const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
   return { arr: pend.length, ar: withRoom.length, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk('dep', d.departures && d.departures.total), depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, inhRes: inh.length, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+}
+// Aurora-style ops overview data for the Hub home. Counts and amounts only,
+// never names. Adds today's upsells to the shift data.
+export function overviewStats(): any {
+  const s: any = shiftData();
+  const ups = upToday();
+  const known = ups.filter((x: any) => typeof x.amt === 'number');
+  return { ...s, upN: ups.length, upAmt: known.length ? known.reduce((a: number, x: any) => a + x.amt, 0) : null };
 }
 function shiftText(kind: string, notes: string): string {
   const s = shiftData(); const dash = (v: any) => (v === undefined || v === null || v === '' ? '-' : v); const dt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());

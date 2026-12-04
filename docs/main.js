@@ -16595,13 +16595,22 @@ Error generating stack: ` + i.message + `
     const gs = todoGroups().filter((x4) => !x4.info);
     const tot = gs.reduce((a, x4) => a + x4.items.length, 0);
     const dn = gs.reduce((a, x4) => a + x4.items.filter((i) => ts2.has(i.key)).length, 0);
-    const day3 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-    const ci = Object.values(evStore.rows).filter((r) => String(r.at || "").slice(0, 10) === day3).length;
+    const day3 = dubaiDay(Date.now());
+    const ci = Object.values(evStore.rows).filter((r) => {
+      const t = Date.parse(String(r.at || ""));
+      return !isNaN(t) && dubaiDay(t) === day3;
+    }).length;
     const real = (() => {
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
     return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  }
+  function overviewStats() {
+    const s6 = shiftData();
+    const ups = upToday();
+    const known = ups.filter((x4) => typeof x4.amt === "number");
+    return { ...s6, upN: ups.length, upAmt: known.length ? known.reduce((a, x4) => a + x4.amt, 0) : null };
   }
   function shiftText(kind, notes) {
     const s6 = shiftData();
@@ -103406,6 +103415,251 @@ ${S}
     const w = String(nm2 || "").trim().split(/\s+/).filter(Boolean);
     return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
   };
+  var OV_COL = { ok: "#3ddc97", warn: "#f2994a", bad: "#ef6a62", info: "#8b7cf6", teal: "#2dd4bf", mut: "#5b6785" };
+  var hourBucket = (list2, get) => {
+    const m = /* @__PURE__ */ new Map();
+    list2.forEach((r) => {
+      const d = new Date(get(r));
+      if (isNaN(+d)) return;
+      const h = d.getHours();
+      m.set(h, (m.get(h) || 0) + 1);
+    });
+    return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) }));
+  };
+  var timeHour = (v) => {
+    const m = String(v || "").trim().match(/^(\d{1,2}):?(\d{2})\b/);
+    return m ? +m[1] % 24 : null;
+  };
+  var hourBucketT = (list2, get) => {
+    const m = /* @__PURE__ */ new Map();
+    list2.forEach((r) => {
+      const h = timeHour(get(r));
+      if (h === null) return;
+      m.set(h, (m.get(h) || 0) + 1);
+    });
+    return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) }));
+  };
+  function OvMiniBars({ points, color }) {
+    const max = Math.max(1, ...points.map((p) => p.n));
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-mini-bars", children: points.map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { height: Math.max(Math.round(p.n / max * 100), 8) + "%", background: color }, title: p.h + ":00: " + p.n }, i)) });
+  }
+  function OvMiniLine({ points, color }) {
+    const max = Math.max(1, ...points.map((p) => p.n));
+    const W = 120, H6 = 40, pad2 = 4;
+    const xs = (i) => pad2 + i * (W - 2 * pad2) / Math.max(1, points.length - 1);
+    const ys = (n6) => H6 - pad2 - n6 / max * (H6 - 2 * pad2);
+    const line = points.map((p, i) => xs(i).toFixed(1) + "," + ys(p.n).toFixed(1)).join(" ");
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 " + W + " " + H6, className: "ov-mini-line", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("polyline", { points: line, fill: "none", stroke: color, strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }) });
+  }
+  function OvMiniDonut({ segs, size }) {
+    const total = segs.reduce((a, x4) => a + x4.n, 0);
+    const R6 = 20, C = 2 * Math.PI * R6;
+    let acc = 0;
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("svg", { viewBox: "0 0 56 56", className: "ov-mini-donut", style: { width: size || 56 }, role: "img", "aria-label": segs.map((x4) => x4.label + " " + x4.n).join(", "), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("circle", { cx: "28", cy: "28", r: R6, fill: "none", stroke: "#262f52", strokeWidth: "9" }),
+      total > 0 && segs.filter((x4) => x4.n > 0).map((x4, i) => {
+        const frac = x4.n / total;
+        const dash = Math.max(frac * C - 1, 0.5);
+        const off = -acc * C;
+        acc += frac;
+        return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("circle", { cx: "28", cy: "28", r: R6, fill: "none", stroke: x4.color, strokeWidth: "9", strokeDasharray: dash + " " + (C - dash), strokeDashoffset: off, transform: "rotate(-90 28 28)" }, i);
+      })
+    ] });
+  }
+  function OvBoard({ st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }) {
+    const s6 = overviewStats();
+    const today3 = todayIso();
+    const evs = Object.values(evStore.rows).filter((r) => {
+      const t = Date.parse(String(r.at || ""));
+      return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now());
+    }).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
+    const conf = evs.filter((e6) => e6.confirmed).length;
+    const known = (v) => v !== void 0 && v !== null && v !== "";
+    const cards = [];
+    const arrH = hourBucketT(arrT, (r) => r.arrTime);
+    if (arrT.length) cards.push({ t: "Arrivals today", n: arrT.length, b: checkedIn + " checked in", tone: "ok", chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null });
+    if (ik.n) {
+      const vip = known(s6.occVip) ? +s6.occVip : null;
+      cards.push({ t: "In house", n: ik.n, b: "rooms occupied" + (vip !== null ? " \xB7 " + vip + " VIP" : ""), tone: "info", chart: vip !== null && vip <= ik.n ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "VIP", n: vip, color: OV_COL.teal }, { label: "Other", n: ik.n - vip, color: OV_COL.info }] }) : null });
+    }
+    const depH = hourBucketT(depT, (r) => r.depTime);
+    if (depT.length) cards.push({ t: "Departures today", n: depT.length, b: known(s6.depTot) ? s6.depTot + " total in OPERA" : "in the saved list", tone: "warn", chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null });
+    const ciH = hourBucket(evs, (e6) => e6.at);
+    if (s6.ci) cards.push({ t: "Your check-ins today", n: s6.ci, b: conf + " confirmed", tone: "ok", chart: ciH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: ciH, color: OV_COL.info }) : null });
+    if (s6.upN) cards.push({ t: "Upsells today", n: s6.upN, b: s6.upAmt !== null ? "AED " + s6.upAmt.toLocaleString("en-US") : "amounts not verified", tone: "teal" });
+    if (s6.todoTot) cards.push({ t: "To do open", n: s6.todoTot - s6.todoDone, b: "done " + s6.todoDone + " of " + s6.todoTot, tone: "info" });
+    const res = arrT.filter((r) => r.room && !inH(r)).length;
+    const avail = [];
+    if (ik.n) avail.push({ label: "Occupied", n: ik.n, color: OV_COL.warn });
+    if (res) avail.push({ label: "Reserved", n: res, color: "#e8c07d" });
+    if (s6.haveSt && s6.dty) avail.push({ label: "Not ready", n: s6.dty, color: OV_COL.bad });
+    if (s6.haveSt && (s6.ins || s6.cln)) avail.push({ label: "Ready", n: s6.ins + s6.cln, color: OV_COL.ok });
+    const availTot = avail.reduce((a, x4) => a + x4.n, 0);
+    const dayCounts = daysOf(st4, "A").map((d) => ({ d, n: st4.A.filter((r) => r.arr === d).length }));
+    const tiles = [
+      ["Arrivals", arrT.length, "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3", () => openView("arrivals")],
+      ["Departures", depT.length, "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", () => openView("departures")],
+      ["To do", s6.todoTot ? s6.todoTot - s6.todoDone : 0, "M5 12l4 4 10-10", () => openView("todo")],
+      ["Upsell sheet", s6.upN, "M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6", () => openView("upsell")],
+      ["Ask assistant", 0, "M4 6h16v10H9l-5 4z", () => openAsk()],
+      ["End of shift", 0, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => go2("End of shift")]
+    ];
+    const reqs = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((r) => !isPM(r.room));
+    const pm2 = /* @__PURE__ */ new Map();
+    evs.forEach((e6) => {
+      const p = String(e6.purpose || "").trim();
+      if (!p) return;
+      const k3 = p[0].toUpperCase() + p.slice(1);
+      pm2.set(k3, (pm2.get(k3) || 0) + 1);
+    });
+    const purposes = [...pm2.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const P_COL = [OV_COL.teal, OV_COL.info, OV_COL.warn, OV_COL.bad];
+    if (!cards.length && !avail.length && !reqs.length && !dayCounts.length) return null;
+    const hr = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date());
+    const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    const shiftName = hr >= 6 && hr < 14 ? "Morning shift" : hr >= 14 && hr < 22 ? "Evening shift" : "Night shift";
+    const pend = s6.todoTot ? s6.todoTot - s6.todoDone : null;
+    const occN = ik.n || (known(s6.inhRooms) ? +s6.inhRooms : null);
+    const hasA = arrT.length > 0 || st4.A.length > 0 || !!lists.arrivals;
+    const hasD = depT.length > 0 || st4.D.length > 0 || !!lists.departures;
+    const mTiles = [
+      ["Arrivals", "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3", () => openView("arrivals")],
+      ["Daily Report", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8", () => openView("pages")],
+      ["In-House", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", () => openView("inhouse")],
+      ["Departures", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", () => openView("departures")],
+      ["Guest Notes", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6", () => nav(2)],
+      ["Handover", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", () => nav(1)]
+    ];
+    const mobile = /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-only-ph", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-hero", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-hi", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ovm-ava", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("circle", { cx: "12", cy: "8", r: "4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M4 21v-1a8 8 0 0 1 16 0v1" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: greet }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Welcome to your dashboard" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-ov", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h4", { children: "TODAY'S OVERVIEW" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-grid", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: hasD ? depT.length : "-" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Departures" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: hasA ? arrT.length : "-" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Arrivals" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: pend !== null ? pend : "-" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Pending tasks" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: occN !== null ? occN : "-" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "Occupancy, rooms" })
+            ] })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ovm-qa-h", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Quick Actions" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ovm-tiles", children: mTiles.map(([label2, d, fn], i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "ovm-tile", onClick: fn, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: label2 })
+      ] }, i)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-shift", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ovm-shift-h", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ovm-active", children: "Active" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Shift Overview" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "ovm-shift-s", children: [
+          shiftName,
+          " \xB7 Front Office"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "ovm-shift-n", children: [s6.ci ? s6.ci + " check-ins today" : "", s6.upN ? s6.upN + " upsell" + (s6.upN > 1 ? "s" : "") : "", pend ? pend + " task" + (pend > 1 ? "s" : "") + " open" : ""].filter(Boolean).join(" \xB7 ") || "No shift activity yet today" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "ovm-shift-go", onClick: () => openView("todo"), children: [
+          "Shift handover and pending tasks",
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" }) })
+        ] })
+      ] })
+    ] }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+      mobile,
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-only-pc", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux", children: [
+        cards.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cards", children: cards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-cl", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: c.t }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: c.n }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-badge t-" + c.tone, children: c.b })
+          ] }),
+          c.chart ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cr", children: c.chart }) : null
+        ] }, i)) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-mid", children: [
+          avail.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Room availability" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail", children: avail.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: Math.max(x4.n / availTot * 100, 4) + "%", background: x4.color } }, i)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail-legend", children: avail.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("small", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { style: { background: x4.color } }),
+                x4.label
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n })
+            ] }, i)) })
+          ] }) : null,
+          dayCounts.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Arrivals by day" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-daybars", children: dayCounts.map((x4, i) => {
+              const max = Math.max(...dayCounts.map((y) => y.n));
+              return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-daybar", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-daybar-c", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { height: Math.max(Math.round(x4.n / max * 100), 6) + "%" } }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: x4.d.slice(5).split("-").reverse().join("/") })
+              ] }, i);
+            }) })
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Quick access" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-tiles", children: tiles.map(([label2, n6, d, fn], i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "ov-tile", onClick: fn, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "ov-tile-ic", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d }) }),
+                n6 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("em", { children: n6 }) : null
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-tile-tx", children: label2 })
+            ] }, i)) })
+          ] }),
+          reqs.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Service requests" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "ov-lux-sub", children: [
+              reqs.length,
+              " open request",
+              reqs.length > 1 ? "s" : "",
+              " from the work chats"
+            ] }),
+            reqs.slice(-3).reverse().map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-req", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: r.room ? "Room " + String(r.room).replace(/^0+(?=\d)/, "") : "No room" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: [r.type, r.time].filter(Boolean).join(" \xB7 ") })
+            ] }, i)),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "ov-link", onClick: () => openView("todo"), children: "Open to do" })
+          ] }) : null,
+          purposes.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Guest purpose, your check-ins" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-purpose", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: purposes.map((x4, i) => ({ label: x4[0], n: x4[1], color: P_COL[i % P_COL.length] })), size: 84 }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("ul", { className: "ov-legend", children: purposes.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("li", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { style: { background: P_COL[i % P_COL.length] } }),
+                x4[0],
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4[1] })
+              ] }, i)) })
+            ] })
+          ] }) : null
+        ] })
+      ] }) })
+    ] });
+  }
   function Dashboard({ st: st4, go: go2 }) {
     const [, hb2] = (0, import_react23.useState)(0);
     (0, import_react23.useEffect)(() => {
@@ -103456,20 +103710,7 @@ ${S}
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(RoomNotesCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CheckedInToday, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(WarningsCard, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "hub-stats", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "s0", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "Checked-in" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: checkedIn })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "s1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "Departures today" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: depT.length })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "s2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "Bookings" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: up2.length })
-        ] })
-      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvBoard, { st: st4, go: go2, arrT, depT, up: up2, checkedIn, ik, inH }),
       empty2 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         sec("Arrivals", arrT, "arr", "No arrivals saved for today."),
         sec("Departures", depT, "dep", "No departures saved for today."),

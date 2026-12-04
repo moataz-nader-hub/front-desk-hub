@@ -5947,3 +5947,641 @@ body:not([data-look=normal])[data-look] .shg-hub {
 body[data-covered] .sai-ask {
   display: none !important;
 }
+.hubx .ov-lux {
+  background:
+    linear-gradient(
+      180deg,
+      #151b36,
+      #10152b);
+  border-radius: 20px;
+  padding: 12px;
+  margin: 6px 0 2px;
+  border: 1px solid #232c4d;
+}
+.hubx .ov-lux-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.hubx .ov-lux-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #1c2444;
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+}
+.hubx .ov-lux-cl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hubx .ov-lux-cl small {
+  font:
+    600 11.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
+}
+.hubx .ov-lux-cl b {
+  font:
+    800 24px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #f4f6fc;
+  letter-spacing: -.01em;
+}
+.hubx .ov-lux-badge {
+  display: inline-block;
+  font:
+    700 10px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  padding: 4px 7px;
+  border-radius: 999px;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.hubx .ov-lux-badge.t-ok {
+  color: #3ddc97;
+  background: rgba(61, 220, 151, .13);
+}
+.hubx .ov-lux-badge.t-warn {
+  color: #f2994a;
+  background: rgba(242, 153, 74, .13);
+}
+.hubx .ov-lux-badge.t-bad {
+  color: #ef6a62;
+  background: rgba(239, 106, 98, .13);
+}
+.hubx .ov-lux-badge.t-info {
+  color: #a99dff;
+  background: rgba(139, 124, 246, .16);
+}
+.hubx .ov-lux-badge.t-teal {
+  color: #2dd4bf;
+  background: rgba(45, 212, 191, .13);
+}
+.hubx .ov-lux-cr {
+  flex: none;
+  width: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.hubx .ov-mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+}
+.hubx .ov-mini-bars span {
+  display: block;
+  width: 7px;
+  border-radius: 3px;
+  min-height: 4px;
+}
+.hubx .ov-mini-line {
+  width: 82px;
+  height: 40px;
+}
+.hubx .ov-mini-donut {
+  display: block;
+}
+.hubx .ov-lux-panel {
+  background: #1c2444;
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.hubx .ov-lux-panel h3 {
+  margin: 0 0 8px;
+  font:
+    800 13.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #f4f6fc;
+}
+.hubx .ov-lux-sub {
+  margin: 0 0 8px;
+  font:
+    600 11.5px/1.4 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
+}
+.hubx .ov-lux-mid {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.hubx .ov-avail {
+  display: flex;
+  gap: 3px;
+  height: 26px;
+}
+.hubx .ov-avail span {
+  display: block;
+  border-radius: 6px;
+  min-width: 8px;
+}
+.hubx .ov-avail-legend {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.hubx .ov-avail-legend small {
+  display: flex;
+  align-items: center;
+  font:
+    600 11.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
+}
+.hubx .ov-avail-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+.hubx .ov-avail-legend b {
+  font:
+    800 16px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #f4f6fc;
+  margin-top: 1px;
+}
+.hubx .ov-daybars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 120px;
+  padding-top: 4px;
+}
+.hubx .ov-daybar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.hubx .ov-daybar b {
+  font:
+    800 12px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #f4f6fc;
+}
+.hubx .ov-daybar-c {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.hubx .ov-daybar-c span {
+  display: block;
+  width: 22px;
+  border-radius: 6px 6px 2px 2px;
+  background: #8b7cf6;
+  min-height: 4px;
+}
+.hubx .ov-daybar small {
+  font:
+    600 10px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
+}
+.hubx .ov-lux-row {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.hubx .ov-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.hubx .ov-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #151b36;
+  border: 1px solid rgba(255, 255, 255, .05);
+  border-radius: 12px;
+  padding: 10px 4px;
+  cursor: pointer;
+  font: inherit;
+}
+.hubx .ov-tile:active {
+  transform: scale(.97);
+}
+.hubx .ov-tile-ic {
+  position: relative;
+  display: block;
+}
+.hubx .ov-tile-ic svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #8b7cf6;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hubx .ov-tile-ic em {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  font:
+    800 9.5px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  font-style: normal;
+  background: #8b7cf6;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 5px;
+}
+.hubx .ov-tile-tx {
+  font:
+    700 10.5px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #c3cbe2;
+  text-align: center;
+}
+.hubx .ov-req {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+}
+.hubx .ov-req b {
+  font:
+    700 12.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #f4f6fc;
+}
+.hubx .ov-req span {
+  font:
+    600 11.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
+  text-align: right;
+}
+.hubx .ov-link {
+  margin-top: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font:
+    700 12px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #2dd4bf;
+  cursor: pointer;
+}
+.hubx .ov-purpose {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hubx .ov-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.hubx .ov-legend li {
+  font:
+    600 12px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #c3cbe2;
+}
+.hubx .ov-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 7px;
+}
+.hubx .ov-legend b {
+  float: right;
+  margin-left: 14px;
+  color: #f4f6fc;
+}
+@media (min-width: 760px) {
+  .hubx .ov-lux-mid {
+    grid-template-columns: 1fr 1.3fr;
+  }
+  .hubx .ov-lux-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.hubx .ov-lux h3 {
+  color: #f4f6fc !important;
+}
+.hubx .ov-lux-cl b,
+.hubx .ov-avail-legend b,
+.hubx .ov-daybar b,
+.hubx .ov-req b,
+.hubx .ov-legend b {
+  color: #f4f6fc !important;
+}
+.hubx .ov-lux-cl small,
+.hubx .ov-avail-legend small,
+.hubx .ov-daybar small,
+.hubx .ov-req span,
+.hubx .ov-lux-sub {
+  color: #8b98b8 !important;
+}
+.hubx .ov-tile-tx,
+.hubx .ov-legend li {
+  color: #c3cbe2 !important;
+}
+.hubx .ov-lux-badge.t-ok {
+  color: #3ddc97 !important;
+}
+.hubx .ov-lux-badge.t-warn {
+  color: #f2994a !important;
+}
+.hubx .ov-lux-badge.t-bad {
+  color: #ef6a62 !important;
+}
+.hubx .ov-lux-badge.t-info {
+  color: #a99dff !important;
+}
+.hubx .ov-lux-badge.t-teal {
+  color: #2dd4bf !important;
+}
+.hubx .ov-link {
+  color: #2dd4bf !important;
+}
+.hubx .ov-tile-ic em {
+  color: #fff !important;
+}
+.hubx .ov-only-ph {
+  display: none;
+}
+@media (max-width: 899px) {
+  .hubx .ov-only-pc {
+    display: none;
+  }
+  .hubx .ov-only-ph {
+    display: block;
+  }
+}
+.hubx .ovm {
+  margin: 6px 0 2px;
+}
+.hubx .ovm-hero {
+  background:
+    linear-gradient(
+      160deg,
+      #1c2c4c,
+      #101d38);
+  border-radius: 22px;
+  padding: 16px 16px 14px;
+}
+.hubx .ovm-hi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hubx .ovm-ava {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.hubx .ovm-ava svg {
+  width: 20px;
+  height: 20px;
+  stroke: #f4f6fc;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.hubx .ovm-hi b {
+  display: block;
+  font:
+    800 17px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #fff !important;
+}
+.hubx .ovm-hi span {
+  font:
+    600 11.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #9fb0d0 !important;
+}
+.hubx .ovm-ov {
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
+  margin-top: 14px;
+  padding: 12px 14px 14px;
+}
+.hubx .ovm-ov h4 {
+  margin: 0 0 10px;
+  text-align: center;
+  font:
+    800 11px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  letter-spacing: .12em;
+  color: #d9e2f5 !important;
+}
+.hubx .ovm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 10px;
+}
+.hubx .ovm-grid div {
+  text-align: center;
+}
+.hubx .ovm-grid b {
+  display: block;
+  font:
+    800 22px/1.1 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #fff !important;
+}
+.hubx .ovm-grid span {
+  font:
+    600 11.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #9fb0d0 !important;
+}
+.hubx .ovm-qa-h {
+  display: flex;
+  justify-content: flex-end;
+  margin: 16px 2px 8px;
+}
+.hubx .ovm-qa-h h3 {
+  margin: 0;
+  font:
+    800 15px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: var(--ink) !important;
+}
+.hubx .ovm-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hubx .ovm-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e7e2d8;
+  border-radius: 16px;
+  padding: 16px 6px 13px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -8px rgba(20, 36, 58, .25);
+}
+.hubx .ovm-tile:active {
+  transform: scale(.97);
+}
+.hubx .ovm-tile svg {
+  width: 24px;
+  height: 24px;
+  stroke: #c9a14a;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hubx .ovm-tile span {
+  font:
+    700 12px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #2b3547 !important;
+}
+.hubx .ovm-shift {
+  background: #fff;
+  border: 1px solid #e7e2d8;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  box-shadow: 0 4px 12px -8px rgba(20, 36, 58, .25);
+}
+.hubx .ovm-shift-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hubx .ovm-shift-h h3 {
+  margin: 0;
+  font:
+    800 15px/1.2 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #14243A !important;
+  order: 2;
+}
+.hubx .ovm-active {
+  font:
+    800 10.5px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #15803d !important;
+  background: #dcf5e5;
+  border-radius: 999px;
+  padding: 5px 10px;
+}
+.hubx .ovm-shift-s {
+  margin: 8px 0 0;
+  font:
+    600 12px/1.4 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #667791 !important;
+  text-align: right;
+}
+.hubx .ovm-shift-n {
+  margin: 4px 0 0;
+  font:
+    700 12.5px/1.4 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #2b3547 !important;
+  text-align: right;
+}
+.hubx .ovm-shift-go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 2px 0;
+  border: 0;
+  border-top: 1px solid #eee8db;
+  background: none;
+  font:
+    700 12.5px/1.3 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #2b3547 !important;
+  cursor: pointer;
+  text-align: left;
+}
+.hubx .ovm-shift-go svg {
+  width: 16px;
+  height: 16px;
+  stroke: #c9a14a;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  flex: none;
+}
+@media (max-width: 899px) {
+  body[data-look=modern],
+  body[data-look=modern] .shg-wrap,
+  body[data-look=modern] .shg-hub,
+  body[data-look=modern] .shg-sh,
+  body[data-look=modern] .st-wrap,
+  body[data-look=modern] .sai-panel,
+  body[data-look=modern] .gr-panel,
+  body[data-look=modern] .hubx {
+    --bg:#F6F3EC;
+  }
+}
