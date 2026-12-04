@@ -7426,3 +7426,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   .shg-hub main.file-card,html body .shg-hub main.file-card{max-width:100%;padding:12px 12px 22px!important}
   .hubx{max-width:100%}
 }
+
+/* Hide repeated home shortcuts while preserving the two shift actions. */
+.d-sec.d-light > .d-roles,
+.d-sec.d-light > .d-roles + .d-card + .d-card { display:none!important; }
