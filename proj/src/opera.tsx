@@ -225,25 +225,50 @@ function acceptChat(p: any): boolean {
   chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
   persistChat(); lastKind = 'chat'; window.dispatchEvent(new Event('hub-page')); return true;
 }
+// Message triage, on this device only. Own rules, no sender names. Dedupes repeats and says what each message needs.
+const ACT_CUE = /\b(can you please|can u please|can you|could you|please|kindly|ensure|make sure|must|need to|needs to|have to|remind|inform|update|follow up|arrange|do not|don't|required|urgent|asap)\b/i;
+const NOT_ACT = /^(please|kindly)\s+(see|find|note|check below|refer|review)\b/i;
+const PRAISE_STRONG = /well ?done|great (job|work)|good job|appreciat|congrat|thank you|thanks|excellent|proud|above (the )?target|achieved|outstanding/i;
+const PRAISE_WEAK = /\b(target|goal|ytd|commission|incentive|budget|forecast|revenue)\b/i;
+const normTxt = (t: string) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim().slice(0, 160);
+const sentences = (t: string) => String(t || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+| [-\u2013\u2014] |\bNote:\s*/i).map((x) => x.trim()).filter(Boolean);
+const cut = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '...');
+const upFirst = (t: string) => t.replace(/^./, (m) => m.toUpperCase());
+function triage(m: any) {
+  const sents = sentences(m.text); const stripG = (x: string) => x.replace(/^(dear team|dear all|good (morning|evening|afternoon) (team|all)|hi team|hello team|hi all|team)[,:!\s-]*/i, '').trim();
+  let action = ''; for (const x of sents) { if (NOT_ACT.test(stripG(x))) continue; const mm = ACT_CUE.exec(x); if (mm) { const c = x.slice(mm.index).replace(/^(can you|can u|can uou|could you)\s+/i, ''); action = upFirst(cut(c.replace(/[.!?]+$/, ''), 140)); break; } }
+  const first = sents.map(stripG).find((x) => x.length > 8) || stripG(m.text);
+  const strong = PRAISE_STRONG.test(m.text); const weak = PRAISE_WEAK.test(m.text);
+  const kind = strong ? 'praise' : action ? 'action' : weak ? 'praise' : 'fyi';
+  return { kind, summary: upFirst(cut(first.replace(/[.!?]+$/, ''), 130)), action };
+}
+function deriveChat(c: any) {
+  const seen = new Map<string, any>(); const order: any[] = [];
+  c.messages.forEach((m: any) => { const k = normTxt(m.text); if (!k) { order.push({ ...m, n: 1, times: [m.time] }); return; } const o = seen.get(k); if (o) { o.n++; o.times.push(m.time); o.time = m.time; o.date = m.date; } else { const x = { ...m, n: 1, times: [m.time] }; seen.set(k, x); order.push(x); } });
+  const msgs = order.map((m) => { const tags = (m.tags || []).filter((t: string) => t !== 'cancellation' || /cancel|no[ -]?show|refund|amend/i.test(m.text)); const tr = triage(m); return { ...m, tags: tr.kind === 'praise' ? tags.filter((t: string) => t !== 'request') : tags, ...tr }; });
+  const tc: any = {}; msgs.forEach((m: any) => m.tags.forEach((t: string) => { tc[t] = (tc[t] || 0) + 1; }));
+  return { msgs, tc, dup: c.messages.length - msgs.length };
+}
 function ChatView({ go }: { go: (k: string) => void }) {
   const c = chatData.cur; const [q, setQ] = useState(''); const [room, setRoom] = useState(''); const [tag, setTag] = useState(''); const [lim, setLim] = useState<any>({});
   if (!c) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No chat read yet. Open the WhatsApp Web chat and use the extension.</p></section>;
-  const lab = (t: string) => (TAGS.find((x) => x[0] === t) || [t, t.replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase())])[1];
-  const rooms: any = {}; c.messages.forEach((m: any) => m.rooms.forEach((r: string) => { rooms[r] = (rooms[r] || 0) + 1; }));
+  const D = deriveChat(c); const lab = (t: string) => (TAGS.find((x) => x[0] === t) || [t, t.replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase())])[1];
+  const rooms: any = {}; D.msgs.forEach((m: any) => m.rooms.forEach((r: string) => { rooms[r] = (rooms[r] || 0) + 1; }));
   const ql = q.trim().toLowerCase();
   const reqs = [...(Array.isArray(c.requests) ? c.requests : [])].reverse();
-  const shown = c.messages.filter((m: any) => (!room || m.rooms.includes(room)) && (!tag || (tag === '_none' ? !m.tags.length : m.tags.includes(tag))) && (!ql || m.text.toLowerCase().includes(ql)));
-  const order = [...TAGS.map((x) => x[0]), ...Object.keys(c.tagCounts).filter((t) => !TAGS.some((x) => x[0] === t))];
-  const msg = (m: any, i: number) => <div key={i} className="d-chat"><small>{[m.date, m.time].filter(Boolean).join(' ')}</small><p>{m.text}</p>{m.rooms.length || m.tags.length ? <div className="d-cchips">{m.rooms.map((r: string) => <button key={r} className="d-badge" onClick={() => setRoom(r)}>Room {r}</button>)}{m.tags.map((t: string) => <span key={t} className="d-tg">{lab(t)}</span>)}</div> : null}</div>;
+  const shown = D.msgs.filter((m: any) => (!room || m.rooms.includes(room)) && (!tag || (tag === '_none' ? !m.tags.length : m.tags.includes(tag))) && (!ql || m.text.toLowerCase().includes(ql)));
+  const order = [...TAGS.map((x) => x[0]), ...Object.keys(D.tc).filter((t) => !TAGS.some((x) => x[0] === t))];
+  const msg = (m: any, i: number) => <div key={i} className="d-chat"><small>{[m.date, m.time].filter(Boolean).join(' ')}{m.n > 1 ? ' · sent ' + m.n + ' times' : ''}</small><p>{m.text}</p>{m.rooms.length || m.tags.length ? <div className="d-cchips">{m.rooms.map((r: string) => <button key={r} className="d-badge" onClick={() => setRoom(r)}>Room {r}</button>)}{m.tags.map((t: string) => <span key={t} className="d-tg">{lab(t)}</span>)}</div> : null}</div>;
   const block = (key: string, title: string, arr: any[]) => { if (!arr.length) return null; const n = lim[key] || 40; return <div key={key} className="d-card"><h3>{title} · {arr.length}</h3>{arr.slice(0, n).map(msg)}{arr.length > n ? <button className="op-more" onClick={() => setLim({ ...lim, [key]: n + 80 })}>Show more</button> : null}</div>; };
-  const noneN = c.messages.filter((m: any) => !m.tags.length).length;
+  const noneN = D.msgs.filter((m: any) => !m.tags.length).length;
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">{c.title || 'WhatsApp chat'}</h1>
     <p className="d-sub">{c.messages.length} messages{c.total > c.messages.length ? ' of ' + c.total : ''}{c.readAt ? ' · read ' + c.readAt.replace('T', ' ').slice(0, 16) : ''}{c.ext ? ' · extension ' + c.ext : ''}</p>
     {c.total > c.messages.length ? <p className="op-warn">{c.messages.length} of {c.total} messages loaded. Scroll the chat up in WhatsApp Web and send again.</p> : null}
     <input className="d-room-in" type="search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" />
+    {(() => { const cats: [string, string, string][] = [['action', 'Action required', 'Needs something from you'], ['praise', 'Praise or target', 'For information, no action unless noted'], ['fyi', 'FYI', 'For information']]; const cn = (k: string) => D.msgs.filter((m: any) => m.kind === k).length; return <div className="d-card"><h3>Summary · {D.msgs.length} messages{D.dup ? ', ' + D.dup + ' repeat' + (D.dup === 1 ? '' : 's') + ' merged' : ''}</h3><p className="st-m">Action required {cn('action')}, praise or target {cn('praise')}, FYI {cn('fyi')}. Sorted by the wording of each message, so check anything important.</p>{cats.map(([k, t]) => { const arr = D.msgs.filter((m: any) => m.kind === k); if (!arr.length) return null; const n = lim['s' + k] || 8; return <div key={k}><div className="d-reqc">{t} · {arr.length}</div>{arr.slice(-n).reverse().map((m: any, i: number) => <div key={i} className="d-req"><div><small>{[m.date, m.time].filter(Boolean).join(' ')}{m.n > 1 ? ' · sent ' + m.n + ' times' : ''}{m.rooms.length ? ' · room ' + m.rooms.join(', ') : ''}</small><p style={{ margin: '2px 0', color: '#13203a', fontWeight: 600 }}>{m.summary}</p>{m.action && k !== 'fyi' ? <p className="st-m" style={{ margin: 0, color: '#3a4560' }}><b>{k === 'action' ? 'Needs: ' : 'Also: '}</b>{m.action}</p> : null}</div></div>)}{arr.length > n ? <button className="op-more" onClick={() => setLim({ ...lim, ['s' + k]: n + 20 })}>Show more</button> : null}</div>; })}</div>; })()}
     {reqs.length ? <div className="d-card"><h3>Requests · {reqs.length}</h3>{(() => { const shown2 = reqs.slice(0, lim.req || 40); const groups: [string, any[]][] = []; shown2.forEach((rq: any) => { const k = rq.chat || ''; const g = groups.find((x) => x[0] === k); if (g) g[1].push(rq); else groups.push([k, [rq]]); }); return groups.map(([ck, arr]) => <div key={ck || '_'}>{ck ? <div className="d-reqc">{ck}</div> : null}{arr.map((rq: any, i: number) => <div key={i} className="d-req">{rq.room ? <button className="d-badge" onClick={() => setRoom(rq.room)}>Room {rq.room}</button> : <span className="d-badge d-noroom">No room</span>}<span className="d-tg">{lab(rq.type)}</span><small>{[rq.date, rq.time].filter(Boolean).join(' ')}</small></div>)}</div>); })()}{reqs.length > (lim.req || 40) ? <button className="op-more" onClick={() => setLim({ ...lim, req: (lim.req || 40) + 80 })}>Show more</button> : null}</div> : null}
-    <div className="d-filters"><button className={!tag ? 'on' : ''} onClick={() => setTag('')}>All {c.messages.length}</button>{order.filter((t) => c.tagCounts[t]).map((t) => <button key={t} className={tag === t ? 'on' : ''} onClick={() => setTag(tag === t ? '' : t)}>{lab(t)} {c.tagCounts[t]}</button>)}{noneN ? <button className={tag === '_none' ? 'on' : ''} onClick={() => setTag(tag === '_none' ? '' : '_none')}>Other {noneN}</button> : null}</div>
+    <div className="d-filters"><button className={!tag ? 'on' : ''} onClick={() => setTag('')}>All {D.msgs.length}</button>{order.filter((t) => D.tc[t]).map((t) => <button key={t} className={tag === t ? 'on' : ''} onClick={() => setTag(tag === t ? '' : t)}>{lab(t)} {D.tc[t]}</button>)}{noneN ? <button className={tag === '_none' ? 'on' : ''} onClick={() => setTag(tag === '_none' ? '' : '_none')}>Other {noneN}</button> : null}</div>
     {Object.keys(rooms).length ? <div className="d-filters"><button className={!room ? 'on' : ''} onClick={() => setRoom('')}>Any room</button>{Object.keys(rooms).sort().map((r) => <button key={r} className={room === r ? 'on' : ''} onClick={() => setRoom(room === r ? '' : r)}>Room {r} {rooms[r]}</button>)}</div> : null}
     {!shown.length ? <p className="st-m">No messages match.</p> : tag ? block('t' + tag, tag === '_none' ? 'Other' : lab(tag), shown) : <div>{order.map((t) => block('g' + t, lab(t), shown.filter((m: any) => m.tags.includes(t))))}{block('gnone', 'Other', shown.filter((m: any) => !m.tags.length))}</div>}
     <p className="st-m">Chat text is stored on this device only (not in the cloud, not in backups). It is deleted automatically after 3 days.{c.privacy ? ' Extension note: ' + c.privacy + '.' : ''} <button className="op-x" onClick={() => { clearChat(); go('now'); }}>Clear chat</button></p>

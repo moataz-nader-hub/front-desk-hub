@@ -15901,6 +15901,65 @@ Error generating stack: ` + i.message + `
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
+  var ACT_CUE = /\b(can you please|can u please|can you|could you|please|kindly|ensure|make sure|must|need to|needs to|have to|remind|inform|update|follow up|arrange|do not|don't|required|urgent|asap)\b/i;
+  var NOT_ACT = /^(please|kindly)\s+(see|find|note|check below|refer|review)\b/i;
+  var PRAISE_STRONG = /well ?done|great (job|work)|good job|appreciat|congrat|thank you|thanks|excellent|proud|above (the )?target|achieved|outstanding/i;
+  var PRAISE_WEAK = /\b(target|goal|ytd|commission|incentive|budget|forecast|revenue)\b/i;
+  var normTxt = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim().slice(0, 160);
+  var sentences = (t) => String(t || "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+| [-\u2013\u2014] |\bNote:\s*/i).map((x4) => x4.trim()).filter(Boolean);
+  var cut = (t, n6) => t.length <= n6 ? t : t.slice(0, n6).replace(/\s+\S*$/, "") + "...";
+  var upFirst = (t) => t.replace(/^./, (m) => m.toUpperCase());
+  function triage(m) {
+    const sents = sentences(m.text);
+    const stripG = (x4) => x4.replace(/^(dear team|dear all|good (morning|evening|afternoon) (team|all)|hi team|hello team|hi all|team)[,:!\s-]*/i, "").trim();
+    let action = "";
+    for (const x4 of sents) {
+      if (NOT_ACT.test(stripG(x4))) continue;
+      const mm2 = ACT_CUE.exec(x4);
+      if (mm2) {
+        const c = x4.slice(mm2.index).replace(/^(can you|can u|can uou|could you)\s+/i, "");
+        action = upFirst(cut(c.replace(/[.!?]+$/, ""), 140));
+        break;
+      }
+    }
+    const first = sents.map(stripG).find((x4) => x4.length > 8) || stripG(m.text);
+    const strong = PRAISE_STRONG.test(m.text);
+    const weak = PRAISE_WEAK.test(m.text);
+    const kind = strong ? "praise" : action ? "action" : weak ? "praise" : "fyi";
+    return { kind, summary: upFirst(cut(first.replace(/[.!?]+$/, ""), 130)), action };
+  }
+  function deriveChat(c) {
+    const seen2 = /* @__PURE__ */ new Map();
+    const order = [];
+    c.messages.forEach((m) => {
+      const k3 = normTxt(m.text);
+      if (!k3) {
+        order.push({ ...m, n: 1, times: [m.time] });
+        return;
+      }
+      const o = seen2.get(k3);
+      if (o) {
+        o.n++;
+        o.times.push(m.time);
+        o.time = m.time;
+        o.date = m.date;
+      } else {
+        const x4 = { ...m, n: 1, times: [m.time] };
+        seen2.set(k3, x4);
+        order.push(x4);
+      }
+    });
+    const msgs = order.map((m) => {
+      const tags = (m.tags || []).filter((t) => t !== "cancellation" || /cancel|no[ -]?show|refund|amend/i.test(m.text));
+      const tr = triage(m);
+      return { ...m, tags: tr.kind === "praise" ? tags.filter((t) => t !== "request") : tags, ...tr };
+    });
+    const tc2 = {};
+    msgs.forEach((m) => m.tags.forEach((t) => {
+      tc2[t] = (tc2[t] || 0) + 1;
+    }));
+    return { msgs, tc: tc2, dup: c.messages.length - msgs.length };
+  }
   function ChatView({ go: go2 }) {
     const c = chatData.cur;
     const [q3, setQ] = (0, import_react6.useState)("");
@@ -15911,17 +15970,21 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No chat read yet. Open the WhatsApp Web chat and use the extension." })
     ] });
+    const D = deriveChat(c);
     const lab3 = (t) => (TAGS2.find((x4) => x4[0] === t) || [t, t.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase())])[1];
     const rooms = {};
-    c.messages.forEach((m) => m.rooms.forEach((r) => {
+    D.msgs.forEach((m) => m.rooms.forEach((r) => {
       rooms[r] = (rooms[r] || 0) + 1;
     }));
     const ql2 = q3.trim().toLowerCase();
     const reqs = [...Array.isArray(c.requests) ? c.requests : []].reverse();
-    const shown = c.messages.filter((m) => (!room || m.rooms.includes(room)) && (!tag || (tag === "_none" ? !m.tags.length : m.tags.includes(tag))) && (!ql2 || m.text.toLowerCase().includes(ql2)));
-    const order = [...TAGS2.map((x4) => x4[0]), ...Object.keys(c.tagCounts).filter((t) => !TAGS2.some((x4) => x4[0] === t))];
+    const shown = D.msgs.filter((m) => (!room || m.rooms.includes(room)) && (!tag || (tag === "_none" ? !m.tags.length : m.tags.includes(tag))) && (!ql2 || m.text.toLowerCase().includes(ql2)));
+    const order = [...TAGS2.map((x4) => x4[0]), ...Object.keys(D.tc).filter((t) => !TAGS2.some((x4) => x4[0] === t))];
     const msg = (m, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-chat", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: [m.date, m.time].filter(Boolean).join(" ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { children: [
+        [m.date, m.time].filter(Boolean).join(" "),
+        m.n > 1 ? " \xB7 sent " + m.n + " times" : ""
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: m.text }),
       m.rooms.length || m.tags.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-cchips", children: [
         m.rooms.map((r) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-badge", onClick: () => setRoom(r), children: [
@@ -15944,7 +16007,7 @@ Error generating stack: ` + i.message + `
         arr.length > n6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "op-more", onClick: () => setLim({ ...lim, [key2]: n6 + 80 }), children: "Show more" }) : null
       ] }, key2);
     };
-    const noneN = c.messages.filter((m) => !m.tags.length).length;
+    const noneN = D.msgs.filter((m) => !m.tags.length).length;
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: c.title || "WhatsApp chat" }),
@@ -15962,6 +16025,52 @@ Error generating stack: ` + i.message + `
         " messages loaded. Scroll the chat up in WhatsApp Web and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "d-room-in", type: "search", placeholder: "Search messages", value: q3, onChange: (e6) => setQ(e6.target.value), "aria-label": "Search messages" }),
+      (() => {
+        const cats = [["action", "Action required", "Needs something from you"], ["praise", "Praise or target", "For information, no action unless noted"], ["fyi", "FYI", "For information"]];
+        const cn2 = (k3) => D.msgs.filter((m) => m.kind === k3).length;
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+            "Summary \xB7 ",
+            D.msgs.length,
+            " messages",
+            D.dup ? ", " + D.dup + " repeat" + (D.dup === 1 ? "" : "s") + " merged" : ""
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+            "Action required ",
+            cn2("action"),
+            ", praise or target ",
+            cn2("praise"),
+            ", FYI ",
+            cn2("fyi"),
+            ". Sorted by the wording of each message, so check anything important."
+          ] }),
+          cats.map(([k3, t]) => {
+            const arr = D.msgs.filter((m) => m.kind === k3);
+            if (!arr.length) return null;
+            const n6 = lim["s" + k3] || 8;
+            return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-reqc", children: [
+                t,
+                " \xB7 ",
+                arr.length
+              ] }),
+              arr.slice(-n6).reverse().map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-req", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { children: [
+                  [m.date, m.time].filter(Boolean).join(" "),
+                  m.n > 1 ? " \xB7 sent " + m.n + " times" : "",
+                  m.rooms.length ? " \xB7 room " + m.rooms.join(", ") : ""
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { margin: "2px 0", color: "#13203a", fontWeight: 600 }, children: m.summary }),
+                m.action && k3 !== "fyi" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", style: { margin: 0, color: "#3a4560" }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: k3 === "action" ? "Needs: " : "Also: " }),
+                  m.action
+                ] }) : null
+              ] }) }, i)),
+              arr.length > n6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "op-more", onClick: () => setLim({ ...lim, ["s" + k3]: n6 + 20 }), children: "Show more" }) : null
+            ] }, k3);
+          })
+        ] });
+      })(),
       reqs.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
           "Requests \xB7 ",
@@ -15993,12 +16102,12 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-filters", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: !tag ? "on" : "", onClick: () => setTag(""), children: [
           "All ",
-          c.messages.length
+          D.msgs.length
         ] }),
-        order.filter((t) => c.tagCounts[t]).map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: tag === t ? "on" : "", onClick: () => setTag(tag === t ? "" : t), children: [
+        order.filter((t) => D.tc[t]).map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: tag === t ? "on" : "", onClick: () => setTag(tag === t ? "" : t), children: [
           lab3(t),
           " ",
-          c.tagCounts[t]
+          D.tc[t]
         ] }, t)),
         noneN ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: tag === "_none" ? "on" : "", onClick: () => setTag(tag === "_none" ? "" : "_none"), children: [
           "Other ",
@@ -39568,9 +39677,9 @@ This typically indicates that your device does not have a healthy Internet conne
       list2 = list2.filter((r) => dayOf(t, r) !== d).concat(nf2.map(sanitize));
       diffs.push({ type: t, day: d, first: old.length === 0, added, removed, changed, total: nf2.length });
     });
-    const cut = /* @__PURE__ */ new Date();
-    cut.setDate(cut.getDate() - 3);
-    const cutIso = cut.getFullYear() + "-" + String(cut.getMonth() + 1).padStart(2, "0") + "-" + String(cut.getDate()).padStart(2, "0");
+    const cut2 = /* @__PURE__ */ new Date();
+    cut2.setDate(cut2.getDate() - 3);
+    const cutIso = cut2.getFullYear() + "-" + String(cut2.getMonth() + 1).padStart(2, "0") + "-" + String(cut2.getDate()).padStart(2, "0");
     const before = list2.length;
     list2 = list2.filter((r) => keep.has(dayOf(t, r)) || dayOf(t, r) >= cutIso);
     const ns2 = { ...store2, [t]: list2, ["active" + t]: active || store2["active" + t], saved: { ...store2.saved, [t]: (/* @__PURE__ */ new Date()).toISOString() } };
