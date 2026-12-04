@@ -36,6 +36,9 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         var nw = reg.installing; if (!nw) return;
         nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) announce(); });
       });
+      // Long-open desk tabs: check for a new build every 15 minutes and whenever the tab comes back.
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 15 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { reg.update(); } catch (e) {} } });
     }).catch(function () {});
     var reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {

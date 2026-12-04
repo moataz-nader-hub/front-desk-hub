@@ -1,7 +1,7 @@
 // Offline app shell. Bump VERSION on every release so phones fetch the new files.
 const VERSION = '__VERSION__';
 const CACHE = 'hub-' + VERSION;
-const SHELL = ['./', 'index.html', 'main.js', 'main.css', 'host.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const SHELL = ['./', 'index.html', 'main.js', 'main.css', 'host.js', 'main.js?v=' + VERSION, 'main.css?v=' + VERSION, 'host.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('hub-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('message', (e) => { if (e.data === 'skip') self.skipWaiting(); });

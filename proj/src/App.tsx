@@ -146,6 +146,7 @@ function OvMiniDonut({ segs, size }) {
   </svg>;
 }
 function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
+  const [ptab, setPtab] = useState('Purpose');
   const s = overviewStats(); const today = todayIso();
   const evs = Object.values(evStore.rows).filter((r) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now()); }).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
   const conf = evs.filter((e) => e.confirmed).length;
@@ -184,6 +185,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const reqs = ((chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : [])).filter((r) => !isPM(r.room));
   // Guest purpose donut from your check-in events today.
   const pm = new Map(); evs.forEach((e) => { const p = String(e.purpose || '').trim(); if (!p) return; const k = p[0].toUpperCase() + p.slice(1); pm.set(k, (pm.get(k) || 0) + 1); });
+  const om = new Map(); ['inhouse', 'arrivals'].forEach((k) => { const L = lists[k]; if (!L || (k === 'arrivals' && lists.inhouse)) return; (L.rows || []).forEach((r) => { const n = String(r.nat || r.country || '').trim(); if (n) om.set(n, (om.get(n) || 0) + 1); }); });
+  const originRows = [...om.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   const purposes = [...pm.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   const P_COL = [OV_COL.teal, OV_COL.info, OV_COL.warn, OV_COL.bad];
   // Desktop (Luxuria mock): every panel keeps its position; a panel without
@@ -203,8 +206,16 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
   const dD = daysOf(st, 'D').map((d) => ({ k: d, n: st.D.filter((r) => r.dep === d).length }));
-  const dKeys = [...new Set([...dA.map((x) => x.k), ...dD.map((x) => x.k)])].sort().slice(-9);
-  const dSer = dKeys.map((k) => ({ k, a: (dA.find((x) => x.k === k) || { n: 0 }).n, d: (dD.find((x) => x.k === k) || { n: 0 }).n }));
+  // Daily counts kept on this device (numbers only, no guest data), up to 8 days.
+  const HK = 'hub.daycounts.v1'; let hist: any = {}; try { hist = JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) {}
+  const tDay = dubaiDay(Date.now());
+  const stA = (k) => (dA.find((x) => x.k === k) || { n: 0 }).n, stD = (k) => (dD.find((x) => x.k === k) || { n: 0 }).n;
+  const todayA = arrT.length || num(s.arrTot) || 0, todayD = depT.length || ((s.depExp != null || s.depOut != null) ? (s.depExp || 0) + (s.depOut || 0) : 0);
+  const cur: any = { ...hist }; [...new Set([...dA.map((x) => x.k), ...dD.map((x) => x.k)])].forEach((k: any) => { if (stA(k) || stD(k)) cur[k] = { a: Math.max(stA(k), (cur[k] || {}).a || 0), d: Math.max(stD(k), (cur[k] || {}).d || 0) }; });
+  if (todayA || todayD) cur[tDay] = { a: Math.max(todayA, (cur[tDay] || {}).a || 0), d: Math.max(todayD, (cur[tDay] || {}).d || 0) };
+  const dKeys = Array.from({ length: 8 }, (_, i) => { const t = Date.parse(tDay + 'T12:00:00Z') - (7 - i) * 864e5; return new Date(t).toISOString().slice(0, 10); });
+  const dSer = dKeys.map((k) => ({ k, a: (cur[k] || {}).a || 0, d: (cur[k] || {}).d || 0, has: !!cur[k] }));
+  useEffect(() => { try { const keep: any = {}; Object.keys(cur).sort().slice(-8).forEach((k) => { keep[k] = cur[k]; }); localStorage.setItem(HK, JSON.stringify(keep)); } catch (e) {} });
   const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
   const availQ = [
     { label: 'Occupied', n: occCard, color: OV_COL.warn },
@@ -264,7 +275,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
       </div>
       <div className="ov-lux-panel ov-lux-wide"><h3>Reservation</h3>
         <p className="ov-lux-sub"><i className="ov-lg" style={{ background: OV_COL.info }} />Arrivals<i className="ov-lg" style={{ background: '#e8c07d' }} />Departures, per day</p>
-        {dSer.length ? <div className="ov-daybars">{dSer.map((x, i) => <div className="ov-daybar" key={i}><b>{x.a + x.d || ''}</b><div className="ov-daybar-c ov-stack"><span style={{ height: Math.max(Math.round((x.a / dMax) * 100), x.a ? 4 : 0) + '%', background: OV_COL.info }} /><span style={{ height: Math.max(Math.round((x.d / dMax) * 100), x.d ? 4 : 0) + '%', background: '#e8c07d' }} /></div><small>{x.k.slice(5).split('-').reverse().join('/')}</small></div>)}</div> : <p className="ov-lux-sub">no data yet</p>}
+        {dSer.some((x) => x.has) ? <div className="ov-daybars">{dSer.map((x, i) => <div className="ov-daybar" key={i}><b>{x.has ? x.a + x.d : ''}</b><div className="ov-daybar-c ov-stack"><span style={{ height: Math.max(Math.round((x.a / dMax) * 100), x.a ? 4 : 0) + '%', background: OV_COL.info }} /><span style={{ height: Math.max(Math.round((x.d / dMax) * 100), x.d ? 4 : 0) + '%', background: '#e8c07d' }} /></div><small>{x.k.slice(5).split('-').reverse().join('/')}</small></div>)}</div> : <p className="ov-lux-sub">no data yet</p>}
       </div>
     </div>
     <div className="ov-lux-row">
@@ -278,10 +289,11 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
         {reqs.length ? reqs.slice(-3).reverse().map((r, i) => <div className="ov-req" key={i}><b>{r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : 'No room'}</b><span>{[r.type, r.time].filter(Boolean).join(' · ')}</span></div>) : <p className="ov-lux-sub">no open requests read from the work chats yet</p>}
         <button type="button" className="ov-link" onClick={() => openView('todo')}>Open to do</button>
       </div>
-      <div className="ov-lux-panel"><h3>Guest purpose, your check-ins</h3>
-        {purposes.length ? <div className="ov-purpose"><div className="ov-donut-wrap"><OvMiniDonut segs={purposes.map((x, i) => ({ label: x[0], n: x[1], color: P_COL[i % P_COL.length] }))} size={84} /><div className="ov-donut-c"><b>{purposeTot}</b><small>guests</small></div></div>
-          <ul className="ov-legend">{purposes.map((x, i) => <li key={i}><i style={{ background: P_COL[i % P_COL.length] }} />{x[0]}<b>{x[1]}</b></li>)}</ul>
-        </div> : <p className="ov-lux-sub">no data yet</p>}
+      <div className="ov-lux-panel"><h3>Guest {ptab.toLowerCase()}</h3>
+        <div className="ov-tabs">{['Purpose', 'Origin', 'Age'].map((t) => <button key={t} type="button" className={ptab === t ? 'on' : ''} onClick={() => setPtab(t)}>{t}</button>)}</div>
+        {(() => { const src = ptab === 'Purpose' ? purposes : ptab === 'Origin' ? originRows : []; const tot = src.reduce((a, x) => a + x[1], 0);
+          return src.length ? <div className="ov-purpose"><div className="ov-donut-wrap"><OvMiniDonut segs={src.map((x, i) => ({ label: x[0], n: x[1], color: P_COL[i % P_COL.length] }))} size={84} /><div className="ov-donut-c"><b>{tot}</b><small>guests</small></div></div>
+            <ul className="ov-legend">{src.map((x, i) => <li key={i}><i style={{ background: P_COL[i % P_COL.length] }} />{x[0]}<b>{x[1]}</b></li>)}</ul></div> : <p className="ov-lux-sub">no data yet{ptab === 'Age' ? ' (OPERA lists do not give age)' : ''}</p>; })()}
       </div>
     </div>
   </div></div></>;

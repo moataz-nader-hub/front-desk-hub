@@ -7202,3 +7202,135 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
     background-color: #1c2140 !important;
   }
 }
+.shg-bar .shg-sub,
+.shg-tb,
+.shg-bar .shg-chev {
+  display: none !important;
+}
+.hubx .ov-tabs {
+  display: flex;
+  gap: 4px;
+  background: #141829;
+  border-radius: 8px;
+  padding: 3px;
+  margin: 0 0 12px;
+}
+.hubx .ov-tabs button {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: #8b98b8;
+  font:
+    700 12px/1 "Nunito",
+    system-ui,
+    sans-serif;
+  padding: 8px 6px;
+  cursor: pointer;
+}
+.hubx .ov-tabs button.on {
+  background: #3478ff;
+  color: #fff;
+}
+@media (min-width: 900px) {
+  body[data-look=modern]:has(.ov-lux)::before,
+  body[data-look=modern]:has(.ov-lux)::after {
+    content: none !important;
+  }
+  body[data-look=modern]:has(.ov-lux) .shg-bar::before {
+    content: "DASHBOARDS";
+  }
+  body[data-look=modern] .shg-chev {
+    display: block !important;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    fill: none;
+    stroke: #8f9bbd;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body[data-look=modern] .shg-sub {
+    display: flex !important;
+    margin: 0 0 0 10px;
+    min-height: 34px !important;
+    font-size: 12.5px !important;
+    background: #171c34 !important;
+    color: #aeb8d4 !important;
+  }
+  body[data-look=modern] .shg-sub i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8f7bff;
+    flex: none;
+  }
+  body[data-look=modern] .shg-sub span {
+    white-space: nowrap;
+  }
+  body[data-look=modern] .shg-tb {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 56px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 24px;
+    z-index: 41;
+  }
+  body[data-look=modern] .shg-tb button {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body[data-look=modern] .shg-tb button svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: #aeb8d4;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body[data-look=modern] .shg-tb button em {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    font:
+      800 9.5px/1 "Nunito",
+      system-ui,
+      sans-serif;
+    font-style: normal;
+    background: #ef4b4b;
+    color: #fff;
+    border-radius: 999px;
+    padding: 3px 5px;
+  }
+  body[data-look=modern] .shg-tb-u {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 10px;
+    color: #e6eaf7;
+    font:
+      700 13px/1 "Nunito",
+      system-ui,
+      sans-serif;
+  }
+  body[data-look=modern] .shg-tb-u .shg-ava {
+    width: 30px;
+    height: 30px;
+  }
+  body[data-look=modern]:not(:has(.ov-lux)) .shg-tb {
+    display: none;
+  }
+}
