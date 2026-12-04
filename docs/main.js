@@ -8543,7 +8543,7 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
           return "movementX" in e6 ? e6.movementX : (e6 !== Mo && (Mo && e6.type === "mousemove" ? (Xd = e6.screenX - Mo.screenX, Qd = e6.screenY - Mo.screenY) : Qd = Xd = 0, Mo = e6), Xd);
         }, movementY: function(e6) {
           return "movementY" in e6 ? e6.movementY : Qd;
-        } }), Hg = tr(Nu), q6 = je2({}, Nu, { dataTransfer: 0 }), G62 = tr(q6), K6 = je2({}, fl, { relatedTarget: 0 }), Zd = tr(K6), X6 = je2({}, Oi, { animationName: 0, elapsedTime: 0, pseudoElement: 0 }), Q6 = tr(X6), Z6 = je2({}, Oi, { clipboardData: function(e6) {
+        } }), Hg = tr(Nu), q6 = je2({}, Nu, { dataTransfer: 0 }), G62 = tr(q6), K62 = je2({}, fl, { relatedTarget: 0 }), Zd = tr(K62), X6 = je2({}, Oi, { animationName: 0, elapsedTime: 0, pseudoElement: 0 }), Q6 = tr(X6), Z6 = je2({}, Oi, { clipboardData: function(e6) {
           return "clipboardData" in e6 ? e6.clipboardData : window.clipboardData;
         } }), J6 = tr(Z6), ek = je2({}, Oi, { data: 0 }), Ug = tr(ek), tk = { Esc: "Escape", Spacebar: " ", Left: "ArrowLeft", Up: "ArrowUp", Right: "ArrowRight", Down: "ArrowDown", Del: "Delete", Win: "OS", Menu: "ContextMenu", Apps: "ContextMenu", Scroll: "ScrollLock", MozPrintableKey: "Unidentified" }, rk5 = { 8: "Backspace", 9: "Tab", 12: "Clear", 13: "Enter", 16: "Shift", 17: "Control", 18: "Alt", 19: "Pause", 20: "CapsLock", 27: "Escape", 32: " ", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 45: "Insert", 46: "Delete", 112: "F1", 113: "F2", 114: "F3", 115: "F4", 116: "F5", 117: "F6", 118: "F7", 119: "F8", 120: "F9", 121: "F10", 122: "F11", 123: "F12", 144: "NumLock", 145: "ScrollLock", 224: "Meta" }, nk = { Alt: "altKey", Control: "ctrlKey", Meta: "metaKey", Shift: "shiftKey" };
         function ak(e6) {
@@ -14725,6 +14725,46 @@ Error generating stack: ` + i.message + `
     ] });
   }
 
+  // src/shiftcc.ts
+  var K3 = "hub.shiftcc.v1";
+  var empty2 = () => ({ cur: null, label: "", checksS: [], checksE: [], log: [] });
+  function ccLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(K3) || "null");
+      if (o && typeof o === "object") return { ...empty2(), ...o };
+    } catch (e6) {
+    }
+    return empty2();
+  }
+  function ccSave(s6) {
+    try {
+      localStorage.setItem(K3, JSON.stringify({ ...s6, log: (s6.log || []).slice(-10) }));
+    } catch (e6) {
+    }
+    try {
+      window.dispatchEvent(new Event("hub-shiftcc"));
+    } catch (e6) {
+    }
+  }
+  function ccStart(label2) {
+    const s6 = ccLoad();
+    if (s6.cur && !s6.cur.end) return s6;
+    s6.cur = { start: Date.now(), end: null };
+    if (label2) s6.label = String(label2).slice(0, 40);
+    s6.checksS = [];
+    s6.checksE = [];
+    ccSave(s6);
+    return s6;
+  }
+  function ccEnd(notesOpen, carried) {
+    const s6 = ccLoad();
+    if (!s6.cur || s6.cur.end) return s6;
+    s6.cur.end = Date.now();
+    s6.log = [...s6.log, { start: s6.cur.start, end: s6.cur.end, label: s6.label, notesOpen, carried: (carried || []).slice(0, 20) }];
+    ccSave(s6);
+    return s6;
+  }
+
   // src/opera.tsx
   var import_react6 = __toESM(require_react(), 1);
 
@@ -18984,19 +19024,7 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   };
-  function AlertsCard() {
-    const [, bump] = (0, import_react6.useState)(0);
-    (0, import_react6.useEffect)(() => {
-      const f = () => bump((n6) => n6 + 1);
-      window.addEventListener(EVT, f);
-      window.addEventListener("hub-page", f);
-      const t = setInterval(f, 6e4);
-      return () => {
-        window.removeEventListener(EVT, f);
-        window.removeEventListener("hub-page", f);
-        clearInterval(t);
-      };
-    }, []);
+  function smartAlerts() {
     const arr = (lists.arrivals ? lists.arrivals.rows : []).filter((x4) => !isPM(x4.room));
     const notReady = (x4) => String(x4.roomStatus || "").toUpperCase() !== "INSPECTED";
     const hm3 = (x4) => {
@@ -19035,7 +19063,26 @@ Error generating stack: ` + i.message + `
     if (nTasks) all.push({ c: "r", t: "Overdue tasks and follow-ups", s: dd2.cases.length + " follow-up" + (dd2.cases.length === 1 ? "" : "s") + ", " + dd2.late.length + " task" + (dd2.late.length === 1 ? "" : "s"), n: nTasks, to: dd2.late.length ? "tasks" : "cases", sig: "tasks|" + nTasks });
     if (stale) all.push({ c: "y", t: "OPERA data is stale", s: "Last read " + ago(last) + ". Send a fresh list or dashboard.", n: "", to: "dash", sig: "stale|" + Math.floor((Date.now() - last) / 6e4 / 30) });
     const dis = alertLoad();
-    const shown = all.filter((a) => !dis[a.sig]);
+    return all.filter((a) => !dis[a.sig]);
+  }
+  function useAlertBump() {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener(EVT, f);
+      window.addEventListener("hub-page", f);
+      const t = setInterval(f, 6e4);
+      return () => {
+        window.removeEventListener(EVT, f);
+        window.removeEventListener("hub-page", f);
+        clearInterval(t);
+      };
+    }, []);
+    return bump;
+  }
+  function AlertsCard() {
+    const bump = useAlertBump();
+    const shown = smartAlerts();
     if (!shown.length) return null;
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card al-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
@@ -19058,6 +19105,57 @@ Error generating stack: ` + i.message + `
         }, children: "x" })
       ] }, a.sig))
     ] });
+  }
+  function AlertsBanner() {
+    const bump = useAlertBump();
+    const [open2, setOpen] = (0, import_react6.useState)(false);
+    const shown = smartAlerts();
+    if (!shown.length) return null;
+    const hot = shown.some((a) => a.c === "r");
+    const top = shown[0];
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "al-ban" + (hot ? " hot" : ""), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "al-ban-top", role: "button", tabIndex: 0, onClick: () => setOpen(!open2), onKeyDown: (e6) => {
+        if (e6.key === "Enter") setOpen(!open2);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { viewBox: "0 0 24 24", className: "al-ico", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M12 3 L22 20 H2 Z M12 10v4 M12 17.5v.5", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("b", { children: [
+            shown.length,
+            " warning",
+            shown.length === 1 ? "" : "s",
+            " \xB7 ",
+            top.t
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: top.s })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "al-chev", children: open2 ? "\u2212" : "+" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "al-x", "aria-label": "Dismiss this warning", onClick: (e6) => {
+          e6.stopPropagation();
+          alertDismiss(top.sig);
+          bump((n6) => n6 + 1);
+        }, children: "x" })
+      ] }),
+      open2 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "al-ban-list", children: shown.map((a) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-act al-row", role: "button", tabIndex: 0, onClick: () => openView(a.to), onKeyDown: (e6) => {
+        if (e6.key === "Enter") openView(a.to);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: "d-dot " + a.c }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-t", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: a.t }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: a.s })
+        ] }),
+        a.n !== "" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-n", children: a.n }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "al-x", "aria-label": "Dismiss alert", onClick: (e6) => {
+          e6.stopPropagation();
+          alertDismiss(a.sig);
+          bump((n6) => n6 + 1);
+        }, children: "x" })
+      ] }, a.sig)) }) : null
+    ] });
+  }
+  function AlertsBadge() {
+    useAlertBump();
+    const n6 = smartAlerts().length;
+    return n6 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "al-bd", children: n6 }) : null;
   }
   function OperaPanel() {
     const [, bump] = (0, import_react6.useState)(0);
@@ -19355,10 +19453,12 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
           sfAsk("start");
+          ccStart();
           go2("shiftS");
         }, children: "START OF THE SHIFT" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-navy", onClick: () => {
           sfAsk("end");
+          ccEnd(deskDue().cases.length + deskDue().late.length, []);
           go2("shiftE");
         }, children: "END OF THE SHIFT" })
       ] }),
@@ -29015,7 +29115,7 @@ Error generating stack: ` + i.message + `
       this.stat = b;
     }
     r(sb2, A);
-    function K6(a) {
+    function K10(a) {
       const b = qb2();
       F3(b, new sb2(b, a));
     }
@@ -29226,7 +29326,7 @@ Error generating stack: ` + i.message + `
                 else {
                   this.o = false;
                   this.s = 3;
-                  K6(12);
+                  K10(12);
                   Q3(this);
                   Qb2(this);
                   break a;
@@ -29236,29 +29336,29 @@ Error generating stack: ` + i.message + `
                 c = true;
                 let B11;
                 for (; !this.J && this.C < g.length; ) if (B11 = Sb2(this, g), B11 == Gb2) {
-                  4 == w && (this.s = 4, K6(14), c = false);
+                  4 == w && (this.s = 4, K10(14), c = false);
                   L3(this.i, this.l, null, "[Incomplete Response]");
                   break;
                 } else if (B11 == Fb2) {
                   this.s = 4;
-                  K6(15);
+                  K10(15);
                   L3(this.i, this.l, g, "[Invalid Chunk]");
                   c = false;
                   break;
                 } else L3(this.i, this.l, B11, null), Rb2(this, B11);
                 Pb2(this) && 0 != this.C && (this.h.g = this.h.g.slice(this.C), this.C = 0);
-                4 != w || 0 != g.length || this.h.h || (this.s = 1, K6(16), c = false);
+                4 != w || 0 != g.length || this.h.h || (this.s = 1, K10(16), c = false);
                 this.o = this.o && c;
                 if (!c) L3(this.i, this.l, g, "[Invalid Chunked Response]"), Q3(this), Qb2(this);
                 else if (0 < g.length && !this.W) {
                   this.W = true;
                   var v = this.j;
-                  v.g == this && v.ba && !v.M && (v.j.info("Great, no buffering proxy detected. Bytes received: " + g.length), Tb2(v), v.M = true, K6(11));
+                  v.g == this && v.ba && !v.M && (v.j.info("Great, no buffering proxy detected. Bytes received: " + g.length), Tb2(v), v.M = true, K10(11));
                 }
               } else L3(this.i, this.l, g, null), Rb2(this, g);
               4 == w && Q3(this);
               this.o && !this.J && (4 == w ? Ub2(this.j, this) : (this.o = false, Kb2(this)));
-            } else Vb2(this.g), 400 == c && 0 < g.indexOf("Unknown SID") ? (this.s = 3, K6(12)) : (this.s = 0, K6(13)), Q3(this), Qb2(this);
+            } else Vb2(this.g), 400 == c && 0 < g.indexOf("Unknown SID") ? (this.s = 3, K10(12)) : (this.s = 0, K10(13)), Q3(this), Qb2(this);
           }
         }
       } catch (w) {
@@ -29297,7 +29397,7 @@ Error generating stack: ` + i.message + `
     M3.prototype.ba = function() {
       this.B = null;
       const a = Date.now();
-      0 <= a - this.S ? (zb2(this.i, this.A), 2 != this.L && (J3(), K6(17)), Q3(this), this.s = 2, Qb2(this)) : Wb2(this, this.S - a);
+      0 <= a - this.S ? (zb2(this.i, this.A), 2 != this.L && (J3(), K10(17)), Q3(this), this.s = 2, Qb2(this)) : Wb2(this, this.S - a);
     };
     function Qb2(a) {
       0 == a.j.G || a.J || Ub2(a.j, a);
@@ -29327,7 +29427,7 @@ Error generating stack: ` + i.message + `
                   if (c.g) if (c.g.F + 3e3 < a.F) Yb2(c), Zb2(c);
                   else break a;
                   $b2(c);
-                  K6(18);
+                  K10(18);
                 }
               }
               else c.za = e6[1], 0 < c.za - c.T && 37500 > e6[2] && c.F && 0 == c.v && !c.C && (c.C = ub2(p(c.Za, c), 6e3));
@@ -30087,7 +30187,7 @@ Error generating stack: ` + i.message + `
     h.la = 8;
     h.G = 1;
     h.connect = function(a, b, c, d) {
-      K6(0);
+      K10(0);
       this.W = a;
       this.H = b || {};
       c && void 0 !== d && (this.H.OSID = c, this.H.OAID = d);
@@ -30277,7 +30377,7 @@ Error generating stack: ` + i.message + `
       }
     };
     h.ab = function() {
-      this.A && (this.A = null, this.j.info("BP detection timeout reached."), this.j.info("Buffering proxy detected and switch to long-polling!"), this.F = false, this.M = true, K6(10), Zb2(this), fd2(this));
+      this.A && (this.A = null, this.j.info("BP detection timeout reached."), this.j.info("Buffering proxy detected and switch to long-polling!"), this.F = false, this.M = true, K10(10), Zb2(this), fd2(this));
     };
     function Tb2(a) {
       null != a.A && (k3.clearTimeout(a.A), a.A = null);
@@ -30305,7 +30405,7 @@ Error generating stack: ` + i.message + `
       Jb2(c, a);
     }
     h.Za = function() {
-      null != this.C && (this.C = null, Zb2(this), $b2(this), K6(19));
+      null != this.C && (this.C = null, Zb2(this), $b2(this), K10(19));
     };
     function Yb2(a) {
       null != a.C && (k3.clearTimeout(a.C), a.C = null);
@@ -30357,14 +30457,14 @@ Error generating stack: ` + i.message + `
         k3.location && "http" == k3.location.protocol || qc2(d, "https");
         Ib2(d);
         e6 ? Fc2(d.toString(), c) : Gc2(d.toString(), c);
-      } else K6(2);
+      } else K10(2);
       a.G = 0;
       a.l && a.l.sa(b);
       ad2(a);
       Zc2(a);
     }
     h.fb = function(a) {
-      a ? (this.j.info("Successfully pinged google.com"), K6(2)) : (this.j.info("Failed to ping google.com"), K6(1));
+      a ? (this.j.info("Successfully pinged google.com"), K10(2)) : (this.j.info("Failed to ping google.com"), K10(1));
     };
     function ad2(a) {
       a.G = 0;
@@ -45524,7 +45624,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
     }, (t) => {
       t.exports = { IndexSizeError: { s: "INDEX_SIZE_ERR", c: 1, m: 1 }, DOMStringSizeError: { s: "DOMSTRING_SIZE_ERR", c: 2, m: 0 }, HierarchyRequestError: { s: "HIERARCHY_REQUEST_ERR", c: 3, m: 1 }, WrongDocumentError: { s: "WRONG_DOCUMENT_ERR", c: 4, m: 1 }, InvalidCharacterError: { s: "INVALID_CHARACTER_ERR", c: 5, m: 1 }, NoDataAllowedError: { s: "NO_DATA_ALLOWED_ERR", c: 6, m: 0 }, NoModificationAllowedError: { s: "NO_MODIFICATION_ALLOWED_ERR", c: 7, m: 1 }, NotFoundError: { s: "NOT_FOUND_ERR", c: 8, m: 1 }, NotSupportedError: { s: "NOT_SUPPORTED_ERR", c: 9, m: 1 }, InUseAttributeError: { s: "INUSE_ATTRIBUTE_ERR", c: 10, m: 1 }, InvalidStateError: { s: "INVALID_STATE_ERR", c: 11, m: 1 }, SyntaxError: { s: "SYNTAX_ERR", c: 12, m: 1 }, InvalidModificationError: { s: "INVALID_MODIFICATION_ERR", c: 13, m: 1 }, NamespaceError: { s: "NAMESPACE_ERR", c: 14, m: 1 }, InvalidAccessError: { s: "INVALID_ACCESS_ERR", c: 15, m: 1 }, ValidationError: { s: "VALIDATION_ERR", c: 16, m: 0 }, TypeMismatchError: { s: "TYPE_MISMATCH_ERR", c: 17, m: 1 }, SecurityError: { s: "SECURITY_ERR", c: 18, m: 1 }, NetworkError: { s: "NETWORK_ERR", c: 19, m: 1 }, AbortError: { s: "ABORT_ERR", c: 20, m: 1 }, URLMismatchError: { s: "URL_MISMATCH_ERR", c: 21, m: 1 }, QuotaExceededError: { s: "QUOTA_EXCEEDED_ERR", c: 22, m: 1 }, TimeoutError: { s: "TIMEOUT_ERR", c: 23, m: 1 }, InvalidNodeTypeError: { s: "INVALID_NODE_TYPE_ERR", c: 24, m: 1 }, DataCloneError: { s: "DATA_CLONE_ERR", c: 25, m: 1 } };
     }, (t, e6, n6) => {
-      var i, r = n6(36), s6 = n6(3), a = n6(4), o = n6(24), l = n6(14), c = n6(7), h = n6(41), d = n6(21), u = n6(153), p = n6(17), f = n6(20), g = n6(23), m = n6(154), b = n6(47), v = n6(78), y = n6(39), _ = n6(159), A = n6(44), S = n6(64), E = n6(85), x4 = n6(160), w = n6(162), C = n6(128), T6 = n6(83), P6 = n6(119), k3 = a.Object, M3 = a.Array, R6 = a.Date, D = a.Error, I = a.EvalError, O3 = a.RangeError, L3 = a.ReferenceError, N3 = a.SyntaxError, B11 = a.TypeError, j6 = a.URIError, U6 = a.PerformanceMark, z6 = a.WebAssembly, W = z6 && z6.CompileError || D, H6 = z6 && z6.LinkError || D, q3 = z6 && z6.RuntimeError || D, G10 = o("DOMException"), V6 = w.Map, $3 = w.has, X6 = w.get, K6 = w.set, Y6 = C.Set, J3 = C.add, Q3 = o("Object", "keys"), Z = l([].push), tt = l(true.valueOf), et2 = l(1 .valueOf), nt2 = l("".valueOf), it3 = l(R6.prototype.getTime), rt = h("structuredClone"), st4 = "DataCloneError", at2 = "Transferring", checkBasicSemantic = function(t6) {
+      var i, r = n6(36), s6 = n6(3), a = n6(4), o = n6(24), l = n6(14), c = n6(7), h = n6(41), d = n6(21), u = n6(153), p = n6(17), f = n6(20), g = n6(23), m = n6(154), b = n6(47), v = n6(78), y = n6(39), _ = n6(159), A = n6(44), S = n6(64), E = n6(85), x4 = n6(160), w = n6(162), C = n6(128), T6 = n6(83), P6 = n6(119), k3 = a.Object, M3 = a.Array, R6 = a.Date, D = a.Error, I = a.EvalError, O3 = a.RangeError, L3 = a.ReferenceError, N3 = a.SyntaxError, B11 = a.TypeError, j6 = a.URIError, U6 = a.PerformanceMark, z6 = a.WebAssembly, W = z6 && z6.CompileError || D, H6 = z6 && z6.LinkError || D, q3 = z6 && z6.RuntimeError || D, G10 = o("DOMException"), V6 = w.Map, $3 = w.has, X6 = w.get, K10 = w.set, Y6 = C.Set, J3 = C.add, Q3 = o("Object", "keys"), Z = l([].push), tt = l(true.valueOf), et2 = l(1 .valueOf), nt2 = l("".valueOf), it3 = l(R6.prototype.getTime), rt = h("structuredClone"), st4 = "DataCloneError", at2 = "Transferring", checkBasicSemantic = function(t6) {
         return !c((function() {
           var e10 = new a.Set([7]), n10 = t6(e10), i6 = t6(k3(7));
           return n10 === e10 || !n10.has(7) || "object" != typeof i6 || 7 != +i6;
@@ -45566,7 +45666,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
             throw new G10("ArrayBuffer is detached", st4);
           }
         }
-        K6(e10, t6, i6);
+        K10(e10, t6, i6);
         return i6;
       }, cloneView = function(t6, e10, n10, i6, r6) {
         var s10 = a[e10];
@@ -45777,7 +45877,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
                 throwUncloneable(m6);
             }
         }
-        K6(e10, t6, s10);
+        K10(e10, t6, s10);
         switch (m6) {
           case "Array":
           case "Object":
@@ -45789,7 +45889,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
             break;
           case "Map":
             t6.forEach((function(t10, i10) {
-              K6(s10, structuredCloneInternal(i10, e10, n10), structuredCloneInternal(t10, e10, n10));
+              K10(s10, structuredCloneInternal(i10, e10, n10), structuredCloneInternal(t10, e10, n10));
             }));
             break;
           case "Set":
@@ -45842,7 +45942,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
           case "Map":
             c6 = new V6();
             t6.forEach((function(t10, n11) {
-              K6(c6, replacePlaceholders(n11, e10), replacePlaceholders(t10, e10));
+              K10(c6, replacePlaceholders(n11, e10), replacePlaceholders(t10, e10));
             }));
             break;
           case "Set":
@@ -45858,7 +45958,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
           case "DOMException":
             T6 && (t6.stack = replacePlaceholders(t6.stack, e10));
         }
-        K6(e10, t6, c6 || t6);
+        K10(e10, t6, c6 || t6);
         return c6 || t6;
       };
       s6({ global: true, enumerable: true, sham: !P6, forced: lt3 }, { structuredClone: function structuredClone2(t6) {
@@ -45903,7 +46003,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
                     throwUnpolyfillable(r10, at2);
                 }
                 if (void 0 === o10) throw new G10("This object cannot be transferred: " + r10, st4);
-                K6(e11, i10, o10);
+                K10(e11, i10, o10);
               } else Z(p6, i10);
             }
             return p6;
@@ -45921,7 +46021,7 @@ ${r[14] ? "           Reservation Notes: " + r[14] + "\n" : ""}`;
                 d(n11.transfer) || throwUnpolyfillable("ArrayBuffer", at2);
                 i10 = n11.transfer();
               }
-              K6(e11, n11, i10);
+              K10(e11, n11, i10);
             }
           })(r6, e10 = new V6());
           o6 = replacePlaceholders(o6, e10);
@@ -91524,8 +91624,8 @@ ${S}
       t6.$isSplittable = G10;
       const V6 = Symbol();
       t6.$isThereMoreWidth = V6;
-      const K6 = Symbol();
-      t6.$isTransparent = K6;
+      const K10 = Symbol();
+      t6.$isTransparent = K10;
       const Y6 = Symbol();
       t6.$isUsable = Y6;
       const J3 = Symbol();
@@ -104176,7 +104276,7 @@ ${S}
     const depT = st4.D.filter((r) => r.dep === today3);
     const up2 = st4.A.filter((r) => r.arr > today3).sort((a, b) => a.arr < b.arr ? -1 : 1);
     const checkedIn = Math.max(arrT.filter((r) => /arriv|check/i.test(r.status || "") || inH(r)).length, ik.opCi);
-    const empty2 = !st4.A.length && !st4.D.length;
+    const empty3 = !st4.A.length && !st4.D.length;
     const row = (r, i, kind) => {
       const time = kind === "dep" ? r.depTime : r.arrTime;
       const g = (+r.adl || 0) + (+r.chl || 0);
@@ -104211,7 +104311,7 @@ ${S}
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(RoomNotesCard, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CheckedInToday, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(WarningsCard, {}),
-      empty2 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+      empty3 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-dempty", children: "Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         sec("Arrivals", arrT, "arr", "No arrivals saved for today."),
         sec("Departures", depT, "dep", "No departures saved for today."),
         sec("Bookings", up2, "book", "No upcoming bookings saved.")
@@ -105711,11 +105811,15 @@ ${note.trim()}`].filter(Boolean).join("\n");
 
   // src/shell.tsx
   var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
-  var K3 = ["Check-in", "Check-out", "Upsell"];
+  var K6 = ["Check-in", "Check-out", "Upsell"];
   var KEYS = ["checkin", "checkout", "upsell"];
   var KINDS = ["Handover", "Guest", "Maintenance", "Follow-up"];
   var ST = ["To apply", "Applied", "Interview", "Offer", "Rejected"];
   var TASKS = ["Reviewed arrivals", "Reviewed in-house", "Reviewed the DND list", "Handed over cash and keys", "Wrote the handover"];
+  var START_TASKS = ["Read the handover from the last shift", "Reviewed arrivals", "Reviewed in-house", "Counted the cash float", "Checked the queue and waiting time"];
+  var END_TASKS = ["Reviewed departures", "Reviewed the DND list", "Wrote the handover", "Handed over cash and keys", "Copied the handover for the next shift"];
+  var ccHm = (t) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+  var ccDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date(t));
   var UT = ["Room upgrade", "Late check-out", "Breakfast", "Early check-in", "Other"];
   var UE2 = ["Room upgrade", "Late check-out", "Breakfast", "Early check-in", "Other"];
   var IT = ["Complaint", "Maintenance", "Request", "Billing", "Other"];
@@ -105824,25 +105928,107 @@ ${note.trim()}`].filter(Boolean).join("\n");
       });
       return t + "\n\nCheck-in: " + S.counts.checkin + " | Check-out: " + S.counts.checkout + " | Upsell: " + S.counts.upsell;
     };
+    const [cc2, setCc] = (0, import_react24.useState)(ccLoad());
+    (0, import_react24.useEffect)(() => {
+      const f = () => setCc(ccLoad());
+      window.addEventListener("hub-shiftcc", f);
+      return () => window.removeEventListener("hub-shiftcc", f);
+    }, []);
+    (0, import_react24.useEffect)(() => {
+      if (localStorage.getItem("hub.shiftcc.v1")) return;
+      const s6 = ccLoad();
+      s6.checksS = START_TASKS.map((t, i) => S.checks.includes(TASKS.indexOf(t)) ? i : -1).filter((i) => i >= 0);
+      s6.checksE = END_TASKS.map((t, i) => S.checks.includes(TASKS.indexOf(t)) ? i : -1).filter((i) => i >= 0);
+      ccSave(s6);
+    }, []);
+    const dd2 = deskDue();
+    const openNotes = S.notes.filter((n6) => !n6.done);
+    const carriedN = openNotes.length + dd2.cases.length + dd2.late.length;
+    const togCc = (key2, i) => {
+      const s6 = ccLoad();
+      const a = s6[key2];
+      s6[key2] = a.includes(i) ? a.filter((x4) => x4 !== i) : [...a, i];
+      ccSave(s6);
+    };
+    const running = !!(cc2.cur && !cc2.cur.end);
+    const doStart = () => {
+      sfAsk("start");
+      ccStart();
+    };
+    const doEnd = () => {
+      sfAsk("end");
+      ccEnd(openNotes.length, [...dd2.late.map((t) => t.text), ...dd2.cases.map((c) => "Room " + (c.room || "-"))]);
+    };
+    const chkList = (titles, key2) => titles.map((t, i) => {
+      const on2 = cc2[key2].includes(i);
+      return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => togCc(key2, i), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "t", children: t })
+      ] }) }, t);
+    });
     return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Shift control center" }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "c", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: "Status" }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { style: { fontSize: 15 }, children: cc2.cur ? cc2.cur.end ? "Ended " + ccHm(cc2.cur.end) : "Running since " + ccHm(cc2.cur.start) : "Not started" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "c", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: "Carried over" }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { children: running || cc2.cur ? carriedN : 0 })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { id: "shg-lb", label: "Who is on this shift (stays on this device only)", value: cc2.label, onChange: (v) => {
+        const s6 = ccLoad();
+        s6.label = v.slice(0, 40);
+        ccSave(s6);
+      }, placeholder: "Name or initials" }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "acts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b", disabled: running, onClick: doStart, children: "Start the shift" }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b g", disabled: !running, onClick: doEnd, children: "End the shift" })
+      ] }),
+      carriedN && running ? /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("p", { className: "m", children: [
+        "Carried into this shift: ",
+        openNotes.length,
+        " open handover note(s), ",
+        dd2.cases.length,
+        " follow-up(s), ",
+        dd2.late.length,
+        " overdue task(s). Closing a task also removes it from the smart alerts."
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h3", { children: "Start of the shift" }),
+      chkList(START_TASKS, "checksS"),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h3", { children: "End of the shift" }),
+      chkList(END_TASKS, "checksE"),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b g", onClick: () => {
+        const s6 = ccLoad();
+        s6.checksS = [];
+        s6.checksE = [];
+        ccSave(s6);
+      }, children: "Reset both lists" }) }),
+      cc2.log.length ? /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h3", { children: "Last handovers" }),
+        cc2.log.slice().reverse().map((g, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("p", { className: "m", children: [
+          ccDay(g.end),
+          " \xB7 ",
+          ccHm(g.start),
+          " to ",
+          ccHm(g.end),
+          g.label ? " \xB7 " + g.label : "",
+          " \xB7 handed over with ",
+          g.notesOpen,
+          " open note(s)"
+        ] }, i))
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Shift counter" }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "cs", children: KEYS.map((k3, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "c", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: K3[i] }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: K6[i] }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "r", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K3[i], onClick: () => upd((s6) => ({ ...s6, counts: { ...s6.counts, [k3]: s6.counts[k3] + 1 } })), children: "+" }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "st", "aria-label": "Add " + K6[i], onClick: () => upd((s6) => ({ ...s6, counts: { ...s6.counts, [k3]: s6.counts[k3] + 1 } })), children: "+" }),
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { children: S.counts[k3] }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K3[i], onClick: () => upd((s6) => ({ ...s6, counts: { ...s6.counts, [k3]: Math.max(0, s6.counts[k3] - 1) } })), children: "\u2212" })
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "st", "aria-label": "Subtract " + K6[i], onClick: () => upd((s6) => ({ ...s6, counts: { ...s6.counts, [k3]: Math.max(0, s6.counts[k3] - 1) } })), children: "\u2212" })
         ] })
       ] }, k3)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Shift checklist" }),
-      TASKS.map((t, i) => {
-        const on2 = S.checks.includes(i);
-        return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "row", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "chk" + (on2 ? " on" : ""), onClick: () => upd((s6) => ({ ...s6, checks: on2 ? s6.checks.filter((x4) => x4 !== i) : [...s6.checks, i] })), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "box", children: on2 ? "\u2713" : "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "t", children: t })
-        ] }) }, t);
-      }),
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "acts", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "b g", onClick: () => upd((s6) => ({ ...s6, checks: [] })), children: "Reset the list" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Handover notes" }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Pills, { opts: KINDS, cur: S.kind, onPick: (v) => upd((s6) => ({ ...s6, kind: v })) }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Field, { id: "shg-nt", label: "Note", value: kindNote, onChange: setKindNote, placeholder: "Example: room 1412 asked for extra pillows" }),
@@ -106461,6 +106647,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
         TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", style: { order: NAVORD[i] }, "aria-pressed": S.tab === i, onClick: () => upd((s6) => ({ ...s6, tab: i })), children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: ICONS[i] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: LABELS2[i] }),
+          i === 0 ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(AlertsBadge, {}) : null,
           i === 0 ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { className: "shg-chev", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: "M6 9l6 6 6-6" }) }) : null
         ] }, t)),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "shg-sub", style: { order: 1 }, "aria-pressed": false, onClick: () => {
@@ -106479,6 +106666,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
       saved.message ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Caption, { children: saved.message }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(UpdateBanner, {}),
       S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(AlertsBanner, {}),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(OperaPanel, {}),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(HubApp, {})
       ] }) : null,

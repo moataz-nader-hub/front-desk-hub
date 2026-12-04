@@ -8177,3 +8177,68 @@ body[data-look=modern] .d-chips i.via {
   color: var(--ink,#e9ecf6);
   background: var(--fill,#1a2444);
 }
+.al-ban {
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  background: rgba(224, 168, 62, .14);
+  border: 1px solid rgba(224, 168, 62, .45);
+  color: #f3d9a0;
+}
+.al-ban.hot {
+  background: rgba(239, 106, 98, .16);
+  border-color: rgba(239, 106, 98, .5);
+  color: #f6c3bf;
+}
+.al-ban-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.al-ban-top .d-t {
+  flex: 1;
+  min-width: 0;
+}
+.al-ban-top .d-t b {
+  display: block;
+  font-size: 14px;
+}
+.al-ban-top .d-t small {
+  display: block;
+  color: inherit;
+  opacity: .85;
+}
+.al-ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.al-chev {
+  font-weight: 800;
+  font-size: 16px;
+  opacity: .8;
+}
+.al-ban-list {
+  margin-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  padding-top: 6px;
+}
+.al-bd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef6a62;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  font-style: normal;
+  margin-left: 6px;
+}
+.shg-bar button {
+  position: relative;
+}

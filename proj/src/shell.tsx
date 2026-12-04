@@ -3,16 +3,21 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { OperaPanel, openView, overviewStats } from './opera';
+import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
-import { DeskGuides, ComplaintCases } from './desk';
+import { DeskGuides, ComplaintCases, deskDue } from './desk';
+import { ccLoad, ccSave, ccStart, ccEnd } from './shiftcc';
 import { loadSync, pushJobs, pullJobs, scrubJob, pushUps, pullUps, scrubUp, pushNotes, pullNotes, scrubNote } from './sync';
 
 const K = ['Check-in', 'Check-out', 'Upsell'], KEYS = ['checkin', 'checkout', 'upsell'];
 const KINDS = ['Handover', 'Guest', 'Maintenance', 'Follow-up'], ST = ['To apply', 'Applied', 'Interview', 'Offer', 'Rejected'];
 const TASKS = ['Reviewed arrivals', 'Reviewed in-house', 'Reviewed the DND list', 'Handed over cash and keys', 'Wrote the handover'];
+const START_TASKS = ['Read the handover from the last shift', 'Reviewed arrivals', 'Reviewed in-house', 'Counted the cash float', 'Checked the queue and waiting time'];
+const END_TASKS = ['Reviewed departures', 'Reviewed the DND list', 'Wrote the handover', 'Handed over cash and keys', 'Copied the handover for the next shift'];
+const ccHm = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+const ccDay = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(t));
 const UT = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Other'], UE = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Other'];
 const IT = ['Complaint', 'Maintenance', 'Request', 'Billing', 'Other'], IE = ['complaint', 'maintenance issue', 'request', 'billing query', 'issue'];
 const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook', 'Guest cases'];
@@ -70,14 +75,38 @@ function ShiftPane({ S, upd }) {
   const handover = () => { const o = S.notes.filter((n) => !n.done); let t = 'Handover ' + today();
     KINDS.forEach((k) => { const it = o.filter((n) => n.kind === k); if (it.length) t += '\n\n' + k + ':\n' + it.map((n) => '- ' + n.text).join('\n'); });
     return t + '\n\nCheck-in: ' + S.counts.checkin + ' | Check-out: ' + S.counts.checkout + ' | Upsell: ' + S.counts.upsell; };
+  const [cc, setCc] = useState(ccLoad());
+  useEffect(() => { const f = () => setCc(ccLoad()); window.addEventListener('hub-shiftcc', f); return () => window.removeEventListener('hub-shiftcc', f); }, []);
+  useEffect(() => { if (localStorage.getItem('hub.shiftcc.v1')) return; const s = ccLoad(); s.checksS = START_TASKS.map((t, i) => S.checks.includes(TASKS.indexOf(t)) ? i : -1).filter((i) => i >= 0); s.checksE = END_TASKS.map((t, i) => S.checks.includes(TASKS.indexOf(t)) ? i : -1).filter((i) => i >= 0); ccSave(s); }, []);
+  const dd = deskDue(); const openNotes = S.notes.filter((n) => !n.done);
+  const carriedN = openNotes.length + dd.cases.length + dd.late.length;
+  const togCc = (key, i) => { const s = ccLoad(); const a = s[key]; s[key] = a.includes(i) ? a.filter((x) => x !== i) : [...a, i]; ccSave(s); };
+  const running = !!(cc.cur && !cc.cur.end);
+  const doStart = () => { sfAsk('start'); ccStart(); };
+  const doEnd = () => { sfAsk('end'); ccEnd(openNotes.length, [...dd.late.map((t) => t.text), ...dd.cases.map((c) => 'Room ' + (c.room || '-'))]); };
+  const chkList = (titles, key) => titles.map((t, i) => { const on = cc[key].includes(i); return <div className="row" key={t}><button type="button" className={'chk' + (on ? ' on' : '')} onClick={() => togCc(key, i)}><span className="box">{on ? '✓' : ''}</span><span className="t">{t}</span></button></div>; });
   return <>
+    <h2>Shift control center</h2>
+    <div className="cs" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
+      <div className="c"><small>Status</small><b style={{ fontSize: 15 }}>{cc.cur ? (cc.cur.end ? 'Ended ' + ccHm(cc.cur.end) : 'Running since ' + ccHm(cc.cur.start)) : 'Not started'}</b></div>
+      <div className="c"><small>Carried over</small><b>{running || cc.cur ? carriedN : 0}</b></div>
+    </div>
+    <Field id="shg-lb" label="Who is on this shift (stays on this device only)" value={cc.label} onChange={(v) => { const s = ccLoad(); s.label = v.slice(0, 40); ccSave(s); }} placeholder="Name or initials" />
+    <div className="acts"><button type="button" className="b" disabled={running} onClick={doStart}>Start the shift</button><button type="button" className="b g" disabled={!running} onClick={doEnd}>End the shift</button></div>
+    {carriedN && running ? <p className="m">Carried into this shift: {openNotes.length} open handover note(s), {dd.cases.length} follow-up(s), {dd.late.length} overdue task(s). Closing a task also removes it from the smart alerts.</p> : null}
+    <h3>Start of the shift</h3>
+    {chkList(START_TASKS, 'checksS')}
+    <h3>End of the shift</h3>
+    {chkList(END_TASKS, 'checksE')}
+    <div className="acts"><button type="button" className="b g" onClick={() => { const s = ccLoad(); s.checksS = []; s.checksE = []; ccSave(s); }}>Reset both lists</button></div>
+    {cc.log.length ? <>
+      <h3>Last handovers</h3>
+      {cc.log.slice().reverse().map((g, i) => <p className="m" key={i}>{ccDay(g.end)} · {ccHm(g.start)} to {ccHm(g.end)}{g.label ? ' · ' + g.label : ''} · handed over with {g.notesOpen} open note(s)</p>)}
+    </> : null}
     <h2>Shift counter</h2>
     <div className="cs">{KEYS.map((k, i) => <div className="c" key={k}><small>{K[i]}</small><div className="r">
       <button type="button" className="st" aria-label={'Add ' + K[i]} onClick={() => upd((s) => ({ ...s, counts: { ...s.counts, [k]: s.counts[k] + 1 } }))}>+</button><b>{S.counts[k]}</b>
       <button type="button" className="st" aria-label={'Subtract ' + K[i]} onClick={() => upd((s) => ({ ...s, counts: { ...s.counts, [k]: Math.max(0, s.counts[k] - 1) } }))}>−</button></div></div>)}</div>
-    <h2>Shift checklist</h2>
-    {TASKS.map((t, i) => { const on = S.checks.includes(i); return <div className="row" key={t}><button type="button" className={'chk' + (on ? ' on' : '')} onClick={() => upd((s) => ({ ...s, checks: on ? s.checks.filter((x) => x !== i) : [...s.checks, i] }))}><span className="box">{on ? '✓' : ''}</span><span className="t">{t}</span></button></div>; })}
-    <div className="acts"><button type="button" className="b g" onClick={() => upd((s) => ({ ...s, checks: [] }))}>Reset the list</button></div>
     <h2>Handover notes</h2>
     <Pills opts={KINDS} cur={S.kind} onPick={(v) => upd((s) => ({ ...s, kind: v }))} />
     <Field id="shg-nt" label="Note" value={kindNote} onChange={setKindNote} placeholder="Example: room 1412 asked for extra pillows" />
@@ -332,10 +361,10 @@ export function Shell() {
     <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : LABELS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
     <div className="shg-prof"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span><div><b>Front Office</b><small>Desk shift</small></div></div>
     <div className="shg-tb"><button type="button" aria-label="Full screen" onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} }}><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button><button type="button" aria-label="To do" onClick={() => openView('todo')}><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></svg>{ovs.todoTot - ovs.todoDone > 0 ? <em>{ovs.todoTot - ovs.todoDone}</em> : null}</button><button type="button" aria-label="Notes" onClick={() => upd((s) => ({ ...s, tab: 2 }))}><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></button><span className="shg-tb-u"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span>admin</span></div>
-    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span>{i === 0 ? <svg className="shg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg> : null}</button>)}<button type="button" className="shg-sub" style={{ order: 1 }} aria-pressed={false} onClick={() => { upd((s) => ({ ...s, tab: 0 })); openView('dash'); }}><i /><span>OPERA dashboard</span></button>{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span>{XBADGE[x[0]] ? <em className="shg-n">{XBADGE[x[0]]}</em> : null}</button>)}</nav>
+    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span>{i === 0 ? <AlertsBadge /> : null}{i === 0 ? <svg className="shg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg> : null}</button>)}<button type="button" className="shg-sub" style={{ order: 1 }} aria-pressed={false} onClick={() => { upd((s) => ({ ...s, tab: 0 })); openView('dash'); }}><i /><span>OPERA dashboard</span></button>{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span>{XBADGE[x[0]] ? <em className="shg-n">{XBADGE[x[0]]}</em> : null}</button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     <UpdateBanner />
-    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><OperaPanel /><HubApp /></div> : null}
+    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><AlertsBanner /><OperaPanel /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}

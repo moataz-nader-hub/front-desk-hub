@@ -1,5 +1,6 @@
 // OPERA dashboard receiver. Numbers only, kept on this device (localStorage), no network calls, nothing goes to Firestore.
 import { nav, deskDue } from './desk';
+import { ccStart, ccEnd } from './shiftcc';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
 
@@ -1269,9 +1270,8 @@ export function NeedsCard() {
 const ALERTK = 'hub.alerts.dismissed.v1';
 const alertLoad = (): any => { try { const o = JSON.parse(localStorage.getItem(ALERTK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
 const alertDismiss = (sig: string) => { try { const o = alertLoad(); const now = Date.now(); Object.keys(o).forEach((k) => { if (now - o[k] > 3 * 864e5) delete o[k]; }); o[sig] = now; localStorage.setItem(ALERTK, JSON.stringify(o)); } catch (e) {} };
-export function AlertsCard() {
-  const [, bump] = useState(0);
-  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
+export type SmartAlert = { c: string; t: string; s: string; n: number | string; to: string; sig: string };
+export function smartAlerts(): SmartAlert[] {
   const arr = ((lists.arrivals ? lists.arrivals.rows : []) as any[]).filter((x: any) => !isPM(x.room));
   const notReady = (x: any) => String(x.roomStatus || '').toUpperCase() !== 'INSPECTED';
   const hm = (x: any) => { const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String(x.arrTime || x.eta || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
@@ -1285,14 +1285,18 @@ export function AlertsCard() {
   const last = times.length ? Math.max(...times) : 0;
   const stale = last && Date.now() - last > 45 * 60000;
   const rooms = (xs: any[]) => xs.map((x: any) => x.room).filter(Boolean).slice(0, 5).join(', ');
-  type Al = { c: string; t: string; s: string; n: number | string; to: string; sig: string };
-  const all: Al[] = [];
+  const all: SmartAlert[] = [];
   if (noRoom.length) all.push({ c: 'r', t: 'Arrival without a room', s: noRoom.length + ' arrival' + (noRoom.length === 1 ? '' : 's') + ' not assigned yet', n: noRoom.length, to: 'arrivals', sig: 'noroom|' + noRoom.length });
   if (vipNR.length) all.push({ c: 'r', t: 'VIP room not ready', s: rooms(vipNR) || vipNR.length + ' VIP, no room yet', n: vipNR.length, to: 'arrivals', sig: 'vip|' + vipNR.map((x: any) => x.room || x.conf).join(',') });
   if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'arrivals', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
   if (nTasks) all.push({ c: 'r', t: 'Overdue tasks and follow-ups', s: dd.cases.length + ' follow-up' + (dd.cases.length === 1 ? '' : 's') + ', ' + dd.late.length + ' task' + (dd.late.length === 1 ? '' : 's'), n: nTasks, to: dd.late.length ? 'tasks' : 'cases', sig: 'tasks|' + nTasks });
   if (stale) all.push({ c: 'y', t: 'OPERA data is stale', s: 'Last read ' + ago(last) + '. Send a fresh list or dashboard.', n: '', to: 'dash', sig: 'stale|' + Math.floor((Date.now() - last) / 60000 / 30) });
-  const dis = alertLoad(); const shown = all.filter((a) => !dis[a.sig]);
+  const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
+}
+function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }
+export function AlertsCard() {
+  const bump = useAlertBump();
+  const shown = smartAlerts();
   if (!shown.length) return null;
   return <div className="d-card al-card"><h3>Smart alerts <span className="al-n">{shown.length}</span></h3>
     {shown.map((a) => <div key={a.sig} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView(a.to)} onKeyDown={(e) => { if (e.key === 'Enter') openView(a.to); }}>
@@ -1300,6 +1304,29 @@ export function AlertsCard() {
       <button className="al-x" aria-label="Dismiss alert" onClick={(e) => { e.stopPropagation(); alertDismiss(a.sig); bump((n) => n + 1); }}>x</button>
     </div>)}
   </div>;
+}
+export function AlertsBanner() {
+  const bump = useAlertBump(); const [open, setOpen] = useState(false);
+  const shown = smartAlerts();
+  if (!shown.length) return null;
+  const hot = shown.some((a) => a.c === 'r'); const top = shown[0];
+  return <div className={'al-ban' + (hot ? ' hot' : '')}>
+    <div className="al-ban-top" role="button" tabIndex={0} onClick={() => setOpen(!open)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(!open); }}>
+      <svg viewBox="0 0 24 24" className="al-ico"><path d="M12 3 L22 20 H2 Z M12 10v4 M12 17.5v.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span className="d-t"><b>{shown.length} warning{shown.length === 1 ? '' : 's'} · {top.t}</b><small>{top.s}</small></span>
+      <span className="al-chev">{open ? '−' : '+'}</span>
+      <button className="al-x" aria-label="Dismiss this warning" onClick={(e) => { e.stopPropagation(); alertDismiss(top.sig); bump((n) => n + 1); }}>x</button>
+    </div>
+    {open ? <div className="al-ban-list">{shown.map((a) => <div key={a.sig} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView(a.to)} onKeyDown={(e) => { if (e.key === 'Enter') openView(a.to); }}>
+      <i className={'d-dot ' + a.c} /><span className="d-t"><b>{a.t}</b><small>{a.s}</small></span>{a.n !== '' ? <span className="d-n">{a.n}</span> : null}
+      <button className="al-x" aria-label="Dismiss alert" onClick={(e) => { e.stopPropagation(); alertDismiss(a.sig); bump((n) => n + 1); }}>x</button>
+    </div>)}</div> : null}
+  </div>;
+}
+export function AlertsBadge() {
+  useAlertBump();
+  const n = smartAlerts().length;
+  return n ? <span className="al-bd">{n}</span> : null;
 }
 
 export function OperaPanel() {
@@ -1420,7 +1447,7 @@ export function OperaPanel() {
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
     {banner}
-    <div className="d-actions"><button className="d-actb t-teal" onClick={() => { sfAsk('start'); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-actb t-navy" onClick={() => { sfAsk('end'); go('shiftE'); }}>END OF THE SHIFT</button></div>
+    <div className="d-actions"><button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button></div>
     <button className="d-actb t-gold d-actb-wide" onClick={() => go('upsell')}>UPSELL SHEET</button>
 
 </section>;
