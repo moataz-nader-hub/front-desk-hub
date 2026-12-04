@@ -15978,6 +15978,93 @@ Error generating stack: ` + i.message + `
       ] })
     ] });
   }
+  var TDK = "hub.todo.done.v1";
+  var todayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(/* @__PURE__ */ new Date());
+  function tdDone() {
+    try {
+      const o = JSON.parse(localStorage.getItem(TDK) || "null");
+      if (o && o.day === todayKey() && Array.isArray(o.k)) return new Set(o.k.slice(0, 500).map(String));
+    } catch (e6) {
+    }
+    return /* @__PURE__ */ new Set();
+  }
+  function tdSave(s6) {
+    try {
+      localStorage.setItem(TDK, JSON.stringify({ day: todayKey(), k: Array.from(s6).slice(-500) }));
+    } catch (e6) {
+    }
+  }
+  var rn0 = (v) => String(v || "").replace(/^0+(?=\d)/, "");
+  function todoGroups() {
+    const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
+    const g = [];
+    const inh = L3("inhouse"), arr = L3("arrivals"), dep = L3("departures");
+    if (inh.length) {
+      const noMem = inh.filter((r) => r.room && !String(r.membership || "").trim());
+      const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
+      if (lists.inhouse && inh.some((r) => String(r.membership || "").trim())) g.push({ id: "enroll", title: "Enroll candidates (in house, no membership)", hint: "Normal rooms only, the 9xxx block is left out. Tick a room once done.", items: normal.map((r) => ({ key: "en" + rn0(r.room), room: String(r.room || ""), note: "" })) });
+    }
+    const c = chatData.cur;
+    if (c && Array.isArray(c.requests)) {
+      const open2 = c.requests.filter((q3) => q3.type !== "checkout");
+      if (open2.length) g.push({ id: "req", title: "Requests from the work chats", hint: "Newest first. Tick when handled.", items: [...open2].reverse().slice(0, 80).map((q3) => ({ key: "rq" + [q3.room, q3.type, q3.date, q3.time, q3.chat].join("|"), room: q3.room ? rn0(q3.room) : "", note: [q3.type, q3.time].filter(Boolean).join(" ") + (q3.chat ? " \xB7 " + q3.chat : "") })) });
+    }
+    const A = lists.arrivals;
+    const pend = (A && A.rows ? A.rows : arr).filter((r) => !r.ciBy);
+    const prep = pend.filter((r) => {
+      const f = flagsOf(r);
+      return f.vip || f.early || r.specials || r.specialRequests;
+    });
+    if (prep.length) g.push({ id: "prep", title: "Arrivals to prepare", hint: "VIP, early check-in or special requests.", items: prep.map((r) => {
+      const f = flagsOf(r);
+      return { key: "pr" + rn0(r.room || r.conf), room: String(r.room || ""), note: [f.vip ? "VIP" : "", f.early ? "early" : "", r.specials || r.specialRequests ? "request" : ""].filter(Boolean).join(", ") };
+    }) });
+    const rs2 = (r) => String(r.roomStatus || "").trim();
+    const withRoom = pend.filter((r) => r.room);
+    const notReady = withRoom.filter((r) => rs2(r) && !/^(clean|inspected|ready|cl|ins)\b/i.test(rs2(r)));
+    if (pend.length) g.push({ id: "ready", title: "Arrival rooms not ready yet", hint: "Ready " + withRoom.filter((r) => rs2(r) && !notReady.includes(r)).length + ", not ready " + notReady.length + ", no status " + withRoom.filter((r) => !rs2(r)).length + ", no room assigned " + (pend.length - withRoom.length) + ". Housekeeping status is not a check-in signal.", info: true, items: notReady.map((r) => ({ key: "rd" + rn0(r.room), room: String(r.room || ""), note: rs2(r).toLowerCase() })) });
+    const due = dep.filter(dueRow);
+    if (due.length) g.push({ id: "due", title: "Departures with a balance", hint: "Collect before check-out.", items: due.map((r) => ({ key: "du" + rn0(r.room || r.conf), room: String(r.room || ""), note: isOver(r) ? "over limit" : "" })) });
+    return g;
+  }
+  function todoCount() {
+    const d = tdDone();
+    return todoGroups().filter((x4) => !x4.info).reduce((a, x4) => a + x4.items.filter((i) => !d.has(i.key)).length, 0);
+  }
+  function TodoView({ go: go2 }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    const done = tdDone();
+    const gs = todoGroups();
+    const tick2 = (k3) => {
+      const s6 = tdDone();
+      if (s6.has(k3)) s6.delete(k3);
+      else s6.add(k3);
+      tdSave(s6);
+      bump((n6) => n6 + 1);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "To do" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow." }),
+      !gs.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here." }) : gs.map((x4) => {
+        const n6 = x4.items.filter((i) => !done.has(i.key)).length;
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+            x4.title,
+            " \xB7 ",
+            x4.info ? x4.items.length : n6
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: x4.hint }),
+          x4.items.map((i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "d-todo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: done.has(i.key), onChange: () => tick2(i.key) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: i.room ? "Room " + i.room : "No room" }),
+            i.note ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: i.note }) : null
+          ] }, i.key))
+        ] }, x4.id);
+      }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Enrollments done today are not counted yet: that needs the OPERA User Activity Log read." })
+    ] });
+  }
   var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
   var mkey = (r) => digits(r.conf) || (r.room ? "room:" + r.room : "");
   function reconcile() {
@@ -17423,6 +17510,7 @@ Error generating stack: ` + i.message + `
       ] })
     ] });
     if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChatView, { go: go2 });
+    if (sel === "todo") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TodoView, { go: go2 });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -17463,6 +17551,10 @@ Error generating stack: ` + i.message + `
     const vip = d && d.vip && typeof d.vip.arrivals === "number" ? d.vip.arrivals : 0;
     const rateN = pages.filter((x4) => x4.kind === "rateinfo" && rateChanges(x4.days).length > 0 || x4.kind !== "rateinfo" && x4.kind !== "reservation" && (x4.rateCmp && x4.rateCmp.changed && x4.rateCmp.changed.length || x4.rates && (x4.rates.changes || []).some((c) => c.kind === "night-to-night"))).length;
     const acts = [];
+    {
+      const tc2 = todoCount();
+      if (tc2) acts.push({ c: "b", t: "To do", s: "Enrolls, requests, arrivals to prepare", n: tc2, to: "todo", f: "all" });
+    }
     if (over.length) acts.push({ c: "r", t: "Over credit limit", s: roomsOf(over), n: over.length, to: dep.some(isOver) ? "departures" : arr.some(isOver) ? "arrivals" : "inhouse", f: "due" });
     if (depDue.length) acts.push({ c: "r", t: "Balances due on departures", s: roomsOf(depDue), n: depDue.length, to: "departures", f: "due" });
     if (hour.length) acts.push({ c: "y", t: "Departing in the next hour", s: "Next: " + hour[0].room + (hour[0].etd ? " at " + hour[0].etd : ""), n: hour.length, to: "departures", f: "hour" });
@@ -17505,6 +17597,7 @@ Error generating stack: ` + i.message + `
       ["Guest Relations", "Cases \xB7 Follow-up \xB7 Replies", "M4 6h16v10H9l-5 4z", () => nav(2, 3)]
     ];
     const QL2 = [
+      ["To do", "M5 12l4 4 10-10", () => go2("todo")],
       ["Arrivals", "M3 12h14M12 6l6 6-6 6", () => go2("arrivals")],
       ["Departures", "M21 12H7M12 6l-6 6 6 6", () => go2("departures")],
       ["Checklists", "M5 12l4 4 10-10", () => nav(1, void 0, "g-ci")],

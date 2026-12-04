@@ -5613,3 +5613,35 @@ body:not([data-look=normal])[data-look] .shg-hub {
   margin: 8px 0;
   font-size: 14px;
 }
+.d-todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #1d2a47;
+  font-size: 14px;
+}
+.d-todo input {
+  width: 20px;
+  height: 20px;
+  accent-color: #c9a14a;
+}
+.d-todo small {
+  margin-left: auto;
+  color: #9aa7c4;
+}
+.d-card .d-todo {
+  border-top-color: #d9deea;
+}
+.d-card .d-todo small {
+  color: #5a6480;
+}
+.d-card .d-todo b {
+  color: #141b2e;
+}
+.d-todo b {
+  color: #f3efe4;
+}
+.d-todo input {
+  flex: none;
+}

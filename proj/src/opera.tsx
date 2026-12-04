@@ -237,6 +237,50 @@ function ChatView({ go }: { go: (k: string) => void }) {
   </section>;
 }
 
+
+// "To do": built from what the Hub already holds. Room numbers only, never guest names. Ticks are kept on this device for today only.
+const TDK = 'hub.todo.done.v1';
+const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
+function tdDone(): Set<string> { try { const o = JSON.parse(localStorage.getItem(TDK) || 'null'); if (o && o.day === todayKey() && Array.isArray(o.k)) return new Set(o.k.slice(0, 500).map(String)); } catch (e) {} return new Set(); }
+function tdSave(s: Set<string>) { try { localStorage.setItem(TDK, JSON.stringify({ day: todayKey(), k: Array.from(s).slice(-500) })); } catch (e) {} }
+const rn0 = (v: any) => String(v || '').replace(/^0+(?=\d)/, '');
+type TItem = { key: string; room: string; note: string };
+type TGroup = { id: string; title: string; hint: string; items: TItem[]; info?: boolean };
+function todoGroups(): TGroup[] {
+  const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const g: TGroup[] = [];
+  const inh = L('inhouse'), arr = L('arrivals'), dep = L('departures');
+  if (inh.length) {
+    const noMem = inh.filter((r) => r.room && !String(r.membership || '').trim());
+    const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
+    if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) g.push({ id: 'enroll', title: 'Enroll candidates (in house, no membership)', hint: 'Normal rooms only, the 9xxx block is left out. Tick a room once done.', items: normal.map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: '' })) });
+  }
+  const c = chatData.cur;
+  if (c && Array.isArray(c.requests)) {
+    const open = c.requests.filter((q: any) => q.type !== 'checkout');
+    if (open.length) g.push({ id: 'req', title: 'Requests from the work chats', hint: 'Newest first. Tick when handled.', items: [...open].reverse().slice(0, 80).map((q: any) => ({ key: 'rq' + [q.room, q.type, q.date, q.time, q.chat].join('|'), room: q.room ? rn0(q.room) : '', note: [q.type, q.time].filter(Boolean).join(' ') + (q.chat ? ' · ' + q.chat : '') })) });
+  }
+  const A = lists.arrivals; const pend = (A && A.rows ? A.rows : arr).filter((r: any) => !r.ciBy);
+  const prep = pend.filter((r: any) => { const f = flagsOf(r); return f.vip || f.early || r.specials || r.specialRequests; });
+  if (prep.length) g.push({ id: 'prep', title: 'Arrivals to prepare', hint: 'VIP, early check-in or special requests.', items: prep.map((r: any) => { const f = flagsOf(r); return { key: 'pr' + rn0(r.room || r.conf), room: String(r.room || ''), note: [f.vip ? 'VIP' : '', f.early ? 'early' : '', r.specials || r.specialRequests ? 'request' : ''].filter(Boolean).join(', ') }; }) });
+  const rs = (r: any) => String(r.roomStatus || '').trim();
+  const withRoom = pend.filter((r: any) => r.room);
+  const notReady = withRoom.filter((r: any) => rs(r) && !/^(clean|inspected|ready|cl|ins)\b/i.test(rs(r)));
+  if (pend.length) g.push({ id: 'ready', title: 'Arrival rooms not ready yet', hint: 'Ready ' + withRoom.filter((r: any) => rs(r) && !notReady.includes(r)).length + ', not ready ' + notReady.length + ', no status ' + withRoom.filter((r: any) => !rs(r)).length + ', no room assigned ' + (pend.length - withRoom.length) + '. Housekeeping status is not a check-in signal.', info: true, items: notReady.map((r: any) => ({ key: 'rd' + rn0(r.room), room: String(r.room || ''), note: rs(r).toLowerCase() })) });
+  const due = dep.filter(dueRow);
+  if (due.length) g.push({ id: 'due', title: 'Departures with a balance', hint: 'Collect before check-out.', items: due.map((r: any) => ({ key: 'du' + rn0(r.room || r.conf), room: String(r.room || ''), note: isOver(r) ? 'over limit' : '' })) });
+  return g;
+}
+export function todoCount(): number { const d = tdDone(); return todoGroups().filter((x) => !x.info).reduce((a, x) => a + x.items.filter((i) => !d.has(i.key)).length, 0); }
+function TodoView({ go }: { go: (k: string) => void }) {
+  const [, bump] = useState(0); const done = tdDone(); const gs = todoGroups();
+  const tick = (k: string) => { const s = tdDone(); if (s.has(k)) s.delete(k); else s.add(k); tdSave(s); bump((n) => n + 1); };
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
+    {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
+    <p className="st-m">Enrollments done today are not counted yet: that needs the OPERA User Activity Log read.</p>
+  </section>;
+}
+
 // Arrivals who are already checked in leave the Arrivals list and show in In house.
 // Signals: the reservation status text from the extension (Checked in / In house), or the same confirmation number being on the In house list.
 const CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
@@ -743,6 +787,7 @@ export function OperaPanel() {
   const closeList = (lt: string) => () => { delete lists[lt]; reconcile(); persistNames(); setSel('now'); bump((n) => n + 1); };
   if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
   if (sel === 'chat') return <ChatView go={go} />;
+  if (sel === 'todo') return <TodoView go={go} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
@@ -755,6 +800,7 @@ export function OperaPanel() {
   const rateN = pages.filter((x) => (x.kind === 'rateinfo' && rateChanges(x.days).length > 0) || (x.kind !== 'rateinfo' && x.kind !== 'reservation' && ((x.rateCmp && x.rateCmp.changed && x.rateCmp.changed.length) || (x.rates && (x.rates.changes || []).some((c: any) => c.kind === 'night-to-night'))))).length;
   type A = { c: string; t: string; s: string; n: number; to: string; f: string };
   const acts: A[] = [];
+  { const tc = todoCount(); if (tc) acts.push({ c: 'b', t: 'To do', s: 'Enrolls, requests, arrivals to prepare', n: tc, to: 'todo', f: 'all' }); }
   if (over.length) acts.push({ c: 'r', t: 'Over credit limit', s: roomsOf(over), n: over.length, to: dep.some(isOver) ? 'departures' : arr.some(isOver) ? 'arrivals' : 'inhouse', f: 'due' });
   if (depDue.length) acts.push({ c: 'r', t: 'Balances due on departures', s: roomsOf(depDue), n: depDue.length, to: 'departures', f: 'due' });
   if (hour.length) acts.push({ c: 'y', t: 'Departing in the next hour', s: 'Next: ' + hour[0].room + (hour[0].etd ? ' at ' + hour[0].etd : ''), n: hour.length, to: 'departures', f: 'hour' });
@@ -784,7 +830,7 @@ export function OperaPanel() {
     ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
   ];
   const QL: [string, string, () => void][] = [
-    ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
   const tr = trendAll();
