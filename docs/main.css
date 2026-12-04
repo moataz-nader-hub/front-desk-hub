@@ -8125,3 +8125,21 @@ body[data-look=modern] .d-chips i.via {
   order: -2 !important;
   margin: 0 0 14px !important;
 }
+.shg-sh .c,
+.shg-sh .c:nth-child(2),
+.shg-sh .c:nth-child(3),
+.shg-sh .c:nth-child(4),
+.shg-sh .c:nth-child(5) {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+}
+.shg-sh .c small {
+  color: var(--ink3) !important;
+}
+#sync2-pass {
+  background: var(--fill) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
