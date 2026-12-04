@@ -149,7 +149,7 @@ function noteEnrolls(items: any[]) { try { const today = dubaiDay(Date.now()); c
 function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
 function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
-import { acceptCheckin, clearCiEvents } from './cievents';
+import { acceptCheckin, clearCiEvents, evStore } from './cievents';
 import { clearRoomNotes } from './roomnotes';
 import { clearReports } from './reports';
 import { acceptBilling, clearBilling } from './billing';
@@ -373,6 +373,54 @@ function EnrollRequest({ rooms }: { rooms: string[] }) {
       : <div className="op-warn"><p style={{ margin: '0 0 6px' }}><b>Confirm.</b> By pressing Yes you confirm that these {rooms.length} guests asked to join the loyalty program. Only room numbers are sent to the assistant. Nothing is written in OPERA from the Hub.</p><div className="st-btns"><button disabled={busy} onClick={go1}>{busy ? 'Sending' : 'Yes, they asked to join'}</button><button disabled={busy} onClick={() => setStep(0)}>Cancel</button></div></div>}
     {msg ? <p className="st-m">{msg}</p> : null}
   </div>;
+}
+// Start / End of shift. Counts and room numbers only, built from what the Hub already holds. Missing OPERA values are asked from the assistant through the Ask channel.
+const SNK = 'hub.shift.notes.v1';
+function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(SNK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return String(o.t || ''); } catch (e) { } return ''; }
+function shiftData() {
+  const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
+  const pend = arr.filter((r: any) => !r.ciBy); const withRoom = pend.filter((r: any) => r.room);
+  const burn = pend.filter((r: any) => flagsOf(r).burn); const vm = pend.filter((r: any) => flagsOf(r).vip || String(r.membership || '').trim());
+  const nowM = (() => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':'); return +p[0] * 60 + +p[1]; })();
+  const late = pend.filter((r: any) => { const t = hhmm(r.eta); return t !== null && t < nowM; });
+  const st = (re: RegExp) => withRoom.filter((r: any) => re.test(String(r.roomStatus || ''))).length;
+  const d: any = loadDash() || {}; const p = d.projections || {}; const occ = p.occupiedTonight || {}; const h = d.inHouse || {}; const q = d.queue || {};
+  const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
+  const day = new Date().toISOString().slice(0, 10); const ci = Object.values(evStore.rows).filter((r: any) => String(r.at || '').slice(0, 10) === day).length;
+  const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
+  return { arr: pend.length, ar: withRoom.length, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: occ.rooms, occVip: occ.vip, dep: lists.departures ? dep.length : d.departures && d.departures.total, inhRes: inh.length, inhRooms: h.rooms, rev: p.roomRevenue, qn: q.count ?? q.total ?? q.waiting, qw: q.avgWait ?? q.averageWait ?? q.avgWaitTime, occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+}
+function shiftText(kind: string, notes: string): string {
+  const s = shiftData(); const dash = (v: any) => (v === undefined || v === null || v === '' ? '-' : v); const dt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+  const tm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+  if (kind === 'start') {
+    const L = ['ملخص أول الشيفت - ' + dt + '، ' + tm, '• ' + s.arr + ' وصول لسه جاي (' + s.ar + ' متسكنين غرف)'];
+    if (s.burn.length) L.push('• حرق نقط: ' + s.burn.length + ' حجوزات - غرف ' + s.burn.join(', '));
+    L.push('• VIP/أعضاء في الوصول: ' + s.vm); if (s.late) L.push('• وصول عدّى الـ ETA: ' + s.late);
+    L.push('• الغرف: ' + (s.haveSt ? s.ins + ' inspected و' + s.cln + ' clean و' + s.dty + ' dirty (غرف الوصول)' : '-'));
+    L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق'); L.push('• ' + dash(s.dep) + ' مغادرة النهاردة'); return L.join('\n');
+  }
+  const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms)'];
+  if (s.burn.length) L.push('- Burn points: ' + s.burn.length + ' reservations - rooms ' + s.burn.join(', '));
+  L.push('- Departures today: ' + dash(s.dep), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + dash(s.rev), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- Enrollments done: ' + s.enr + (s.realLeft !== null ? ' (' + s.realLeft + ' real-email rooms still open)' : ''), '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
+  if (notes.trim()) L.push('- Notes: ' + notes.trim().replace(/\s*\n\s*/g, '; ')); return L.join('\n');
+}
+function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
+  const [, bump] = useState(0); const [notes, setNotes] = useState(shiftNotes()); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); const t = setInterval(f, 20000); return () => { window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
+  const text = shiftText(kind, notes); const lastReply = [...askLoad().m].reverse().find((x: any) => x.from === 'a');
+  const saveN = (t: string) => { setNotes(t); try { localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1000) })); } catch (e) { } };
+  const ask = async () => { const e = await askPost('SHIFT ' + (kind === 'start' ? 'START' : 'END') + ' REQUEST: please send the OPERA values the Hub does not have (room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.'); setMsg(e || 'Request sent. The reply shows below when it arrives.'); };
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setMsg('Copy failed. Select the text and copy it.'); } };
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">{kind === 'start' ? 'Start of the shift' : 'End of the shift'}</h1>
+    <p className="d-sub">Built from what the Hub has read. Counts and room numbers only, no guest names.</p>
+    {!shiftData().has ? <p className="op-warn">No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first.</p> : null}
+    <div className="d-card"><pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'inherit', color: '#13203a', direction: kind === 'start' ? 'rtl' : 'ltr', textAlign: kind === 'start' ? 'right' : 'left' }}>{text}</pre>
+      <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button onClick={ask}>Get missing OPERA values from the assistant</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
+    {kind === 'end' ? <div className="d-card"><h3>Handover notes</h3><p className="st-m">No guest names. Added to the handover above. Kept on this device for today.</p><textarea className="op-in" rows={3} maxLength={1000} style={{ width: '100%' }} value={notes} onChange={(e) => saveN(e.target.value)} placeholder="Notes for the next shift (room numbers only)" /></div> : null}
+    {lastReply ? <div className="d-card"><h3>Latest reply from the assistant</h3><p className="st-m" style={{ whiteSpace: 'pre-wrap' }}>{lastReply.t}</p></div> : null}
+  </section>;
 }
 function TodoView({ go }: { go: (k: string) => void }) {
   const [, bump] = useState(0); const done = tdDone(); const gs = todoGroups();
@@ -928,6 +976,7 @@ export function OperaPanel() {
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'todo') return <TodoView go={go} />;
   if (sel === 'ask') return <AskView go={go} />;
+  if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
@@ -1030,6 +1079,7 @@ export function OperaPanel() {
       <div><h1>Hotel Operations Hub</h1><p>PLAN · OPERATE · DELIGHT</p><small>Together for an exceptional guest experience</small></div></div></div>;
   return <section className="d-sec d-light">
     {banner}<RoomLookup />{roles}
+    <div className="d-card" style={{ display: 'flex', gap: 8 }}><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftS')}>START OF THE SHIFT</button><button className="d-ko" style={{ flex: 1, justifyContent: 'center', fontWeight: 800 }} onClick={() => go('shiftE')}>END OF THE SHIFT</button></div>
     <div className="d-top"><div><h2 className="d-h2">{acts.length ? (acts.length === 1 ? '1 thing needs you' : acts.length + ' things need you') : 'Nothing needs you right now'}</h2>
       <p className="d-sub">{last ? 'Updated ' + ago(last) + ' from OPERA' : 'No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard.'}</p></div></div>
     {kpis}

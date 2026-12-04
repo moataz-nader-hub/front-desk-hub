@@ -16456,6 +16456,129 @@ Error generating stack: ` + i.message + `
       msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
     ] });
   }
+  var SNK = "hub.shift.notes.v1";
+  function shiftNotes() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SNK) || "null");
+      if (o && o.day === dubaiDay(Date.now())) return String(o.t || "");
+    } catch (e6) {
+    }
+    return "";
+  }
+  function shiftData() {
+    const L3 = (k3) => lists[k3] ? lists[k3].rows : [];
+    const arr = L3("arrivals"), dep = L3("departures"), inh = L3("inhouse");
+    const pend = arr.filter((r) => !r.ciBy);
+    const withRoom = pend.filter((r) => r.room);
+    const burn = pend.filter((r) => flagsOf(r).burn);
+    const vm2 = pend.filter((r) => flagsOf(r).vip || String(r.membership || "").trim());
+    const nowM = (() => {
+      const p6 = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date()).split(":");
+      return +p6[0] * 60 + +p6[1];
+    })();
+    const late = pend.filter((r) => {
+      const t = hhmm(r.eta);
+      return t !== null && t < nowM;
+    });
+    const st4 = (re) => withRoom.filter((r) => re.test(String(r.roomStatus || ""))).length;
+    const d = loadDash() || {};
+    const p = d.projections || {};
+    const occ = p.occupiedTonight || {};
+    const h = d.inHouse || {};
+    const q3 = d.queue || {};
+    const ts2 = tdDone();
+    const gs = todoGroups().filter((x4) => !x4.info);
+    const tot = gs.reduce((a, x4) => a + x4.items.length, 0);
+    const dn = gs.reduce((a, x4) => a + x4.items.filter((i) => ts2.has(i.key)).length, 0);
+    const day3 = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const ci = Object.values(evStore.rows).filter((r) => String(r.at || "").slice(0, 10) === day3).length;
+    const real = (() => {
+      const g = gs.find((x4) => x4.id === "enroll");
+      return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
+    })();
+    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: occ.rooms, occVip: occ.vip, dep: lists.departures ? dep.length : d.departures && d.departures.total, inhRes: inh.length, inhRooms: h.rooms, rev: p.roomRevenue, qn: q3.count ?? q3.total ?? q3.waiting, qw: q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime, occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  }
+  function shiftText(kind, notes) {
+    const s6 = shiftData();
+    const dash = (v) => v === void 0 || v === null || v === "" ? "-" : v;
+    const dt3 = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "2-digit", year: "numeric" }).format(/* @__PURE__ */ new Date());
+    const tm2 = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date());
+    if (kind === "start") {
+      const L6 = ["\u0645\u0644\u062E\u0635 \u0623\u0648\u0644 \u0627\u0644\u0634\u064A\u0641\u062A - " + dt3 + "\u060C " + tm2, "\u2022 " + s6.arr + " \u0648\u0635\u0648\u0644 \u0644\u0633\u0647 \u062C\u0627\u064A (" + s6.ar + " \u0645\u062A\u0633\u0643\u0646\u064A\u0646 \u063A\u0631\u0641)"];
+      if (s6.burn.length) L6.push("\u2022 \u062D\u0631\u0642 \u0646\u0642\u0637: " + s6.burn.length + " \u062D\u062C\u0648\u0632\u0627\u062A - \u063A\u0631\u0641 " + s6.burn.join(", "));
+      L6.push("\u2022 VIP/\u0623\u0639\u0636\u0627\u0621 \u0641\u064A \u0627\u0644\u0648\u0635\u0648\u0644: " + s6.vm);
+      if (s6.late) L6.push("\u2022 \u0648\u0635\u0648\u0644 \u0639\u062F\u0651\u0649 \u0627\u0644\u0640 ETA: " + s6.late);
+      L6.push("\u2022 \u0627\u0644\u063A\u0631\u0641: " + (s6.haveSt ? s6.ins + " inspected \u0648" + s6.cln + " clean \u0648" + s6.dty + " dirty (\u063A\u0631\u0641 \u0627\u0644\u0648\u0635\u0648\u0644)" : "-"));
+      L6.push("\u2022 \u0625\u0634\u063A\u0627\u0644 \u0627\u0644\u0644\u064A\u0644\u0629: " + dash(s6.occRooms) + " \u063A\u0631\u0641\u0629\u060C " + dash(s6.occVip) + " VIP \u0641\u064A \u0627\u0644\u0641\u0646\u062F\u0642");
+      L6.push("\u2022 " + dash(s6.dep) + " \u0645\u063A\u0627\u062F\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629");
+      return L6.join("\n");
+    }
+    const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
+    if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
+    L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + dash(s6.rev), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
+    return L3.join("\n");
+  }
+  function ShiftView({ go: go2, kind }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    const [notes, setNotes] = (0, import_react6.useState)(shiftNotes());
+    const [msg, setMsg] = (0, import_react6.useState)("");
+    const [copied, setCopied] = (0, import_react6.useState)(false);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      const t = setInterval(f, 2e4);
+      return () => {
+        window.removeEventListener("hub-page", f);
+        clearInterval(t);
+      };
+    }, []);
+    const text = shiftText(kind, notes);
+    const lastReply = [...askLoad().m].reverse().find((x4) => x4.from === "a");
+    const saveN = (t) => {
+      setNotes(t);
+      try {
+        localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1e3) }));
+      } catch (e6) {
+      }
+    };
+    const ask = async () => {
+      const e6 = await askPost("SHIFT " + (kind === "start" ? "START" : "END") + " REQUEST: please send the OPERA values the Hub does not have (room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.");
+      setMsg(e6 || "Request sent. The reply shows below when it arrives.");
+    };
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      } catch (e6) {
+        setMsg("Copy failed. Select the text and copy it.");
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: kind === "start" ? "Start of the shift" : "End of the shift" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Counts and room numbers only, no guest names." }),
+      !shiftData().has ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first." }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("pre", { style: { whiteSpace: "pre-wrap", margin: 0, fontFamily: "inherit", color: "#13203a", direction: kind === "start" ? "rtl" : "ltr", textAlign: kind === "start" ? "right" : "left" }, children: text }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: copy, children: copied ? "Copied" : "Copy" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: ask, children: "Get missing OPERA values from the assistant" })
+        ] }),
+        msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
+      ] }),
+      kind === "end" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Handover notes" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No guest names. Added to the handover above. Kept on this device for today." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "op-in", rows: 3, maxLength: 1e3, style: { width: "100%" }, value: notes, onChange: (e6) => saveN(e6.target.value), placeholder: "Notes for the next shift (room numbers only)" })
+      ] }) : null,
+      lastReply ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Latest reply from the assistant" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", style: { whiteSpace: "pre-wrap" }, children: lastReply.t })
+      ] }) : null
+    ] });
+  }
   function TodoView({ go: go2 }) {
     const [, bump] = (0, import_react6.useState)(0);
     const done = tdDone();
@@ -18035,6 +18158,7 @@ Error generating stack: ` + i.message + `
     if (sel === "chat") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChatView, { go: go2 });
     if (sel === "todo") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TodoView, { go: go2 });
     if (sel === "ask") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(AskView, { go: go2 });
+    if (sel === "shiftS" || sel === "shiftE") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftView, { go: go2, kind: sel === "shiftS" ? "start" : "end" });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -18272,6 +18396,10 @@ Error generating stack: ` + i.message + `
       banner,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RoomLookup, {}),
       roles,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", style: { display: "flex", gap: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftS"), children: "START OF THE SHIFT" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", style: { flex: 1, justifyContent: "center", fontWeight: 800 }, onClick: () => go2("shiftE"), children: "END OF THE SHIFT" })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-top", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { className: "d-h2", children: acts.length ? acts.length === 1 ? "1 thing needs you" : acts.length + " things need you" : "Nothing needs you right now" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: last ? "Updated " + ago(last) + " from OPERA" : "No OPERA data yet. Use the OPERA button on an OPERA list or the dashboard." })
