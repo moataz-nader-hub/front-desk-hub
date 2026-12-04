@@ -342,30 +342,78 @@ const EMK = 'hub.emt.v1';
 function emtLoad(): { day: string; map: { [room: string]: string } } { try { const o = JSON.parse(localStorage.getItem(EMK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && o.map) return o; } catch (e) { } return { day: dubaiDay(Date.now()), map: {} }; }
 function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
-async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
+async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
 if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
+// Quick commands: one-tap buttons that send a structured order to the assistant
+// over the Ask relay (#cmd <id> <msgId> [args]). Status lives on the button card:
+// Sent -> Received by assistant -> Done, with the result shown on the card.
+const ASK_CMDS: [string, string][] = [
+  ['dash.read', 'Read OPERA dashboard now'],
+  ['dep.count', 'Departures count'],
+  ['arr.burn', 'Arrivals + burn points'],
+  ['chats.sum', 'Summarize work chats'],
+  ['changes.check', 'Check Changes Log'],
+];
 function AskView({ go }: { go: (k: string) => void }) {
   const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [room, setRoom] = useState(''); const [ups, setUps] = useState(''); const [showChat, setShowChat] = useState(false);
   const upd = (n: any) => { askSave(n); setO(n); };
-  const poll = async (cur: any) => { await askPoll(); setO(askLoad()); };
-  useEffect(() => { poll(askLoad()); const t = setInterval(() => poll(askLoad()), 15000); return () => clearInterval(t); }, []);
-  const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const body = JSON.stringify({ code: o.code, id, text: t }); let ok = false, nc = false;
-    try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) ok = true; else setErr(j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'); }
-    catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { setErr('No connection. Your text is kept. Try again.'); } }
-    setBusy(false); if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), nc: nc || undefined }); askSave(n); setO(n); setTxt(''); if (nc) setErr('Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.'); } };
-  const retry = async (at: number, t: string) => { if (busy) return; setBusy(true); setErr(''); const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t }); try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) { const n = askLoad(); n.m = n.m.map((x: any) => (x.at === at ? { ...x, nc: undefined } : x)); askSave(n); setO(n); } else setErr(j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'); } catch (e) { setErr('Still not confirmed. Check the connection and tap Retry again.'); } setBusy(false); };
+  const poll = async () => { await askPoll(); setO(askLoad()); };
+  useEffect(() => { poll(); const t = setInterval(poll, 15000); return () => clearInterval(t); }, []);
+  const fastPoll = () => { let k = 0; const t = setInterval(() => { poll(); if (++k >= 36) clearInterval(t); }, 5000); };
+  // Returns '' when confirmed, 'NC' when sent but not confirmed, or an error text.
+  const post = async (text: string, id: string): Promise<string> => {
+    const body = JSON.stringify({ code: o.code, id, text: text.slice(0, 800) });
+    try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) return ''; return j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'; }
+    catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); return 'NC'; } catch (e2) { return 'No connection. Try again.'; } }
+  };
+  const sendCmd = async (cmd: string, arg: string, label: string) => {
+    if (busy) return; setBusy(true); setErr('');
+    const id = Math.random().toString(36).slice(2, 10);
+    const r = await post('#cmd ' + cmd + ' ' + id + (arg ? ' ' + arg : ''), id);
+    setBusy(false);
+    if (r && r !== 'NC') { setErr(r); return; }
+    const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd, nc: r === 'NC' || undefined }); askSave(n); setO(n); fastPoll();
+    if (r === 'NC') setErr('Not confirmed: the assistant may not have it. It will retry on its own.');
+  };
+  const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); setBusy(false); if (r && r !== 'NC') { setErr(r); return; } const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), id, nc: r === 'NC' || undefined }); askSave(n); setO(n); setTxt(''); fastPoll(); if (r === 'NC') setErr('Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.'); };
+  const retry = async (at: number, t: string) => { if (busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); if (r && r !== 'NC') setErr(r); else { const n = askLoad(); n.m = n.m.map((x: any) => (x.at === at ? { ...x, nc: r === 'NC' || undefined } : x)); askSave(n); setO(n); fastPoll(); } setBusy(false); };
+  const lastFor = (c: string) => { for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i]; return null; };
+  const stOf = (x: any) => (!x ? '' : x.nc ? 'Not confirmed' : x.done ? 'Done' : x.ack ? 'Received by assistant' : 'Sent');
+  const hhmm = (v: any) => new Date(v).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' });
+  const cmdCard = (c: string, label: string) => { const x = lastFor(c); return <div key={c} className="ask-cmd">
+    <button type="button" className="ask-btn" disabled={busy} onClick={() => sendCmd(c, '', label)}>{label}</button>
+    {x ? <span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span> : null}
+    {x && x.done && x.result ? <p className="ask-res">{x.result}</p> : null}
+  </div>; };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">Ask assistant</h1>
-    <p className="d-sub">Write a message and the assistant answers here. Replies can take a few minutes.</p>
-    <div className="d-card"><p className="st-m"><b>Do not type guest names, emails, phone numbers or passwords.</b> Use room numbers only. Messages go to the assistant through Google and stay on this device for 3 days.</p></div>
+    <p className="d-sub">Tap a command. The answer appears on the same card.</p>
     {!o.code ? <div className="d-card"><h3>Access code</h3><p className="st-m">Enter the code the assistant gave you. You only do this once on each device.</p><input className="op-in" value={code} onChange={(e) => setCode(e.target.value.trim())} placeholder="Access code" autoCapitalize="off" autoCorrect="off" /><div className="st-btns"><button onClick={() => { if (code.length >= 6) upd({ ...o, code, since: Date.now() }); }}>Save code</button></div></div>
       : <div>
-        <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {new Date(x.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' })}<br />{x.t}{x.from === 'u' && x.nc ? <><br /><span style={{ color: '#b3261e' }}>Not confirmed </span><button className="d-ko" onClick={() => retry(x.at, x.t)}>Retry</button></> : null}</p>)}</div>
-        <div className="d-card"><textarea className="op-in" rows={3} maxLength={800} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type your message (room numbers only)" style={{ width: '100%' }} />
-          {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
-          <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button><button onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div></div></div>}
+        <div className="d-card"><p className="st-m"><b>Never type guest names, emails, phone numbers or passwords.</b> Room numbers only. Commands go to the assistant through Google and stay on this device for 3 days.</p></div>
+        {ASK_CMDS.map(([c, label]) => cmdCard(c, label))}
+        <div className="ask-cmd">
+          <div className="ask-row"><input className="op-in" value={room} onChange={(e) => setRoom(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} placeholder="Room number" inputMode="numeric" aria-label="Room number" />
+            <button type="button" className="ask-btn" disabled={busy || !/^\d{3,4}$/.test(room.trim())} onClick={() => { sendCmd('room.check', room.trim().padStart(4, '0'), 'Check room ' + room.trim()); setRoom(''); }}>Check room</button></div>
+          {(() => { const x = lastFor('room.check'); return x ? <><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span>{x.done && x.result ? <p className="ask-res">{x.result}</p> : null}</> : null; })()}
+        </div>
+        <div className="ask-cmd">
+          <div className="ask-row"><input className="op-in" value={ups} onChange={(e) => setUps(e.target.value)} placeholder="Room and item, e.g. 0512 late check-out 100" aria-label="Upsell" />
+            <button type="button" className="ask-btn" disabled={busy || ups.trim().length < 5} onClick={() => { sendCmd('upsell.add', ups.trim(), 'Add upsell: ' + ups.trim()); setUps(''); }}>Add upsell</button></div>
+          {(() => { const x = lastFor('upsell.add'); return x ? <><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span>{x.done && x.result ? <p className="ask-res">{x.result}</p> : null}</> : null; })()}
+        </div>
+        {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
+        <div className="st-btns"><button className="d-ko" onClick={() => setShowChat(!showChat)}>{showChat ? 'Hide messages' : 'Type a message instead'}</button><button className="d-ko" onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div>
+        {showChat ? <div>
+          <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {hhmm(x.at)}<br />{x.t}{x.from === 'u' && x.cmd ? <><br /><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)}</span></> : null}{x.from === 'u' && x.nc ? <><br /><span style={{ color: '#b3261e' }}>Not confirmed </span><button className="d-ko" onClick={() => retry(x.at, x.t)}>Retry</button></> : null}</p>)}</div>
+          <div className="d-card"><textarea className="op-in" rows={3} maxLength={800} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type your message (room numbers only)" style={{ width: '100%' }} />
+            <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button></div></div>
+        </div> : null}
+      </div>}
   </section>;
 }
+
 function EnrollRequest({ rooms }: { rooms: string[] }) {
   const [step, setStep] = useState(0); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const go1 = async () => { setBusy(true); const rm = rooms.map((r) => String(r).replace(/\D/g, '').padStart(4, '0')).join(', '); const e = await askPost('ENROLL REQUEST (' + rooms.length + ' rooms, real email, no membership): ' + rm + '. Confirmed by the user: these guests asked to join.'); setBusy(false); if (e) setMsg(e); else { setMsg('Request sent for ' + rooms.length + ' rooms. The assistant will answer in Ask assistant.'); setStep(0); } };
@@ -404,7 +452,20 @@ export function overviewStats(): any {
   const s: any = shiftData();
   const ups = upToday();
   const known = ups.filter((x: any) => typeof x.amt === 'number');
-  return { ...s, upN: ups.length, upAmt: known.length ? known.reduce((a: number, x: any) => a + x.amt, 0) : null };
+  const d: any = loadDash() || {}; const p = d.projections || {}; const occ = p.occupiedTonight || {};
+  const vac = Array.isArray(d.vacantByStatus) ? d.vacantByStatus.filter((x: any) => typeof x === 'number') : [];
+  const dp = d.departures || {}; const ar = d.arrivals || {};
+  const num = (v: any) => (typeof v === 'number' && isFinite(v) ? v : undefined);
+  const ovx: any = shOv();
+  const vacOv = ovx && typeof ovx.vac === 'number' && (ovx.at || 0) > (d.receivedAt || 0) ? ovx.vac : undefined;
+  return { ...s, upN: ups.length, upAmt: known.length ? known.reduce((a: number, x: any) => a + x.amt, 0) : null,
+    persons: num(occ.persons), vipTotal: num(occ.vip) ?? num(d.vip && d.vip.total),
+    vacIns: num(vac[0]), vacCln: num(vac[1]), vacPick: num(vac[2]), vacDty: num(vac[3]),
+    vacTot: vacOv !== undefined ? vacOv : (vac.length ? vac.reduce((a: number, x: number) => a + x, 0) : undefined),
+    minAvail: num(p.minAvailableRooms), totalRev: num(p.totalRevenue), adr: num(p.adr),
+    depOut: num(dp.checkedOut && dp.checkedOut.rooms), depExp: num(dp.expected && dp.expected.rooms),
+    arrArrived: num(ar.arrived), arrExp: num(ar.expected), arrTot: num(ar.total),
+    dashAt: typeof d.receivedAt === 'number' ? d.receivedAt : 0 };
 }
 function shiftText(kind: string, notes: string): string {
   const s = shiftData(); const dash = (v: any) => (v === undefined || v === null || v === '' ? '-' : v); const dt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());

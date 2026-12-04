@@ -588,3 +588,50 @@ body[data-covered] .sai-ask{display:none!important}
 body[data-look="modern"] .hubx .hub-st-pill.k-arr{background:rgba(31,157,99,.12)!important;color:#14784a!important}
 body[data-look="modern"] .hubx .hub-st-pill.k-dep{background:rgba(201,122,18,.12)!important;color:#9a5f0e!important}
 body[data-look="modern"] .hubx .hub-st-pill.k-book{background:rgba(52,120,200,.12)!important;color:#2f6aab!important}
+/* Luxuria full-layout additions (dashboard home) */
+.hubx .ov-avail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px}
+.hubx .ov-avail-grid b{display:block;font:800 18px/1.2 "Nunito",system-ui,sans-serif;color:#f4f6fc}
+.hubx .ov-avail-grid small{display:flex;align-items:center;font:600 11.5px/1.3 "Nunito",system-ui,sans-serif;color:#8b98b8;margin-top:2px}
+.hubx .ov-avail-grid i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.hubx .ov-daybar-c.ov-stack{flex-direction:column-reverse;justify-content:flex-start;align-items:center}
+.hubx .ov-daybar-c.ov-stack span{width:22px;border-radius:3px;min-height:0}
+.hubx .ov-lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 6px 0 10px}
+.hubx .ov-lg:first-child{margin-left:0}
+.hubx .ov-svc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
+.hubx .ov-svc3>div{background:#141d38;border-radius:10px;padding:8px 6px;text-align:center}
+.hubx .ov-svc3 b{display:block;font:800 16px/1.2 "Nunito",system-ui,sans-serif;color:#f4f6fc}
+.hubx .ov-svc3 small{font:600 10.5px/1.2 "Nunito",system-ui,sans-serif;color:#8b98b8}
+.hubx .ov-donut-wrap{position:relative;display:inline-block}
+.hubx .ov-donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.hubx .ov-donut-c b{font:800 16px/1.1 "Nunito",system-ui,sans-serif;color:#f4f6fc}
+.hubx .ov-donut-c small{font:600 9.5px/1.2 "Nunito",system-ui,sans-serif;color:#8b98b8}
+@media(min-width:1100px){.hubx .ov-lux-cards{grid-template-columns:repeat(4,1fr)}}
+/* Sidebar profile block and count badges (desktop sidebar look) */
+.shg-prof{display:none}
+@media(min-width:900px){body[data-look="modern"] .shg-prof{display:flex;align-items:center;gap:10px;margin:10px 4px 2px;padding:10px 12px;background:#141d38;border:1px solid #232f55;border-radius:14px}}
+.shg-prof b{display:block;font:800 13px/1.2 "Nunito",system-ui,sans-serif;color:#f4f6fc}
+.shg-prof small{font:600 10.5px/1.2 "Nunito",system-ui,sans-serif;color:#8b98b8}
+.shg-ava{width:34px;height:34px;border-radius:50%;background:#0a1730;border:1.5px solid #d6a84a;display:flex;align-items:center;justify-content:center;flex:none}
+.shg-ava svg{width:20px;height:20px;fill:none;stroke:#d6a84a;stroke-width:1.8;stroke-linecap:round}
+.shg-n{font:800 10px/1 "Nunito",system-ui,sans-serif;font-style:normal;background:#d6a84a;color:#0a1730;border-radius:999px;padding:3px 7px;margin-left:auto}
+/* Update-ready banner */
+.hub-upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:999;background:#d6a84a;color:#0a1730;border:none;border-radius:999px;padding:11px 20px;font:800 13.5px/1 "Nunito",system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
+@media(min-width:900px){.hub-upd{bottom:24px}}
+/* Ask quick-command cards */
+.ask-cmd{background:#fff;border:1px solid #e3e7ef;border-radius:14px;padding:10px 12px;margin:10px 0}
+.ask-btn{display:block;width:100%;text-align:left;background:#13203a;color:#fff;border:none;border-radius:10px;padding:12px 14px;font:700 14.5px/1.25 "Nunito",system-ui,sans-serif;cursor:pointer}
+.ask-btn:disabled{opacity:.55}
+.ask-st{display:inline-block;margin-top:7px;font:700 11.5px/1.2 "Nunito",system-ui,sans-serif;color:#6b7686}
+.ask-st.ack{color:#1a66cc}
+.ask-st.done{color:#0a7d4f}
+.ask-st.nc{color:#b3261e}
+.ask-res{margin:7px 0 0;font:600 13px/1.45 "Nunito",system-ui,sans-serif;color:#13203a;white-space:pre-wrap}
+.ask-row{display:flex;gap:8px}
+.ask-row .op-in{flex:1;min-width:0}
+.ask-row .ask-btn{width:auto;flex:none}
+/* Widen Luxuria board on wide screens; fix label wrapping; sidebar profile placement */
+@media(min-width:1100px){.hubx .ov-lux{width:min(980px,calc(100vw - 280px));position:relative;left:50%;transform:translateX(-50%)}}
+.hubx .ov-lux-cl small,.hubx .ov-lux-cl b{word-break:normal;overflow-wrap:normal}
+@media(min-width:900px){body[data-look="modern"] .shg-prof{position:fixed;top:8px;left:10px;width:188px;margin:0;z-index:41}}
+.hubx .ov-avail-grid b,.hubx .ov-svc3 b,.hubx .ov-donut-c b{color:#f4f6fc!important}
+.hubx .ov-avail-grid small,.hubx .ov-svc3 small,.hubx .ov-donut-c small{color:#8b98b8!important}

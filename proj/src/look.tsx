@@ -12,7 +12,12 @@ const META: Record<Look, { title: string; head: string; color: string; icon: str
   sheet: { title: 'Sheet1', head: 'Sheet1', color: '#f3f3f3', icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='8' width='48' height='48' fill='#fff' stroke='#8a8a8a' stroke-width='3'/><path d='M8 24h48M8 40h48M24 8v48M40 8v48' stroke='#8a8a8a' stroke-width='2'/></svg>" },
 };
 type St = { look: Look; panic: Look; covered: boolean };
-const load = (): St => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); const ok = (v: any, d: Look) => (['normal', 'modern', 'chat', 'notes', 'sheet'].includes(v) ? v : d); return { look: ok(o.look, 'modern'), panic: ok(o.panic === 'normal' ? 'notes' : o.panic, 'notes'), covered: o.covered === true }; } catch (e) { return { look: 'normal', panic: 'notes', covered: false }; } };
+const MIG = 'hub.look.mig1';
+const load = (): St => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); const ok = (v: any, d: Look) => (['normal', 'modern', 'chat', 'notes', 'sheet'].includes(v) ? v : d); let look = ok(o.look, 'modern');
+  // One-time migration: the modern hotel look is the default now; anyone still
+  // on the old Classic look from before moves over once, and can switch back in Settings.
+  if (look === 'normal' && !localStorage.getItem(MIG)) { look = 'modern'; try { localStorage.setItem(MIG, '1'); localStorage.setItem(KEY, JSON.stringify({ ...o, look: 'modern' })); } catch (e) {} }
+  return { look, panic: ok(o.panic === 'normal' ? 'notes' : o.panic, 'notes'), covered: o.covered === true }; } catch (e) { return { look: 'modern', panic: 'notes', covered: false }; } };
 let st: St = load();
 const subs = new Set<() => void>();
 export const effective = (): Look => (st.covered ? st.panic : st.look);

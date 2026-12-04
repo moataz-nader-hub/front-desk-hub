@@ -37,6 +37,7 @@ export function SettingsPane() {
     {isAdm ? <section className="st-card"><h3>Admin</h3><p className="st-m">You are an admin. Manage users, roles and see activity.</p><div className="st-btns"><button className="pri" onClick={() => setAdm(true)}>Open admin panel</button></div></section> : null}
     <section className="st-card"><h3>App</h3>
       <div className="st-row"><span>Install</span><b>{standalone ? 'Installed' : prompt ? 'Available' : 'Use Chrome menu'}</b></div>
+      <div className="st-row"><span>Hub version</span><b>{String((window as any).__HUB_VERSION__ || '-')}</b></div>
       {!standalone && prompt ? <div className="st-btns"><button className="pri" onClick={async () => { prompt.prompt(); await prompt.userChoice; setPrompt(null); }}>Install app</button></div> : null}
       {!standalone && !prompt ? <p className="st-m">Chrome menu (three dots), then Install app or Add to Home screen.</p> : null}
       <div className="st-row"><span>Version</span><b>{VERSION}</b></div>

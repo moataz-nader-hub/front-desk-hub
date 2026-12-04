@@ -28,5 +28,19 @@ window.addEventListener('message', function (e) {
 })();
 
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      var announce = function () { window.__hubUpdate = { reg: reg }; try { window.dispatchEvent(new Event('hub-update')); } catch (e) {} };
+      if (reg.waiting && navigator.serviceWorker.controller) announce();
+      reg.addEventListener('updatefound', function () {
+        var nw = reg.installing; if (!nw) return;
+        nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) announce(); });
+      });
+    }).catch(function () {});
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      // A new service worker took over: reload once so the page runs the new files.
+      if (reloaded) return; reloaded = true; location.reload();
+    });
+  });
 }

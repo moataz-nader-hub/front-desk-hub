@@ -186,7 +186,34 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const pm = new Map(); evs.forEach((e) => { const p = String(e.purpose || '').trim(); if (!p) return; const k = p[0].toUpperCase() + p.slice(1); pm.set(k, (pm.get(k) || 0) + 1); });
   const purposes = [...pm.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   const P_COL = [OV_COL.teal, OV_COL.info, OV_COL.warn, OV_COL.bad];
-  if (!cards.length && !avail.length && !reqs.length && !dayCounts.length) return null;
+  // Desktop (Luxuria mock): every panel keeps its position; a panel without
+  // data shows an honest empty state instead of disappearing.
+  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  const occCard = num(s.occRooms) !== null ? num(s.occRooms) : (ik.n || num(s.inhRooms));
+  const availReady = s.vacTot != null ? (s.vacIns || 0) + (s.vacCln || 0) : null;
+  const notReady = s.vacTot != null ? (s.vacDty || 0) + (s.vacPick || 0) : (s.haveSt ? s.dty : null);
+  const arrCardN = arrT.length || num(s.arrTot);
+  const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
+  const topCards = [
+    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? s.arrArrived + ' checked in' : (checkedIn ? checkedIn + ' checked in' : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Inspected', n: s.vacIns || 0, color: OV_COL.ok }, { label: 'Clean', n: s.vacCln || 0, color: OV_COL.teal }, { label: 'Pickup', n: s.vacPick || 0, color: OV_COL.info }, { label: 'Dirty', n: s.vacDty || 0, color: OV_COL.bad }]} /> : null },
+    { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
+    { t: 'Departures today', n: depCardN, b: s.depOut != null ? s.depOut + ' checked out' : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+  ];
+  // Reservation chart: arrivals vs departures per stored day (stacked).
+  const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
+  const dD = daysOf(st, 'D').map((d) => ({ k: d, n: st.D.filter((r) => r.dep === d).length }));
+  const dKeys = [...new Set([...dA.map((x) => x.k), ...dD.map((x) => x.k)])].sort().slice(-9);
+  const dSer = dKeys.map((k) => ({ k, a: (dA.find((x) => x.k === k) || { n: 0 }).n, d: (dD.find((x) => x.k === k) || { n: 0 }).n }));
+  const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
+  const availQ = [
+    { label: 'Occupied', n: occCard, color: OV_COL.warn },
+    { label: 'Reserved', n: res || null, color: '#e8c07d' },
+    { label: 'Available', n: availReady, color: OV_COL.ok },
+    { label: 'Not ready', n: notReady, color: OV_COL.bad },
+  ];
+  const availQTot = availQ.reduce((a, x) => a + (x.n || 0), 0);
+  const purposeTot = purposes.reduce((a, x) => a + x[1], 0);
   // Phone home (mock design): navy hero with today's counts, gold quick
   // actions, shift overview card. Same real numbers as the desktop panel.
   const hr = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(new Date());
@@ -226,19 +253,19 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     </div>
   </div></div>;
   return <>{mobile}<div className="ov-only-pc"><div className="ov-lux">
-    {cards.length ? <div className="ov-lux-cards">{cards.map((c, i) => <div className="ov-lux-card" key={i}>
-      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n}</b><span className={'ov-lux-badge t-' + c.tone}>{c.b}</span></div>
-      {c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
-    </div>)}</div> : null}
+    <div className="ov-lux-cards">{topCards.map((c, i) => <div className="ov-lux-card" key={i}>
+      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
+      {c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
+    </div>)}</div>
     <div className="ov-lux-mid">
-      {avail.length ? <div className="ov-lux-panel"><h3>Room availability</h3>
-        <div className="ov-avail">{avail.map((x, i) => <span key={i} style={{ width: Math.max((x.n / availTot) * 100, 4) + '%', background: x.color }} />)}</div>
-        <div className="ov-avail-legend">{avail.map((x, i) => <div key={i}><small><i style={{ background: x.color }} />{x.label}</small><b>{x.n}</b></div>)}</div>
-      </div> : null}
-      {dayCounts.length > 1 ? <div className="ov-lux-panel"><h3>Arrivals by day</h3>
-        <div className="ov-daybars">{dayCounts.map((x, i) => { const max = Math.max(...dayCounts.map((y) => y.n)); return <div className="ov-daybar" key={i}><b>{x.n}</b><div className="ov-daybar-c"><span style={{ height: Math.max(Math.round((x.n / max) * 100), 6) + '%' }} /></div><small>{x.d.slice(5).split('-').reverse().join('/')}</small></div>; })}
-        </div>
-      </div> : null}
+      <div className="ov-lux-panel"><h3>Room availability</h3>
+        <div className="ov-avail">{availQTot ? availQ.map((x, i) => x.n ? <span key={i} style={{ width: Math.max((x.n / availQTot) * 100, 4) + '%', background: x.color }} /> : null) : <span style={{ width: '100%', background: '#262f52' }} />}</div>
+        <div className="ov-avail-grid">{availQ.map((x, i) => <div key={i}><b>{x.n == null ? '-' : x.n}</b><small><i style={{ background: x.color }} />{x.label}</small></div>)}</div>
+      </div>
+      <div className="ov-lux-panel ov-lux-wide"><h3>Reservation</h3>
+        <p className="ov-lux-sub"><i className="ov-lg" style={{ background: OV_COL.info }} />Arrivals<i className="ov-lg" style={{ background: '#e8c07d' }} />Departures, per day</p>
+        {dSer.length ? <div className="ov-daybars">{dSer.map((x, i) => <div className="ov-daybar" key={i}><b>{x.a + x.d || ''}</b><div className="ov-daybar-c ov-stack"><span style={{ height: Math.max(Math.round((x.a / dMax) * 100), x.a ? 4 : 0) + '%', background: OV_COL.info }} /><span style={{ height: Math.max(Math.round((x.d / dMax) * 100), x.d ? 4 : 0) + '%', background: '#e8c07d' }} /></div><small>{x.k.slice(5).split('-').reverse().join('/')}</small></div>)}</div> : <p className="ov-lux-sub">no data yet</p>}
+      </div>
     </div>
     <div className="ov-lux-row">
       <div className="ov-lux-panel"><h3>Quick access</h3>
@@ -246,16 +273,16 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
           <span className="ov-tile-ic"><svg viewBox="0 0 24 24"><path d={d} /></svg>{n ? <em>{n}</em> : null}</span><span className="ov-tile-tx">{label}</span>
         </button>)}</div>
       </div>
-      {reqs.length ? <div className="ov-lux-panel"><h3>Service requests</h3>
-        <p className="ov-lux-sub">{reqs.length} open request{reqs.length > 1 ? 's' : ''} from the work chats</p>
-        {reqs.slice(-3).reverse().map((r, i) => <div className="ov-req" key={i}><b>{r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : 'No room'}</b><span>{[r.type, r.time].filter(Boolean).join(' · ')}</span></div>)}
+      <div className="ov-lux-panel"><h3>Service requests</h3>
+        <div className="ov-svc3"><div><b>{s.todoTot ? s.todoTot - s.todoDone : 0}</b><small>Pending</small></div><div><b>{reqs.length}</b><small>In progress</small></div><div><b>{s.late || 0}</b><small>High priority</small></div></div>
+        {reqs.length ? reqs.slice(-3).reverse().map((r, i) => <div className="ov-req" key={i}><b>{r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : 'No room'}</b><span>{[r.type, r.time].filter(Boolean).join(' · ')}</span></div>) : <p className="ov-lux-sub">no open requests read from the work chats yet</p>}
         <button type="button" className="ov-link" onClick={() => openView('todo')}>Open to do</button>
-      </div> : null}
-      {purposes.length ? <div className="ov-lux-panel"><h3>Guest purpose, your check-ins</h3>
-        <div className="ov-purpose"><OvMiniDonut segs={purposes.map((x, i) => ({ label: x[0], n: x[1], color: P_COL[i % P_COL.length] }))} size={84} />
+      </div>
+      <div className="ov-lux-panel"><h3>Guest purpose, your check-ins</h3>
+        {purposes.length ? <div className="ov-purpose"><div className="ov-donut-wrap"><OvMiniDonut segs={purposes.map((x, i) => ({ label: x[0], n: x[1], color: P_COL[i % P_COL.length] }))} size={84} /><div className="ov-donut-c"><b>{purposeTot}</b><small>guests</small></div></div>
           <ul className="ov-legend">{purposes.map((x, i) => <li key={i}><i style={{ background: P_COL[i % P_COL.length] }} />{x[0]}<b>{x[1]}</b></li>)}</ul>
-        </div>
-      </div> : null}
+        </div> : <p className="ov-lux-sub">no data yet</p>}
+      </div>
     </div>
   </div></div></>;
 }

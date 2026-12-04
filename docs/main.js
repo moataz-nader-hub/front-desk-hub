@@ -14257,13 +14257,23 @@ Error generating stack: ` + i.message + `
     notes: { title: "Notes", head: "Notes", color: "#f5e6a8", icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='10' y='6' width='44' height='52' rx='5' fill='#f5e6a8'/><path d='M18 20h28M18 30h28M18 40h20' stroke='#9a8440' stroke-width='3' stroke-linecap='round'/></svg>" },
     sheet: { title: "Sheet1", head: "Sheet1", color: "#f3f3f3", icon: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='8' width='48' height='48' fill='#fff' stroke='#8a8a8a' stroke-width='3'/><path d='M8 24h48M8 40h48M24 8v48M40 8v48' stroke='#8a8a8a' stroke-width='2'/></svg>" }
   };
+  var MIG = "hub.look.mig1";
   var load = () => {
     try {
       const o = JSON.parse(localStorage.getItem(KEY) || "{}");
       const ok = (v, d) => ["normal", "modern", "chat", "notes", "sheet"].includes(v) ? v : d;
-      return { look: ok(o.look, "modern"), panic: ok(o.panic === "normal" ? "notes" : o.panic, "notes"), covered: o.covered === true };
+      let look = ok(o.look, "modern");
+      if (look === "normal" && !localStorage.getItem(MIG)) {
+        look = "modern";
+        try {
+          localStorage.setItem(MIG, "1");
+          localStorage.setItem(KEY, JSON.stringify({ ...o, look: "modern" }));
+        } catch (e6) {
+        }
+      }
+      return { look, panic: ok(o.panic === "normal" ? "notes" : o.panic, "notes"), covered: o.covered === true };
     } catch (e6) {
-      return { look: "normal", panic: "notes", covered: false };
+      return { look: "modern", panic: "notes", covered: false };
     }
   };
   var st2 = load();
@@ -16354,9 +16364,30 @@ Error generating stack: ` + i.message + `
               upsApply(JSON.parse(t.slice(9)));
             } catch (e6) {
             }
+          } else if (t.startsWith("#ack ")) {
+            const mid = t.slice(5).trim().split(/\s+/)[0];
+            const n6 = askLoad();
+            n6.m = n6.m.map((y) => y.id === mid ? { ...y, ack: 1 } : y);
+            askSave(n6);
+          } else if (t.startsWith("#done ")) {
+            const rest = t.slice(6);
+            const sp2 = rest.search(/\s/);
+            const mid = sp2 < 0 ? rest.trim() : rest.slice(0, sp2).trim();
+            const body = sp2 < 0 ? "" : rest.slice(sp2 + 1);
+            const n6 = askLoad();
+            let hit2 = false;
+            n6.m = n6.m.map((y) => {
+              if (y.id === mid) {
+                hit2 = true;
+                return { ...y, ack: 1, done: 1, result: body.slice(0, 2e3) || void 0 };
+              }
+              return y;
+            });
+            if (body && !hit2) n6.m.push({ from: "a", t: body.slice(0, 2e3), at: x4.i });
+            askSave(n6);
           }
         });
-        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review ") && !String(x4.t).startsWith("#upsells ") && !String(x4.t).startsWith("#shift "));
+        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review ") && !String(x4.t).startsWith("#upsells ") && !String(x4.t).startsWith("#shift ") && !String(x4.t).startsWith("#ack ") && !String(x4.t).startsWith("#done "));
         if (fresh.length) {
           const n6 = askLoad();
           fresh.forEach((x4) => {
@@ -16375,84 +16406,134 @@ Error generating stack: ` + i.message + `
   if (typeof window !== "undefined") setInterval(() => {
     askPoll();
   }, 45e3);
+  var ASK_CMDS = [
+    ["dash.read", "Read OPERA dashboard now"],
+    ["dep.count", "Departures count"],
+    ["arr.burn", "Arrivals + burn points"],
+    ["chats.sum", "Summarize work chats"],
+    ["changes.check", "Check Changes Log"]
+  ];
   function AskView({ go: go2 }) {
     const [o, setO] = (0, import_react6.useState)(askLoad());
     const [txt4, setTxt] = (0, import_react6.useState)("");
     const [code, setCode] = (0, import_react6.useState)("");
     const [busy2, setBusy] = (0, import_react6.useState)(false);
     const [err, setErr] = (0, import_react6.useState)("");
+    const [room, setRoom] = (0, import_react6.useState)("");
+    const [ups, setUps] = (0, import_react6.useState)("");
+    const [showChat, setShowChat] = (0, import_react6.useState)(false);
     const upd = (n6) => {
       askSave(n6);
       setO(n6);
     };
-    const poll = async (cur) => {
+    const poll = async () => {
       await askPoll();
       setO(askLoad());
     };
     (0, import_react6.useEffect)(() => {
-      poll(askLoad());
-      const t = setInterval(() => poll(askLoad()), 15e3);
+      poll();
+      const t = setInterval(poll, 15e3);
       return () => clearInterval(t);
     }, []);
+    const fastPoll = () => {
+      let k3 = 0;
+      const t = setInterval(() => {
+        poll();
+        if (++k3 >= 36) clearInterval(t);
+      }, 5e3);
+    };
+    const post2 = async (text, id2) => {
+      const body = JSON.stringify({ code: o.code, id: id2, text: text.slice(0, 800) });
+      try {
+        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
+        const j6 = await r.json();
+        if (j6.ok) return "";
+        return j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.";
+      } catch (e6) {
+        try {
+          await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+          return "NC";
+        } catch (e22) {
+          return "No connection. Try again.";
+        }
+      }
+    };
+    const sendCmd = async (cmd, arg, label2) => {
+      if (busy2) return;
+      setBusy(true);
+      setErr("");
+      const id2 = Math.random().toString(36).slice(2, 10);
+      const r = await post2("#cmd " + cmd + " " + id2 + (arg ? " " + arg : ""), id2);
+      setBusy(false);
+      if (r && r !== "NC") {
+        setErr(r);
+        return;
+      }
+      const n6 = askLoad();
+      n6.m.push({ from: "u", t: label2, at: Date.now(), id: id2, cmd, nc: r === "NC" || void 0 });
+      askSave(n6);
+      setO(n6);
+      fastPoll();
+      if (r === "NC") setErr("Not confirmed: the assistant may not have it. It will retry on its own.");
+    };
     const send = async () => {
       const t = txt4.trim();
       if (!t || busy2) return;
       setBusy(true);
       setErr("");
       const id2 = Math.random().toString(36).slice(2, 10);
-      const body = JSON.stringify({ code: o.code, id: id2, text: t });
-      let ok = false, nc2 = false;
-      try {
-        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
-        const j6 = await r.json();
-        if (j6.ok) ok = true;
-        else setErr(j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.");
-      } catch (e6) {
-        try {
-          await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
-          ok = true;
-          nc2 = true;
-        } catch (e22) {
-          setErr("No connection. Your text is kept. Try again.");
-        }
-      }
+      const r = await post2(t, id2);
       setBusy(false);
-      if (ok) {
-        const n6 = askLoad();
-        n6.m.push({ from: "u", t, at: Date.now(), nc: nc2 || void 0 });
-        askSave(n6);
-        setO(n6);
-        setTxt("");
-        if (nc2) setErr("Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.");
+      if (r && r !== "NC") {
+        setErr(r);
+        return;
       }
+      const n6 = askLoad();
+      n6.m.push({ from: "u", t, at: Date.now(), id: id2, nc: r === "NC" || void 0 });
+      askSave(n6);
+      setO(n6);
+      setTxt("");
+      fastPoll();
+      if (r === "NC") setErr("Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.");
     };
     const retry = async (at2, t) => {
       if (busy2) return;
       setBusy(true);
       setErr("");
-      const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t });
-      try {
-        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
-        const j6 = await r.json();
-        if (j6.ok) {
-          const n6 = askLoad();
-          n6.m = n6.m.map((x4) => x4.at === at2 ? { ...x4, nc: void 0 } : x4);
-          askSave(n6);
-          setO(n6);
-        } else setErr(j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.");
-      } catch (e6) {
-        setErr("Still not confirmed. Check the connection and tap Retry again.");
+      const id2 = Math.random().toString(36).slice(2, 10);
+      const r = await post2(t, id2);
+      if (r && r !== "NC") setErr(r);
+      else {
+        const n6 = askLoad();
+        n6.m = n6.m.map((x4) => x4.at === at2 ? { ...x4, nc: r === "NC" || void 0 } : x4);
+        askSave(n6);
+        setO(n6);
+        fastPoll();
       }
       setBusy(false);
+    };
+    const lastFor = (c) => {
+      for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i];
+      return null;
+    };
+    const stOf = (x4) => !x4 ? "" : x4.nc ? "Not confirmed" : x4.done ? "Done" : x4.ack ? "Received by assistant" : "Sent";
+    const hhmm2 = (v) => new Date(v).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" });
+    const cmdCard = (c, label2) => {
+      const x4 = lastFor(c);
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2, onClick: () => sendCmd(c, "", label2), children: label2 }),
+        x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: [
+          stOf(x4),
+          " \xB7 ",
+          hhmm2(x4.at)
+        ] }) : null,
+        x4 && x4.done && x4.result ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "ask-res", children: x4.result }) : null
+      ] }, c);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Ask assistant" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Write a message and the assistant answers here. Replies can take a few minutes." }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Do not type guest names, emails, phone numbers or passwords." }),
-        " Use room numbers only. Messages go to the assistant through Google and stay on this device for 3 days."
-      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Tap a command. The answer appears on the same card." }),
       !o.code ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Access code" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Enter the code the assistant gave you. You only do this once on each device." }),
@@ -16461,29 +16542,81 @@ Error generating stack: ` + i.message + `
           if (code.length >= 6) upd({ ...o, code, since: Date.now() });
         }, children: "Save code" }) })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: !o.m.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No messages yet." }) : o.m.slice(-30).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", style: { textAlign: x4.from === "u" ? "right" : "left" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4.from === "u" ? "You" : "Assistant" }),
-          " \xB7 ",
-          new Date(x4.at).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
-          x4.t,
-          x4.from === "u" && x4.nc ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Never type guest names, emails, phone numbers or passwords." }),
+          " Room numbers only. Commands go to the assistant through Google and stay on this device for 3 days."
+        ] }) }),
+        ASK_CMDS.map(([c, label2]) => cmdCard(c, label2)),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: room, onChange: (e6) => setRoom(e6.target.value.replace(/[^0-9]/g, "").slice(0, 4)), placeholder: "Room number", inputMode: "numeric", "aria-label": "Room number" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || !/^\d{3,4}$/.test(room.trim()), onClick: () => {
+              sendCmd("room.check", room.trim().padStart(4, "0"), "Check room " + room.trim());
+              setRoom("");
+            }, children: "Check room" })
+          ] }),
+          (() => {
+            const x4 = lastFor("room.check");
+            return x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: [
+                stOf(x4),
+                " \xB7 ",
+                hhmm2(x4.at)
+              ] }),
+              x4.done && x4.result ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "ask-res", children: x4.result }) : null
+            ] }) : null;
+          })()
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: ups, onChange: (e6) => setUps(e6.target.value), placeholder: "Room and item, e.g. 0512 late check-out 100", "aria-label": "Upsell" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || ups.trim().length < 5, onClick: () => {
+              sendCmd("upsell.add", ups.trim(), "Add upsell: " + ups.trim());
+              setUps("");
+            }, children: "Add upsell" })
+          ] }),
+          (() => {
+            const x4 = lastFor("upsell.add");
+            return x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: [
+                stOf(x4),
+                " \xB7 ",
+                hhmm2(x4.at)
+              ] }),
+              x4.done && x4.result ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "ask-res", children: x4.result }) : null
+            ] }) : null;
+          })()
+        ] }),
+        err ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", style: { color: "#b3261e" }, children: err }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => setShowChat(!showChat), children: showChat ? "Hide messages" : "Type a message instead" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => {
+            clearAsk();
+            setO(askLoad());
+          }, children: "Clear messages and code" })
+        ] }),
+        showChat ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: !o.m.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No messages yet." }) : o.m.slice(-30).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", style: { textAlign: x4.from === "u" ? "right" : "left" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4.from === "u" ? "You" : "Assistant" }),
+            " \xB7 ",
+            hhmm2(x4.at),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { color: "#b3261e" }, children: "Not confirmed " }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => retry(x4.at, x4.t), children: "Retry" })
-          ] }) : null
-        ] }, i)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "op-in", rows: 3, maxLength: 800, value: txt4, onChange: (e6) => setTxt(e6.target.value), placeholder: "Type your message (room numbers only)", style: { width: "100%" } }),
-          err ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", style: { color: "#b3261e" }, children: err }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2 || !txt4.trim(), onClick: send, children: busy2 ? "Sending" : "Send" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: () => {
-              clearAsk();
-              setO(askLoad());
-            }, children: "Clear messages and code" })
+            x4.t,
+            x4.from === "u" && x4.cmd ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: stOf(x4) })
+            ] }) : null,
+            x4.from === "u" && x4.nc ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { color: "#b3261e" }, children: "Not confirmed " }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => retry(x4.at, x4.t), children: "Retry" })
+            ] }) : null
+          ] }, i)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("textarea", { className: "op-in", rows: 3, maxLength: 800, value: txt4, onChange: (e6) => setTxt(e6.target.value), placeholder: "Type your message (room numbers only)", style: { width: "100%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2 || !txt4.trim(), onClick: send, children: busy2 ? "Sending" : "Send" }) })
           ] })
-        ] })
+        ] }) : null
       ] })
     ] });
   }
@@ -16610,7 +16743,36 @@ Error generating stack: ` + i.message + `
     const s6 = shiftData();
     const ups = upToday();
     const known = ups.filter((x4) => typeof x4.amt === "number");
-    return { ...s6, upN: ups.length, upAmt: known.length ? known.reduce((a, x4) => a + x4.amt, 0) : null };
+    const d = loadDash() || {};
+    const p = d.projections || {};
+    const occ = p.occupiedTonight || {};
+    const vac = Array.isArray(d.vacantByStatus) ? d.vacantByStatus.filter((x4) => typeof x4 === "number") : [];
+    const dp2 = d.departures || {};
+    const ar2 = d.arrivals || {};
+    const num7 = (v) => typeof v === "number" && isFinite(v) ? v : void 0;
+    const ovx = shOv();
+    const vacOv = ovx && typeof ovx.vac === "number" && (ovx.at || 0) > (d.receivedAt || 0) ? ovx.vac : void 0;
+    return {
+      ...s6,
+      upN: ups.length,
+      upAmt: known.length ? known.reduce((a, x4) => a + x4.amt, 0) : null,
+      persons: num7(occ.persons),
+      vipTotal: num7(occ.vip) ?? num7(d.vip && d.vip.total),
+      vacIns: num7(vac[0]),
+      vacCln: num7(vac[1]),
+      vacPick: num7(vac[2]),
+      vacDty: num7(vac[3]),
+      vacTot: vacOv !== void 0 ? vacOv : vac.length ? vac.reduce((a, x4) => a + x4, 0) : void 0,
+      minAvail: num7(p.minAvailableRooms),
+      totalRev: num7(p.totalRevenue),
+      adr: num7(p.adr),
+      depOut: num7(dp2.checkedOut && dp2.checkedOut.rooms),
+      depExp: num7(dp2.expected && dp2.expected.rooms),
+      arrArrived: num7(ar2.arrived),
+      arrExp: num7(ar2.expected),
+      arrTot: num7(ar2.total),
+      dashAt: typeof d.receivedAt === "number" ? d.receivedAt : 0
+    };
   }
   function shiftText(kind, notes) {
     const s6 = shiftData();
@@ -40833,6 +40995,10 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Install" }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: standalone ? "Installed" : prompt ? "Available" : "Use Chrome menu" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Hub version" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: String(window.__HUB_VERSION__ || "-") })
         ] }),
         !standalone && prompt ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "pri", onClick: async () => {
           prompt.prompt();
@@ -103514,7 +103680,31 @@ ${S}
     });
     const purposes = [...pm2.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     const P_COL = [OV_COL.teal, OV_COL.info, OV_COL.warn, OV_COL.bad];
-    if (!cards.length && !avail.length && !reqs.length && !dayCounts.length) return null;
+    const num7 = (v) => typeof v === "number" && isFinite(v) ? v : null;
+    const occCard = num7(s6.occRooms) !== null ? num7(s6.occRooms) : ik.n || num7(s6.inhRooms);
+    const availReady = s6.vacTot != null ? (s6.vacIns || 0) + (s6.vacCln || 0) : null;
+    const notReady = s6.vacTot != null ? (s6.vacDty || 0) + (s6.vacPick || 0) : s6.haveSt ? s6.dty : null;
+    const arrCardN = arrT.length || num7(s6.arrTot);
+    const depCardN = depT.length || (s6.depExp != null || s6.depOut != null ? (s6.depExp || 0) + (s6.depOut || 0) : null);
+    const topCards = [
+      { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? s6.arrArrived + " checked in" : checkedIn ? checkedIn + " checked in" : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Inspected", n: s6.vacIns || 0, color: OV_COL.ok }, { label: "Clean", n: s6.vacCln || 0, color: OV_COL.teal }, { label: "Pickup", n: s6.vacPick || 0, color: OV_COL.info }, { label: "Dirty", n: s6.vacDty || 0, color: OV_COL.bad }] }) : null },
+      { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
+      { t: "Departures today", n: depCardN, b: s6.depOut != null ? s6.depOut + " checked out" : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+    ];
+    const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
+    const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));
+    const dKeys = [.../* @__PURE__ */ new Set([...dA.map((x4) => x4.k), ...dD2.map((x4) => x4.k)])].sort().slice(-9);
+    const dSer = dKeys.map((k3) => ({ k: k3, a: (dA.find((x4) => x4.k === k3) || { n: 0 }).n, d: (dD2.find((x4) => x4.k === k3) || { n: 0 }).n }));
+    const dMax = Math.max(1, ...dSer.map((x4) => x4.a + x4.d));
+    const availQ = [
+      { label: "Occupied", n: occCard, color: OV_COL.warn },
+      { label: "Reserved", n: res || null, color: "#e8c07d" },
+      { label: "Available", n: availReady, color: OV_COL.ok },
+      { label: "Not ready", n: notReady, color: OV_COL.bad }
+    ];
+    const availQTot = availQ.reduce((a, x4) => a + (x4.n || 0), 0);
+    const purposeTot = purposes.reduce((a, x4) => a + x4[1], 0);
     const hr = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date());
     const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
     const shiftName = hr >= 6 && hr < 14 ? "Morning shift" : hr >= 14 && hr < 22 ? "Evening shift" : "Night shift";
@@ -103588,37 +103778,44 @@ ${S}
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
       mobile,
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-only-pc", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux", children: [
-        cards.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cards", children: cards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cards", children: topCards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-cl", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: c.t }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: c.n }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-badge t-" + c.tone, children: c.b })
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: c.n == null ? "-" : c.money ? "AED " + c.n.toLocaleString("en-US") : c.n }),
+            c.b && c.n != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-badge t-ok", children: c.b }) : null,
+            c.n == null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-sub", children: "no data yet" }) : null
           ] }),
-          c.chart ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cr", children: c.chart }) : null
-        ] }, i)) }) : null,
+          c.n != null && c.chart ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cr", children: c.chart }) : null
+        ] }, i)) }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-mid", children: [
-          avail.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Room availability" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail", children: avail.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: Math.max(x4.n / availTot * 100, 4) + "%", background: x4.color } }, i)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail-legend", children: avail.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail", children: availQTot ? availQ.map((x4, i) => x4.n ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: Math.max(x4.n / availQTot * 100, 4) + "%", background: x4.color } }, i) : null) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { width: "100%", background: "#262f52" } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-avail-grid", children: availQ.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n == null ? "-" : x4.n }),
               /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("small", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { style: { background: x4.color } }),
                 x4.label
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n })
+              ] })
             ] }, i)) })
-          ] }) : null,
-          dayCounts.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Arrivals by day" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-daybars", children: dayCounts.map((x4, i) => {
-              const max = Math.max(...dayCounts.map((y) => y.n));
-              return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-daybar", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.n }),
-                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-daybar-c", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { height: Math.max(Math.round(x4.n / max * 100), 6) + "%" } }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: x4.d.slice(5).split("-").reverse().join("/") })
-              ] }, i);
-            }) })
-          ] }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel ov-lux-wide", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Reservation" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "ov-lux-sub", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { className: "ov-lg", style: { background: OV_COL.info } }),
+              "Arrivals",
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { className: "ov-lg", style: { background: "#e8c07d" } }),
+              "Departures, per day"
+            ] }),
+            dSer.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-daybars", children: dSer.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-daybar", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4.a + x4.d || "" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-daybar-c ov-stack", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { height: Math.max(Math.round(x4.a / dMax * 100), x4.a ? 4 : 0) + "%", background: OV_COL.info } }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { style: { height: Math.max(Math.round(x4.d / dMax * 100), x4.d ? 4 : 0) + "%", background: "#e8c07d" } })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: x4.k.slice(5).split("-").reverse().join("/") })
+            ] }, i)) }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "ov-lux-sub", children: "no data yet" })
+          ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
@@ -103631,31 +103828,45 @@ ${S}
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-tile-tx", children: label2 })
             ] }, i)) })
           ] }),
-          reqs.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Service requests" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "ov-lux-sub", children: [
-              reqs.length,
-              " open request",
-              reqs.length > 1 ? "s" : "",
-              " from the work chats"
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-svc3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: s6.todoTot ? s6.todoTot - s6.todoDone : 0 }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "Pending" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: reqs.length }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "In progress" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: s6.late || 0 }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "High priority" })
+              ] })
             ] }),
-            reqs.slice(-3).reverse().map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-req", children: [
+            reqs.length ? reqs.slice(-3).reverse().map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-req", children: [
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: r.room ? "Room " + String(r.room).replace(/^0+(?=\d)/, "") : "No room" }),
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: [r.type, r.time].filter(Boolean).join(" \xB7 ") })
-            ] }, i)),
+            ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "ov-lux-sub", children: "no open requests read from the work chats yet" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "ov-link", onClick: () => openView("todo"), children: "Open to do" })
-          ] }) : null,
-          purposes.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-panel", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Guest purpose, your check-ins" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-purpose", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: purposes.map((x4, i) => ({ label: x4[0], n: x4[1], color: P_COL[i % P_COL.length] })), size: 84 }),
+            purposes.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-purpose", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-donut-wrap", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: purposes.map((x4, i) => ({ label: x4[0], n: x4[1], color: P_COL[i % P_COL.length] })), size: 84 }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-donut-c", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: purposeTot }),
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: "guests" })
+                ] })
+              ] }),
               /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("ul", { className: "ov-legend", children: purposes.map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("li", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { style: { background: P_COL[i % P_COL.length] } }),
                 x4[0],
                 /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: x4[1] })
               ] }, i)) })
-            ] })
-          ] }) : null
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "ov-lux-sub", children: "no data yet" })
+          ] })
         ] })
       ] }) })
     ] });
@@ -105861,6 +106072,23 @@ ${note.trim()}`].filter(Boolean).join("\n");
       };
     }, []);
   }
+  function UpdateBanner() {
+    const [up2, setUp] = (0, import_react24.useState)(!!window.__hubUpdate);
+    (0, import_react24.useEffect)(() => {
+      const f = () => setUp(true);
+      window.addEventListener("hub-update", f);
+      return () => window.removeEventListener("hub-update", f);
+    }, []);
+    if (!up2) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("button", { type: "button", className: "hub-upd", onClick: () => {
+      try {
+        const r = window.__hubUpdate && window.__hubUpdate.reg;
+        if (r && r.waiting) r.waiting.postMessage("skip");
+      } catch (e6) {
+      }
+      setTimeout(() => window.location.reload(), 700);
+    }, children: "Update ready, tap to reload" });
+  }
   function Shell() {
     const { S, upd, saved } = useShellState();
     const Sref = (0, import_react24.useRef)(S);
@@ -105915,6 +106143,14 @@ ${note.trim()}`].filter(Boolean).join("\n");
       }, 1500);
     };
     useNotesPull(upd, Sref);
+    const [, hb2] = (0, import_react24.useState)(0);
+    (0, import_react24.useEffect)(() => {
+      const f = () => hb2((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const ovs = overviewStats();
+    const XBADGE = { arrivals: ovs.arr || 0, departures: typeof ovs.dep === "number" ? ovs.dep : 0, inhouse: ovs.inhRes || 0, pages: 0 };
     const pane = (c) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(FileCard, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "shg-sh", dir: "ltr", children: [
       c,
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { className: "m", style: { textAlign: "center" }, children: "Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device." })
@@ -105931,6 +106167,16 @@ ${note.trim()}`].filter(Boolean).join("\n");
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: TABS2[S.tab] === "Hub" ? "PLAN \xB7 OPERATE \xB7 DELIGHT" : SUBT[S.tab] })
         ] })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "shg-prof", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "shg-ava", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("svg", { viewBox: "0 0 24 24", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("circle", { cx: "12", cy: "8", r: "4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: "M4 21v-1a8 8 0 0 1 16 0v1" })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("b", { children: "Front Office" }),
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: "Desk shift" })
+        ] })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("nav", { className: "shg-bar", "aria-label": "Shoghli sections", children: [
         TABS2.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", style: { order: NAVORD[i] }, "aria-pressed": S.tab === i, onClick: () => upd((s6) => ({ ...s6, tab: i })), children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: ICONS[i] }) }),
@@ -105938,10 +106184,12 @@ ${note.trim()}`].filter(Boolean).join("\n");
         ] }, t)),
         XNAV.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "shg-x", style: { order: x4[3] }, "aria-pressed": false, onClick: () => openView(x4[0]), children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: x4[2] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: x4[1] })
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: x4[1] }),
+          XBADGE[x4[0]] ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("em", { className: "shg-n", children: XBADGE[x4[0]] }) : null
         ] }, x4[0]))
       ] }),
       saved.message ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Caption, { children: saved.message }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(UpdateBanner, {}),
       S.tab === 0 ? /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "shg-hub", dir: "ltr", children: [
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(OperaPanel, {}),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(HubApp, {})

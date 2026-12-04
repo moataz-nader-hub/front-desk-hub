@@ -3,7 +3,7 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { OperaPanel, openView } from './opera';
+import { OperaPanel, openView, overviewStats } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
@@ -303,6 +303,12 @@ function useNotesPull(upd, Sref) {
 import { ShoghliAI, scrub as aiScrub } from './shoghliai';
 import { LookHotspot, ExitHotspot } from './look';
 import './sync2';
+function UpdateBanner() {
+  const [up, setUp] = useState(!!(window as any).__hubUpdate);
+  useEffect(() => { const f = () => setUp(true); window.addEventListener('hub-update', f); return () => window.removeEventListener('hub-update', f); }, []);
+  if (!up) return null;
+  return <button type="button" className="hub-upd" onClick={() => { try { const r = (window as any).__hubUpdate && (window as any).__hubUpdate.reg; if (r && r.waiting) r.waiting.postMessage('skip'); } catch (e) {} setTimeout(() => window.location.reload(), 700); }}>Update ready, tap to reload</button>;
+}
 export function Shell() {
   const { S, upd, saved } = useShellState();
   const Sref = useRef(S); useEffect(() => { Sref.current = S; });
@@ -318,11 +324,16 @@ export function Shell() {
   const ntimer = useRef(null);
   const notesPush = () => { clearTimeout(ntimer.current); ntimer.current = setTimeout(() => { pushNotes(loadSync(), 'web', Sref.current.book).catch(() => {}); }, 1500); };
   useNotesPull(upd, Sref);
+  const [, hb] = useState(0); useEffect(() => { const f = () => hb((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const ovs = overviewStats();
+  const XBADGE = { arrivals: ovs.arr || 0, departures: typeof ovs.dep === 'number' ? ovs.dep : 0, inhouse: ovs.inhRes || 0, pages: 0 };
   const pane = (c) => <FileCard><div className="shg-sh" dir="ltr">{c}<p className="m" style={{ textAlign: 'center' }}>Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device.</p></div></FileCard>;
   return <div className="shg-wrap">
     <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : LABELS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
-    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span></button>)}{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span></button>)}</nav>
+    <div className="shg-prof"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span><div><b>Front Office</b><small>Desk shift</small></div></div>
+    <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span></button>)}{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span>{XBADGE[x[0]] ? <em className="shg-n">{XBADGE[x[0]]}</em> : null}</button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
+    <UpdateBanner />
     {S.tab === 0 ? <div className="shg-hub" dir="ltr"><OperaPanel /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
