@@ -7369,3 +7369,17 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 @media(prefers-reduced-motion:reduce){
   .hubx *, .hubx *::before, .hubx *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Mobile navigation: larger, easier-to-tap destinations on narrow screens */
+@media(max-width:520px){
+  .hubx .hub-groups-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hubx .hub-g{min-height:50px;padding:7px 4px}
+  .hubx .hub-g b{font-size:19px;line-height:22px}
+  .hubx .hub-g span{font-size:12px;line-height:16px}
+  .hubx .hub-pages{gap:8px;padding-bottom:8px;scrollbar-width:thin}
+  .hubx .hub-pages button{min-height:44px;padding-inline:14px}
+}
+@media(min-width:521px) and (max-width:760px){
+  .hubx .hub-groups-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
