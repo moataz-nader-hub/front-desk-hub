@@ -471,7 +471,11 @@ function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(
 const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
 function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
-  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt)); o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); daySnapPut(o.day, { sh: o }); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+  put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt));
+  const vlist = (a: any) => (Array.isArray(a) ? a : []).map((r: any) => ({ room: String(r && r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4), lvl: String(r && (r.vip_level || r.vipLevel || r.lvl) || '').replace(/[<>]/g, '').slice(0, 12) })).filter((r: any) => /^\d{4}$/.test(r.room) && !isPM(r.room)).slice(0, 60);
+  if (Array.isArray(j.vip_arrivals)) o.vipArr = vlist(j.vip_arrivals); else put('vipArrN', num(j.vip_arrivals_count));
+  if (Array.isArray(j.vip_inhouse)) o.vipInh = vlist(j.vip_inhouse); else put('vipInhN', num(j.vip_inhouse_count));
+  o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); daySnapPut(o.day, { sh: o }); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 function shiftData() {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
   const pend = arr.filter((r: any) => !r.ciBy); const withRoom = pend.filter((r: any) => r.room);
@@ -517,7 +521,11 @@ function shiftText(kind: string, notes: string): string {
     if (s.burn.length) L.push('• حرق نقط: ' + s.burn.length + ' حجوزات - غرف ' + s.burn.join(', '));
     L.push('• VIP/أعضاء في الوصول: ' + s.vm); if (s.late) L.push('• وصول عدّى الـ ETA: ' + s.late);
     L.push('• الغرف: ' + (s.haveSt ? s.ins + ' inspected و' + s.cln + ' clean و' + s.dty + ' dirty (غرف الوصول)' : '-'));
-    L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق'); L.push('• ' + dash(s.dep) + ' مغادرة النهاردة'); return L.join('\n');
+    L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق'); L.push('• ' + dash(s.dep) + ' مغادرة النهاردة');
+    const ovs = shOv(); const vfmt = (a: any[]) => a.map((x) => x.room + (x.lvl ? ' (' + x.lvl + ')' : '')).join(', ');
+    if (ovs && Array.isArray(ovs.vipArr) && ovs.vipArr.length) L.push('• VIP لسه جايين: ' + vfmt(ovs.vipArr));
+    if (ovs && Array.isArray(ovs.vipInh) && ovs.vipInh.length) L.push('• VIP متسكنين: ' + vfmt(ovs.vipInh));
+    return L.join('\n');
   }
   const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms)'];
   if (s.burn.length) L.push('- Burn points: ' + s.burn.length + ' reservations - rooms ' + s.burn.join(', '));
@@ -1303,6 +1311,12 @@ export function smartAlerts(): SmartAlert[] {
   if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'arrivals', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
   if (nTasks) all.push({ c: 'r', t: 'Overdue tasks and follow-ups', s: dd.cases.length + ' follow-up' + (dd.cases.length === 1 ? '' : 's') + ', ' + dd.late.length + ' task' + (dd.late.length === 1 ? '' : 's'), n: nTasks, to: dd.late.length ? 'tasks' : 'cases', sig: 'tasks|' + nTasks });
   if (stale) all.push({ c: 'y', t: 'OPERA data is stale', s: 'Last read ' + ago(last) + '. Send a fresh list or dashboard.', n: '', to: 'dash', sig: 'stale|' + Math.floor((Date.now() - last) / 60000 / 30) });
+  const ovA = shOv(); const vfmtA = (a: any[]) => a.slice(0, 5).map((x: any) => x.room + (x.lvl ? ' ' + x.lvl : '')).join(', ');
+  if (ovA && Array.isArray(ovA.vipArr) && ovA.vipArr.length) {
+    const nr = ovA.vipArr.filter((x: any) => { const row = arr.find((r: any) => String(r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4) === x.room); return row && notReady(row); });
+    if (nr.length) all.push({ c: 'r', t: 'VIP arriving, room not ready', s: vfmtA(nr), n: nr.length, to: 'arrivals', sig: 'vipnr|' + nr.map((x: any) => x.room).join(',') });
+    all.push({ c: 'b', t: 'VIP today', s: 'Arriving: ' + vfmtA(ovA.vipArr) + (Array.isArray(ovA.vipInh) && ovA.vipInh.length ? ' · In house: ' + vfmtA(ovA.vipInh) : ''), n: ovA.vipArr.length + (Array.isArray(ovA.vipInh) ? ovA.vipInh.length : 0), to: 'dash', sig: 'viptd|' + ovA.vipArr.map((x: any) => x.room).join(',') + '|' + (Array.isArray(ovA.vipInh) ? ovA.vipInh.map((x: any) => x.room).join(',') : '') });
+  }
   const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q: any) => q && q.type !== 'checkout' && !isPM(q.room));
   if (chatOpen.length) all.push({ c: 'r', t: 'Work chat needs action', s: chatOpen.slice(0, 4).map((q: any) => (q.room ? 'Room ' + q.room : '') + (q.type ? ' ' + String(q.type).replace(/_/g, ' ') : '')).filter(Boolean).join(', '), n: chatOpen.length, to: 'chat', sig: 'chat|' + chatOpen.map((q: any) => String(q.room) + q.type).join(',') });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);

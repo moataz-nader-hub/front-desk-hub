@@ -636,7 +636,6 @@ function CheckinLog({ res }) {
 }
 
 function SheetTab({ ar, hist, mem, imm, log }) {
-  const [view, setView] = useState('My check-ins');
   const [head, setHead] = useState(false); const [fill, setFill] = useState(true);
   // Returning guests: the latest values from check-in logs loaded in this visit, matched by name. Never stored.
   const known = useMemo(() => {
@@ -662,13 +661,14 @@ function SheetTab({ ar, hist, mem, imm, log }) {
   const nSug = rows.filter((r) => r.sug).length;
   if (!ar.recs.length) return <Group label="Check-in sheet rows"><Empty title="No Arrivals report loaded">Drop the Arrivals: Detailed report (PDF) in the box at the top.</Empty></Group>;
   const lm = useMemo(() => (log ? matchLog(ar.recs, log) : null), [ar, log]);
-  const mine = !!lm && view === 'My check-ins';
-  const shown = mine ? rows.filter((r, i) => lm.by.has(i)) : rows;
+  // Only guests who actually checked in (from check-in events), never all arrivals.
+  const mine = true;
+  const shown = lm ? rows.filter((r, i) => lm.by.has(i)) : [];
   const logDates = log ? [...new Set(log.rows.map((g) => g.date))].join(', ') : '';
   const text = sheetTsv(shown, head);
   const flagged = shown.filter((r) => r.notes.length).length;
   return <Group label="Check-in sheet rows">
-    {log && <div className="hub-bar"><Seg value={view} set={setView} options={['My check-ins', 'All arrivals']} /></div>}
+    {!lm && <Caption>No check-ins read yet today. The sheet fills with your check-ins as they are read from OPERA. Only guests who actually checked in appear here.</Caption>}
     {lm && <Caption>{`Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm.by.size} matched to the Arrivals report (${['confirmation number', 'room and date', 'name'].map((h) => [...lm.by.values()].filter((x) => x.how === h).length + ' by ' + h).join(', ')}).${mine ? ' Showing only your check-ins.' : ''}`}</Caption>}
     {lm && lm.unmatched.length > 0 && <Callout title={`${lm.unmatched.length} of your check-ins are not in the Arrivals report`} tone="warning">{lm.unmatched.map((g) => `room ${String(g.room).padStart(4, '0')} (conf ${g.conf || '?'}, checked in ${g.date})`).join('; ')}. {lm.by.size === 0 ? 'None matched: the Arrivals report is probably for a different day than the log. ' : ''}They are left out of the rows below. Temporary rooms or guests who arrived on another day will show here.</Callout>}
     <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel is the same as Nationality when Nationality is filled. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>

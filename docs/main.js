@@ -16871,6 +16871,11 @@ Error generating stack: ` + i.message + `
       put("dep", num7(j6.dep));
       put("depTot", num7(j6.depTot));
       put("depAt", tm2(j6.depAt));
+      const vlist = (a) => (Array.isArray(a) ? a : []).map((r) => ({ room: String(r && r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4), lvl: String(r && (r.vip_level || r.vipLevel || r.lvl) || "").replace(/[<>]/g, "").slice(0, 12) })).filter((r) => /^\d{4}$/.test(r.room) && !isPM(r.room)).slice(0, 60);
+      if (Array.isArray(j6.vip_arrivals)) o.vipArr = vlist(j6.vip_arrivals);
+      else put("vipArrN", num7(j6.vip_arrivals_count));
+      if (Array.isArray(j6.vip_inhouse)) o.vipInh = vlist(j6.vip_inhouse);
+      else put("vipInhN", num7(j6.vip_inhouse_count));
       o.at = Date.now();
       localStorage.setItem(SOK, JSON.stringify(o));
       daySnapPut(o.day, { sh: o });
@@ -16967,6 +16972,10 @@ Error generating stack: ` + i.message + `
       L6.push("\u2022 \u0627\u0644\u063A\u0631\u0641: " + (s6.haveSt ? s6.ins + " inspected \u0648" + s6.cln + " clean \u0648" + s6.dty + " dirty (\u063A\u0631\u0641 \u0627\u0644\u0648\u0635\u0648\u0644)" : "-"));
       L6.push("\u2022 \u0625\u0634\u063A\u0627\u0644 \u0627\u0644\u0644\u064A\u0644\u0629: " + dash(s6.occRooms) + " \u063A\u0631\u0641\u0629\u060C " + dash(s6.occVip) + " VIP \u0641\u064A \u0627\u0644\u0641\u0646\u062F\u0642");
       L6.push("\u2022 " + dash(s6.dep) + " \u0645\u063A\u0627\u062F\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629");
+      const ovs = shOv();
+      const vfmt = (a) => a.map((x4) => x4.room + (x4.lvl ? " (" + x4.lvl + ")" : "")).join(", ");
+      if (ovs && Array.isArray(ovs.vipArr) && ovs.vipArr.length) L6.push("\u2022 VIP \u0644\u0633\u0647 \u062C\u0627\u064A\u064A\u0646: " + vfmt(ovs.vipArr));
+      if (ovs && Array.isArray(ovs.vipInh) && ovs.vipInh.length) L6.push("\u2022 VIP \u0645\u062A\u0633\u0643\u0646\u064A\u0646: " + vfmt(ovs.vipInh));
       return L6.join("\n");
     }
     const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
@@ -19153,6 +19162,16 @@ Error generating stack: ` + i.message + `
     if (soon.length) all.push({ c: "y", t: "Arriving soon, room not ready", s: rooms(soon), n: soon.length, to: "arrivals", sig: "soon|" + soon.map((x4) => x4.room || x4.conf).join(",") });
     if (nTasks) all.push({ c: "r", t: "Overdue tasks and follow-ups", s: dd2.cases.length + " follow-up" + (dd2.cases.length === 1 ? "" : "s") + ", " + dd2.late.length + " task" + (dd2.late.length === 1 ? "" : "s"), n: nTasks, to: dd2.late.length ? "tasks" : "cases", sig: "tasks|" + nTasks });
     if (stale) all.push({ c: "y", t: "OPERA data is stale", s: "Last read " + ago(last) + ". Send a fresh list or dashboard.", n: "", to: "dash", sig: "stale|" + Math.floor((Date.now() - last) / 6e4 / 30) });
+    const ovA = shOv();
+    const vfmtA = (a) => a.slice(0, 5).map((x4) => x4.room + (x4.lvl ? " " + x4.lvl : "")).join(", ");
+    if (ovA && Array.isArray(ovA.vipArr) && ovA.vipArr.length) {
+      const nr2 = ovA.vipArr.filter((x4) => {
+        const row = arr.find((r) => String(r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4) === x4.room);
+        return row && notReady(row);
+      });
+      if (nr2.length) all.push({ c: "r", t: "VIP arriving, room not ready", s: vfmtA(nr2), n: nr2.length, to: "arrivals", sig: "vipnr|" + nr2.map((x4) => x4.room).join(",") });
+      all.push({ c: "b", t: "VIP today", s: "Arriving: " + vfmtA(ovA.vipArr) + (Array.isArray(ovA.vipInh) && ovA.vipInh.length ? " \xB7 In house: " + vfmtA(ovA.vipInh) : ""), n: ovA.vipArr.length + (Array.isArray(ovA.vipInh) ? ovA.vipInh.length : 0), to: "dash", sig: "viptd|" + ovA.vipArr.map((x4) => x4.room).join(",") + "|" + (Array.isArray(ovA.vipInh) ? ovA.vipInh.map((x4) => x4.room).join(",") : "") });
+    }
     const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q3) => q3 && q3.type !== "checkout" && !isPM(q3.room));
     if (chatOpen.length) all.push({ c: "r", t: "Work chat needs action", s: chatOpen.slice(0, 4).map((q3) => (q3.room ? "Room " + q3.room : "") + (q3.type ? " " + String(q3.type).replace(/_/g, " ") : "")).filter(Boolean).join(", "), n: chatOpen.length, to: "chat", sig: "chat|" + chatOpen.map((q3) => String(q3.room) + q3.type).join(",") });
     const dis = alertLoad();
@@ -105137,7 +105156,6 @@ ${S}
     ] });
   }
   function SheetTab({ ar: ar2, hist, mem, imm, log }) {
-    const [view, setView] = (0, import_react23.useState)("My check-ins");
     const [head, setHead] = (0, import_react23.useState)(false);
     const [fill, setFill] = (0, import_react23.useState)(true);
     const known = (0, import_react23.useMemo)(() => {
@@ -105198,13 +105216,13 @@ ${S}
     const nSug = rows.filter((r) => r.sug).length;
     if (!ar2.recs.length) return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Group, { label: "Check-in sheet rows", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Empty, { title: "No Arrivals report loaded", children: "Drop the Arrivals: Detailed report (PDF) in the box at the top." }) });
     const lm2 = (0, import_react23.useMemo)(() => log ? matchLog(ar2.recs, log) : null, [ar2, log]);
-    const mine = !!lm2 && view === "My check-ins";
-    const shown = mine ? rows.filter((r, i) => lm2.by.has(i)) : rows;
+    const mine = true;
+    const shown = lm2 ? rows.filter((r, i) => lm2.by.has(i)) : [];
     const logDates = log ? [...new Set(log.rows.map((g) => g.date))].join(", ") : "";
     const text = sheetTsv(shown, head);
     const flagged = shown.filter((r) => r.notes.length).length;
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Group, { label: "Check-in sheet rows", children: [
-      log && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-bar", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Seg3, { value: view, set: setView, options: ["My check-ins", "All arrivals"] }) }),
+      !lm2 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Caption, { children: "No check-ins read yet today. The sheet fills with your check-ins as they are read from OPERA. Only guests who actually checked in appear here." }),
       lm2 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Caption, { children: `Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm2.by.size} matched to the Arrivals report (${["confirmation number", "room and date", "name"].map((h) => [...lm2.by.values()].filter((x4) => x4.how === h).length + " by " + h).join(", ")}).${mine ? " Showing only your check-ins." : ""}` }),
       lm2 && lm2.unmatched.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Callout, { title: `${lm2.unmatched.length} of your check-ins are not in the Arrivals report`, tone: "warning", children: [
         lm2.unmatched.map((g) => `room ${String(g.room).padStart(4, "0")} (conf ${g.conf || "?"}, checked in ${g.date})`).join("; "),
