@@ -14888,6 +14888,7 @@ Error generating stack: ` + i.message + `
     const conf = s(p.confirmation, 20).replace(/\D/g, "");
     const confirmed = p.confirmed === true;
     const key2 = (conf || "room" + rn(p.roomNumber) || "x") + "|" + at2.slice(0, 10);
+    if (/^9\d{3}$/.test(rn(s(p.roomNumber, 8)))) return true;
     const old = evStore.rows[key2];
     if (old && old.confirmed && !confirmed) return true;
     const res = p.reservation && typeof p.reservation === "object" ? p.reservation : {};
@@ -15322,6 +15323,7 @@ Error generating stack: ` + i.message + `
     const room = rn2(String(p.roomNumber || "").slice(0, 8));
     const conf = String(p.confirmation || "").replace(/\D/g, "").slice(0, 20);
     if (!room && !conf) return false;
+    if (/^9\d{3}$/.test(room)) return false;
     const read = n(p.postingsRead), tot = n(p.postingsTotal);
     billStore.rows[conf || "r" + room] = { room, conf, status: String(p.status || "").slice(0, 24), balance: n(p.balanceNum), paid: n(p.paymentsTotal), charges: n(p.chargesTotal), payCount: n(p.paymentCount) || 0, last: p.lastPayment && typeof p.lastPayment === "object" ? { date: String(p.lastPayment.date || "").slice(0, 12), amount: n(p.lastPayment.amount) } : null, read, tot, partial: tot != null && read != null && read < tot, windows: Array.isArray(p.windows) ? p.windows.length : 0, got: Date.now() };
     persist2();
@@ -15395,6 +15397,7 @@ Error generating stack: ` + i.message + `
     }
     return void 0;
   }
+  var isPM = (room) => /^9\d{3}$/.test(String(room == null ? "" : room).trim());
   var loadDash = () => {
     try {
       return JSON.parse(localStorage.getItem(KEY3) || "null");
@@ -15488,7 +15491,8 @@ Error generating stack: ` + i.message + `
       return { key: key2, label: label2 || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === "more" || o.primary === false) };
     }).filter((c) => c.key);
     if (lt3 !== "unknown") listCols[lt3] = cols;
-    let rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object").map((r) => ({
+    const pmOut = p.rows.filter((r) => r && typeof r === "object" && isPM(r.room)).length;
+    let rows = p.rows.slice(0, 600).filter((r) => r && typeof r === "object" && !isPM(r.room)).map((r) => ({
       conf: sstr(r.conf, 20),
       key: sstr(r.key, 16),
       rateIcon: !!r.rateIcon,
@@ -15581,7 +15585,7 @@ Error generating stack: ` + i.message + `
       return acceptPage({ type: "opera-page", v: 1, title: "Unrecognised page" + (p.title || p.pageTitle ? ": " + lstr(p.title || p.pageTitle, 120) : ""), breadcrumb: lstr(p.breadcrumb, 160), warnings: ["The Hub could not tell if this is Arrivals, Departures or In house."], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r) => ks.map((k3) => r[k3] === void 0 ? "" : String(r[k3]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
     }
     const refresh = !!lists[lt3];
-    const readN = Number(p.rowsRead) || rows.length, readM = Number(p.totalResults) || 0;
+    const readN = Math.max(0, (Number(p.rowsRead) || rows.length) - pmOut), readM = Math.max(0, (Number(p.totalResults) || 0) - pmOut);
     const read = { n: readN, m: readM, complete: p.merged && typeof p.merged === "object" && p.merged.complete !== void 0 ? p.merged.complete === true : readM ? readN >= readM : true };
     pendingList = { refresh, rates: lrates, listType: lt3, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read };
     window.dispatchEvent(new Event(refresh ? "hub-reslist-refresh" : "hub-reslist"));
@@ -15873,20 +15877,20 @@ Error generating stack: ` + i.message + `
       time: sstr(m.time, 10),
       text: maskNum(sstr(m.text, 2e3)),
       tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 8).map((t) => sstr(t, 24).toLowerCase().replace(/[^a-z_]/g, "")).filter(Boolean),
-      rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r) => sstr(r, 8)).filter(Boolean)
+      rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r) => sstr(r, 8)).filter((r) => r && !isPM(r))
     }));
     const tc2 = {};
     msgs.forEach((m) => m.tags.forEach((t) => {
       tc2[t] = (tc2[t] || 0) + 1;
     }));
-    const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r) => sstr(r, 8).replace(/^0+(?=\d)/, "")).filter(Boolean);
+    const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r) => sstr(r, 8).replace(/^0+(?=\d)/, "")).filter((r) => r && !isPM(r));
     const reqs = (Array.isArray(p.requests) ? p.requests : []).slice(0, 200).filter((r) => r && typeof r === "object").map((r) => ({
       room: sstr(r.room, 8).replace(/^0+(?=\d)/, ""),
       type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, "") || "note",
       time: sstr(r.time, 10),
       date: sstr(r.date, 24),
       chat: sstr(r.chat, 60)
-    }));
+    })).filter((r) => !isPM(r.room));
     chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc2, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
     persistChat();
     lastKind = "chat";
@@ -16122,6 +16126,84 @@ Error generating stack: ` + i.message + `
       })
     ] });
   }
+  function listsForSync() {
+    const out = {};
+    ["arrivals", "departures", "inhouse"].forEach((lt3) => {
+      const L3 = lists[lt3];
+      if (!L3 || L3.remote) return;
+      const rows = (L3.baseRows || L3.rows || []).filter((r) => !isPM(r.room));
+      out[lt3] = { at: L3.at || 0, total: L3.rawTotal || L3.total || rows.length, rows: rows.slice(0, 700).map((r) => {
+        const f = flagsOf(r);
+        const sp2 = [f.early ? "early check-in" : "", f.late ? "late check-out" : "", f.noShow ? "no-show" : "", r.specials || r.specialRequests ? "special request" : ""].filter(Boolean).join("; ");
+        return { c: String(r.conf || "").replace(/\D/g, "").slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === "number" ? r.balanceNum : void 0, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === "number" || typeof r.nights === "string" ? sstr(r.nights, 4) : "", m: String(r.membership || "").trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || "VIP" : "", sp: sp2, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 };
+      }) };
+    });
+    return out;
+  }
+  function chatForSync() {
+    const c = chatData.cur;
+    if (!c || c.remote || !Array.isArray(c.requests)) return null;
+    return { title: sstr(c.title, 80), readAt: sstr(c.readAt, 40), at: c.at || 0, requests: c.requests.slice(0, 200), tagCounts: c.tagCounts || {} };
+  }
+  var dashForSync = () => {
+    const d = loadDash();
+    return d && !d.remote ? d : null;
+  };
+  function mergeListFacts(lv, chat, dash, en3) {
+    let n6 = 0;
+    try {
+      if (lv && typeof lv === "object") ["arrivals", "departures", "inhouse"].forEach((lt3) => {
+        const R6 = lv[lt3];
+        if (!R6 || !Array.isArray(R6.rows) || !R6.rows.length) return;
+        const ra2 = Number(R6.at) || 0;
+        const loc = lists[lt3];
+        if (loc && (loc.remote ? (loc.rat || 0) >= ra2 : (loc.at || 0) >= ra2)) return;
+        const rows = R6.rows.slice(0, 700).filter((x4) => x4 && typeof x4 === "object" && !isPM(x4.r)).map((x4) => ({ conf: sstr(x4.c, 20), key: "", rateIcon: false, name: "", room: sstr(x4.r, 8), roomStatus: sstr(x4.rs, 20), adults: Number(x4.a) || 0, children: Number(x4.h) || 0, balance: sstr(x4.b, 20), balanceNum: typeof x4.bn === "number" ? x4.bn : void 0, rate: sstr(x4.rt, 20), etd: sstr(x4.e, 8), nights: x4.n === "" || x4.n == null ? void 0 : sstr(x4.n, 4), membership: x4.m ? "member" : "", vip: sstr(x4.v, 12), specials: sstr(x4.sp, 80), checkedIn: x4.ci ? true : void 0, status: sstr(x4.st, 30), arrival: sstr(x4.ar, 20), departure: sstr(x4.dp, 20), roomType: sstr(x4.rtp, 12), overLimit: x4.ol ? true : void 0, company: "", source: "" }));
+        if (!rows.length) return;
+        const total = Number(R6.total) || rows.length;
+        pendingList = { refresh: true, rates: null, listType: lt3, todayGuess: "", rows, rowsRead: rows.length, totalResults: total, read: { n: rows.length, m: total, complete: rows.length >= total } };
+        window.dispatchEvent(new Event("hub-reslist-refresh"));
+        if (lists[lt3]) {
+          lists[lt3].remote = true;
+          lists[lt3].rat = ra2;
+          lists[lt3].at = ra2;
+        }
+        n6++;
+      });
+      if (chat && typeof chat === "object" && Array.isArray(chat.requests) && (!chatData.cur || chatData.cur.remote)) {
+        const reqs = chat.requests.slice(0, 200).filter((r) => r && typeof r === "object").map((r) => ({ room: sstr(r.room, 8).replace(/^0+(?=\d)/, ""), type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, "") || "note", time: sstr(r.time, 10), date: sstr(r.date, 24), chat: sstr(r.chat, 60) })).filter((r) => !isPM(r.room));
+        const sig = JSON.stringify(reqs);
+        if (!chatData.cur || chatData.cur.sig !== sig) {
+          chatData.cur = { checkoutRooms: [], title: sstr(chat.title, 120), readAt: sstr(chat.readAt, 40), total: 0, messages: [], requests: reqs, tagCounts: {}, privacy: "synced from your other device: requests only, no message text", ext: "", at: Number(chat.at) || Date.now(), remote: true, sig };
+          n6++;
+          window.dispatchEvent(new Event("hub-page"));
+        }
+      }
+      if (dash && typeof dash === "object" && typeof dash.projections === "object") {
+        const cur = loadDash();
+        if (!cur || (Number(dash.receivedAt) || 0) > (Number(cur.receivedAt) || 0)) {
+          dash.remote = true;
+          try {
+            localStorage.setItem(KEY3, JSON.stringify(dash));
+          } catch (e6) {
+          }
+          window.dispatchEvent(new Event(EVT));
+          n6++;
+        }
+      }
+      if (Array.isArray(en3) && en3.length) {
+        const b = enrollTimes().join(",");
+        addEnrolls(en3.slice(0, 300).map((x4) => sstr(x4, 5)));
+        if (enrollTimes().join(",") !== b) {
+          n6++;
+          window.dispatchEvent(new Event("hub-page"));
+        }
+      }
+    } catch (e6) {
+    }
+    return n6;
+  }
+  var enrollForSync = () => enrollTimes();
   var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
   var mkey = (r) => digits(r.conf) || (r.room ? "room:" + r.room : "");
   function reconcile() {
@@ -18001,9 +18083,9 @@ Error generating stack: ` + i.message + `
       notes[k3] = (noteStore.rooms[k3] || []).map((x4) => ({ t: x4.t, text: maskText(x4.text, toks).slice(0, 160), tags: x4.tags || [] }));
     });
     const co2 = Array.from(/* @__PURE__ */ new Set([...chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms : [], ...remoteCo.rooms])).slice(0, 200);
-    return { v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co: co2, rules: (teach.rules || []).map((r) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() };
+    return { v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co: co2, lv: listsForSync(), rq: chatForSync(), dash: dashForSync(), en: enrollForSync(), rules: (teach.rules || []).map((r) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() };
   }
-  var isEmpty = (s6) => !s6.ci.length && !s6.bill.length && !(s6.credit.rows || []).length && !Object.keys(s6.notes).length && !s6.co.length && !s6.rules.length && !Object.keys(s6.reports).length;
+  var isEmpty = (s6) => !s6.ci.length && !s6.bill.length && !(s6.credit.rows || []).length && !Object.keys(s6.notes).length && !s6.co.length && !s6.rules.length && !Object.keys(s6.reports).length && !Object.keys(s6.lv).length && !s6.rq && !s6.dash && !s6.en.length;
   var hash = (o) => {
     const t = JSON.stringify(o);
     let h = 5381;
@@ -18031,7 +18113,7 @@ Error generating stack: ` + i.message + `
     if (!cfg || !keys) return 0;
     const snap = buildSnapshot();
     if (isEmpty(snap)) {
-      status.sent = "Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Guest lists (arrivals, in house, departures) do not sync.";
+      status.sent = "Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Nothing from OPERA has been read on this device yet.";
       tick();
       return 0;
     }
@@ -18042,7 +18124,7 @@ Error generating stack: ` + i.message + `
     lastHash = h;
     status.lastPush = Date.now();
     status.err = "";
-    status.sent = "Sent: " + snap.ci.length + " check-ins, " + snap.bill.length + " billing, " + (snap.credit.rows || []).length + " credit rows, " + Object.keys(snap.notes).length + " rooms with notes, " + snap.co.length + " checkout rooms, " + snap.rules.length + " rules.";
+    status.sent = "Sent: " + snap.ci.length + " check-ins, " + snap.bill.length + " billing, " + (snap.credit.rows || []).length + " credit rows, " + Object.keys(snap.notes).length + " rooms with notes, " + snap.co.length + " checkout rooms, " + snap.rules.length + " rules, " + Object.values(snap.lv).map((x4) => x4.rows.length).reduce((a, b) => a + b, 0) + " list rows (rooms and numbers only, no names), " + (snap.rq && snap.rq.requests.length || 0) + " chat requests, " + snap.en.length + " enrollments.";
     tick();
     return 1;
   }
@@ -18066,7 +18148,7 @@ Error generating stack: ` + i.message + `
         continue;
       }
       if (!s6 || s6.v !== 1) continue;
-      n6 += mergeCi(s6.ci) + mergeBill(s6.bill) + mergeCredit(s6.credit) + mergeNotes(s6.notes) + mergeRules(s6.rules) + mergeReports(s6.reports);
+      n6 += mergeListFacts(s6.lv, s6.rq, s6.dash, s6.en) + mergeCi(s6.ci) + mergeBill(s6.bill) + mergeCredit(s6.credit) + mergeNotes(s6.notes) + mergeRules(s6.rules) + mergeReports(s6.reports);
       if (Array.isArray(s6.co) && s6.co.length) {
         const before = remoteCo.rooms.join(",");
         remoteCo.rooms = s6.co.slice(0, 200).map((x4) => String(x4).slice(0, 8));
@@ -18185,7 +18267,7 @@ Error generating stack: ` + i.message + `
     }, []);
     return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "st-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { children: "Sync with my other device" }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-m", children: "Phone and desktop share room facts through a private mailbox: check-in events, payment totals, credit limit flags, room notes from the chat, checkout rooms, taught rules and report status. Everything is encrypted on this device with your passphrase before it is sent, and the server keeps it for 24 hours at most, deleted when the other device reads it. Guest names, emails, phone numbers and card digits are never sent." }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-m", children: "Phone and desktop share room facts through a private mailbox: arrivals, departures and in-house rooms (room, balance, flags, room status, no names), chat requests (room and type only), enrollment times, check-in events, payment totals, credit limit flags, room notes from the chat, checkout rooms, taught rules and report status. Everything is encrypted on this device with your passphrase before it is sent, and the server keeps it for 24 hours at most, deleted when the other device reads it. Guest names, emails, phone numbers and card digits are never sent." }),
       !status.on ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { htmlFor: "sync2-pass", children: "Passphrase (same on both devices, at least 8 characters)" }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { id: "sync2-pass", dir: "ltr", value: pass, onChange: (e6) => setPass(e6.target.value), autoComplete: "off", autoCapitalize: "off", spellCheck: false }),

@@ -17,6 +17,8 @@ function clean(v: any, d = 0): any {
   if (v && typeof v === 'object') { const o: any = {}; Object.keys(v).slice(0, 60).forEach((k) => { const c = clean(v[k], d + 1); if (c !== undefined) o[String(k).slice(0, 40)] = c; }); return o; }
   return undefined;
 }
+// 9xxx rooms are PM (not real) rooms: left out of every list, count and task.
+export const isPM = (room: any) => /^9\d{3}$/.test(String(room == null ? '' : room).trim());
 export const loadDash = (): any => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
 
 function injectText(text: string) {
@@ -70,7 +72,8 @@ function acceptList(p: any): boolean {
     return { key, label: label || raw, more: !!(o.more || o.secondary || o.hidden || o.extra || o.group === 'more' || o.primary === false) };
   }).filter((c: any) => c.key);
   if (lt !== 'unknown') listCols[lt] = cols;
-  let rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
+  const pmOut = p.rows.filter((r: any) => r && typeof r === 'object' && isPM(r.room)).length;
+  let rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object' && !isPM(r.room)).map((r: any) => ({
     conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: LABELWORD.test(sstr(r.name).trim()) ? '' : sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), checkedIn: (r.checkedIn === true || r.statusSource === 'checkInBy') ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), queue: sstr(r.queuePriority !== undefined && r.queuePriority !== '' ? r.queuePriority : r.priority !== undefined && r.priority !== '' ? r.priority : r.queue, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
     email: sstr(r.email, 120), purposeOfStay: sstr(r.purposeOfStay, 40), payment: sstr(r.payment, 60), phone: sstr(r.phone, 30), specialRequests: sstr(r.specialRequests, 140), membership: sstr(r.membership, 40), country: sstr(r.country, 40), nat: sstr(r.nat, 40), market: sstr(r.market, 40),
@@ -95,7 +98,7 @@ function acceptList(p: any): boolean {
     return acceptPage({ type: 'opera-page', v: 1, title: 'Unrecognised page' + (p.title || p.pageTitle ? ': ' + lstr(p.title || p.pageTitle, 120) : ''), breadcrumb: lstr(p.breadcrumb, 160), warnings: ['The Hub could not tell if this is Arrivals, Departures or In house.'], tables: [{ headers: hs, leadingExtraCols: 0, rows: rows.map((r: any) => ks.map((k: string) => (r as any)[k] === undefined ? '' : String((r as any)[k]))) }], totalResults: p.totalResults, tiles: [], fields: [] }, true);
   }
   const refresh = !!lists[lt];
-  const readN = Number(p.rowsRead) || rows.length, readM = Number(p.totalResults) || 0;
+  const readN = Math.max(0, (Number(p.rowsRead) || rows.length) - pmOut), readM = Math.max(0, (Number(p.totalResults) || 0) - pmOut);
   const read = { n: readN, m: readM, complete: p.merged && typeof p.merged === 'object' && p.merged.complete !== undefined ? p.merged.complete === true : (readM ? readN >= readM : true) };
   pendingList = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read };
   window.dispatchEvent(new Event(refresh ? 'hub-reslist-refresh' : 'hub-reslist'));
@@ -210,15 +213,15 @@ function acceptChat(p: any): boolean {
   const msgs = p.messages.slice(0, 3000).filter((m: any) => m && typeof m === 'object' && typeof m.text === 'string').map((m: any) => ({
     date: sstr(m.date, 24), time: sstr(m.time, 10), text: maskNum(sstr(m.text, 2000)),
     tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 8).map((t: any) => sstr(t, 24).toLowerCase().replace(/[^a-z_]/g, '')).filter(Boolean),
-    rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r: any) => sstr(r, 8)).filter(Boolean),
+    rooms: (Array.isArray(m.rooms) ? m.rooms : []).slice(0, 10).map((r: any) => sstr(r, 8)).filter((r: string) => r && !isPM(r)),
   }));
   const tc: any = {}; msgs.forEach((m: any) => m.tags.forEach((t: string) => { tc[t] = (tc[t] || 0) + 1; }));
-  const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r: any) => sstr(r, 8).replace(/^0+(?=\d)/, '')).filter(Boolean);
+  const cor = (Array.isArray(p.checkoutRooms) ? p.checkoutRooms : []).slice(0, 200).map((r: any) => sstr(r, 8).replace(/^0+(?=\d)/, '')).filter((r: string) => r && !isPM(r));
   const reqs = (Array.isArray(p.requests) ? p.requests : []).slice(0, 200).filter((r: any) => r && typeof r === 'object').map((r: any) => ({
     room: sstr(r.room, 8).replace(/^0+(?=\d)/, ''),
     type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, '') || 'note',
     time: sstr(r.time, 10), date: sstr(r.date, 24), chat: sstr(r.chat, 60),
-  }));
+  })).filter((r: any) => !isPM(r.room));
   chatData.cur = { checkoutRooms: cor, title: sstr(p.title, 120), readAt: sstr(p.readAt, 40), total: Number(p.total) || msgs.length, messages: msgs, requests: reqs, tagCounts: tc, privacy: sstr(p.privacy, 120), ext: sstr(p.ext && p.ext.version, 20), at: Date.now() };
   persistChat(); lastKind = 'chat'; window.dispatchEvent(new Event('hub-page')); return true;
 }
@@ -290,6 +293,42 @@ function TodoView({ go }: { go: (k: string) => void }) {
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
+
+
+// ---- Phone/desktop sync of list facts (no names). Rows carry room, numbers and flags only.
+export function listsForSync() {
+  const out: any = {};
+  ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
+    const L = lists[lt]; if (!L || L.remote) return; const rows: any[] = (L.baseRows || L.rows || []).filter((r: any) => !isPM(r.room));
+    out[lt] = { at: L.at || 0, total: L.rawTotal || L.total || rows.length, rows: rows.slice(0, 700).map((r: any) => { const f = flagsOf(r); const sp = [f.early ? 'early check-in' : '', f.late ? 'late check-out' : '', f.noShow ? 'no-show' : '', r.specials || r.specialRequests ? 'special request' : ''].filter(Boolean).join('; '); return { c: String(r.conf || '').replace(/\D/g, '').slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === 'number' || typeof r.nights === 'string' ? sstr(r.nights, 4) : '', m: String(r.membership || '').trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || 'VIP' : '', sp, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 }; }) };
+  });
+  return out;
+}
+export function chatForSync() { const c = chatData.cur; if (!c || c.remote || !Array.isArray(c.requests)) return null; return { title: sstr(c.title, 80), readAt: sstr(c.readAt, 40), at: c.at || 0, requests: c.requests.slice(0, 200), tagCounts: c.tagCounts || {} }; }
+export const dashForSync = () => { const d = loadDash(); return d && !d.remote ? d : null; };
+export function mergeListFacts(lv: any, chat: any, dash: any, en: any): number {
+  let n = 0;
+  try {
+    if (lv && typeof lv === 'object') ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
+      const R = lv[lt]; if (!R || !Array.isArray(R.rows) || !R.rows.length) return; const ra = Number(R.at) || 0; const loc = lists[lt];
+      if (loc && (loc.remote ? (loc.rat || 0) >= ra : (loc.at || 0) >= ra)) return;
+      const rows = R.rows.slice(0, 700).filter((x: any) => x && typeof x === 'object' && !isPM(x.r)).map((x: any) => ({ conf: sstr(x.c, 20), key: '', rateIcon: false, name: '', room: sstr(x.r, 8), roomStatus: sstr(x.rs, 20), adults: Number(x.a) || 0, children: Number(x.h) || 0, balance: sstr(x.b, 20), balanceNum: typeof x.bn === 'number' ? x.bn : undefined, rate: sstr(x.rt, 20), etd: sstr(x.e, 8), nights: x.n === '' || x.n == null ? undefined : sstr(x.n, 4), membership: x.m ? 'member' : '', vip: sstr(x.v, 12), specials: sstr(x.sp, 80), checkedIn: x.ci ? true : undefined, status: sstr(x.st, 30), arrival: sstr(x.ar, 20), departure: sstr(x.dp, 20), roomType: sstr(x.rtp, 12), overLimit: x.ol ? true : undefined, company: '', source: '' }));
+      if (!rows.length) return; const total = Number(R.total) || rows.length;
+      pendingList = { refresh: true, rates: null, listType: lt, todayGuess: '', rows, rowsRead: rows.length, totalResults: total, read: { n: rows.length, m: total, complete: rows.length >= total } };
+      window.dispatchEvent(new Event('hub-reslist-refresh'));
+      if (lists[lt]) { lists[lt].remote = true; lists[lt].rat = ra; lists[lt].at = ra; } n++;
+    });
+    if (chat && typeof chat === 'object' && Array.isArray(chat.requests) && (!chatData.cur || chatData.cur.remote)) {
+      const reqs = chat.requests.slice(0, 200).filter((r: any) => r && typeof r === 'object').map((r: any) => ({ room: sstr(r.room, 8).replace(/^0+(?=\d)/, ''), type: sstr(r.type, 24).toLowerCase().replace(/[^a-z_]/g, '') || 'note', time: sstr(r.time, 10), date: sstr(r.date, 24), chat: sstr(r.chat, 60) })).filter((r: any) => !isPM(r.room));
+      const sig = JSON.stringify(reqs);
+      if (!chatData.cur || chatData.cur.sig !== sig) { chatData.cur = { checkoutRooms: [], title: sstr(chat.title, 120), readAt: sstr(chat.readAt, 40), total: 0, messages: [], requests: reqs, tagCounts: {}, privacy: 'synced from your other device: requests only, no message text', ext: '', at: Number(chat.at) || Date.now(), remote: true, sig }; n++; window.dispatchEvent(new Event('hub-page')); }
+    }
+    if (dash && typeof dash === 'object' && typeof dash.projections === 'object') { const cur = loadDash(); if (!cur || (Number(dash.receivedAt) || 0) > (Number(cur.receivedAt) || 0)) { dash.remote = true; try { localStorage.setItem(KEY, JSON.stringify(dash)); } catch (e) {} window.dispatchEvent(new Event(EVT)); n++; } }
+    if (Array.isArray(en) && en.length) { const b = enrollTimes().join(','); addEnrolls(en.slice(0, 300).map((x: any) => sstr(x, 5))); if (enrollTimes().join(',') !== b) { n++; window.dispatchEvent(new Event('hub-page')); } }
+  } catch (e) {}
+  return n;
+}
+export const enrollForSync = () => enrollTimes();
 
 // Arrivals who are already checked in leave the Arrivals list and show in In house.
 // Signals: the reservation status text from the extension (Checked in / In house), or the same confirmation number being on the In house list.

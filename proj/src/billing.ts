@@ -14,6 +14,7 @@ export function acceptBilling(p: any): boolean {
   if (!p || p.type !== 'opera-billing') return false;
   const room = rn(String(p.roomNumber || '').slice(0, 8)); const conf = String(p.confirmation || '').replace(/\D/g, '').slice(0, 20);
   if (!room && !conf) return false;
+  if (/^9\d{3}$/.test(room)) return false;
   const read = n(p.postingsRead), tot = n(p.postingsTotal);
   billStore.rows[conf || 'r' + room] = { room, conf, status: String(p.status || '').slice(0, 24), balance: n(p.balanceNum), paid: n(p.paymentsTotal), charges: n(p.chargesTotal), payCount: n(p.paymentCount) || 0, last: p.lastPayment && typeof p.lastPayment === 'object' ? { date: String(p.lastPayment.date || '').slice(0, 12), amount: n(p.lastPayment.amount) } : null, read, tot, partial: tot != null && read != null && read < tot, windows: Array.isArray(p.windows) ? p.windows.length : 0, got: Date.now() };
   persist(); recordReport({ type: 'billing', label: Object.keys(billStore.rows).length + ' billing screens read' }); window.dispatchEvent(new Event('hub-page')); return true;

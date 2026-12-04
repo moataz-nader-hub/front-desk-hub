@@ -15,6 +15,7 @@ export function acceptCheckin(p: any): boolean {
   if (!p || p.type !== 'opera-event' || p.event !== 'check_in') return false;
   const at = s(p.at, 30) || new Date().toISOString(); const conf = s(p.confirmation, 20).replace(/\D/g, ''); const confirmed = p.confirmed === true;
   const key = (conf || 'room' + rn(p.roomNumber) || 'x') + '|' + at.slice(0, 10);
+  if (/^9\d{3}$/.test(rn(s(p.roomNumber, 8)))) return true;
   const old = evStore.rows[key]; if (old && old.confirmed && !confirmed) return true;
   const res = p.reservation && typeof p.reservation === 'object' ? p.reservation : {}; const det: any[] = [];
   Object.keys(res).slice(0, 40).forEach((k) => { const v = res[k]; if (v == null || typeof v === 'object' || SECRET.test(k)) return; const t = s(v, 80); if (t) det.push([s(k, 30), t]); });

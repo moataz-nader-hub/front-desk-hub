@@ -4,7 +4,7 @@
 // hashed id: deleted when read, gone after 24 hours. Guest names, emails, phones and card
 // digits are never put in the snapshot.
 import React, { useEffect, useState } from 'react';
-import { lists, guestMem, chatData } from './opera';
+import { lists, guestMem, chatData, listsForSync, chatForSync, dashForSync, mergeListFacts, enrollForSync } from './opera';
 import { ciForSync, mergeCi } from './cievents';
 import { billForSync, mergeBill } from './billing';
 import { noteStore, mergeNotes } from './roomnotes';
@@ -54,9 +54,9 @@ export function buildSnapshot() {
   const toks = nameTokens();
   const notes: any = {}; Object.keys(noteStore.rooms || {}).forEach((k) => { notes[k] = (noteStore.rooms[k] || []).map((x: any) => ({ t: x.t, text: maskText(x.text, toks).slice(0, 160), tags: x.tags || [] })); });
   const co = Array.from(new Set([...(chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms : []), ...remoteCo.rooms])).slice(0, 200);
-  return { v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co, rules: (teach.rules || []).map((r: any) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() };
+  return { v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co, lv: listsForSync(), rq: chatForSync(), dash: dashForSync(), en: enrollForSync(), rules: (teach.rules || []).map((r: any) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() };
 }
-const isEmpty = (s: any) => !s.ci.length && !s.bill.length && !(s.credit.rows || []).length && !Object.keys(s.notes).length && !s.co.length && !s.rules.length && !Object.keys(s.reports).length;
+const isEmpty = (s: any) => !s.ci.length && !s.bill.length && !(s.credit.rows || []).length && !Object.keys(s.notes).length && !s.co.length && !s.rules.length && !Object.keys(s.reports).length && !Object.keys(s.lv).length && !s.rq && !s.dash && !s.en.length;
 const hash = (o: any) => { const t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
 
 let cfg: any = null, lastHash = '', suppress = 0, pushT: any = null, lastPullAt = 0, started = false, busy = false;
@@ -65,11 +65,11 @@ const base = () => cfg.url.replace(/\/$/, '') + '/s/' + keys.id;
 
 export async function pushNow(force?: boolean) {
   if (!cfg || !keys) return 0;
-  const snap = buildSnapshot(); if (isEmpty(snap)) { status.sent = 'Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Guest lists (arrivals, in house, departures) do not sync.'; tick(); return 0; }
+  const snap = buildSnapshot(); if (isEmpty(snap)) { status.sent = 'Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Nothing from OPERA has been read on this device yet.'; tick(); return 0; }
   const h = hash(snap); if (!force && h === lastHash) return 0;
   const r = await fetchT(base() + '/' + cfg.dev, { method: 'PUT', body: await seal(snap) });
   if (!r.ok) throw new Error('server ' + r.status);
-  lastHash = h; status.lastPush = Date.now(); status.err = ''; status.sent = 'Sent: ' + snap.ci.length + ' check-ins, ' + snap.bill.length + ' billing, ' + (snap.credit.rows || []).length + ' credit rows, ' + Object.keys(snap.notes).length + ' rooms with notes, ' + snap.co.length + ' checkout rooms, ' + snap.rules.length + ' rules.'; tick(); return 1;
+  lastHash = h; status.lastPush = Date.now(); status.err = ''; status.sent = 'Sent: ' + snap.ci.length + ' check-ins, ' + snap.bill.length + ' billing, ' + (snap.credit.rows || []).length + ' credit rows, ' + Object.keys(snap.notes).length + ' rooms with notes, ' + snap.co.length + ' checkout rooms, ' + snap.rules.length + ' rules, ' + Object.values(snap.lv).map((x: any) => x.rows.length).reduce((a: number, b: number) => a + b, 0) + ' list rows (rooms and numbers only, no names), ' + ((snap.rq && snap.rq.requests.length) || 0) + ' chat requests, ' + snap.en.length + ' enrollments.'; tick(); return 1;
 }
 export async function pullNow() {
   if (!cfg || !keys) return 0; lastPullAt = Date.now();
@@ -79,7 +79,7 @@ export async function pullNow() {
     const g = await fetchT(base() + '/' + d); if (g.status === 404) continue; if (!g.ok) throw new Error('server ' + g.status);
     let s: any; try { s = await open(await g.text()); } catch (e) { status.err = 'Could not read data from the other device. Check that the passphrase is the same on both.'; tick(); continue; }
     if (!s || s.v !== 1) continue;
-    n += mergeCi(s.ci) + mergeBill(s.bill) + mergeCredit(s.credit) + mergeNotes(s.notes) + mergeRules(s.rules) + mergeReports(s.reports);
+    n += mergeListFacts(s.lv, s.rq, s.dash, s.en) + mergeCi(s.ci) + mergeBill(s.bill) + mergeCredit(s.credit) + mergeNotes(s.notes) + mergeRules(s.rules) + mergeReports(s.reports);
     if (Array.isArray(s.co) && s.co.length) { const before = remoteCo.rooms.join(','); remoteCo.rooms = s.co.slice(0, 200).map((x: any) => String(x).slice(0, 8)); remoteCo.at = Date.now(); if (before !== remoteCo.rooms.join(',')) { n++; window.dispatchEvent(new Event('hub-page')); } }
   }
   status.lastPull = Date.now(); status.other = devs.length ? 'Other device found.' : 'Other device not found yet (it appears within about a minute after it connects and has something to send).'; if (devs.length) { status.got = n; status.msg = n ? 'Received ' + n + ' update' + (n === 1 ? '' : 's') + ' from the other device.' : 'Nothing new from the other device.'; } else if (!status.msg.startsWith('Received')) status.msg = '';
@@ -111,7 +111,7 @@ export function DeviceSync() {
   const [, b] = useState(0); const [pass, setPass] = useState(''); const [msg, setMsg] = useState('');
   useEffect(() => { const f = () => b((n) => n + 1); subs.add(f); const iv = setInterval(f, 5000); return () => { subs.delete(f); clearInterval(iv); }; }, []);
   return <section className="st-card"><h3>Sync with my other device</h3>
-    <p className="st-m">Phone and desktop share room facts through a private mailbox: check-in events, payment totals, credit limit flags, room notes from the chat, checkout rooms, taught rules and report status. Everything is encrypted on this device with your passphrase before it is sent, and the server keeps it for 24 hours at most, deleted when the other device reads it. Guest names, emails, phone numbers and card digits are never sent.</p>
+    <p className="st-m">Phone and desktop share room facts through a private mailbox: arrivals, departures and in-house rooms (room, balance, flags, room status, no names), chat requests (room and type only), enrollment times, check-in events, payment totals, credit limit flags, room notes from the chat, checkout rooms, taught rules and report status. Everything is encrypted on this device with your passphrase before it is sent, and the server keeps it for 24 hours at most, deleted when the other device reads it. Guest names, emails, phone numbers and card digits are never sent.</p>
     {!status.on ? <>
       <label htmlFor="sync2-pass">Passphrase (same on both devices, at least 8 characters)</label>
       <input id="sync2-pass" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
