@@ -15535,7 +15535,8 @@ Error generating stack: ` + i.message + `
       membership: sstr(r.membership, 40),
       country: sstr(r.country, 40),
       nat: sstr(r.nat, 40),
-      market: sstr(r.market, 40)
+      market: sstr(r.market, 40),
+      xf: r.flags && typeof r.flags === "object" ? { natOk: typeof r.flags.natOk === "boolean" ? r.flags.natOk : null, settled: typeof r.flags.settled === "boolean" ? r.flags.settled : null, st: ["Agoda", "Booking.com", "other"].includes(r.flags.sourceType) ? r.flags.sourceType : null, walkIn: typeof r.flags.walkIn === "boolean" ? r.flags.walkIn : null } : void 0
     }));
     if (lt3 !== "unknown") rows.forEach((r) => {
       const cf = digits(r.conf);
@@ -16315,9 +16316,14 @@ Error generating stack: ` + i.message + `
               emtApply(JSON.parse(t.slice(12)));
             } catch (e6) {
             }
+          } else if (t.startsWith("#review ")) {
+            try {
+              rvApply(JSON.parse(t.slice(8)));
+            } catch (e6) {
+            }
           }
         });
-        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes "));
+        const fresh = j6.replies.filter((x4) => x4.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x4.t).startsWith("#emailtypes ") && !String(x4.t).startsWith("#review "));
         if (fresh.length) {
           const n6 = askLoad();
           fresh.forEach((x4) => {
@@ -16519,6 +16525,7 @@ Error generating stack: ` + i.message + `
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
     L3.push("- Departures today: " + dash(s6.dep), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + dash(s6.rev), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- Enrollments done: " + s6.enr + (s6.realLeft !== null ? " (" + s6.realLeft + " real-email rooms still open)" : ""), "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
+    crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
     return L3.join("\n");
   }
@@ -16742,6 +16749,122 @@ Error generating stack: ` + i.message + `
       ] }) : null
     ] });
   }
+  var CRK = "hub.cirev.v1";
+  var RVK = "hub.review.v1";
+  var CR_STEPS = [["reg", "Registration form"], ["pass", "Passport scanned"], ["nat", "Nationality updated"], ["bcc", "VCC / payment charged"], ["fee", "Agoda 15 AED fee"], ["key", "Key and instructions"]];
+  function crLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(CRK) || "null");
+      if (o && o.day === dubaiDay(Date.now()) && o.m) return o;
+    } catch (e6) {
+    }
+    return { day: dubaiDay(Date.now()), m: {} };
+  }
+  function rvLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem(RVK) || "null");
+      if (o && o.day === dubaiDay(Date.now())) return o;
+    } catch (e6) {
+    }
+    return null;
+  }
+  function rvApply(j6) {
+    try {
+      if (!j6 || j6.d !== dubaiDay(Date.now())) return;
+      const rl = (a) => (Array.isArray(a) ? a : []).map((r) => String(r).replace(/\D/g, "").padStart(4, "0").slice(-4)).filter((r) => /^\d{4}$/.test(r) && !isPM(r)).slice(0, 80);
+      localStorage.setItem(RVK, JSON.stringify({ day: j6.d, n: Math.max(0, Math.round(+j6.n || 0)), reg: rl(j6.reg), pass: rl(j6.pass), bcc: rl(j6.vcc || j6.bcc), agoda: rl(j6.agoda) }));
+      window.dispatchEvent(new Event("hub-page"));
+    } catch (e6) {
+    }
+  }
+  function crRooms() {
+    const day3 = dubaiDay(Date.now());
+    const seen2 = {};
+    const src = ["arrivals", "inhouse"].flatMap((k3) => lists[k3] ? lists[k3].rows : []);
+    Object.values(evStore.rows).forEach((r) => {
+      const t = Date.parse(r.at || "");
+      if (!r.room || isPM(r.room) || !isNaN(t) && dubaiDay(t) !== day3) return;
+      const k3 = String(r.room).replace(/\D/g, "").padStart(4, "0").slice(-4);
+      const row = src.find((x4) => String(x4.conf || "").replace(/\D/g, "") === String(r.conf || "").replace(/\D/g, "") && r.conf) || src.find((x4) => String(x4.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4) === k3);
+      seen2[k3] = { room: k3, nat: row && row.xf && typeof row.xf.natOk === "boolean" ? row.xf.natOk : !!(row && (row.nat || row.country)), bal: row && typeof row.balanceNum === "number" ? row.balanceNum : null, settled: row && row.xf ? row.xf.settled : null, agoda: !!(row && (row.xf && row.xf.st === "Agoda" || /agoda/i.test(String(row.source || row.agent || row.company || "")))), booking: !!(row && row.xf && row.xf.st === "Booking.com"), walk: !!(row && row.xf && row.xf.walkIn === true) };
+    });
+    return Object.keys(seen2).sort().map((k3) => seen2[k3]);
+  }
+  function crStats() {
+    const rooms = crRooms();
+    const m = crLoad().m;
+    const rv = rvLoad();
+    const miss = (key2) => rooms.filter((r) => !(key2 === "nat" && r.nat) && !(m[r.room] || []).includes(key2) && (key2 !== "fee" || r.agoda)).map((r) => r.room);
+    const reg = miss("reg");
+    const pass = rooms.filter((r) => !(m[r.room] || []).includes("pass") || !r.nat && !(m[r.room] || []).includes("nat")).map((r) => r.room);
+    const bcc = miss("bcc");
+    const fee = miss("fee");
+    if (rv) return { n: rv.n, reg: rv.reg, pass: rv.pass, bcc: rv.bcc, fee: rv.agoda, from: "assistant" };
+    return { n: rooms.length, reg, pass, bcc, fee, from: rooms.length ? "card" : "none" };
+  }
+  function crLines() {
+    const s6 = crStats();
+    const L3 = ["Shift review (your check-ins):"];
+    if (s6.from === "none") {
+      L3.push("- Your check-ins today: -");
+      return L3;
+    }
+    const f = (a) => a.length ? a.length + " - rooms " + a.join(", ") : "0";
+    L3.push("- Your check-ins today: " + s6.n + " rooms");
+    const ls2 = [["Registration form not filled", s6.reg], ["Passport/nationality not updated", s6.pass], ["VCC not charged", s6.bcc], ["Agoda tourism fee (15 AED) missing", s6.fee]];
+    if (ls2.every((x4) => !x4[1].length)) L3.push("- All clear");
+    else ls2.forEach((x4) => L3.push("- " + x4[0] + ": " + f(x4[1])));
+    return L3;
+  }
+  function CheckinReview() {
+    const [, bump] = (0, import_react6.useState)(0);
+    const rooms = crRooms();
+    const cr = crLoad();
+    const tick2 = (room, k3) => {
+      const o = crLoad();
+      const a = o.m[room] || [];
+      o.m[room] = a.includes(k3) ? a.filter((x4) => x4 !== k3) : [...a, k3];
+      try {
+        localStorage.setItem(CRK, JSON.stringify(o));
+      } catch (e6) {
+      }
+      bump((n6) => n6 + 1);
+      window.dispatchEvent(new Event("hub-page"));
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+        "Check-in review \xB7 ",
+        rooms.length,
+        " room",
+        rooms.length === 1 ? "" : "s"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Your check-ins today, read from the extension. Tick what you did. Nationality ticks itself when OPERA has it. Room numbers only. Kept on this device for today." }),
+      !rooms.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No check-ins read yet today." }) : rooms.map((r) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { borderTop: "1px solid #dde", paddingTop: 6, marginTop: 6, color: "#13203a" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { fontWeight: 800 }, children: [
+          "Room ",
+          r.room,
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "st-m", style: { fontWeight: 400 }, children: [
+            "\xB7 checked in",
+            r.settled === false ? " \xB7 balance not settled" : r.settled === true ? " \xB7 settled" : r.bal !== null ? r.bal > 0 ? " \xB7 balance AED " + r.bal : " \xB7 balance 0" : "",
+            r.agoda ? " \xB7 Agoda" : r.booking ? " \xB7 Booking.com" : "",
+            r.walk ? " \xB7 walk-in" : "",
+            r.nat ? "" : " \xB7 nationality missing"
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }, children: CR_STEPS.filter((x4) => x4[0] !== "fee" || r.agoda).map((x4) => {
+          const on2 = (cr.m[r.room] || []).includes(x4[0]) || x4[0] === "nat" && r.nat;
+          return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", "aria-pressed": on2, style: { fontWeight: on2 ? 800 : 400, opacity: on2 ? 1 : 0.75 }, onClick: () => {
+            if (x4[0] === "nat" && r.nat) return;
+            tick2(r.room, x4[0]);
+          }, children: [
+            on2 ? "\u2713 " : "",
+            x4[1]
+          ] }, x4[0]);
+        }) })
+      ] }, r.room))
+    ] });
+  }
   function ShiftView({ go: go2, kind }) {
     const [, bump] = (0, import_react6.useState)(0);
     const [notes, setNotes] = (0, import_react6.useState)(shiftNotes());
@@ -16766,7 +16889,7 @@ Error generating stack: ` + i.message + `
       }
     };
     const ask = async () => {
-      const e6 = await askPost("SHIFT " + (kind === "start" ? "START" : "END") + " REQUEST: please send the OPERA values the Hub does not have (room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.");
+      const e6 = await askPost("SHIFT " + (kind === "start" ? "START" : "END") + " REQUEST: please send the OPERA values the Hub does not have (check-in review (#review: my check-ins today, rooms with registration form not filled, passport/nationality not updated, VCC not charged, Agoda fee missing), room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.");
       setMsg(e6 || "Request sent. The reply shows below when it arrives.");
     };
     const copy = async () => {
@@ -16796,6 +16919,7 @@ Error generating stack: ` + i.message + `
         upToday().length,
         " today)"
       ] }) }) : null,
+      kind === "end" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CheckinReview, {}) : null,
       kind === "end" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Handover notes" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No guest names. Added to the handover above. Kept on this device for today." }),
