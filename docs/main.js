@@ -40377,7 +40377,20 @@ This typically indicates that your device does not have a healthy Internet conne
     return out.length ? out[out.length - 1] : "";
   };
   var post = (u, key2, body) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key2 }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: "" }));
+  function realDataLoaded() {
+    try {
+      if (Object.keys(lists).some((k3) => {
+        const L3 = lists[k3];
+        return L3 && ((L3.rows || []).length || (L3.baseRows || []).length || (L3.ciRows || []).length);
+      })) return true;
+      return Object.keys(noteStore.rooms).length > 0 || store.rows.length > 0 || Object.keys(billStore.rows).length > 0 || Object.keys(evStore.rows).length > 0 || teach.rules.length > 0;
+    } catch (e6) {
+      return true;
+    }
+  }
+  var BLOCK = "Gemini is blocked while real data is on this device (Google free-tier terms allow human review and say not to send confidential data). Answered offline here, nothing was sent.";
   async function callGemini(key2, prompt) {
+    if (realDataLoaded()) return { err: "blocked" };
     const f1 = await post("https://generativelanguage.googleapis.com/v1beta/interactions", key2, JSON.stringify({ model: GM, input: prompt }));
     let j6 = null;
     try {
@@ -40491,6 +40504,10 @@ This typically indicates that your device does not have a healthy Internet conne
         push({ who: "bot", ask: sq, text: answer(sq), tag: "Offline mode (no key): answered on this device, nothing sent. Actions need Gemini." });
         return;
       }
+      if (realDataLoaded()) {
+        push({ who: "bot", ask: sq, text: answer(sq), tag: BLOCK });
+        return;
+      }
       setBusy(true);
       const p = buildPrompt(sq, cfg2, S);
       const r = await callGemini(key2.trim(), p);
@@ -40519,7 +40536,7 @@ This typically indicates that your device does not have a healthy Internet conne
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "sai-h", children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: "Shoghli AI" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { className: "sai-st", children: key2.trim() ? "Gemini connected" : "Offline assistant" })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { className: "sai-st", children: key2.trim() && !realDataLoaded() ? "Gemini connected (demo data only)" : key2.trim() ? "Offline (Gemini blocked: real data)" : "Offline assistant" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "sai-clear", onClick: () => setMsgs([{ who: "bot", text: GREET }]), disabled: busy2, children: "New chat" })
         ] }),
@@ -40551,8 +40568,11 @@ This typically indicates that your device does not have a healthy Internet conne
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("details", { className: "sai-share", children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("summary", { children: "What is shared with Google" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { children: "Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products." }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("pre", { children: prompt ? prompt.slice(prompt.indexOf("Shift counters")) : "Type a question to preview exactly what will be sent." })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { children: [
+            realDataLoaded() ? "Nothing is sent. Real data is on this device, so Gemini is blocked and the offline assistant answers. " : "",
+            "Gemini only works when no real data is on this device (demo data only), because the free tier can be reviewed by people. When it works, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("pre", { children: realDataLoaded() ? "Blocked: nothing will be sent." : prompt ? prompt.slice(prompt.indexOf("Shift counters")) : "Type a question to preview exactly what will be sent." })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "sai-key", type: "password", value: key2, onChange: (e6) => {
           setKey(e6.target.value);
@@ -103968,6 +103988,9 @@ ${note.trim()}`].filter(Boolean).join("\n");
         setD((o) => ({ ...o, ai: "Write what happened first." }));
         return;
       }
+      const fin0 = (txt4, msg) => setD((o) => ({ ...o, out: txt4, ai: msg }));
+      fin0(mkNote(), "AI is off for incident text: it can hold real guest details and the free Gemini tier may be reviewed by people. Made the plain note instead.");
+      return;
       setD((o) => ({ ...o, ai: "busy" }));
       const fin = (txt4, msg) => setD((o) => ({ ...o, out: txt4, ai: msg }));
       const off = (why) => fin(mkNote(), why + ". Made the plain note instead (no AI).");

@@ -42,7 +42,17 @@ export function buildPrompt(q: string, cfg: any, S: any): string {
 }
 const gtext = (j: any) => { const out: string[] = []; const w = (o: any) => { if (!o) return; if (Array.isArray(o)) { o.forEach(w); return; } if (typeof o === 'object') { if (typeof o.text === 'string') out.push(o.text); Object.keys(o).forEach((k) => { if (k !== 'text' && typeof o[k] === 'object') w(o[k]); }); } }; if (j && typeof j.output_text === 'string') return j.output_text; ['outputs', 'steps', 'candidates', 'output'].forEach((k) => { if (j && j[k]) w(j[k]); }); return out.length ? out[out.length - 1] : ''; };
 const post = (u: string, key: string, body: string) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: '' }));
+// Free-tier Gemini may be reviewed by people and must not get confidential data. Real data on this
+// device (lists, notes, credit, billing, check-in events, taught rules) blocks every remote send.
+export function realDataLoaded(): boolean {
+  try {
+    if (Object.keys(lists).some((k) => { const L = lists[k]; return L && ((L.rows || []).length || (L.baseRows || []).length || (L.ciRows || []).length); })) return true;
+    return Object.keys(noteStore.rooms).length > 0 || creditStore.rows.length > 0 || Object.keys(billStore.rows).length > 0 || Object.keys(evStore.rows).length > 0 || teach.rules.length > 0;
+  } catch (e) { return true; }
+}
+const BLOCK = 'Gemini is blocked while real data is on this device (Google free-tier terms allow human review and say not to send confidential data). Answered offline here, nothing was sent.';
 export async function callGemini(key: string, prompt: string): Promise<{ text?: string; err?: string }> {
+  if (realDataLoaded()) return { err: 'blocked' };
   const f1 = await post('https://generativelanguage.googleapis.com/v1beta/interactions', key, JSON.stringify({ model: GM, input: prompt }));
   let j: any = null; try { j = JSON.parse(f1.t); } catch (e) {}
   const x = f1.st === 200 && j ? String(gtext(j)).trim() : ''; if (x) return { text: x };
@@ -83,6 +93,7 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
     if (tm) { const rt = tm[1].trim().slice(0, 220); push({ who: 'bot', text: 'I will remember this and apply it next time (stored on this device only, no names):\n"' + rt + '"', acts: [{ label: 'Remember: ' + rt, run: () => addRule(rt), st: 'ask' }], tag: 'Tap to confirm. Nothing is saved until you do.' }); return; }
     lastQ.current = sq;
     if (!key.trim()) { push({ who: 'bot', ask: sq, text: answer(sq), tag: 'Offline mode (no key): answered on this device, nothing sent. Actions need Gemini.' }); return; }
+    if (realDataLoaded()) { push({ who: 'bot', ask: sq, text: answer(sq), tag: BLOCK }); return; }
     setBusy(true); const p = buildPrompt(sq, cfg, S); const r = await callGemini(key.trim(), p); setBusy(false);
     if (!r.text) { push({ who: 'bot', ask: sq, text: answer(sq), tag: (r.err || 'Gemini failed') + '. Answered offline on this device instead.' }); return; }
     const pr = parseReply(r.text); const acts = pr.actions.map((a) => checkAction(a, cfg, api)).filter(Boolean) as any[];
@@ -92,11 +103,11 @@ export function ShoghliAI({ S, cfg, api }: { S: any; cfg: any; api: any }) {
   return <>
     <button type="button" className="sai-fab" aria-label="Open Shoghli AI" onClick={() => setOpen(!open)}>{open ? '×' : 'AI'}</button>
     {open ? <div className="sai-panel" role="dialog" aria-label="Shoghli AI">
-      <div className="sai-h"><div><b>Shoghli AI</b><small className="sai-st">{key.trim() ? 'Gemini connected' : 'Offline assistant'}</small></div><button type="button" className="sai-clear" onClick={() => setMsgs([{ who: 'bot', text: GREET }])} disabled={busy}>New chat</button></div>
+      <div className="sai-h"><div><b>Shoghli AI</b><small className="sai-st">{key.trim() && !realDataLoaded() ? 'Gemini connected (demo data only)' : key.trim() ? 'Offline (Gemini blocked: real data)' : 'Offline assistant'}</small></div><button type="button" className="sai-clear" onClick={() => setMsgs([{ who: 'bot', text: GREET }])} disabled={busy}>New chat</button></div>
       <div className="sai-quick">{['Today arrivals', 'In-house rooms', 'Who has not paid', 'What is missing', 'Luggage rooms', 'Teach a rule'].map((v) => <button type="button" key={v} onClick={() => (v === 'Teach a rule' ? setQ('teach: ') : send(v))} disabled={busy}>{v}</button>)}</div>
       <div className="sai-log" role="log">{msgs.map((m, k) => <div key={k} className={'sai-m ' + m.who}>{m.text}{m.who === 'bot' && m.ask ? <button type="button" className="sai-fix" onClick={() => setQ('teach: When asked "' + m.ask.slice(0, 60) + '" the right answer is: ')}>Wrong? Teach me</button> : null}{m.tag ? <small className="sai-tag">{m.tag}</small> : null}{m.acts && m.acts.length ? <div className="sai-acts">{m.acts.map((a: any, i: number) => <button key={i} type="button" disabled={a.st === 'done'} onClick={() => doAct(m.id, i)}>{a.st === 'done' ? 'Done: ' : 'Confirm: '}{a.label}</button>)}</div> : null}</div>)}{busy ? <div className="sai-m bot">Thinking...</div> : null}</div>
       <details className="sai-share"><summary>What I learned ({teach.rules.length})</summary>{teach.rules.length ? teach.rules.map((r: any) => <p key={r.id} className="sai-rule">{r.text} <button type="button" onClick={() => removeRule(r.id)}>Delete</button></p>) : <p>Nothing yet. Type "teach: Company X always pays by voucher" or tap "Wrong? Teach me" under an answer. This is a rule memory on this device, not model training. No guest names please.</p>}{teach.rules.length ? <button type="button" className="sai-clear" onClick={() => clearRules()}>Forget all</button> : null}</details>
-      <details className="sai-share"><summary>What is shared with Google</summary><p>Only when a key is entered, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products.</p><pre>{prompt ? prompt.slice(prompt.indexOf('Shift counters')) : 'Type a question to preview exactly what will be sent.'}</pre></details>
+      <details className="sai-share"><summary>What is shared with Google</summary><p>{realDataLoaded() ? 'Nothing is sent. Real data is on this device, so Gemini is blocked and the offline assistant answers. ' : ''}Gemini only works when no real data is on this device (demo data only), because the free tier can be reviewed by people. When it works, each question sends: room numbers, room type, balances, rates, nights, ETD/ETA, check-in flags and counts, plus your question with names, emails and phone numbers masked. Never guest names, emails, phones or confirmation numbers. Google may use free-tier data to improve its products.</p><pre>{realDataLoaded() ? 'Blocked: nothing will be sent.' : prompt ? prompt.slice(prompt.indexOf('Shift counters')) : 'Type a question to preview exactly what will be sent.'}</pre></details>
       <input className="sai-key" type="password" value={key} onChange={(e) => { setKey(e.target.value); gkey.v = e.target.value; }} placeholder="Gemini key (free, kept in memory only)" aria-label="Gemini key" autoComplete="off" />
       <form className="sai-in" onSubmit={(e) => { e.preventDefault(); send(); }}><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask about rooms, shift or tasks..." aria-label="Message" autoComplete="off" /><button type="submit" disabled={busy || !q.trim()}>{busy ? '...' : 'Send'}</button></form>
       <small className="sai-foot">Review every suggested action before confirming it.</small>
