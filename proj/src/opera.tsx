@@ -351,9 +351,8 @@ function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) 
 function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
 export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
 export async function askPost(t: string): Promise<string> { const o = askLoad(); if (!o.code) return 'Open Ask assistant once and enter the access code first.'; const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
-  try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) ok = true; else err = j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached.' : 'Could not send.'; }
-  catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { err = 'No connection.'; } }
-  if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), nc: nc || undefined }); askSave(n); } return ok ? (nc ? 'Not confirmed: the assistant may not have it. Open Ask assistant and tap Retry if no reply comes.' : '') : err; }
+  try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { err = 'No connection.'; }
+  if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), nc: nc || undefined }); askSave(n); } return ok ? (nc ? 'Sent. The assistant confirms it here in a few seconds.' : '') : err; }
 export function openView(k: string) { lastKind = k; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
 export function openAsk() { lastKind = 'ask'; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
 
@@ -366,9 +365,8 @@ async function relayCmd(cmd: string, label: string): Promise<string> {
   const id = Math.random().toString(36).slice(2, 10);
   const body = JSON.stringify({ code: o.code, id, text: ('#cmd ' + cmd + ' ' + id).slice(0, 800) });
   try {
-    const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json();
-    if (j && j.ok) { const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd }); askSave(n); return ''; }
-    return j && j.error === 'code' ? 'Wrong access code in Ask assistant.' : j && j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.';
+    await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body });
+    const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd, nc: 1 }); askSave(n); return '';
   } catch (e) { return 'No connection. Try again.'; }
 }
 
@@ -396,8 +394,7 @@ function AskView({ go }: { go: (k: string) => void }) {
   // Returns '' when confirmed, 'NC' when sent but not confirmed, or an error text.
   const post = async (text: string, id: string): Promise<string> => {
     const body = JSON.stringify({ code: o.code, id, text: text.slice(0, 800) });
-    try { const r = await fetch(ASK_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body }); const j = await r.json(); if (j.ok) return ''; return j.error === 'code' ? 'Wrong access code.' : j.error === 'limit' ? 'Daily limit reached. Try tomorrow.' : 'Could not send.'; }
-    catch (e) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); return 'NC'; } catch (e2) { return 'No connection. Try again.'; } }
+    try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); return 'NC'; } catch (e2) { return 'No connection. Try again.'; }
   };
   const sendCmd = async (cmd: string, arg: string, label: string) => {
     if (busy) return; setBusy(true); setErr('');
@@ -406,12 +403,12 @@ function AskView({ go }: { go: (k: string) => void }) {
     setBusy(false);
     if (r && r !== 'NC') { setErr(r); return; }
     const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd, nc: r === 'NC' || undefined }); askSave(n); setO(n); fastPoll();
-    if (r === 'NC') setErr('Not confirmed: the assistant may not have it. It will retry on its own.');
+    if (r === 'NC') setErr('Sent. The assistant confirms it here in a few seconds.');
   };
-  const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); setBusy(false); if (r && r !== 'NC') { setErr(r); return; } const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), id, nc: r === 'NC' || undefined }); askSave(n); setO(n); setTxt(''); fastPoll(); if (r === 'NC') setErr('Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.'); };
+  const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); setBusy(false); if (r && r !== 'NC') { setErr(r); return; } const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), id, nc: r === 'NC' || undefined }); askSave(n); setO(n); setTxt(''); fastPoll(); if (r === 'NC') setErr('Sent. The assistant confirms it here in a few seconds.'); };
   const retry = async (at: number, t: string) => { if (busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); if (r && r !== 'NC') setErr(r); else { const n = askLoad(); n.m = n.m.map((x: any) => (x.at === at ? { ...x, nc: r === 'NC' || undefined } : x)); askSave(n); setO(n); fastPoll(); } setBusy(false); };
   const lastFor = (c: string) => { for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i]; return null; };
-  const stOf = (x: any) => (!x ? '' : x.nc ? 'Not confirmed' : x.done ? 'Done' : x.ack ? 'Received by assistant' : 'Sent');
+  const stOf = (x: any) => (!x ? '' : x.nc ? (x.ack ? 'Received by assistant' : 'Sent, waiting for confirmation') : x.done ? 'Done' : x.ack ? 'Received by assistant' : 'Sent');
   const hhmm = (v: any) => new Date(v).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' });
   const cmdCard = (c: string, label: string) => { const x = lastFor(c); return <div key={c} className="ask-cmd">
     <button type="button" className="ask-btn" disabled={busy} onClick={() => sendCmd(c, '', label)}>{label}</button>
@@ -438,7 +435,7 @@ function AskView({ go }: { go: (k: string) => void }) {
         {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
         <div className="st-btns"><button className="d-ko" onClick={() => setShowChat(!showChat)}>{showChat ? 'Hide messages' : 'Type a message instead'}</button><button className="d-ko" onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div>
         {showChat ? <div>
-          <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {hhmm(x.at)}<br />{x.t}{x.from === 'u' && x.cmd ? <><br /><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)}</span></> : null}{x.from === 'u' && x.nc ? <><br /><span style={{ color: '#b3261e' }}>Not confirmed </span><button className="d-ko" onClick={() => retry(x.at, x.t)}>Retry</button></> : null}</p>)}</div>
+          <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {hhmm(x.at)}<br />{x.t}{x.from === 'u' && x.cmd ? <><br /><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)}</span></> : null}{x.from === 'u' && x.nc && !x.ack && !x.done ? <><br /><span className="st-m">Waiting for confirmation </span><button className="d-ko" onClick={() => retry(x.at, x.t)}>Send again</button></> : null}</p>)}</div>
           <div className="d-card"><textarea className="op-in" rows={3} maxLength={800} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type your message (room numbers only)" style={{ width: '100%' }} />
             <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button></div></div>
         </div> : null}

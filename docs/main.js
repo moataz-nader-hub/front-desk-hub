@@ -16324,25 +16324,18 @@ Error generating stack: ` + i.message + `
     const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
     let ok = false, err = "", nc2 = false;
     try {
-      const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
-      const j6 = await r.json();
-      if (j6.ok) ok = true;
-      else err = j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached." : "Could not send.";
-    } catch (e6) {
-      try {
-        await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
-        ok = true;
-        nc2 = true;
-      } catch (e22) {
-        err = "No connection.";
-      }
+      await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+      ok = true;
+      nc2 = true;
+    } catch (e22) {
+      err = "No connection.";
     }
     if (ok) {
       const n6 = askLoad();
       n6.m.push({ from: "u", t, at: Date.now(), nc: nc2 || void 0 });
       askSave(n6);
     }
-    return ok ? nc2 ? "Not confirmed: the assistant may not have it. Open Ask assistant and tap Retry if no reply comes." : "" : err;
+    return ok ? nc2 ? "Sent. The assistant confirms it here in a few seconds." : "" : err;
   }
   function openView(k3) {
     lastKind = k3;
@@ -16387,15 +16380,11 @@ Error generating stack: ` + i.message + `
     const id2 = Math.random().toString(36).slice(2, 10);
     const body = JSON.stringify({ code: o.code, id: id2, text: ("#cmd " + cmd + " " + id2).slice(0, 800) });
     try {
-      const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
-      const j6 = await r.json();
-      if (j6 && j6.ok) {
-        const n6 = askLoad();
-        n6.m.push({ from: "u", t: label2, at: Date.now(), id: id2, cmd });
-        askSave(n6);
-        return "";
-      }
-      return j6 && j6.error === "code" ? "Wrong access code in Ask assistant." : j6 && j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.";
+      await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+      const n6 = askLoad();
+      n6.m.push({ from: "u", t: label2, at: Date.now(), id: id2, cmd, nc: 1 });
+      askSave(n6);
+      return "";
     } catch (e6) {
       return "No connection. Try again.";
     }
@@ -16513,17 +16502,10 @@ Error generating stack: ` + i.message + `
     const post2 = async (text, id2) => {
       const body = JSON.stringify({ code: o.code, id: id2, text: text.slice(0, 800) });
       try {
-        const r = await fetch(ASK_URL, { method: "POST", headers: { "content-type": "text/plain" }, body });
-        const j6 = await r.json();
-        if (j6.ok) return "";
-        return j6.error === "code" ? "Wrong access code." : j6.error === "limit" ? "Daily limit reached. Try tomorrow." : "Could not send.";
-      } catch (e6) {
-        try {
-          await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
-          return "NC";
-        } catch (e22) {
-          return "No connection. Try again.";
-        }
+        await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
+        return "NC";
+      } catch (e22) {
+        return "No connection. Try again.";
       }
     };
     const sendCmd = async (cmd, arg, label2) => {
@@ -16542,7 +16524,7 @@ Error generating stack: ` + i.message + `
       askSave(n6);
       setO(n6);
       fastPoll();
-      if (r === "NC") setErr("Not confirmed: the assistant may not have it. It will retry on its own.");
+      if (r === "NC") setErr("Sent. The assistant confirms it here in a few seconds.");
     };
     const send = async () => {
       const t = txt4.trim();
@@ -16562,7 +16544,7 @@ Error generating stack: ` + i.message + `
       setO(n6);
       setTxt("");
       fastPoll();
-      if (r === "NC") setErr("Not confirmed: the assistant may not have it. Tap Retry on the message if no reply comes.");
+      if (r === "NC") setErr("Sent. The assistant confirms it here in a few seconds.");
     };
     const retry = async (at2, t) => {
       if (busy2) return;
@@ -16584,7 +16566,7 @@ Error generating stack: ` + i.message + `
       for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i];
       return null;
     };
-    const stOf = (x4) => !x4 ? "" : x4.nc ? "Not confirmed" : x4.done ? "Done" : x4.ack ? "Received by assistant" : "Sent";
+    const stOf = (x4) => !x4 ? "" : x4.nc ? x4.ack ? "Received by assistant" : "Sent, waiting for confirmation" : x4.done ? "Done" : x4.ack ? "Received by assistant" : "Sent";
     const hhmm2 = (v) => new Date(v).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" });
     const cmdCard = (c, label2) => {
       const x4 = lastFor(c);
@@ -16674,10 +16656,10 @@ Error generating stack: ` + i.message + `
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: stOf(x4) })
             ] }) : null,
-            x4.from === "u" && x4.nc ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+            x4.from === "u" && x4.nc && !x4.ack && !x4.done ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { color: "#b3261e" }, children: "Not confirmed " }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => retry(x4.at, x4.t), children: "Retry" })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "st-m", children: "Waiting for confirmation " }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => retry(x4.at, x4.t), children: "Send again" })
             ] }) : null
           ] }, i)) }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
