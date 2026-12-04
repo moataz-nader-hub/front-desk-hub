@@ -16560,7 +16560,7 @@ Error generating stack: ` + i.message + `
     if (!a.length) return "- Upsells: 0";
     const tot = a.reduce((n6, x4) => n6 + (+x4.amt || 0), 0);
     const unv = a.filter((x4) => x4.amt === null).length;
-    const by = UP_HOW.map((h) => [h, a.filter((x4) => x4.how === h).length]).filter((x4) => x4[1] > 0).map((x4) => x4[1] + " " + String(x4[0]).toLowerCase()).join(", ");
+    const by = UP_HOW.map((h) => [h, a.filter((x4) => x4.how.split(" + ").includes(h)).length]).filter((x4) => x4[1] > 0).map((x4) => x4[1] + " " + String(x4[0]).toLowerCase()).join(", ");
     return "- Upsells: " + a.length + " sold, AED " + tot + " (" + by + ")" + (unv ? ", " + unv + " amounts not verified" : "");
   }
   var USK = "hub.upsugg.v1";
@@ -16584,18 +16584,20 @@ Error generating stack: ` + i.message + `
   function upsApply(j6) {
     try {
       if (!j6 || j6.d !== dubaiDay(Date.now()) || !Array.isArray(j6.rows)) return;
-      const ups = upLoad();
-      const have = new Set(ups.map((x4) => x4.id));
+      let ups = upLoad();
       j6.rows.slice(0, 40).forEach((r) => {
         const room = String(r && r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4);
         if (!/^\d{4}$/.test(room) || isPM(room)) return;
         const item = String(r.item || "").replace(/[<>]/g, "").slice(0, 60);
-        const how = UP_HOW.includes(r.how) ? r.how : "Fixed charge";
-        const id2 = "au|" + j6.d + "|" + room + "|" + item + "|" + how;
-        if (!item || have.has(id2)) return;
-        have.add(id2);
+        const hows = String(r.how || "").split("+").map((x4) => x4.trim()).filter((x4) => UP_HOW.includes(x4));
+        const how = hows.length ? hows.join(" + ") : "Fixed charge";
+        const id2 = "au|" + j6.d + "|" + room;
+        if (!item) return;
+        const old = ups.find((x4) => x4.id === id2);
         const a = typeof r.amt === "number" && r.amt >= 0 ? Math.round(r.amt) : null;
-        ups.unshift({ id: id2, day: j6.d, room, item, amt: a, how, note: a === null ? "added by assistant, amount not verified" : "added by assistant" });
+        ups = ups.filter((x4) => !(x4.day === j6.d && x4.room === room && x4.id.startsWith("au|") && x4.id !== id2));
+        const row = { id: id2, day: j6.d, room, item, amt: a !== null ? a : old ? old.amt : null, how, note: String(r.note || "upsell by assistant detection, amount not verified").replace(/[<>]/g, "").slice(0, 120) };
+        ups = old ? ups.map((x4) => x4.id === id2 ? row : x4) : [row, ...ups];
       });
       upSave(ups);
       window.dispatchEvent(new Event("hub-page"));
@@ -16621,15 +16623,18 @@ Error generating stack: ` + i.message + `
     });
     if (n6) {
       const ups = upLoad();
-      const uid = new Set(ups.map((x4) => x4.id));
       const day3 = dubaiDay(Date.now());
       cur.forEach((x4) => {
         if (x4.st === "new" && x4.mine && x4.at > Date.now() - 5e3) {
           const label2 = (SG_KIND[x4.kind] || x4.kind) + (x4.item ? ": " + x4.item : "") + (x4.kind === "extension" && (x4.nf || x4.nt) ? " (nights " + (x4.nf || "?") + " to " + (x4.nt || "?") + ")" : "");
-          const id2 = "as|" + x4.id;
-          if (!uid.has(id2)) {
-            uid.add(id2);
-            ups.unshift({ id: id2, day: day3, room: x4.room, item: label2.slice(0, 60), amt: null, how: SG_HOW[x4.kind] || "Fixed charge", note: "added by assistant, amount not verified. " + (x4.user || "-") + (x4.mine ? " (you)" : "") });
+          const id2 = "as|" + day3 + "|" + x4.room;
+          const ix2 = ups.findIndex((y) => y.id === id2);
+          const hw2 = SG_HOW[x4.kind] || "Fixed charge";
+          if (ix2 < 0) ups.unshift({ id: id2, day: day3, room: x4.room, item: label2.slice(0, 60), amt: null, how: hw2, note: "upsell by assistant detection, amount not verified" });
+          else {
+            const y = ups[ix2];
+            if (!y.item.includes(label2)) y.item = (y.item + "; " + label2).slice(0, 60);
+            if (!y.how.split(" + ").includes(hw2)) y.how = y.how + " + " + hw2;
           }
           x4.st = "auto";
         }
