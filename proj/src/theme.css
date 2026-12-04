@@ -452,7 +452,7 @@ body[data-look="modern"] .hub-drop .file-button *,body[data-look="modern"] .hub-
 body[data-look="modern"] .hub-drop-ico{background:#eef2f8!important}body[data-look="modern"] .hub-drop-ico svg{stroke:#3478C8!important}
 body[data-look="modern"] .hub-ticker{border-style:solid!important;background:#14243A!important}body[data-look="modern"] .hub-ticker *{color:#fff!important}
 body[data-look="modern"] .d-act button,body[data-look="modern"] .d-row button,body[data-look="modern"] .d-sec button.d-mk{background:#3478C8;color:#fff}
-body[data-look="modern"] .d-chips i{background:#fff4e5!important;color:#8a5200!important}body[data-look="modern"] .d-chips i.sp{background:#e7f0fb;color:#1f4f8f}body[data-look="modern"] .d-chips i.via{background:#eef2f8;color:#3c4d66}
+body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{background:#fff4e5!important;color:#8a5200!important}body[data-look="modern"] .d-chips i.sp{background:#e7f0fb;color:#1f4f8f}body[data-look="modern"] .d-chips i.via{background:#eef2f8;color:#3c4d66}
 body[data-look="modern"] .hub-drop button,body[data-look="modern"] .hub-drop .file-button{background:#3478C8!important;color:#fff!important}
 body[data-look="modern"] .hub-drop button.file-button *,body[data-look="modern"] .hub-drop [class*=button]{color:#fff!important}
 @media(min-width:900px){body[data-look="modern"] .shg-x{display:flex!important}}
