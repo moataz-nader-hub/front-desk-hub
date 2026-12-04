@@ -7396,3 +7396,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   .hub-chip { gap: 8px; padding: 9px; font-size: 12px; line-height: 17px; }
   .hub-chip b { flex-basis: 22px; width: 22px; height: 22px; line-height: 22px; }
 }
+
+.hub-pick[aria-disabled="true"] { opacity: .58; cursor: wait; }
+.hub-pick[aria-disabled="true"] input { cursor: wait; }
+.hub-drop[aria-busy="true"] { cursor: progress; }
