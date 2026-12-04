@@ -263,9 +263,10 @@ function todoGroups(): TGroup[] {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const g: TGroup[] = [];
   const inh = L('inhouse'), arr = L('arrivals'), dep = L('departures');
   if (inh.length) {
-    const noMem = inh.filter((r) => r.room && !String(r.membership || '').trim());
-    const normal = noMem.filter((r) => !/^9/.test(rn0(r.room)));
-    if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) g.push({ id: 'enroll', title: 'Enroll candidates (in house, no membership)', hint: 'Normal rooms only, the 9xxx block is left out. Tick a room once done.', items: normal.map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: '' })) });
+    const isId = (r: any) => /^(id|accor customer id( card)?)$/i.test(String(r.membership || '').trim());
+    const noMem = inh.filter((r) => r.room && (!String(r.membership || '').trim() || isId(r)));
+    const normal = noMem.filter((r) => !/^9/.test(rn0(r.room))).sort((x, y) => Number(isId(x)) - Number(isId(y)));
+    if (lists.inhouse && inh.some((r) => String(r.membership || '').trim())) g.push({ id: 'enroll', title: 'Enroll candidates (in house, no membership)', hint: 'Normal rooms only, the 9xxx block is left out. Rooms marked ID card only show just the Accor ID in the grid, open the reservation and check ALL for an A1-A5 tier. Tick a room once done.', items: normal.map((r) => ({ key: 'en' + rn0(r.room), room: String(r.room || ''), note: isId(r) ? 'ID card only, check ALL' : '' })) });
   }
   const c = chatData.cur;
   if (c && Array.isArray(c.requests)) {
@@ -300,7 +301,7 @@ export function listsForSync() {
   const out: any = {};
   ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
     const L = lists[lt]; if (!L || L.remote) return; const rows: any[] = (L.baseRows || L.rows || []).filter((r: any) => !isPM(r.room));
-    out[lt] = { at: L.at || 0, total: L.rawTotal || L.total || rows.length, rows: rows.slice(0, 700).map((r: any) => { const f = flagsOf(r); const sp = [f.early ? 'early check-in' : '', f.late ? 'late check-out' : '', f.noShow ? 'no-show' : '', r.specials || r.specialRequests ? 'special request' : ''].filter(Boolean).join('; '); return { c: String(r.conf || '').replace(/\D/g, '').slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === 'number' || typeof r.nights === 'string' ? sstr(r.nights, 4) : '', m: String(r.membership || '').trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || 'VIP' : '', sp, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 }; }) };
+    out[lt] = { at: L.at || 0, total: L.rawTotal || L.total || rows.length, rows: rows.slice(0, 700).map((r: any) => { const f = flagsOf(r); const sp = [f.early ? 'early check-in' : '', f.late ? 'late check-out' : '', f.noShow ? 'no-show' : '', r.specials || r.specialRequests ? 'special request' : ''].filter(Boolean).join('; '); return { c: String(r.conf || '').replace(/\D/g, '').slice(0, 20), r: sstr(r.room, 8), rs: sstr(r.roomStatus, 20), b: sstr(r.balance, 20), bn: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, rt: sstr(r.rate, 20), e: sstr(r.etd, 8), a: Number(r.adults) || 0, h: Number(r.children) || 0, n: typeof r.nights === 'number' || typeof r.nights === 'string' ? sstr(r.nights, 4) : '', m: /^(id|accor customer id( card)?)$/i.test(String(r.membership || '').trim()) ? 2 : String(r.membership || '').trim() ? 1 : 0, v: f.vip ? sstr(r.vip, 12) || 'VIP' : '', sp, ci: r.checkedIn === true || r.ciBy ? 1 : 0, st: sstr(r.status, 30), ar: sstr(r.arrival, 20), dp: sstr(r.departure, 20), rtp: sstr(r.roomType, 12), ol: r.overLimit === true ? 1 : 0 }; }) };
   });
   return out;
 }
@@ -312,7 +313,7 @@ export function mergeListFacts(lv: any, chat: any, dash: any, en: any): number {
     if (lv && typeof lv === 'object') ['arrivals', 'departures', 'inhouse'].forEach((lt) => {
       const R = lv[lt]; if (!R || !Array.isArray(R.rows) || !R.rows.length) return; const ra = Number(R.at) || 0; const loc = lists[lt];
       if (loc && (loc.remote ? (loc.rat || 0) >= ra : (loc.at || 0) >= ra)) return;
-      const rows = R.rows.slice(0, 700).filter((x: any) => x && typeof x === 'object' && !isPM(x.r)).map((x: any) => ({ conf: sstr(x.c, 20), key: '', rateIcon: false, name: '', room: sstr(x.r, 8), roomStatus: sstr(x.rs, 20), adults: Number(x.a) || 0, children: Number(x.h) || 0, balance: sstr(x.b, 20), balanceNum: typeof x.bn === 'number' ? x.bn : undefined, rate: sstr(x.rt, 20), etd: sstr(x.e, 8), nights: x.n === '' || x.n == null ? undefined : sstr(x.n, 4), membership: x.m ? 'member' : '', vip: sstr(x.v, 12), specials: sstr(x.sp, 80), checkedIn: x.ci ? true : undefined, status: sstr(x.st, 30), arrival: sstr(x.ar, 20), departure: sstr(x.dp, 20), roomType: sstr(x.rtp, 12), overLimit: x.ol ? true : undefined, company: '', source: '' }));
+      const rows = R.rows.slice(0, 700).filter((x: any) => x && typeof x === 'object' && !isPM(x.r)).map((x: any) => ({ conf: sstr(x.c, 20), key: '', rateIcon: false, name: '', room: sstr(x.r, 8), roomStatus: sstr(x.rs, 20), adults: Number(x.a) || 0, children: Number(x.h) || 0, balance: sstr(x.b, 20), balanceNum: typeof x.bn === 'number' ? x.bn : undefined, rate: sstr(x.rt, 20), etd: sstr(x.e, 8), nights: x.n === '' || x.n == null ? undefined : sstr(x.n, 4), membership: x.m === 2 ? 'ID' : x.m ? 'member' : '', vip: sstr(x.v, 12), specials: sstr(x.sp, 80), checkedIn: x.ci ? true : undefined, status: sstr(x.st, 30), arrival: sstr(x.ar, 20), departure: sstr(x.dp, 20), roomType: sstr(x.rtp, 12), overLimit: x.ol ? true : undefined, company: '', source: '' }));
       if (!rows.length) return; const total = Number(R.total) || rows.length;
       pendingList = { refresh: true, rates: null, listType: lt, todayGuess: '', rows, rowsRead: rows.length, totalResults: total, read: { n: rows.length, m: total, complete: rows.length >= total } };
       window.dispatchEvent(new Event('hub-reslist-refresh'));
