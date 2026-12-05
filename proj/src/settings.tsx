@@ -3,7 +3,7 @@ import { DeviceSync } from './sync2';
 import React, { useEffect, useState } from 'react';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
-import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay } from './opera';
+import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay, askRevoke } from './opera';
 import { clearReports } from './reports';
 
 const VERSION = '2.0.0';
@@ -69,6 +69,10 @@ export function SettingsPane() {
     <section className="st-card"><h3>Data</h3>
       <div className="st-btns"><button onClick={exportData}>Export backup</button><label className="st-file">Import backup<input type="file" accept="application/json" onChange={(e) => e.target.files && e.target.files[0] && importData(e.target.files[0])} /></label></div>
       <p className="st-m">Your data syncs to your own private cloud space when signed in. Only your account can read it.</p>
+    </section>
+    <section className="st-card"><h3>Assistant link</h3>
+      <p className="st-m">This device links to the assistant by itself. There is no key to type or see. If this device is lost or someone else should no longer use it, reset the link here: this device is revoked at the relay and pairs again fresh on next use.</p>
+      <div className="st-btns"><button className="warn" onClick={async () => { await askRevoke(); say('Link reset. This device pairs again by itself when needed.'); }}>Reset link / revoke this device</button></div>
     </section>
     <section className="st-card"><h3>Phone relay (advanced)</h3>
       <p className="st-m">Paste the relay key to sync reports, jobs and upsells with your other devices. Stays on this device only.</p>

@@ -16434,10 +16434,51 @@ Error generating stack: ` + i.message + `
     } catch (e6) {
     }
   }
+  function askKey(o) {
+    const x4 = o || askLoad();
+    return x4.code || x4.dev || "";
+  }
+  function randDev() {
+    try {
+      const a = new Uint8Array(18);
+      crypto.getRandomValues(a);
+      return "d" + Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join("");
+    } catch (e6) {
+      return "d" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+  }
+  async function ensureKey() {
+    let o = askLoad();
+    if (o.code) return o.code;
+    if (!o.dev) {
+      o.dev = randDev();
+      askSave(o);
+    }
+    if (!o.paired || Date.now() - o.paired > 864e5) {
+      try {
+        await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body: JSON.stringify({ a: "pair", code: o.dev, id: Math.random().toString(36).slice(2, 10), text: "#pair" }) });
+        o = askLoad();
+        o.paired = Date.now();
+        askSave(o);
+      } catch (e6) {
+      }
+    }
+    return askLoad().dev || "";
+  }
+  async function askRevoke() {
+    const k3 = askKey();
+    if (k3) {
+      try {
+        await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body: JSON.stringify({ a: "revoke", code: k3, id: Math.random().toString(36).slice(2, 10), text: "#revoke" }) });
+      } catch (e6) {
+      }
+    }
+    clearAsk();
+  }
   async function askPost(t) {
-    const o = askLoad();
-    if (!o.code) return "Open Ask assistant once and enter the access code first.";
-    const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
+    const code = await ensureKey();
+    if (!code) return "No connection. Try again.";
+    const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
     let ok = false, err = "", nc2 = false;
     try {
       await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
@@ -16491,10 +16532,10 @@ Error generating stack: ` + i.message + `
   }
   var askBusy = false;
   async function relayCmd(cmd, label2) {
-    const o = askLoad();
-    if (!o.code) return "Open Ask assistant once and enter the access code first.";
+    const code = await ensureKey();
+    if (!code) return "No connection. Try again.";
     const id2 = Math.random().toString(36).slice(2, 10);
-    const body = JSON.stringify({ code: o.code, id: id2, text: ("#cmd " + cmd + " " + id2).slice(0, 800) });
+    const body = JSON.stringify({ code, id: id2, text: ("#cmd " + cmd + " " + id2).slice(0, 800) });
     try {
       await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
       const n6 = askLoad();
@@ -16506,11 +16547,16 @@ Error generating stack: ` + i.message + `
     }
   }
   async function askPoll() {
-    const cur = askLoad();
-    if (!cur.code || askBusy) return;
+    let cur = askLoad();
+    if (!cur.code && !cur.dev) {
+      await ensureKey();
+      cur = askLoad();
+    }
+    const key2 = askKey(cur);
+    if (!key2 || askBusy) return;
     askBusy = true;
     try {
-      const r = await fetch(ASK_URL + "?a=replies&code=" + encodeURIComponent(cur.code));
+      const r = await fetch(ASK_URL + "?a=replies&code=" + encodeURIComponent(key2));
       const j6 = await r.json();
       if (j6 && Array.isArray(j6.replies)) {
         j6.replies.forEach((x4) => {
@@ -16589,16 +16635,11 @@ Error generating stack: ` + i.message + `
   function AskView({ go: go2 }) {
     const [o, setO] = (0, import_react6.useState)(askLoad());
     const [txt4, setTxt] = (0, import_react6.useState)("");
-    const [code, setCode] = (0, import_react6.useState)("");
     const [busy2, setBusy] = (0, import_react6.useState)(false);
     const [err, setErr] = (0, import_react6.useState)("");
     const [room, setRoom] = (0, import_react6.useState)("");
     const [ups, setUps] = (0, import_react6.useState)("");
     const [showChat, setShowChat] = (0, import_react6.useState)(false);
-    const upd = (n6) => {
-      askSave(n6);
-      setO(n6);
-    };
     const poll = async () => {
       await askPoll();
       setO(askLoad());
@@ -16616,7 +16657,9 @@ Error generating stack: ` + i.message + `
       }, 5e3);
     };
     const post2 = async (text, id2) => {
-      const body = JSON.stringify({ code: o.code, id: id2, text: text.slice(0, 800) });
+      const k3 = await ensureKey();
+      if (!k3) return "No connection. Try again.";
+      const body = JSON.stringify({ code: k3, id: id2, text: text.slice(0, 800) });
       try {
         await fetch(ASK_URL, { method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body });
         return "NC";
@@ -16700,14 +16743,7 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Ask assistant" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Tap a command. The answer appears on the same card." }),
-      !o.code ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Access code" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Enter the code the assistant gave you. You only do this once on each device." }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: code, onChange: (e6) => setCode(e6.target.value.trim()), placeholder: "Access code", autoCapitalize: "off", autoCorrect: "off" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: () => {
-          if (code.length >= 6) upd({ ...o, code, since: Date.now() });
-        }, children: "Save code" }) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Never type guest names, emails, phone numbers or passwords." }),
           " Room numbers only. Commands go to the assistant through Google and stay on this device for 3 days."
@@ -16757,9 +16793,11 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => setShowChat(!showChat), children: showChat ? "Hide messages" : "Type a message instead" }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => {
-            clearAsk();
-            setO(askLoad());
-          }, children: "Clear messages and code" })
+            const n6 = askLoad();
+            n6.m = [];
+            askSave(n6);
+            setO(n6);
+          }, children: "Clear messages" })
         ] }),
         showChat ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-card", children: !o.m.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No messages yet." }) : o.m.slice(-30).map((x4, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", style: { textAlign: x4.from === "u" ? "right" : "left" }, children: [
@@ -16784,42 +16822,6 @@ Error generating stack: ` + i.message + `
           ] })
         ] }) : null
       ] })
-    ] });
-  }
-  function EnrollRequest({ rooms }) {
-    const [step, setStep] = (0, import_react6.useState)(0);
-    const [msg, setMsg] = (0, import_react6.useState)("");
-    const [busy2, setBusy] = (0, import_react6.useState)(false);
-    const go1 = async () => {
-      setBusy(true);
-      const rm4 = rooms.map((r) => String(r).replace(/\D/g, "").padStart(4, "0")).join(", ");
-      const e6 = await askPost("ENROLL REQUEST (" + rooms.length + " rooms, real email, no membership): " + rm4 + ". Confirmed by the user: these guests asked to join.");
-      setBusy(false);
-      if (e6) setMsg(e6);
-      else {
-        setMsg("Request sent for " + rooms.length + " rooms. The assistant will answer in Ask assistant.");
-        setStep(0);
-      }
-    };
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { margin: "8px 0" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { fontSize: 34, fontWeight: 800, color: "#13203a", lineHeight: 1.1 }, children: rooms.length }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-m", style: { marginBottom: 8 }, children: "rooms with a real email and no membership" }),
-      step === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: !rooms.length, onClick: () => {
-        setMsg("");
-        setStep(1);
-      }, children: "Request enrollment" }) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "op-warn", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { style: { margin: "0 0 6px" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "Confirm." }),
-          " By pressing Yes you confirm that these ",
-          rooms.length,
-          " guests asked to join the loyalty program. Only room numbers are sent to the assistant. Nothing is written in OPERA from the Hub."
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2, onClick: go1, children: busy2 ? "Sending" : "Yes, they asked to join" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: busy2, onClick: () => setStep(0), children: "Cancel" })
-        ] })
-      ] }),
-      msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
     ] });
   }
   var SNK = "hub.shift.notes.v1";
@@ -17407,16 +17409,16 @@ Error generating stack: ` + i.message + `
       }, 4e3);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
-        "Enroll (",
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Enrollment" }),
+      rooms.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { fontSize: 34, fontWeight: 800, lineHeight: 1.1 }, children: [
         rooms.length,
         " room",
         rooms.length === 1 ? "" : "s",
-        ")"
-      ] }),
+        " need enrollment"
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
         rooms.length ? "Rooms: " + rooms.join(", ") + ". " : "",
-        "One tap enrolls these rooms through the extension. Counts only come back here."
+        "One tap enrolls these rooms through the extension. Counts only come back here. No guest names are used."
       ] }),
       st4 && st4.state === "running" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
         "Enrolling: ",
@@ -17436,20 +17438,7 @@ Error generating stack: ` + i.message + `
         "."
       ] }) : null,
       st4 && st4.state === "stopped" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: st4.reason || "Stopped." }) : null,
-      rooms.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-ko", onClick: () => run2(rooms), disabled: !!st4 && (st4.state === "running" || st4.state === "requested"), children: [
-          "Enroll (",
-          rooms.length,
-          " room",
-          rooms.length === 1 ? "" : "s",
-          ")"
-        ] }),
-        rooms.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { onClick: () => run2(rooms.slice(0, 1)), disabled: !!st4 && (st4.state === "running" || st4.state === "requested"), children: [
-          "Test with room ",
-          rooms[0],
-          " only"
-        ] }) : null
-      ] }) : null
+      rooms.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: () => run2(rooms), disabled: !!st4 && (st4.state === "running" || st4.state === "requested"), children: "Do enrollment" }) }) : null
     ] });
   }
   function FeedCard({ kind }) {
@@ -17543,6 +17532,7 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: kind === "start" ? "Start of the shift" : "End of the shift" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "Built from what the Hub has read. Counts and room numbers only, no guest names." }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(FeedCard, { kind }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollButton, {}),
       !shiftData().has ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "op-warn", children: "No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("pre", { style: { whiteSpace: "pre-wrap", margin: 0, fontFamily: "inherit", color: "#13203a", direction: kind === "start" ? "rtl" : "ltr", textAlign: kind === "start" ? "right" : "left" }, children: text }),
@@ -17614,7 +17604,6 @@ Error generating stack: ` + i.message + `
             x4.info ? x4.items.length : n6
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: x4.hint }),
-          x4.id === "enroll" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollRequest, { rooms: x4.items.filter((i) => i.et === "real" && !done.has(i.key)).map((i) => i.room) }) : null,
           x4.items.map((i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "d-todo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: done.has(i.key), onChange: () => tick2(i.key) }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: i.room ? "Room " + i.room : "No room" }),
@@ -18939,6 +18928,7 @@ Error generating stack: ` + i.message + `
         l.read.complete === false ? " \xB7 partial read. Open the other pages of the list in OPERA; each page is added automatically." : ""
       ] }) : null,
       lt3 === "arrivals" && l.sig ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: ciFoot(l) }) : null,
+      lt3 === "arrivals" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollButton, {}) : null,
       l.movedNote ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: l.movedNote }) : null,
       l.mergeNote ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: l.mergeNote }) : null,
       extLine(lt3) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-ext", children: [
@@ -41806,6 +41796,14 @@ This typically indicates that your device does not have a healthy Internet conne
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-m", children: "Your data syncs to your own private cloud space when signed in. Only your account can read it." })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "st-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: "Assistant link" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-m", children: "This device links to the assistant by itself. There is no key to type or see. If this device is lost or someone else should no longer use it, reset the link here: this device is revoked at the relay and pairs again fresh on next use." }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "warn", onClick: async () => {
+          await askRevoke();
+          say("Link reset. This device pairs again by itself when needed.");
+        }, children: "Reset link / revoke this device" }) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "st-card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: "Phone relay (advanced)" }),

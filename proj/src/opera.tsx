@@ -361,7 +361,21 @@ const ASKK = 'hub.ask.v1', ASK_URL = 'https://script.google.com/macros/s/AKfycby
 function askLoad(): any { try { const o = JSON.parse(localStorage.getItem(ASKK) || 'null'); if (o && Array.isArray(o.m)) { o.m = o.m.filter((x: any) => Date.now() - x.at < 3 * 864e5); return o; } } catch (e) { } return { code: '', since: 0, m: [], seen: 0 }; }
 function askSave(o: any) { try { localStorage.setItem(ASKK, JSON.stringify(o)); } catch (e) { } }
 export function clearAsk() { try { localStorage.removeItem(ASKK); } catch (e) { } }
-export async function askPost(t: string): Promise<string> { const o = askLoad(); if (!o.code) return 'Open Ask assistant once and enter the access code first.'; const body = JSON.stringify({ code: o.code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
+function askKey(o?: any): string { const x = o || askLoad(); return x.code || x.dev || ''; }
+function randDev(): string { try { const a = new Uint8Array(18); crypto.getRandomValues(a); return 'd' + Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); } }
+// Pairing is automatic: this device makes its own random key once and registers it with the relay in the
+// background. Nothing to type, nothing to see. Settings can revoke this device; it then pairs fresh.
+async function ensureKey(): Promise<string> {
+  let o = askLoad(); if (o.code) return o.code;
+  if (!o.dev) { o.dev = randDev(); askSave(o); }
+  if (!o.paired || Date.now() - o.paired > 864e5) {
+    try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ a: 'pair', code: o.dev, id: Math.random().toString(36).slice(2, 10), text: '#pair' }) }); o = askLoad(); o.paired = Date.now(); askSave(o); } catch (e) { }
+  }
+  return askLoad().dev || '';
+}
+// Revoke this device's key at the relay, then forget it locally. The device pairs fresh on next use.
+export async function askRevoke(): Promise<void> { const k = askKey(); if (k) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ a: 'revoke', code: k, id: Math.random().toString(36).slice(2, 10), text: '#revoke' }) }); } catch (e) { } } clearAsk(); }
+export async function askPost(t: string): Promise<string> { const code = await ensureKey(); if (!code) return 'No connection. Try again.'; const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
   try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { err = 'No connection.'; }
   if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), nc: nc || undefined }); askSave(n); } return ok ? (nc ? 'Sent. The assistant confirms it here in a few seconds.' : '') : err; }
 export function openView(k: string) { lastKind = k; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
@@ -372,16 +386,16 @@ function emtLoad(): { day: string; map: { [room: string]: string } } { try { con
 function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
 async function relayCmd(cmd: string, label: string): Promise<string> {
-  const o = askLoad(); if (!o.code) return 'Open Ask assistant once and enter the access code first.';
+  const code = await ensureKey(); if (!code) return 'No connection. Try again.';
   const id = Math.random().toString(36).slice(2, 10);
-  const body = JSON.stringify({ code: o.code, id, text: ('#cmd ' + cmd + ' ' + id).slice(0, 800) });
+  const body = JSON.stringify({ code, id, text: ('#cmd ' + cmd + ' ' + id).slice(0, 800) });
   try {
     await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body });
     const n = askLoad(); n.m.push({ from: 'u', t: label, at: Date.now(), id, cmd, nc: 1 }); askSave(n); return '';
   } catch (e) { return 'No connection. Try again.'; }
 }
 
-async function askPoll() { const cur = askLoad(); if (!cur.code || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(cur.code)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
+async function askPoll() { let cur = askLoad(); if (!cur.code && !cur.dev) { await ensureKey(); cur = askLoad(); } const key = askKey(cur); if (!key || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(key)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
 if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
 // Quick commands: one-tap buttons that send a structured order to the assistant
 // over the Ask relay (#cmd <id> <msgId> [args]). Status lives on the button card:
@@ -396,15 +410,15 @@ const ASK_CMDS: [string, string][] = [
   ['changes.check', 'Check Changes Log'],
 ];
 function AskView({ go }: { go: (k: string) => void }) {
-  const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [o, setO] = useState(askLoad()); const [txt, setTxt] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [room, setRoom] = useState(''); const [ups, setUps] = useState(''); const [showChat, setShowChat] = useState(false);
-  const upd = (n: any) => { askSave(n); setO(n); };
   const poll = async () => { await askPoll(); setO(askLoad()); };
   useEffect(() => { poll(); const t = setInterval(poll, 15000); return () => clearInterval(t); }, []);
   const fastPoll = () => { let k = 0; const t = setInterval(() => { poll(); if (++k >= 36) clearInterval(t); }, 5000); };
   // Returns '' when confirmed, 'NC' when sent but not confirmed, or an error text.
   const post = async (text: string, id: string): Promise<string> => {
-    const body = JSON.stringify({ code: o.code, id, text: text.slice(0, 800) });
+    const k = await ensureKey(); if (!k) return 'No connection. Try again.';
+    const body = JSON.stringify({ code: k, id, text: text.slice(0, 800) });
     try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); return 'NC'; } catch (e2) { return 'No connection. Try again.'; }
   };
   const sendCmd = async (cmd: string, arg: string, label: string) => {
@@ -429,8 +443,7 @@ function AskView({ go }: { go: (k: string) => void }) {
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">Ask assistant</h1>
     <p className="d-sub">Tap a command. The answer appears on the same card.</p>
-    {!o.code ? <div className="d-card"><h3>Access code</h3><p className="st-m">Enter the code the assistant gave you. You only do this once on each device.</p><input className="op-in" value={code} onChange={(e) => setCode(e.target.value.trim())} placeholder="Access code" autoCapitalize="off" autoCorrect="off" /><div className="st-btns"><button onClick={() => { if (code.length >= 6) upd({ ...o, code, since: Date.now() }); }}>Save code</button></div></div>
-      : <div>
+    <div>
         <div className="d-card"><p className="st-m"><b>Never type guest names, emails, phone numbers or passwords.</b> Room numbers only. Commands go to the assistant through Google and stay on this device for 3 days.</p></div>
         {ASK_CMDS.map(([c, label]) => cmdCard(c, label))}
         <div className="ask-cmd">
@@ -444,27 +457,16 @@ function AskView({ go }: { go: (k: string) => void }) {
           {(() => { const x = lastFor('upsell.add'); return x ? <><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span>{x.done && x.result ? <p className="ask-res">{x.result}</p> : null}</> : null; })()}
         </div>
         {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
-        <div className="st-btns"><button className="d-ko" onClick={() => setShowChat(!showChat)}>{showChat ? 'Hide messages' : 'Type a message instead'}</button><button className="d-ko" onClick={() => { clearAsk(); setO(askLoad()); }}>Clear messages and code</button></div>
+        <div className="st-btns"><button className="d-ko" onClick={() => setShowChat(!showChat)}>{showChat ? 'Hide messages' : 'Type a message instead'}</button><button className="d-ko" onClick={() => { const n = askLoad(); n.m = []; askSave(n); setO(n); }}>Clear messages</button></div>
         {showChat ? <div>
           <div className="d-card">{!o.m.length ? <p className="st-m">No messages yet.</p> : o.m.slice(-30).map((x: any, i: number) => <p key={i} className="st-m" style={{ textAlign: x.from === 'u' ? 'right' : 'left' }}><b>{x.from === 'u' ? 'You' : 'Assistant'}</b> · {hhmm(x.at)}<br />{x.t}{x.from === 'u' && x.cmd ? <><br /><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)}</span></> : null}{x.from === 'u' && x.nc && !x.ack && !x.done ? <><br /><span className="st-m">Waiting for confirmation </span><button className="d-ko" onClick={() => retry(x.at, x.t)}>Send again</button></> : null}</p>)}</div>
           <div className="d-card"><textarea className="op-in" rows={3} maxLength={800} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type your message (room numbers only)" style={{ width: '100%' }} />
             <div className="st-btns"><button disabled={busy || !txt.trim()} onClick={send}>{busy ? 'Sending' : 'Send'}</button></div></div>
         </div> : null}
-      </div>}
+      </div>
   </section>;
 }
 
-function EnrollRequest({ rooms }: { rooms: string[] }) {
-  const [step, setStep] = useState(0); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
-  const go1 = async () => { setBusy(true); const rm = rooms.map((r) => String(r).replace(/\D/g, '').padStart(4, '0')).join(', '); const e = await askPost('ENROLL REQUEST (' + rooms.length + ' rooms, real email, no membership): ' + rm + '. Confirmed by the user: these guests asked to join.'); setBusy(false); if (e) setMsg(e); else { setMsg('Request sent for ' + rooms.length + ' rooms. The assistant will answer in Ask assistant.'); setStep(0); } };
-  return <div style={{ margin: '8px 0' }}>
-    <div style={{ fontSize: 34, fontWeight: 800, color: '#13203a', lineHeight: 1.1 }}>{rooms.length}</div>
-    <div className="st-m" style={{ marginBottom: 8 }}>rooms with a real email and no membership</div>
-    {step === 0 ? <div className="st-btns"><button disabled={!rooms.length} onClick={() => { setMsg(''); setStep(1); }}>Request enrollment</button></div>
-      : <div className="op-warn"><p style={{ margin: '0 0 6px' }}><b>Confirm.</b> By pressing Yes you confirm that these {rooms.length} guests asked to join the loyalty program. Only room numbers are sent to the assistant. Nothing is written in OPERA from the Hub.</p><div className="st-btns"><button disabled={busy} onClick={go1}>{busy ? 'Sending' : 'Yes, they asked to join'}</button><button disabled={busy} onClick={() => setStep(0)}>Cancel</button></div></div>}
-    {msg ? <p className="st-m">{msg}</p> : null}
-  </div>;
-}
 // Start / End of shift. Counts and room numbers only, built from what the Hub already holds. Missing OPERA values are asked from the assistant through the Ask channel.
 const SNK = 'hub.shift.notes.v1';
 function shiftNotes(): string { try { const o = JSON.parse(localStorage.getItem(SNK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return String(o.t || ''); } catch (e) { } return ''; }
@@ -637,14 +639,15 @@ function EnrollButton() {
   const rooms = enrollRoomsList(); const st = erLoad();
   if (!rooms.length && !(st && (st.state === 'running' || st.state === 'requested'))) return null;
   const run = (rs: string[]) => { erApply({ state: 'requested', of: rs.length }); try { window.postMessage({ source: 'front-desk-hub', type: 'hub-enroll-run', rooms: rs }, location.origin); } catch (e) { } setTimeout(() => { const o = erLoad(); if (o && o.state === 'requested') erApply({ ...o, state: 'no-bridge' }); }, 4000); };
-  return <div className="d-card"><h3>Enroll ({rooms.length} room{rooms.length === 1 ? '' : 's'})</h3>
-    <p className="st-m">{rooms.length ? 'Rooms: ' + rooms.join(', ') + '. ' : ''}One tap enrolls these rooms through the extension. Counts only come back here.</p>
+  return <div className="d-card"><h3>Enrollment</h3>
+    {rooms.length ? <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.1 }}>{rooms.length} room{rooms.length === 1 ? '' : 's'} need enrollment</div> : null}
+    <p className="st-m">{rooms.length ? 'Rooms: ' + rooms.join(', ') + '. ' : ''}One tap enrolls these rooms through the extension. Counts only come back here. No guest names are used.</p>
     {st && st.state === 'running' ? <p className="st-m">Enrolling: {st.done || 0} of {st.of || rooms.length}</p> : null}
     {st && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
     {st && st.state === 'no-bridge' ? <p className="op-warn">The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.</p> : null}
     {st && st.state === 'finished' ? <p className="st-m"><b>{st.enrolled || 0} enrolled</b>{st.failed ? ', ' + st.failed + ' failed' : ''}{st.skipped ? ', ' + st.skipped + ' skipped' : ''}.</p> : null}
     {st && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
-    {rooms.length ? <div className="st-btns"><button className="d-ko" onClick={() => run(rooms)} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Enroll ({rooms.length} room{rooms.length === 1 ? '' : 's'})</button>{rooms.length > 1 ? <button onClick={() => run(rooms.slice(0, 1))} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Test with room {rooms[0]} only</button> : null}</div> : null}
+    {rooms.length ? <div className="st-btns"><button onClick={() => run(rooms)} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Do enrollment</button></div> : null}
   </div>;
 }
 function FeedCard({ kind }: { kind: string }) {
@@ -683,6 +686,7 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
     <h1 className="d-h1">{kind === 'start' ? 'Start of the shift' : 'End of the shift'}</h1>
     <p className="d-sub">Built from what the Hub has read. Counts and room numbers only, no guest names.</p>
     <FeedCard kind={kind} />
+    <EnrollButton />
     {!shiftData().has ? <p className="op-warn">No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first.</p> : null}
     <div className="d-card"><pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'inherit', color: '#13203a', direction: kind === 'start' ? 'rtl' : 'ltr', textAlign: kind === 'start' ? 'right' : 'left' }}>{text}</pre>
       <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button onClick={ask}>Get missing OPERA values from the assistant</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
@@ -700,7 +704,7 @@ function TodoView({ go }: { go: (k: string) => void }) {
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Upsell sheet ({upToday().length} today)</button></div>
     <EnrollButton />
     {ENROLL_ON && (() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
-    {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.id === 'enroll' ? <EnrollRequest rooms={x.items.filter((i) => i.et === 'real' && !done.has(i.key)).map((i) => i.room)} /> : null}{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
+    {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
 
@@ -1188,6 +1192,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
     {l.read && l.read.m ? <p className="st-m">{l.read.n} of {l.read.m} read{l.read.complete === false ? ' · partial read. Open the other pages of the list in OPERA; each page is added automatically.' : ''}</p> : null}
     {lt === 'arrivals' && l.sig ? <p className="st-m">{ciFoot(l)}</p> : null}
+    {lt === 'arrivals' ? <EnrollButton /> : null}
     {l.movedNote ? <p className="st-m">{l.movedNote}</p> : null}
     {l.mergeNote ? <p className="st-m">{l.mergeNote}</p> : null}
     {extLine(lt) ? <div className="d-ext">{extLine(lt)}<button type="button" className="op-more" onClick={() => { try { navigator.clipboard.writeText(diagText(lt)); } catch (x) {} }}>Copy diagnostics</button>{extMore(lt) ? <details><summary>More</summary>{extMore(lt)}</details> : null}</div> : null}
