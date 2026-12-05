@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useState } from 'react';
-import { lists, guestMem } from './opera';
+import { lists, guestMem, askPost } from './opera';
 // Check-in events captured by the extension (click on Check in in OPERA). On this device only (localStorage, 3 days, cleared by "Clear saved names").
 // Key = confirmation + date. confirmed:true replaces confirmed:false, never the other way round.
 const EK = 'hub.cievents.v1'; const EDAYS = 3;
@@ -39,9 +39,10 @@ export function CheckedInToday() {
       <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || purposeFallback(e) || 'not read')].filter(Boolean).join(' · ')}</small>
       {open && e.det.length ? <small>{e.det.map((d) => d[0] + ': ' + d[1]).join(' · ')}</small> : null}</div></div>)}
     {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house, any staff</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list, not necessarily yours'].filter(Boolean).join(' · ')}</small></div></div>)}
+    {ev.length ? <div className="st-btns"><button type="button" className="d-ko" onClick={async () => { const rs = [...new Set(ev.map((e: any) => e.room).filter((r: any) => /^\d{3,4}$/.test(String(r)) && !/^9\d{3}$/.test(String(r).padStart(4, '0'))))].map((r: any) => String(r).padStart(4, '0')).sort(); if (!rs.length) return; const m = await askPost('My check-ins today, rooms only (' + rs.length + '): ' + rs.join(' ')); try { alert(m || 'Sent.'); } catch (e) { } }}>Send my check-in rooms to the assistant</button></div> : null}
     {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}
   </div>;
 }
 // Device sync: room facts only. det (reservation details) never leaves the device.
-export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: r.key, confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
-export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const o = evStore.rows[r.key]; if (o && (o.confirmed || !r.confirmed)) return; evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
+export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: 'r' + r.room + '|' + String(r.at || '').slice(0, 10), confirmed: r.confirmed, conf: '', room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10); const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x: any) => x.room === rr && String(x.at).slice(0, 10) === dy) : null) as any; if (o) { if (!o.confirmed && r.confirmed) { o.confirmed = true; c++; } return; } evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }

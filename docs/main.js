@@ -15013,17 +15013,33 @@ Error generating stack: ` + i.message + `
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: [x4.name, x4.conf && "conf " + x4.conf, "from In House list, not necessarily yours"].filter(Boolean).join(" \xB7 ") })
       ] }) }, "f" + i)),
+      ev.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "d-ko", onClick: async () => {
+        const rs2 = [...new Set(ev.map((e6) => e6.room).filter((r) => /^\d{3,4}$/.test(String(r)) && !/^9\d{3}$/.test(String(r).padStart(4, "0"))))].map((r) => String(r).padStart(4, "0")).sort();
+        if (!rs2.length) return;
+        const m = await askPost("My check-ins today, rooms only (" + rs2.length + "): " + rs2.join(" "));
+        try {
+          alert(m || "Sent.");
+        } catch (e6) {
+        }
+      }, children: "Send my check-in rooms to the assistant" }) }) : null,
       ev.some((e6) => e6.det.length) || fb2.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "op-x", onClick: () => setOpen(!open2), children: open2 ? "Show less" : "Show details" }) : null
     ] });
   }
-  var ciForSync = () => Object.values(evStore.rows).map((r) => ({ key: r.key, confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+  var ciForSync = () => Object.values(evStore.rows).map((r) => ({ key: "r" + r.room + "|" + String(r.at || "").slice(0, 10), confirmed: r.confirmed, conf: "", room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
   function mergeCi(rows) {
     let c = 0;
     const now = Date.now();
     (rows || []).slice(0, 300).forEach((r) => {
       if (!r || typeof r.key !== "string" || now - (r.got || 0) > EDAYS * 864e5) return;
-      const o = evStore.rows[r.key];
-      if (o && (o.confirmed || !r.confirmed)) return;
+      const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10);
+      const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x4) => x4.room === rr && String(x4.at).slice(0, 10) === dy) : null);
+      if (o) {
+        if (!o.confirmed && r.confirmed) {
+          o.confirmed = true;
+          c++;
+        }
+        return;
+      }
       evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now };
       c++;
     });
