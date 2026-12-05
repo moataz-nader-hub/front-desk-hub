@@ -886,3 +886,8 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .al-bd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef6a62;color:#fff;font-size:11px;font-weight:800;font-style:normal;margin-left:6px}
 .shg-bar button{position:relative}
 .st-btns button.clr-arm{background:#ef6a62!important;border-color:#ef6a62!important;color:#fff!important}
+.pbar{height:6px;border-radius:3px;background:var(--pbar-bg,#22305299);overflow:hidden;margin:8px 0 2px}
+.pbar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#e8c66a,#d4a017);transition:width .9s ease}
+.pbar>i.indet{width:42%!important;animation:pbslide 1.15s ease-in-out infinite}
+@keyframes pbslide{0%{margin-left:-42%}100%{margin-left:100%}}
+.pbar-t{font-size:12px;opacity:.75;margin-top:3px}

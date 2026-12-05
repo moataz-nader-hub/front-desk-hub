@@ -8247,3 +8247,38 @@ body[data-look=modern] .d-chips i.via {
   border-color: #ef6a62 !important;
   color: #fff !important;
 }
+.pbar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pbar-bg,#22305299);
+  overflow: hidden;
+  margin: 8px 0 2px;
+}
+.pbar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background:
+    linear-gradient(
+      90deg,
+      #e8c66a,
+      #d4a017);
+  transition: width .9s ease;
+}
+.pbar > i.indet {
+  width: 42% !important;
+  animation: pbslide 1.15s ease-in-out infinite;
+}
+@keyframes pbslide {
+  0% {
+    margin-left: -42%;
+  }
+  100% {
+    margin-left: 100%;
+  }
+}
+.pbar-t {
+  font-size: 12px;
+  opacity: .75;
+  margin-top: 3px;
+}

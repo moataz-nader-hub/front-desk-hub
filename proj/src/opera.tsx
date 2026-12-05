@@ -375,7 +375,9 @@ async function ensureKey(): Promise<string> {
 }
 // Revoke this device's key at the relay, then forget it locally. The device pairs fresh on next use.
 export async function askRevoke(): Promise<void> { const k = askKey(); if (k) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ a: 'revoke', code: k, id: Math.random().toString(36).slice(2, 10), text: '#revoke' }) }); } catch (e) { } } clearAsk(); }
-export async function askPost(t: string): Promise<string> { const code = await ensureKey(); if (!code) return 'No connection. Try again.'; const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
+export async function askPost(t: string): Promise<string> {
+  if (askLoad().m.some((x: any) => x.from === 'u' && x.t === t && Date.now() - x.at < 60000)) return 'Already sent a moment ago. The answer shows below when it arrives.';
+  const code = await ensureKey(); if (!code) return 'No connection. Try again.'; const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
   try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { err = 'No connection.'; }
   if (ok) { const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), nc: nc || undefined }); askSave(n); } return ok ? (nc ? 'Sent. The assistant confirms it here in a few seconds.' : '') : err; }
 export function openView(k: string) { lastKind = k; nav(0); setTimeout(() => window.dispatchEvent(new Event('hub-page')), 60); }
@@ -386,6 +388,7 @@ function emtLoad(): { day: string; map: { [room: string]: string } } { try { con
 function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
 async function relayCmd(cmd: string, label: string): Promise<string> {
+  if (askLoad().m.some((x: any) => x.cmd === cmd && Date.now() - x.at < 60000)) return '';
   const code = await ensureKey(); if (!code) return 'No connection. Try again.';
   const id = Math.random().toString(36).slice(2, 10);
   const body = JSON.stringify({ code, id, text: ('#cmd ' + cmd + ' ' + id).slice(0, 800) });
@@ -431,12 +434,15 @@ function AskView({ go }: { go: (k: string) => void }) {
     if (r === 'NC') setErr('Sent. The assistant confirms it here in a few seconds.');
   };
   const send = async () => { const t = txt.trim(); if (!t || busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); setBusy(false); if (r && r !== 'NC') { setErr(r); return; } const n = askLoad(); n.m.push({ from: 'u', t, at: Date.now(), id, nc: r === 'NC' || undefined }); askSave(n); setO(n); setTxt(''); fastPoll(); if (r === 'NC') setErr('Sent. The assistant confirms it here in a few seconds.'); };
-  const retry = async (at: number, t: string) => { if (busy) return; setBusy(true); setErr(''); const id = Math.random().toString(36).slice(2, 10); const r = await post(t, id); if (r && r !== 'NC') setErr(r); else { const n = askLoad(); n.m = n.m.map((x: any) => (x.at === at ? { ...x, nc: r === 'NC' || undefined } : x)); askSave(n); setO(n); fastPoll(); } setBusy(false); };
+  const retry = async (at: number, t: string) => { if (busy) return; setBusy(true); setErr(''); const orig = askLoad().m.find((y: any) => y.at === at); const id = orig && orig.id ? orig.id : Math.random().toString(36).slice(2, 10); const r = await post(t, id); if (r && r !== 'NC') setErr(r); else { const n = askLoad(); n.m = n.m.map((x: any) => (x.at === at ? { ...x, nc: r === 'NC' || undefined } : x)); askSave(n); setO(n); fastPoll(); } setBusy(false); };
   const lastFor = (c: string) => { for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i]; return null; };
+  const flying = (c: string) => { const x = lastFor(c); return !!(x && !x.done && Date.now() - x.at < 3 * 60000); };
+  const cmdBar = (c: string) => { const x = lastFor(c); if (!x || x.done || Date.now() - x.at >= 3 * 60000) return null; return <div><div className="pbar"><i style={{ width: x.ack ? '66%' : '30%' }}></i></div><div className="pbar-t">{x.ack ? 'Assistant is working on it' : 'Sent to the assistant'}</div></div>; };
   const stOf = (x: any) => (!x ? '' : x.nc ? (x.ack ? 'Received by assistant' : 'Sent, waiting for confirmation') : x.done ? 'Done' : x.ack ? 'Received by assistant' : 'Sent');
   const hhmm = (v: any) => new Date(v).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' });
   const cmdCard = (c: string, label: string) => { const x = lastFor(c); return <div key={c} className="ask-cmd">
-    <button type="button" className="ask-btn" disabled={busy} onClick={() => sendCmd(c, '', label)}>{label}</button>
+    <button type="button" className="ask-btn" disabled={busy || flying(c)} onClick={() => sendCmd(c, '', label)}>{label}</button>
+    {cmdBar(c)}
     {x ? <span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span> : null}
     {x && x.done && x.result ? <p className="ask-res">{x.result}</p> : null}
   </div>; };
@@ -448,12 +454,14 @@ function AskView({ go }: { go: (k: string) => void }) {
         {ASK_CMDS.map(([c, label]) => cmdCard(c, label))}
         <div className="ask-cmd">
           <div className="ask-row"><input className="op-in" value={room} onChange={(e) => setRoom(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} placeholder="Room number" inputMode="numeric" aria-label="Room number" />
-            <button type="button" className="ask-btn" disabled={busy || !/^\d{3,4}$/.test(room.trim())} onClick={() => { sendCmd('room.check', room.trim().padStart(4, '0'), 'Check room ' + room.trim()); setRoom(''); }}>Check room</button></div>
+            <button type="button" className="ask-btn" disabled={busy || flying('room.check') || !/^\d{3,4}$/.test(room.trim())} onClick={() => { sendCmd('room.check', room.trim().padStart(4, '0'), 'Check room ' + room.trim()); setRoom(''); }}>Check room</button></div>
+          {cmdBar('room.check')}
           {(() => { const x = lastFor('room.check'); return x ? <><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span>{x.done && x.result ? <p className="ask-res">{x.result}</p> : null}</> : null; })()}
         </div>
         <div className="ask-cmd">
           <div className="ask-row"><input className="op-in" value={ups} onChange={(e) => setUps(e.target.value)} placeholder="Room and item, e.g. 0512 late check-out 100" aria-label="Upsell" />
-            <button type="button" className="ask-btn" disabled={busy || ups.trim().length < 5} onClick={() => { sendCmd('upsell.add', ups.trim(), 'Add upsell: ' + ups.trim()); setUps(''); }}>Add upsell</button></div>
+            <button type="button" className="ask-btn" disabled={busy || flying('upsell.add') || ups.trim().length < 5} onClick={() => { sendCmd('upsell.add', ups.trim(), 'Add upsell: ' + ups.trim()); setUps(''); }}>Add upsell</button></div>
+          {cmdBar('upsell.add')}
           {(() => { const x = lastFor('upsell.add'); return x ? <><span className={'ask-st' + (x.done ? ' done' : x.ack ? ' ack' : x.nc ? ' nc' : '')}>{stOf(x)} · {hhmm(x.at)}</span>{x.done && x.result ? <p className="ask-res">{x.result}</p> : null}</> : null; })()}
         </div>
         {err ? <p className="st-m" style={{ color: '#b3261e' }}>{err}</p> : null}
@@ -662,10 +670,19 @@ function FeedCard({ kind }: { kind: string }) {
     const t = setInterval(() => { askPoll().then(() => bump((x) => x + 1)); if (++n >= 30) clearInterval(t); }, 20000);
     return () => clearInterval(t);
   }, [mine, st && st.state, st && st.at, relayDone]);
+  const running = !!(mine && st && st.state !== 'finished' && st.state !== 'stopped' && st.state !== 'no-bridge' && st.state !== 'bridge' && !relayDone);
+  useEffect(() => { if (!running) return; const t = setInterval(() => bump((x) => x + 1), 1000); return () => clearInterval(t); }, [running]);
+  const bar = ((): any => {
+    if (relayDone) return { pct: 100, txt: 'Done - cards updated' };
+    if (!mine || !st) return null;
+    const el = (Date.now() - st.at) / 1000;
+    if (st.state === 'requested' || st.state === 'starting') return { ind: true, txt: 'Asking the extension…' };
+    if (st.state === 'running') return { pct: st.of ? Math.max(8, Math.min(95, Math.round(100 * (st.step || 0) / st.of))) : 50, txt: 'Reading OPERA: ' + (st.name || '') + (st.step ? ' (' + st.step + ' of ' + st.of + ')' : '') };
+    if (st.state === 'sent-relay') { if (el < 15) return { pct: 8 + el, txt: 'Sent to the assistant' }; if (el < 120) return { pct: 22 + (el - 15) * 0.55, txt: 'Assistant is reading OPERA' }; return { pct: Math.min(93, 80 + (el - 120) * 0.1), txt: 'Building the summary' }; }
+    return null;
+  })();
   return <div className="d-card"><h3>Feed the Hub from OPERA</h3>
-    {mine && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
-    {mine && st.state === 'starting' ? <p className="st-m">Starting…</p> : null}
-    {mine && st.state === 'running' ? <p className="st-m">Fetching from OPERA: {st.name || ''}{st.step ? ' (' + st.step + ' of ' + st.of + ')' : ''}</p> : null}
+    {bar ? <div><div className="pbar"><i className={bar.ind ? 'indet' : ''} style={bar.ind ? undefined : { width: bar.pct + '%' }}></i></div><div className="pbar-t">{bar.txt}</div></div> : null}
     {mine && st.state === 'finished' ? <p className="st-m">Updated {new Date(st.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}{st.done && st.done.length ? ' · ' + st.done.join(', ') : ''}. Cards that got nothing keep their "no data yet" state.</p> : null}
     {mine && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
     {mine && st.state === 'no-bridge' ? <p className="op-warn">{st.msg ? st.msg + ' (No extension on this device either.)' : 'The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.'}</p> : null}
@@ -680,7 +697,8 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); const t = setInterval(f, 20000); return () => { window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
   const text = shiftText(kind, notes); const lastReply = [...askLoad().m].reverse().find((x: any) => x.from === 'a');
   const saveN = (t: string) => { setNotes(t); try { localStorage.setItem(SNK, JSON.stringify({ day: dubaiDay(Date.now()), t: t.slice(0, 1000) })); daySnapPut(dubaiDay(Date.now()), { notes: t.slice(0, 1000) }); } catch (e) { } };
-  const ask = async () => { const e = await askPost('SHIFT ' + (kind === 'start' ? 'START' : 'END') + ' REQUEST: please send the OPERA values the Hub does not have (check-in review (#review: my check-ins today, rooms with registration form not filled, passport/nationality not updated, VCC not charged, Agoda fee missing), room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.'); setMsg(e || 'Request sent. The reply shows below when it arrives.'); };
+  const [askBusy, setAskBusy] = useState(false);
+  const ask = async () => { if (askBusy) return; setAskBusy(true); const e = await askPost('SHIFT ' + (kind === 'start' ? 'START' : 'END') + ' REQUEST: please send the OPERA values the Hub does not have (check-in review (#review: my check-ins today, rooms with registration form not filled, passport/nationality not updated, VCC not charged, Agoda fee missing), room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.'); setMsg(e || 'Request sent. The reply shows below when it arrives.'); setAskBusy(false); };
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) { setMsg('Copy failed. Select the text and copy it.'); } };
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">{kind === 'start' ? 'Start of the shift' : 'End of the shift'}</h1>
@@ -689,7 +707,7 @@ function ShiftView({ go, kind }: { go: (k: string) => void; kind: string }) {
     <EnrollButton />
     {!shiftData().has ? <p className="op-warn">No OPERA data yet. Send Arrivals, Departures, In House or the dashboard from the extension first.</p> : null}
     <div className="d-card"><pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontFamily: 'inherit', color: '#13203a', direction: kind === 'start' ? 'rtl' : 'ltr', textAlign: kind === 'start' ? 'right' : 'left' }}>{text}</pre>
-      <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button onClick={ask}>Get missing OPERA values from the assistant</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
+      <div className="st-btns"><button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button><button disabled={askBusy} onClick={ask}>{askBusy ? 'Sending…' : 'Get missing OPERA values from the assistant'}</button></div>{msg ? <p className="st-m">{msg}</p> : null}</div>
     {kind === 'end' ? <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Open the upsell sheet ({upToday().length} today)</button></div> : null}
     {kind === 'end' ? <CheckinReview /> : null}
     {kind === 'end' ? <div className="d-card"><h3>Handover notes</h3><p className="st-m">No guest names. Added to the handover above. Kept on this device for today.</p><textarea className="op-in" rows={3} maxLength={1000} style={{ width: '100%' }} value={notes} onChange={(e) => saveN(e.target.value)} placeholder="Notes for the next shift (room numbers only)" /></div> : null}

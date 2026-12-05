@@ -16476,6 +16476,7 @@ Error generating stack: ` + i.message + `
     clearAsk();
   }
   async function askPost(t) {
+    if (askLoad().m.some((x4) => x4.from === "u" && x4.t === t && Date.now() - x4.at < 6e4)) return "Already sent a moment ago. The answer shows below when it arrives.";
     const code = await ensureKey();
     if (!code) return "No connection. Try again.";
     const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) });
@@ -16532,6 +16533,7 @@ Error generating stack: ` + i.message + `
   }
   var askBusy = false;
   async function relayCmd(cmd, label2) {
+    if (askLoad().m.some((x4) => x4.cmd === cmd && Date.now() - x4.at < 6e4)) return "";
     const code = await ensureKey();
     if (!code) return "No connection. Try again.";
     const id2 = Math.random().toString(36).slice(2, 10);
@@ -16709,7 +16711,8 @@ Error generating stack: ` + i.message + `
       if (busy2) return;
       setBusy(true);
       setErr("");
-      const id2 = Math.random().toString(36).slice(2, 10);
+      const orig = askLoad().m.find((y) => y.at === at2);
+      const id2 = orig && orig.id ? orig.id : Math.random().toString(36).slice(2, 10);
       const r = await post2(t, id2);
       if (r && r !== "NC") setErr(r);
       else {
@@ -16725,12 +16728,25 @@ Error generating stack: ` + i.message + `
       for (let i = o.m.length - 1; i >= 0; i--) if (o.m[i].cmd === c) return o.m[i];
       return null;
     };
+    const flying = (c) => {
+      const x4 = lastFor(c);
+      return !!(x4 && !x4.done && Date.now() - x4.at < 3 * 6e4);
+    };
+    const cmdBar = (c) => {
+      const x4 = lastFor(c);
+      if (!x4 || x4.done || Date.now() - x4.at >= 3 * 6e4) return null;
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "pbar", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { style: { width: x4.ack ? "66%" : "30%" } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "pbar-t", children: x4.ack ? "Assistant is working on it" : "Sent to the assistant" })
+      ] });
+    };
     const stOf = (x4) => !x4 ? "" : x4.nc ? x4.ack ? "Received by assistant" : "Sent, waiting for confirmation" : x4.done ? "Done" : x4.ack ? "Received by assistant" : "Sent";
     const hhmm2 = (v) => new Date(v).toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" });
     const cmdCard = (c, label2) => {
       const x4 = lastFor(c);
       return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2, onClick: () => sendCmd(c, "", label2), children: label2 }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || flying(c), onClick: () => sendCmd(c, "", label2), children: label2 }),
+        cmdBar(c),
         x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "ask-st" + (x4.done ? " done" : x4.ack ? " ack" : x4.nc ? " nc" : ""), children: [
           stOf(x4),
           " \xB7 ",
@@ -16752,11 +16768,12 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: room, onChange: (e6) => setRoom(e6.target.value.replace(/[^0-9]/g, "").slice(0, 4)), placeholder: "Room number", inputMode: "numeric", "aria-label": "Room number" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || !/^\d{3,4}$/.test(room.trim()), onClick: () => {
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || flying("room.check") || !/^\d{3,4}$/.test(room.trim()), onClick: () => {
               sendCmd("room.check", room.trim().padStart(4, "0"), "Check room " + room.trim());
               setRoom("");
             }, children: "Check room" })
           ] }),
+          cmdBar("room.check"),
           (() => {
             const x4 = lastFor("room.check");
             return x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
@@ -16772,11 +16789,12 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-cmd", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ask-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "op-in", value: ups, onChange: (e6) => setUps(e6.target.value), placeholder: "Room and item, e.g. 0512 late check-out 100", "aria-label": "Upsell" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || ups.trim().length < 5, onClick: () => {
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ask-btn", disabled: busy2 || flying("upsell.add") || ups.trim().length < 5, onClick: () => {
               sendCmd("upsell.add", ups.trim(), "Add upsell: " + ups.trim());
               setUps("");
             }, children: "Add upsell" })
           ] }),
+          cmdBar("upsell.add"),
           (() => {
             const x4 = lastFor("upsell.add");
             return x4 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
@@ -17461,14 +17479,30 @@ Error generating stack: ` + i.message + `
       }, 2e4);
       return () => clearInterval(t);
     }, [mine, st4 && st4.state, st4 && st4.at, relayDone]);
+    const running = !!(mine && st4 && st4.state !== "finished" && st4.state !== "stopped" && st4.state !== "no-bridge" && st4.state !== "bridge" && !relayDone);
+    (0, import_react6.useEffect)(() => {
+      if (!running) return;
+      const t = setInterval(() => bump((x4) => x4 + 1), 1e3);
+      return () => clearInterval(t);
+    }, [running]);
+    const bar = (() => {
+      if (relayDone) return { pct: 100, txt: "Done - cards updated" };
+      if (!mine || !st4) return null;
+      const el = (Date.now() - st4.at) / 1e3;
+      if (st4.state === "requested" || st4.state === "starting") return { ind: true, txt: "Asking the extension\u2026" };
+      if (st4.state === "running") return { pct: st4.of ? Math.max(8, Math.min(95, Math.round(100 * (st4.step || 0) / st4.of))) : 50, txt: "Reading OPERA: " + (st4.name || "") + (st4.step ? " (" + st4.step + " of " + st4.of + ")" : "") };
+      if (st4.state === "sent-relay") {
+        if (el < 15) return { pct: 8 + el, txt: "Sent to the assistant" };
+        if (el < 120) return { pct: 22 + (el - 15) * 0.55, txt: "Assistant is reading OPERA" };
+        return { pct: Math.min(93, 80 + (el - 120) * 0.1), txt: "Building the summary" };
+      }
+      return null;
+    })();
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: "Feed the Hub from OPERA" }),
-      mine && st4.state === "requested" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Asking the extension\u2026" }) : null,
-      mine && st4.state === "starting" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Starting\u2026" }) : null,
-      mine && st4.state === "running" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
-        "Fetching from OPERA: ",
-        st4.name || "",
-        st4.step ? " (" + st4.step + " of " + st4.of + ")" : ""
+      bar ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "pbar", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", { className: bar.ind ? "indet" : "", style: bar.ind ? void 0 : { width: bar.pct + "%" } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "pbar-t", children: bar.txt })
       ] }) : null,
       mine && st4.state === "finished" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "st-m", children: [
         "Updated ",
@@ -17514,9 +17548,13 @@ Error generating stack: ` + i.message + `
       } catch (e6) {
       }
     };
+    const [askBusy2, setAskBusy] = (0, import_react6.useState)(false);
     const ask = async () => {
+      if (askBusy2) return;
+      setAskBusy(true);
       const e6 = await askPost("SHIFT " + (kind === "start" ? "START" : "END") + " REQUEST: please send the OPERA values the Hub does not have (check-in review (#review: my check-ins today, rooms with registration form not filled, passport/nationality not updated, VCC not charged, Agoda fee missing), room status totals, occupancy, VIP in house, departures, queue and average wait, room revenue). Counts and room numbers only.");
       setMsg(e6 || "Request sent. The reply shows below when it arrives.");
+      setAskBusy(false);
     };
     const copy = async () => {
       try {
@@ -17538,7 +17576,7 @@ Error generating stack: ` + i.message + `
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("pre", { style: { whiteSpace: "pre-wrap", margin: 0, fontFamily: "inherit", color: "#13203a", direction: kind === "start" ? "rtl" : "ltr", textAlign: kind === "start" ? "right" : "left" }, children: text }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: copy, children: copied ? "Copied" : "Copy" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { onClick: ask, children: "Get missing OPERA values from the assistant" })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { disabled: askBusy2, onClick: ask, children: askBusy2 ? "Sending\u2026" : "Get missing OPERA values from the assistant" })
         ] }),
         msg ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: msg }) : null
       ] }),
@@ -104451,9 +104489,10 @@ ${S}
     const occCard = num7(s6.occRooms) !== null ? num7(s6.occRooms) : ik.n || num7(s6.inhRooms);
     const availReady = s6.vacTot != null ? (s6.vacIns || 0) + (s6.vacCln || 0) : null;
     const notReady = s6.vacTot != null ? (s6.vacDty || 0) + (s6.vacPick || 0) : s6.haveSt ? s6.dty : null;
-    const arrCardN = arrT.length || num7(s6.arrTot);
+    const arrTotD = num7(s6.arrTot) != null ? num7(s6.arrTot) : s6.arrArrived != null || s6.arrExp != null ? (s6.arrArrived || 0) + (s6.arrExp || 0) : null;
+    const arrCardN = arrT.length || arrTotD;
     const depCardN = depT.length || (s6.depExp != null || s6.depOut != null ? (s6.depExp || 0) + (s6.depOut || 0) : null);
-    const ofN = (done, tot, label2) => done == null ? null : tot != null && done <= tot ? done + " of " + tot + " " + label2 : done + " " + label2;
+    const ofN = (done, tot, label2) => done == null ? null : tot != null && done <= tot ? done + " of " + tot + " " + label2 : done + " " + label2 + " today";
     const topCards = [
       { t: "Arrivals today", n: arrCardN, b: s6.arrArrived != null ? ofN(s6.arrArrived, arrCardN, "checked in") : checkedIn ? ofN(checkedIn, arrCardN, "checked in") : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
       { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },

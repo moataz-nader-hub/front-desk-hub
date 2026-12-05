@@ -186,9 +186,12 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const occCard = num(s.occRooms) !== null ? num(s.occRooms) : (ik.n || num(s.inhRooms));
   const availReady = s.vacTot != null ? (s.vacIns || 0) + (s.vacCln || 0) : null;
   const notReady = s.vacTot != null ? (s.vacDty || 0) + (s.vacPick || 0) : (s.haveSt ? s.dty : null);
-  const arrCardN = arrT.length || num(s.arrTot);
+  const arrTotD = num(s.arrTot) != null ? num(s.arrTot) : (s.arrArrived != null || s.arrExp != null ? (s.arrArrived || 0) + (s.arrExp || 0) : null);
+  const arrCardN = arrT.length || arrTotD;
   const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
-  const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label);
+  // Chips pair counts from the same source only. When the done-count can legitimately pass the card total
+  // (e.g. today's check-ins include non-today arrivals), it is labelled as a today-wide counter instead.
+  const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label + ' today');
   const topCards = [
     { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? ofN(s.arrArrived, arrCardN, 'checked in') : (checkedIn ? ofN(checkedIn, arrCardN, 'checked in') : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
     { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
