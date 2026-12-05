@@ -781,7 +781,7 @@ function Details({ all }) {
 
 function Shared({ ar, dr }) {
   const sh = useMemo(() => sharedNames(ar.recs, dr.recs), [ar, dr]);
-  const line = (r) => `${r.room || 'no room yet'}${r.lastRoom ? `, last room ${r.lastRoom}` : ''} · ${show(r.arr)} to ${show(r.dep)}${r.conf ? ` · conf ${r.conf}` : ''}${r.company ? ` · ${r.company}` : ''}`;
+  const line = (r) => `${r.room || 'no room yet'}${r.lastRoom ? `, last room ${r.lastRoom}` : ''} · ${show(r.arr)} to ${show(r.dep)}${r.company ? ` · ${r.company}` : ''}`;
   // Same guest leaving and arriving on the same day: a new reservation after a departure, so likely an extension.
   const verdict = (s) => { const hit = s.dep.map((d) => [d, s.arr.find((a) => a.arr === d.dep)]).find((x) => x[1]); if (!hit) return 'Same name, but the dates do not line up (no arrival on the departure day).'; const [d, a] = hit; if (a.conf && d.conf && a.conf === d.conf) return 'Same confirmation number in both lists.'; return `Likely extension: leaves ${show(d.dep)} from room ${d.room || '?'}, new reservation${a.conf ? ' ' + a.conf : ''} arrives the same day${a.room ? ` in room ${a.room}` : ', no room yet'}.`; };
   return <Group label="Same-name guests">
@@ -813,7 +813,7 @@ function Handover({ ar, dr, traces, log, pasted, setPasted }) {
     const l1 = log && log.rows.find((g) => g.room === t.room && g.conf); if (l1) return l1.conf;
     const d1 = dr.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); return d1 ? d1.conf : ''; };
   const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)).map((t) => ({ ...t, conf: confFor(t) })) : [];
-  const traceLine = (t) => `Room ${String(t.room).padStart(4, '0')}${t.conf ? ` · conf ${t.conf}` : ' · conf not found'} · ${t.text}`;
+  const traceLine = (t) => `Room ${String(t.room).padStart(4, '0')} · ${t.text}`;
   const a = ar.recs; const d = dr.recs;
   const unassigned = a.filter((r) => !r.room).length;
   const date = ar.reportDate || dr.reportDate;
@@ -855,7 +855,7 @@ const confOf = (t, ar, dr, log) => { const iso = (d) => `20${d.slice(6, 8)}-${d.
 // Handover news ticker, fixed at the bottom: open traces (room, conf, what is required) and the counts. No guest names.
 function Ticker({ ar, dr, traces, log, go, pasted }) {
   const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
-  const items = [...open.map((t) => `Room ${String(t.room).padStart(4, '0')} · conf ${confOf(t, ar, dr, log) || 'not found'} · ${t.text}`)];
+  const items = [...open.map((t) => `Room ${String(t.room).padStart(4, '0')} · ${t.text}`)];
   parseLines(pasted).forEach((x) => items.push(lineText(x)));
   const cc = canonCounts();
   if (cc.latest) items.push(`OPERA ${cc.latestLab}: ${cc.arr} still to arrive · ${cc.dep} departures pending${cc.depTot != null ? ' of ' + cc.depTot : ''} · ${cc.inh} in house`);

@@ -106149,7 +106149,7 @@ ${S}
   }
   function Shared({ ar: ar2, dr }) {
     const sh = (0, import_react23.useMemo)(() => sharedNames(ar2.recs, dr.recs), [ar2, dr]);
-    const line = (r) => `${r.room || "no room yet"}${r.lastRoom ? `, last room ${r.lastRoom}` : ""} \xB7 ${show(r.arr)} to ${show(r.dep)}${r.conf ? ` \xB7 conf ${r.conf}` : ""}${r.company ? ` \xB7 ${r.company}` : ""}`;
+    const line = (r) => `${r.room || "no room yet"}${r.lastRoom ? `, last room ${r.lastRoom}` : ""} \xB7 ${show(r.arr)} to ${show(r.dep)}${r.company ? ` \xB7 ${r.company}` : ""}`;
     const verdict = (s6) => {
       const hit2 = s6.dep.map((d6) => [d6, s6.arr.find((a6) => a6.arr === d6.dep)]).find((x4) => x4[1]);
       if (!hit2) return "Same name, but the dates do not line up (no arrival on the departure day).";
@@ -106208,7 +106208,7 @@ ${S}
       return d1 ? d1.conf : "";
     };
     const open2 = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)).map((t) => ({ ...t, conf: confFor(t) })) : [];
-    const traceLine = (t) => `Room ${String(t.room).padStart(4, "0")}${t.conf ? ` \xB7 conf ${t.conf}` : " \xB7 conf not found"} \xB7 ${t.text}`;
+    const traceLine = (t) => `Room ${String(t.room).padStart(4, "0")} \xB7 ${t.text}`;
     const a = ar2.recs;
     const d = dr.recs;
     const unassigned = a.filter((r) => !r.room).length;
@@ -106305,19 +106305,9 @@ ${note.trim()}`].filter(Boolean).join("\n");
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "hub-actions", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CopyButton, { text, label: "Copy handover text", variant: "secondary", compact: true }) })
     ] });
   }
-  var confOf = (t, ar2, dr, log) => {
-    const iso3 = (d) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`;
-    const k3 = (x4) => String(x4).replace(/^0+(?=\d)/, "");
-    const a1 = ar2.recs.find((r) => r.room && k3(r.room) === t.room && r.arr === iso3(t.arr) && r.conf);
-    if (a1) return a1.conf;
-    const l1 = log && log.rows.find((g) => g.room === t.room && g.conf);
-    if (l1) return l1.conf;
-    const d1 = dr.recs.find((r) => r.room && k3(r.room) === t.room && r.arr === iso3(t.arr) && r.conf);
-    return d1 ? d1.conf : "";
-  };
   function Ticker({ ar: ar2, dr, traces, log, go: go2, pasted }) {
     const open2 = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
-    const items = [...open2.map((t) => `Room ${String(t.room).padStart(4, "0")} \xB7 conf ${confOf(t, ar2, dr, log) || "not found"} \xB7 ${t.text}`)];
+    const items = [...open2.map((t) => `Room ${String(t.room).padStart(4, "0")} \xB7 ${t.text}`)];
     parseLines(pasted).forEach((x4) => items.push(lineText(x4)));
     const cc2 = canonCounts();
     if (cc2.latest) items.push(`OPERA ${cc2.latestLab}: ${cc2.arr} still to arrive \xB7 ${cc2.dep} departures pending${cc2.depTot != null ? " of " + cc2.depTot : ""} \xB7 ${cc2.inh} in house`);
