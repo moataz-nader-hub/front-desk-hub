@@ -17466,6 +17466,7 @@ Error generating stack: ` + i.message + `
       }
     })();
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actwrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftStateChip, {}),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
           sfAsk("start");
@@ -18167,6 +18168,96 @@ Error generating stack: ` + i.message + `
     window.dispatchEvent(new Event("hub-page"));
     return true;
   }
+  var SSK = "hub.shiftst.v1";
+  function shiftStateLoad() {
+    try {
+      return JSON.parse(localStorage.getItem(SSK) || "null");
+    } catch (e6) {
+    }
+    return null;
+  }
+  function acceptShiftEv(p) {
+    try {
+      if (!p || p.type !== "opera-shift" || p.v !== 1) return false;
+      const ev = String(p.event || "");
+      if (!["start", "resume", "mid", "pause", "end"].includes(ev)) return false;
+      const at2 = Date.parse(String(p.at || ""));
+      if (!isFinite(at2) || Math.abs(Date.now() - at2) > 36 * 36e5) return false;
+      const st4 = String(p.shift && p.shift.state || "");
+      const state = ev === "end" ? "closed" : ev === "pause" ? "paused" : "active";
+      void st4;
+      const sa2 = p.shift && p.shift.startedAt ? Date.parse(String(p.shift.startedAt)) : NaN;
+      const flat = (o6, out) => {
+        if (!o6 || typeof o6 !== "object") return;
+        Object.keys(o6).slice(0, 80).forEach((k3) => {
+          const v = o6[k3];
+          if (!/^[A-Za-z0-9_.]{1,40}$/.test(k3)) return;
+          if (typeof v === "number" && isFinite(v) && v >= 0 && v < 1e5) out[k3] = v;
+        });
+      };
+      const c = p.counts && typeof p.counts === "object" ? p.counts : {};
+      const counts = {};
+      Object.keys(c).slice(0, 12).forEach((k3) => {
+        if (!/^[A-Za-z0-9_.]{1,30}$/.test(k3)) return;
+        if (c[k3] && typeof c[k3] === "object") {
+          counts[k3] = {};
+          flat(c[k3], counts[k3]);
+        }
+      });
+      const prev = shiftStateLoad() || {};
+      const o = { state, event: ev, at: at2, startedAt: isFinite(sa2) ? sa2 : ev === "start" ? at2 : prev.startedAt || 0, counts, seen: Date.now() };
+      if (ev === "end") o.endedAt = at2;
+      else if (ev === "start") o.endedAt = 0;
+      else o.endedAt = prev.endedAt || 0;
+      localStorage.setItem(SSK, JSON.stringify(o));
+      const day3 = dubaiDay(at2);
+      const d = counts.dashboard || {};
+      if (ev === "start" || ev === "end") {
+        const sh = { d: day3 };
+        const nn2 = (v) => typeof v === "number" ? v : void 0;
+        sh.occRooms = nn2(d["occ.rooms"]);
+        sh.persons = nn2(d["occ.persons"]);
+        sh.vip = nn2(d["occ.vip"]);
+        sh.inh = nn2(d["inHouse.rooms"]);
+        Object.keys(sh).forEach((k3) => sh[k3] === void 0 && delete sh[k3]);
+        if (Object.keys(sh).length > 1) shApply(sh);
+        if (ev === "start") ccStart();
+        else {
+          const dd2 = deskDue();
+          ccEnd(dd2.cases.length + dd2.late.length, []);
+        }
+      }
+      daySnapPut(day3, { shst: o });
+      window.dispatchEvent(new Event("hub-page"));
+      window.dispatchEvent(new Event(EVT));
+      return true;
+    } catch (e6) {
+      return false;
+    }
+  }
+  function ShiftStateChip() {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      return () => window.removeEventListener("hub-page", f);
+    }, []);
+    const s6 = shiftStateLoad();
+    const hm3 = (t) => t ? dubaiHM(t) : "";
+    const sameDay = s6 && dubaiDay(s6.startedAt || s6.at) >= dubaiDay(Date.now() - 864e5);
+    const lab3 = !s6 || !sameDay ? "No shift detected" : s6.state === "active" ? "Shift active" : s6.state === "paused" ? "Shift idle (paused)" : "Shift closed";
+    const sub = !s6 || !sameDay ? "Waiting for the extension" : s6.state === "closed" ? "Started " + hm3(s6.startedAt) + " \xB7 ended " + hm3(s6.endedAt || s6.at) : "Started " + hm3(s6.startedAt) + " \xB7 last event " + hm3(s6.at);
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-shst " + (s6 && sameDay ? s6.state : "none"), role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", {}),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: lab3 }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+        sub,
+        " ",
+        "\xB7",
+        " Dubai time"
+      ] })
+    ] });
+  }
   var started = false;
   function startOperaReceiver() {
     if (started) return;
@@ -18184,7 +18275,7 @@ Error generating stack: ` + i.message + `
         const ty = d.payload.type;
         takeClicks(d.payload);
         takeEnroll(d.payload);
-        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : ty === "opera-upsell" ? acceptUpsell(d.payload) : false;
+        const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : ty === "opera-upsell" ? acceptUpsell(d.payload) : ty === "opera-shift" ? acceptShiftEv(d.payload) : false;
         if (good) {
           window.__opGot = true;
           requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -106552,6 +106643,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
     });
     return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Shift control center" }),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(ShiftStateChip, {}),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "cs", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "c", children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("small", { children: "Status" }),

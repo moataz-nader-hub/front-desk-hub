@@ -3,7 +3,7 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk, lists } from './opera';
+import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk, lists, ShiftStateChip } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
@@ -87,6 +87,7 @@ function ShiftPane({ S, upd }) {
   const chkList = (titles, key) => titles.map((t, i) => { const on = cc[key].includes(i); return <div className="row" key={t}><button type="button" className={'chk' + (on ? ' on' : '')} onClick={() => togCc(key, i)}><span className="box">{on ? '✓' : ''}</span><span className="t">{t}</span></button></div>; });
   return <>
     <h2>Shift control center</h2>
+    <ShiftStateChip />
     <div className="cs" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
       <div className="c"><small>Status</small><b style={{ fontSize: 15 }}>{cc.cur ? (cc.cur.end ? 'Ended ' + ccHm(cc.cur.end) : 'Running since ' + ccHm(cc.cur.start)) : 'Not started'}</b></div>
       <div className="c"><small>Carried over</small><b>{running || cc.cur ? carriedN : 0}</b></div>

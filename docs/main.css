@@ -8318,3 +8318,37 @@ body[data-look=modern] .d-chips i.via {
     flex: 1 1 calc(50% - 8px);
   }
 }
+.d-shst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(201, 162, 75, .35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+  color: #e9e4d6;
+  font-size: 12px;
+}
+.d-shst i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7a7f8c;
+}
+.d-shst.active i {
+  background: #3ecf8e;
+}
+.d-shst.paused i {
+  background: #e0a93b;
+}
+.d-shst.closed i {
+  background: #c9a24b;
+}
+.d-shst b {
+  font-size: 13px;
+}
+.d-shst span {
+  opacity: .75;
+}

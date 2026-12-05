@@ -677,7 +677,7 @@ function enrollRoomsList(): string[] {
 function ActionsRow({ go }: { go: (k: string) => void }) {
   const [enr, setEnr] = useState(false);
   const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
-  return <div className="d-actwrap"><div className="d-actions">
+  return <div className="d-actwrap"><ShiftStateChip /><div className="d-actions">
     <button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button>
     <button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button>
     <button className="d-actb t-gold" onClick={() => go('upsell')}>UPSELL SHEET</button>
@@ -949,6 +949,49 @@ function acceptPage(p: any, noList?: boolean): boolean {
   return true;
 }
 
+
+// Shift state from the extension (counts only, no names). Event-driven, no clock times.
+const SSK = 'hub.shiftst.v1';
+export function shiftStateLoad(): any { try { return JSON.parse(localStorage.getItem(SSK) || 'null'); } catch (e) { } return null; }
+function acceptShiftEv(p: any): boolean {
+  try {
+    if (!p || p.type !== 'opera-shift' || p.v !== 1) return false;
+    const ev = String(p.event || ''); if (!['start', 'resume', 'mid', 'pause', 'end'].includes(ev)) return false;
+    const at = Date.parse(String(p.at || '')); if (!isFinite(at) || Math.abs(Date.now() - at) > 36 * 3600000) return false;
+    const st = String((p.shift && p.shift.state) || ''); const state = ev === 'end' ? 'closed' : ev === 'pause' ? 'paused' : 'active';
+    void st;
+    const sa = p.shift && p.shift.startedAt ? Date.parse(String(p.shift.startedAt)) : NaN;
+    const flat = (o: any, out: any) => { if (!o || typeof o !== 'object') return; Object.keys(o).slice(0, 80).forEach((k) => { const v = o[k]; if (!/^[A-Za-z0-9_.]{1,40}$/.test(k)) return; if (typeof v === 'number' && isFinite(v) && v >= 0 && v < 100000) out[k] = v; }); };
+    const c = p.counts && typeof p.counts === 'object' ? p.counts : {};
+    const counts: any = {}; Object.keys(c).slice(0, 12).forEach((k) => { if (!/^[A-Za-z0-9_.]{1,30}$/.test(k)) return; if (c[k] && typeof c[k] === 'object') { counts[k] = {}; flat(c[k], counts[k]); } });
+    const prev = shiftStateLoad() || {};
+    const o: any = { state, event: ev, at, startedAt: isFinite(sa) ? sa : (ev === 'start' ? at : prev.startedAt || 0), counts, seen: Date.now() };
+    if (ev === 'end') o.endedAt = at; else if (ev === 'start') o.endedAt = 0; else o.endedAt = prev.endedAt || 0;
+    localStorage.setItem(SSK, JSON.stringify(o));
+    const day = dubaiDay(at);
+    const d = counts.dashboard || {};
+    if (ev === 'start' || ev === 'end') {
+      const sh: any = { d: day }; const nn = (v: any) => (typeof v === 'number' ? v : undefined);
+      sh.occRooms = nn(d['occ.rooms']); sh.persons = nn(d['occ.persons']); sh.vip = nn(d['occ.vip']); sh.inh = nn(d['inHouse.rooms']);
+      Object.keys(sh).forEach((k) => sh[k] === undefined && delete sh[k]);
+      if (Object.keys(sh).length > 1) shApply(sh);
+      if (ev === 'start') ccStart(); else { const dd = deskDue(); ccEnd(dd.cases.length + dd.late.length, []); }
+    }
+    daySnapPut(day, { shst: o });
+    window.dispatchEvent(new Event('hub-page')); window.dispatchEvent(new Event(EVT));
+    return true;
+  } catch (e) { return false; }
+}
+export function ShiftStateChip() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
+  const s = shiftStateLoad(); const hm = (t: number) => (t ? dubaiHM(t) : '');
+  const sameDay = s && dubaiDay(s.startedAt || s.at) >= dubaiDay(Date.now() - 86400000);
+  const lab = !s || !sameDay ? 'No shift detected' : s.state === 'active' ? 'Shift active' : s.state === 'paused' ? 'Shift idle (paused)' : 'Shift closed';
+  const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 ended ' + hm(s.endedAt || s.at) : 'Started ' + hm(s.startedAt) + ' \u00b7 last event ' + hm(s.at);
+  return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time</span></div>;
+}
+
 let started = false;
 export function startOperaReceiver() {
   if (started) return; started = true;
@@ -964,7 +1007,7 @@ export function startOperaReceiver() {
     }
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type; takeClicks(d.payload); takeEnroll(d.payload);
-      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : false;
+      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : ty === 'opera-shift' ? acceptShiftEv(d.payload) : false;
       if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };
