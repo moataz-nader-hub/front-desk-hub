@@ -16706,6 +16706,26 @@ Error generating stack: ` + i.message + `
       return "No connection. Try again.";
     }
   }
+  var lpParts = {};
+  function lp2(m) {
+    if (!m || typeof m !== "object" || !/^(arrivals|departures|inhouse)$/.test(m.k) || !Array.isArray(m.r) || !(m.n >= 1 && m.n <= 40) || !(m.i >= 0 && m.i < m.n)) return;
+    const id2 = m.k + ":" + m.g;
+    const G10 = lpParts[id2] || (lpParts[id2] = {});
+    G10[m.i] = m;
+    if (Object.keys(G10).length < m.n) return;
+    const rows = [];
+    for (let i = 0; i < m.n; i++) {
+      if (!G10[i]) return;
+      G10[i].r.forEach((x4) => rows.push(x4));
+    }
+    const yr2 = (mm2) => Number(mm2) < 6 && Number(dubaiDay(Date.now()).slice(5, 7)) > 6 ? "2027" : dubaiDay(Date.now()).slice(0, 4);
+    const stDef = m.k === "arrivals" ? "Due In" : m.k === "departures" ? "Due Out" : "In House";
+    const out = rows.filter((x4) => Array.isArray(x4)).map((x4) => {
+      const dd2 = String(x4[2] || "").match(/^(\d\d)-(\d\d)$/);
+      return { r: String(x4[0] == null ? "" : x4[0]).slice(0, 8), c: String(x4[1] || "").replace(/\D/g, "").slice(0, 20), dp: dd2 ? dd2[1] + "/" + dd2[2] + "/" + yr2(dd2[2]) : "", v: x4[3] ? "VIP " + String(x4[3]).replace(/[^\w ]/g, "").slice(0, 6) : "", rtp: String(x4[4] || "").slice(0, 12), a: Number(x4[5]) || 0, h: Number(x4[6]) || 0, n: x4[7] == null ? "" : String(x4[7]).slice(0, 4), st: String(x4[8] || stDef).slice(0, 30), ar: m.k === "arrivals" ? String(m.ar || "").slice(0, 20) : "", ci: 0 };
+    });
+    if (out.length) mergeListFacts({ [m.k]: { at: Number(m.g) || Date.now(), total: Number(m.t) || out.length, rows: out } }, null, null, null);
+  }
   async function askPoll() {
     if (isDemo()) return;
     let cur = askLoad();
@@ -16735,6 +16755,11 @@ Error generating stack: ` + i.message + `
           } else if (t.startsWith("#shift ")) {
             try {
               shApply(JSON.parse(t.slice(7)));
+            } catch (e6) {
+            }
+          } else if (t.startsWith("#lists2 ")) {
+            try {
+              lp2(JSON.parse(t.slice(8)));
             } catch (e6) {
             }
           } else if (t.startsWith("#lists ")) {
@@ -103373,8 +103398,8 @@ ${S}
     const data = [H6, ...all.map((r) => [r.sheet, r.dateText, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.source, r.heard])];
     const uniq = (f) => [...new Set(all.map((r) => r[f]).filter((v) => v && !/@/.test(v)))].sort((a, b) => a.localeCompare(b));
     const lc3 = [...new Set(logs.flatMap((l) => l.lists.countries))];
-    const lp2 = [...new Set(logs.flatMap((l) => l.lists.purposes))];
-    const cols = [lc3.length ? lc3 : uniq("nat"), lp2.length ? lp2 : uniq("purpose"), uniq("source"), uniq("heard")];
+    const lp3 = [...new Set(logs.flatMap((l) => l.lists.purposes))];
+    const cols = [lc3.length ? lc3 : uniq("nat"), lp3.length ? lp3 : uniq("purpose"), uniq("source"), uniq("heard")];
     const n6 = Math.max(...cols.map((c) => c.length), 1);
     const lists2 = [["Nationality", "Purpose of Stay", "Booking Source", "How you hear about us"], ...Array.from({ length: n6 }, (_, i) => cols.map((c) => c[i] || ""))];
     const last = data.length + 200;
