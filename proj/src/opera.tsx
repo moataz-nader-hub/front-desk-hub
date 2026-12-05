@@ -1,6 +1,7 @@
 // OPERA dashboard receiver. Numbers only, kept on this device (localStorage), no network calls, nothing goes to Firestore.
 import { nav, deskDue } from './desk';
 import { ccStart, ccEnd } from './shiftcc';
+import { isDemo, seedDemo, enterDemo } from './demo';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
 
@@ -380,6 +381,7 @@ async function ensureKey(): Promise<string> {
 // Revoke this device's key at the relay, then forget it locally. The device pairs fresh on next use.
 export async function askRevoke(): Promise<void> { const k = askKey(); if (k) { try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ a: 'revoke', code: k, id: Math.random().toString(36).slice(2, 10), text: '#revoke' }) }); } catch (e) { } } clearAsk(); }
 export async function askPost(t: string): Promise<string> {
+  if (isDemo()) return 'Demo mode: nothing is sent.';
   if (askLoad().m.some((x: any) => x.from === 'u' && x.t === t && Date.now() - x.at < 60000)) return 'Already sent a moment ago. The answer shows below when it arrives.';
   const code = await ensureKey(); if (!code) return 'No connection. Try again.'; const body = JSON.stringify({ code, id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 800) }); let ok = false, err = '', nc = false;
   try { await fetch(ASK_URL, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain' }, body }); ok = true; nc = true; } catch (e2) { err = 'No connection.'; }
@@ -392,6 +394,7 @@ function emtLoad(): { day: string; map: { [room: string]: string } } { try { con
 function emtApply(j: any) { try { if (j.d !== dubaiDay(Date.now())) return; const o = emtLoad(); const put = (arr: any, v: string) => (Array.isArray(arr) ? arr : []).forEach((r: any) => { const k = String(r).replace(/\D/g, '').padStart(4, '0').slice(-4); if (/^\d{4}$/.test(k)) o.map[k] = v; }); put(j.r, 'real'); put(j.x, 'relay'); put(j.n, 'none'); put(j.e, 'enrolled'); localStorage.setItem(EMK, JSON.stringify(o)); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 let askBusy = false;
 async function relayCmd(cmd: string, label: string): Promise<string> {
+  if (isDemo()) return 'Demo mode: nothing is sent.';
   if (askLoad().m.some((x: any) => x.cmd === cmd && Date.now() - x.at < 60000)) return '';
   const code = await ensureKey(); if (!code) return 'No connection. Try again.';
   const id = Math.random().toString(36).slice(2, 10);
@@ -402,7 +405,7 @@ async function relayCmd(cmd: string, label: string): Promise<string> {
   } catch (e) { return 'No connection. Try again.'; }
 }
 
-async function askPoll() { let cur = askLoad(); if (!cur.code && !cur.dev) { await ensureKey(); cur = askLoad(); } const key = askKey(cur); if (!key || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(key)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
+async function askPoll() { if (isDemo()) return; let cur = askLoad(); if (!cur.code && !cur.dev) { await ensureKey(); cur = askLoad(); } const key = askKey(cur); if (!key || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(key)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
 if (typeof window !== 'undefined') setInterval(() => { askPoll(); }, 45000);
 // Quick commands: one-tap buttons that send a structured order to the assistant
 // over the Ask relay (#cmd <id> <msgId> [args]). Status lives on the button card:
@@ -1072,7 +1075,7 @@ export function ShiftStateChip() {
   const sameDay = s && dubaiDay(s.startedAt || s.at) >= dubaiDay(Date.now() - 86400000);
   const lab = !s || !sameDay ? 'No shift detected' : s.state === 'active' ? 'Shift active' : s.state === 'paused' ? 'Shift idle, uncertain' : 'Shift closed';
   const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 last known snapshot ' + hm(s.endedAt || s.at) : 'Started ' + hm(s.startedAt) + ' \u00b7 last event ' + hm(s.at);
-  return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time{s && sameDay ? ' \u00b7 Unattributed' : ''}</span><button type="button" className="d-shlink" onClick={() => openView('contract')}>Data contract</button></div>;
+  return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time{s && sameDay ? ' \u00b7 Unattributed' : ''}</span><button type="button" className="d-shlink" onClick={() => openView('contract')}>Data contract</button>{isDemo() ? null : <button type="button" className="d-shlink" style={{ marginLeft: 12 }} onClick={enterDemo}>Try demo</button>}</div>;
 }
 
 let started = false;
@@ -1089,6 +1092,7 @@ export function startOperaReceiver() {
       return;
     }
     if (ok && d.payload && typeof d.payload === 'object') {
+      if (isDemo() && d.payload.__demo !== true) return;
       const ty = d.payload.type;
       // Idempotency: a payload carrying an idm already seen is acked again and not processed twice.
       const idm = typeof d.payload.idm === 'string' && /^[A-Za-z0-9_-]{8,64}$/i.test(d.payload.idm) ? d.payload.idm : '';
@@ -1102,6 +1106,7 @@ export function startOperaReceiver() {
   // Messages caught by the first script before the app started
   const q: any[] = (window as any).__opQ || []; (window as any).__opLive = true; (window as any).__opQ = [];
   q.forEach((m) => handle(m.data, m.origin, m.source, m.t0));
+  seedDemo();
   // Fallback: payload in the URL fragment, already moved out of the address bar by host.js
   try {
     const raw = (window as any).__dHash as string | undefined;

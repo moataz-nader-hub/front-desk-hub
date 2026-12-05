@@ -42,6 +42,7 @@ const emit = () => listeners.forEach((f) => f());
 function schedule() { dirty = true; clearTimeout(timer); timer = setTimeout(() => { pushAll().catch(() => {}); }, 2500); }
 const enc = (k: string) => encodeURIComponent(k).replace(/%/g, '_');
 export async function pushAll() {
+  if (localStorage.getItem('hub.demo') === '1') return;
   const u = auth.currentUser; if (!u) return;
   syncState.status = 'syncing'; emit();
   try {
@@ -59,6 +60,7 @@ export async function pushAll() {
 }
 // Pull remote values newer than local ones. Returns true when something changed.
 export async function pullAll(): Promise<boolean> {
+  if (localStorage.getItem('hub.demo') === '1') return false;
   const u = auth.currentUser; if (!u) return false;
   let changed = false;
   syncState.status = 'syncing'; emit();

@@ -3,6 +3,7 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
+import { DemoBanner } from './demo';
 import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk, lists, ShiftStateChip } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
@@ -365,6 +366,7 @@ export function Shell() {
     <div className="shg-tb"><button type="button" aria-label="Full screen" onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} }}><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button><button type="button" aria-label="To do" onClick={() => openView('todo')}><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></svg>{ovs.todoTot - ovs.todoDone > 0 ? <em>{ovs.todoTot - ovs.todoDone}</em> : null}</button><button type="button" aria-label="Notes" onClick={() => upd((s) => ({ ...s, tab: 2 }))}><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></button><span className="shg-tb-u"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span>admin</span></div>
     <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span>{i === 0 ? <AlertsBadge /> : null}{i === 0 ? <svg className="shg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg> : null}</button>)}<button type="button" className="shg-sub" style={{ order: 1 }} aria-pressed={false} onClick={() => { upd((s) => ({ ...s, tab: 0 })); openView('dash'); }}><i /><span>OPERA dashboard</span></button>{GRP.map((g) => <span key={g[0]} className="shg-grp" style={{ order: g[1] }}>{g[0]}</span>)}{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: XORD[x[0]] != null ? XORD[x[0]] : x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span>{XBADGE[x[0]] ? <em className="shg-n" title={XTIP[x[0]] || ''}>{XBADGE[x[0]]}</em> : null}</button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
+    <DemoBanner />
     <UpdateBanner />
     {S.tab === 0 ? <div className="shg-hub" dir="ltr"><AlertsBanner /><OperaPanel /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}

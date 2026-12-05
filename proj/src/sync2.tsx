@@ -64,6 +64,7 @@ const fetchT = async (url: string, init?: any) => { const c = new AbortControlle
 const base = () => cfg.url.replace(/\/$/, '') + '/s/' + keys.id;
 
 export async function pushNow(force?: boolean) {
+  if (localStorage.getItem('hub.demo') === '1') return 0;
   if (!cfg || !keys) return 0;
   const snap = buildSnapshot(); if (isEmpty(snap)) { status.sent = 'Nothing to send: this device has no check-in events, billing screens, credit report, room notes or taught rules yet. Nothing from OPERA has been read on this device yet.'; tick(); return 0; }
   const h = hash(snap); if (!force && h === lastHash) return 0;
@@ -72,6 +73,7 @@ export async function pushNow(force?: boolean) {
   lastHash = h; status.lastPush = Date.now(); status.err = ''; status.sent = 'Sent: ' + snap.ci.length + ' check-ins, ' + snap.bill.length + ' billing, ' + (snap.credit.rows || []).length + ' credit rows, ' + Object.keys(snap.notes).length + ' rooms with notes, ' + snap.co.length + ' checkout rooms, ' + snap.rules.length + ' rules, ' + Object.values(snap.lv).map((x: any) => x.rows.length).reduce((a: number, b: number) => a + b, 0) + ' list rows (rooms and numbers only, no names), ' + ((snap.rq && snap.rq.requests.length) || 0) + ' chat requests, ' + snap.en.length + ' enrollments.'; tick(); return 1;
 }
 export async function pullNow() {
+  if (localStorage.getItem('hub.demo') === '1') return 0;
   if (!cfg || !keys) return 0; lastPullAt = Date.now();
   const r = await fetchT(base()); if (!r.ok) throw new Error('server ' + r.status);
   const devs = ((await r.json()).devs || []).filter((d: string) => d !== cfg.dev); let n = 0;

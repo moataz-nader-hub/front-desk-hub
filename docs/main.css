@@ -8464,3 +8464,359 @@ body[data-look=modern] .d-chips i.via {
     box-shadow: inset 3px 0 0 #c5a46d;
   }
 }
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #d29a3c;
+  background: rgba(210, 154, 60, .12);
+  color: #ecd9b0;
+  font-size: 13px;
+}
+.demo-bar b {
+  letter-spacing: .14em;
+  color: #d29a3c;
+}
+.demo-bar span {
+  flex: 1 1 220px;
+}
+.demo-bar button {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid #d29a3c;
+  background: #d29a3c;
+  color: #1a1204;
+  font-weight: 800;
+  cursor: pointer;
+}
+html body[data-look=modern],
+html body[data-look=modern] .shg-wrap,
+html body[data-look=modern] .shg-hub,
+html body[data-look=modern] .hubx {
+  background: #0d0e11 !important;
+  color: #ece8df;
+}
+html body[data-look=modern]:has(.ov-lux),
+html body[data-look=modern]:has(.ov-lux) .shg-wrap,
+html body[data-look=modern]:has(.ov-lux) .hubx {
+  background: #0d0e11 !important;
+  color: #ece8df;
+}
+html body[data-look=modern] .ov-lux-card,
+html body[data-look=modern] .ov-lux-panel,
+html body[data-look=modern] .d-card,
+html body[data-look=modern] .hub-panel,
+html body[data-look=modern] .hub-card {
+  background: #16181d !important;
+  border: 1px solid #26282f !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+html body[data-look=modern]:has(.ov-lux) .ov-lux-card,
+html body[data-look=modern]:has(.ov-lux) .ov-lux-panel,
+html body[data-look=modern]:has(.ov-lux) .d-card,
+html body[data-look=modern]:has(.ov-lux) .hub-panel,
+html body[data-look=modern]:has(.ov-lux) .hub-card {
+  background: #16181d !important;
+  border: 1px solid #26282f !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+html body[data-look=modern] .shg-bar {
+  background: #0d0e11 !important;
+  border-color: #26282f !important;
+}
+html body[data-look=modern]:has(.ov-lux) .shg-bar {
+  background: #0d0e11 !important;
+  border-color: #26282f !important;
+}
+html body[data-look=modern] .shg-bar button {
+  color: #9a968c;
+}
+html body[data-look=modern]:has(.ov-lux) .shg-bar button {
+  color: #9a968c;
+}
+html body[data-look=modern] .shg-bar button[aria-pressed=true] {
+  background: #16181d !important;
+  color: #ece8df !important;
+  box-shadow: inset 3px 0 0 #c6a15b;
+}
+html body[data-look=modern]:has(.ov-lux) .shg-bar button[aria-pressed=true] {
+  background: #16181d !important;
+  color: #ece8df !important;
+  box-shadow: inset 3px 0 0 #c6a15b;
+}
+html body[data-look=modern] .shg-grp {
+  color: #9a968c;
+}
+html body[data-look=modern]:has(.ov-lux) .shg-grp {
+  color: #9a968c;
+}
+html body[data-look=modern] .ov-lux-cl small,
+html body[data-look=modern] .ov-lux-sub,
+html body[data-look=modern] .d-sub,
+html body[data-look=modern] .st-m {
+  color: #9a968c;
+}
+html body[data-look=modern]:has(.ov-lux) .ov-lux-cl small,
+html body[data-look=modern]:has(.ov-lux) .ov-lux-sub,
+html body[data-look=modern]:has(.ov-lux) .d-sub,
+html body[data-look=modern]:has(.ov-lux) .st-m {
+  color: #9a968c;
+}
+html body[data-look=modern] .ov-lux-cl small,
+html body[data-look=modern] .ov-lux-panel h3,
+html body[data-look=modern] .d-card h3,
+html body[data-look=modern] .hub-panel h3 {
+  font-size: 11px !important;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #9a968c;
+}
+html body[data-look=modern]:has(.ov-lux) .ov-lux-cl small,
+html body[data-look=modern]:has(.ov-lux) .ov-lux-panel h3,
+html body[data-look=modern]:has(.ov-lux) .d-card h3,
+html body[data-look=modern]:has(.ov-lux) .hub-panel h3 {
+  font-size: 11px !important;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #9a968c;
+}
+html body[data-look=modern] .ov-lux-cl b,
+html body[data-look=modern] .d-detn b {
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+  font-weight: 600;
+  color: #c6a15b;
+  font-variant-numeric: tabular-nums;
+}
+html body[data-look=modern]:has(.ov-lux) .ov-lux-cl b,
+html body[data-look=modern]:has(.ov-lux) .d-detn b {
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+  font-weight: 600;
+  color: #c6a15b;
+  font-variant-numeric: tabular-nums;
+}
+html body[data-look=modern] .d-h1 {
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+  font-weight: 600;
+  color: #ece8df;
+}
+html body[data-look=modern]:has(.ov-lux) .d-h1 {
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+  font-weight: 600;
+  color: #ece8df;
+}
+html body[data-look=modern] .ov-lux-card.ov-tap:hover {
+  border-color: #c6a15b !important;
+  transform: none;
+}
+html body[data-look=modern]:has(.ov-lux) .ov-lux-card.ov-tap:hover {
+  border-color: #c6a15b !important;
+  transform: none;
+}
+html body[data-look=modern] .d-actb {
+  background: #16181d;
+  color: #ece8df;
+  border: 1px solid #26282f;
+  letter-spacing: .1em;
+  font-weight: 700;
+}
+html body[data-look=modern]:has(.ov-lux) .d-actb {
+  background: #16181d;
+  color: #ece8df;
+  border: 1px solid #26282f;
+  letter-spacing: .1em;
+  font-weight: 700;
+}
+html body[data-look=modern] .d-actb:hover {
+  border-color: #c6a15b;
+}
+html body[data-look=modern]:has(.ov-lux) .d-actb:hover {
+  border-color: #c6a15b;
+}
+html body[data-look=modern] .d-actb.t-teal {
+  background: #c6a15b;
+  color: #1a1409;
+  border-color: #c6a15b;
+}
+html body[data-look=modern]:has(.ov-lux) .d-actb.t-teal {
+  background: #c6a15b;
+  color: #1a1409;
+  border-color: #c6a15b;
+}
+html body[data-look=modern] .d-actb.t-navy,
+html body[data-look=modern] .d-actb.t-gold,
+html body[data-look=modern] .d-actb.t-plum,
+html body[data-look=modern] .d-actb.t-slate {
+  background: #16181d;
+  color: #ece8df;
+}
+html body[data-look=modern]:has(.ov-lux) .d-actb.t-navy,
+html body[data-look=modern]:has(.ov-lux) .d-actb.t-gold,
+html body[data-look=modern]:has(.ov-lux) .d-actb.t-plum,
+html body[data-look=modern]:has(.ov-lux) .d-actb.t-slate {
+  background: #16181d;
+  color: #ece8df;
+}
+html body[data-look=modern] .d-shst {
+  background: #16181d;
+  border-color: #26282f;
+  color: #ece8df;
+}
+html body[data-look=modern]:has(.ov-lux) .d-shst {
+  background: #16181d;
+  border-color: #26282f;
+  color: #ece8df;
+}
+html body[data-look=modern] .d-shst.active i {
+  background: #3e9b7a;
+}
+html body[data-look=modern] .d-shst.paused i {
+  background: #d29a3c;
+}
+html body[data-look=modern] .d-shst.closed i {
+  background: #c0524a;
+}
+html body[data-look=modern]:has(.ov-lux) .d-shst.active i {
+  background: #3e9b7a;
+}
+html body[data-look=modern]:has(.ov-lux) .d-shst.paused i {
+  background: #d29a3c;
+}
+html body[data-look=modern]:has(.ov-lux) .d-shst.closed i {
+  background: #c0524a;
+}
+html body[data-look=modern] .d-dst {
+  background: rgba(62, 155, 122, .14);
+  color: #3e9b7a;
+  border-color: rgba(62, 155, 122, .45);
+}
+html body[data-look=modern]:has(.ov-lux) .d-dst {
+  background: rgba(62, 155, 122, .14);
+  color: #3e9b7a;
+  border-color: rgba(62, 155, 122, .45);
+}
+html body[data-look=modern] .d-dst.stale,
+html body[data-look=modern] .d-dst.partial {
+  background: rgba(210, 154, 60, .14);
+  color: #d29a3c;
+  border-color: rgba(210, 154, 60, .45);
+}
+html body[data-look=modern]:has(.ov-lux) .d-dst.stale,
+html body[data-look=modern]:has(.ov-lux) .d-dst.partial {
+  background: rgba(210, 154, 60, .14);
+  color: #d29a3c;
+  border-color: rgba(210, 154, 60, .45);
+}
+html body[data-look=modern] .d-dst.failed {
+  background: rgba(192, 82, 74, .14);
+  color: #c0524a;
+  border-color: rgba(192, 82, 74, .45);
+}
+html body[data-look=modern]:has(.ov-lux) .d-dst.failed {
+  background: rgba(192, 82, 74, .14);
+  color: #c0524a;
+  border-color: rgba(192, 82, 74, .45);
+}
+html body[data-look=modern] .d-bk b {
+  color: #ece8df;
+}
+html body[data-look=modern]:has(.ov-lux) .d-bk b {
+  color: #ece8df;
+}
+html body[data-look=modern] .d-rchip {
+  border-color: #26282f;
+  background: #0d0e11;
+}
+html body[data-look=modern]:has(.ov-lux) .d-rchip {
+  border-color: #26282f;
+  background: #0d0e11;
+}
+html body[data-look=modern] .d-rchip:hover {
+  border-color: #c6a15b;
+}
+html body[data-look=modern]:has(.ov-lux) .d-rchip:hover {
+  border-color: #c6a15b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-look=modern] .ov-lux-card,
+  body[data-look=modern] .d-actb,
+  body[data-look=modern] .d-rchip {
+    transition: border-color .2s ease, background .2s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+html body[data-look=modern]:has(.ov-lux) .hubx .ov-lux-panel,
+html body[data-look=modern]:has(.ov-lux) .hubx .ov-lux-card {
+  background-color: #16181d !important;
+  background-image: none !important;
+  border: 1px solid #26282f !important;
+}
+html body[data-look=modern],
+html body[data-look=modern] .shg-wrap,
+html body[data-look=modern] .shg-hub,
+html body[data-look=modern] .hubx {
+  background: #0d0e11 !important;
+  background-image: none !important;
+}
+html body[data-look=modern] .shg-side,
+html body[data-look=modern] aside,
+html body[data-look=modern] .shg-nav {
+  background: #111317 !important;
+  background-image: none !important;
+  border-color: #26282f !important;
+}
+html body[data-look=modern] .shg-tabbar,
+html body[data-look=modern] .shg-top {
+  background: #111317 !important;
+  background-image: none !important;
+}
+html body[data-look=modern]:has(.hubx) .shg-hub,
+html body[data-look=modern]:has(.hubx) .shg-hub .shg-prof,
+html body[data-look=modern] .shg-hub .hub-ticker,
+html body[data-look=modern]:has(.hubx) .hub-ticker b {
+  background: #111317 !important;
+  background-image: none !important;
+  border-color: #26282f !important;
+}
+html body[data-look=modern]:has(.hubx) .shg-hub .shg-prof {
+  background: transparent !important;
+}
+html body[data-look=modern]:has(.hubx) .shg-wrap .hubx {
+  background: #0d0e11 !important;
+}
+html body[data-look=modern] .shg-bar,
+html body[data-look=modern] nav.shg-bar {
+  background: #111317 !important;
+  border-color: #26282f !important;
+}
+html body[data-look=modern] .al-ban {
+  background: #16181d !important;
+  border: 1px solid #26282f !important;
+}
+html {
+  background: #0d0e11 !important;
+}

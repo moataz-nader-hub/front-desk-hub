@@ -1,3 +1,4 @@
+import { DemoCard } from './demo';
 import { LookSettings } from './look';
 import { DeviceSync } from './sync2';
 import React, { useEffect, useState } from 'react';
@@ -50,7 +51,7 @@ export function SettingsPane() {
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
-  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync /><ClearData />
+  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync /><DemoCard /><ClearData />
     <section className="st-card"><h3>Account</h3>
       {u ? <><div className="st-row"><span>Signed in as</span><b>{u.email}</b></div>
         <div className="st-row"><span>Cloud sync</span><b className={'st-pill ' + st}>{st === 'syncing' ? 'Syncing...' : st === 'ok' ? 'Synced' : st === 'error' ? 'Error' : 'Ready'}</b></div>
