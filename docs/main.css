@@ -8389,3 +8389,21 @@ body[data-look=modern] .d-chips i.via {
   text-decoration: underline;
   cursor: pointer;
 }
+.d-bk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+}
+.d-bk span {
+  font-size: 13px;
+}
+.d-bk b {
+  font-size: 16px;
+  color: #e8c07d;
+}
+.d-bk small {
+  flex-basis: 100%;
+  opacity: .6;
+  font-size: 11px;
+}

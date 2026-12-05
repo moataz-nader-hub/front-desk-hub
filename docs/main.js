@@ -15568,6 +15568,11 @@ Error generating stack: ` + i.message + `
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
       departed: r.departed === true,
+      cancelled: r.cancelled === true ? true : void 0,
+      noShow: r.noShow === true ? true : void 0,
+      walkInHint: r.walkIn === true || r.flags && r.flags.walkIn === true ? true : void 0,
+      extended: r.extended === true ? true : void 0,
+      earlyDep: r.earlyDeparture === true ? true : void 0,
       checkedIn: r.checkedIn === true || r.statusSource === "checkInBy" ? true : void 0,
       statusHint: sstr(r.statusHint, 40),
       statusSource: sstr(r.statusSource, 12),
@@ -17497,6 +17502,31 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Excluded", c: "9xxx rooms are PM rooms and are excluded everywhere. Fee and VCC are not verifiable from OPERA and are not shown." })
     ] });
   }
+  function rowBreakdown(lt3) {
+    const l = lists[lt3];
+    if (!l) return null;
+    const rows = ((lt3 === "arrivals" ? l.baseRows || l.rows : l.rows) || []).filter((x4) => !isPM(x4.room));
+    const f = (fn) => rows.filter(fn).length;
+    const cn2 = (x4) => x4.cancelled === true || x4.noShow === true;
+    const wi = (x4) => x4.walkInHint === true || x4.xf && x4.xf.walkIn === true;
+    if (lt3 === "arrivals") return { total: rows.length, done: f((x4) => !!x4.ciBy), cn: f(cn2), noShow: f((x4) => x4.noShow === true), cancelled: f((x4) => x4.cancelled === true), walk: f(wi), rem: f((x4) => !x4.ciBy && !cn2(x4)) };
+    if (lt3 === "departures") return { total: rows.length, done: f((x4) => isDeparted(x4)), ext: f((x4) => x4.extended === true), early: f((x4) => x4.earlyDep === true), rem: f((x4) => !isDeparted(x4) && x4.extended !== true) };
+    return null;
+  }
+  function BreakdownLine({ lt: lt3 }) {
+    const b = rowBreakdown(lt3);
+    if (!b || !b.total) return null;
+    const it3 = lt3 === "arrivals" ? [["Expected", b.total], ["Checked in", b.done], ["Remaining", b.rem], ["Cancelled", b.cancelled], ["No-show", b.noShow], ["Walk-in", b.walk]] : [["Due out", b.total], ["Checked out", b.done], ["Remaining", b.rem], ["Extended", b.ext], ["Early", b.early]];
+    const core = lt3 === "arrivals" ? 3 : 3;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub d-bk", children: [
+      it3.filter((x4, i) => i < core || x4[1] > 0).map((x4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4[1] }),
+        " ",
+        x4[0]
+      ] }, x4[0])),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: "From OPERA status hints on the rows. A flag that OPERA does not show is not counted or inferred." })
+    ] });
+  }
   function ActionsRow({ go: go2 }) {
     const [enr, setEnr] = (0, import_react6.useState)(false);
     const n6 = (() => {
@@ -19152,6 +19182,7 @@ Error generating stack: ` + i.message + `
     const [tbl, setTbl] = (0, import_react6.useState)(false);
     const [more, setMore] = (0, import_react6.useState)(false);
     const nArrived = fullArr ? r.filter((x4) => x4.ciBy).length : depSig ? r.filter(isDeparted).length : 0;
+    const nGone = r.filter((x4) => fullArr ? !x4.ciBy && (x4.cancelled || x4.noShow) : depSig ? !isDeparted(x4) && x4.extended : false).length;
     const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
     const shownRows = r.filter(FLT[flt] || FLT.all);
     const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
@@ -19171,13 +19202,14 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h1", { className: "d-h1", children: [
         LTITLE[lt3],
         " \xB7 ",
-        depSig ? r.length - nArrived + " still to depart of " + r.length : fullArr ? r.length - nArrived + " still to come of " + r.length : r.length
+        depSig ? r.length - nArrived - nGone + " still to depart of " + r.length : fullArr ? r.length - nArrived - nGone + " still to come of " + r.length : r.length
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BreakdownLine, { lt: lt3 }),
       fullArr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
         "Full list for the day: ",
         nArrived,
         " arrived (marked below), ",
-        r.length - nArrived,
+        r.length - nArrived - nGone,
         " remaining. The count drops as guests check in."
       ] }) : null,
       lt3 === "departures" ? (() => {

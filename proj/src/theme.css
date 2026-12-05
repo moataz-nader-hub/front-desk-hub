@@ -908,3 +908,5 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .d-dst{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(62,207,142,.15);color:#3ecf8e;border:1px solid rgba(62,207,142,.4)}
 .d-dst.stale{background:rgba(224,169,59,.15);color:#e0a93b;border-color:rgba(224,169,59,.4)}.d-dst.partial{background:rgba(224,169,59,.2);color:#f0b84a;border-color:rgba(224,169,59,.5)}.d-dst.failed{background:rgba(226,92,92,.15);color:#ee7a7a;border-color:rgba(226,92,92,.45)}
 .d-shlink{margin-left:auto;background:none;border:0;color:#c9a24b;font-size:12px;text-decoration:underline;cursor:pointer}
+
+.d-bk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.d-bk span{font-size:13px}.d-bk b{font-size:16px;color:#e8c07d}.d-bk small{flex-basis:100%;opacity:.6;font-size:11px}

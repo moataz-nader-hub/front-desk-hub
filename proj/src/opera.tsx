@@ -76,7 +76,7 @@ function acceptList(p: any): boolean {
   if (lt !== 'unknown') listCols[lt] = cols;
   const pmOut = p.rows.filter((r: any) => r && typeof r === 'object' && isPM(r.room)).length;
   let rows = p.rows.slice(0, 600).filter((r: any) => r && typeof r === 'object' && !isPM(r.room)).map((r: any) => ({
-    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: LABELWORD.test(sstr(r.name).trim()) ? '' : sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), departed: r.departed === true, checkedIn: (r.checkedIn === true || r.statusSource === 'checkInBy') ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
+    conf: sstr(r.conf, 20), key: sstr(r.key, 16), rateIcon: !!r.rateIcon, name: LABELWORD.test(sstr(r.name).trim()) ? '' : sstr(r.name), room: sstr(r.room, 8), roomStatus: sstr(r.roomStatus, 20), departed: r.departed === true, cancelled: r.cancelled === true ? true : undefined, noShow: r.noShow === true ? true : undefined, walkInHint: (r.walkIn === true || (r.flags && r.flags.walkIn === true)) ? true : undefined, extended: r.extended === true ? true : undefined, earlyDep: r.earlyDeparture === true ? true : undefined, checkedIn: (r.checkedIn === true || r.statusSource === 'checkInBy') ? true : undefined, statusHint: sstr(r.statusHint, 40), statusSource: sstr(r.statusSource, 12), locked: r.locked === true ? true : undefined, adults: Number(r.adults) || 0, children: Number(r.children) || 0,
     balance: sstr(r.balance, 20), balanceNum: typeof r.balanceNum === 'number' ? r.balanceNum : undefined, creditLimit: sstr(r.creditLimit, 20), creditLimitNum: typeof r.creditLimitNum === 'number' ? r.creditLimitNum : undefined, overLimit: r.overLimit === true ? true : undefined, agent: sstr(r.agent, 60), property: sstr(r.property, 20), rate: sstr(r.rate, 20), etd: sstr(r.etd, 8), nights: r.nights, source: sstr(r.source, 20), eta: sstr(r.eta, 12), status: sstr(r.status, 30), vip: sstr(r.vip, 12), specials: sstr(r.specials, 140), roomType: sstr(r.roomType, 12), queue: sstr(r.queuePriority !== undefined && r.queuePriority !== '' ? r.queuePriority : r.priority !== undefined && r.priority !== '' ? r.priority : r.queue, 12), rateCode: sstr(r.rateCode, 20), resType: sstr(r.resType, 20), company: sstr(r.company), arrival: sstr(r.arrival, 20), departure: sstr(r.departure, 20),
     email: sstr(r.email, 120), purposeOfStay: sstr(r.purposeOfStay, 40), payment: sstr(r.payment, 60), phone: sstr(r.phone, 30), specialRequests: sstr(r.specialRequests, 140), membership: sstr(r.membership, 40), country: sstr(r.country, 40), nat: sstr(r.nat, 40), market: sstr(r.market, 40),
     xf: r.flags && typeof r.flags === 'object' ? { natOk: typeof r.flags.natOk === 'boolean' ? r.flags.natOk : null, settled: typeof r.flags.settled === 'boolean' ? r.flags.settled : null, st: ['Agoda', 'MakeMyTrip', 'HotelBeds', 'Emirates', 'Booking.com', 'other'].includes(r.flags.sourceType) ? r.flags.sourceType : null, fee: typeof r.flags.tourismFeeAED === 'number' && r.flags.tourismFeeAED >= 0 && r.flags.tourismFeeAED < 100000 ? Math.round(r.flags.tourismFeeAED) : null, walkIn: typeof r.flags.walkIn === 'boolean' ? r.flags.walkIn : null } : undefined,
@@ -708,6 +708,24 @@ function DataContract({ go }: { go: (k: string) => void }) {
   </section>;
 }
 
+// Row-flag breakdown. Only OPERA status hints count; absence is never read as "no". Contract rules apply.
+export function rowBreakdown(lt: string): any {
+  const l: any = lists[lt]; if (!l) return null;
+  const rows = ((lt === 'arrivals' ? (l.baseRows || l.rows) : l.rows) || []).filter((x: any) => !isPM(x.room));
+  const f = (fn: (x: any) => boolean) => rows.filter(fn).length;
+  const cn = (x: any) => x.cancelled === true || x.noShow === true;
+  const wi = (x: any) => x.walkInHint === true || (x.xf && x.xf.walkIn === true);
+  if (lt === 'arrivals') return { total: rows.length, done: f((x) => !!x.ciBy), cn: f(cn), noShow: f((x) => x.noShow === true), cancelled: f((x) => x.cancelled === true), walk: f(wi), rem: f((x) => !x.ciBy && !cn(x)) };
+  if (lt === 'departures') return { total: rows.length, done: f((x) => isDeparted(x)), ext: f((x) => x.extended === true), early: f((x) => x.earlyDep === true), rem: f((x) => !isDeparted(x) && x.extended !== true) };
+  return null;
+}
+function BreakdownLine({ lt }: { lt: string }) {
+  const b = rowBreakdown(lt); if (!b || !b.total) return null;
+  const it: [string, number][] = lt === 'arrivals' ? [['Expected', b.total], ['Checked in', b.done], ['Remaining', b.rem], ['Cancelled', b.cancelled], ['No-show', b.noShow], ['Walk-in', b.walk]] : [['Due out', b.total], ['Checked out', b.done], ['Remaining', b.rem], ['Extended', b.ext], ['Early', b.early]];
+  const core = lt === 'arrivals' ? 3 : 3;
+  return <p className="d-sub d-bk">{it.filter((x, i) => i < core || x[1] > 0).map((x) => <span key={x[0]}><b>{x[1]}</b> {x[0]}</span>)}<small>From OPERA status hints on the rows. A flag that OPERA does not show is not counted or inferred.</small></p>;
+}
+
 function ActionsRow({ go }: { go: (k: string) => void }) {
   const [enr, setEnr] = useState(false);
   const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
@@ -1320,6 +1338,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
   const depSig = lt === 'departures' && l.rows.some(isDeparted);
   const r: any[] = fullArr ? l.baseRows : l.rows; const [tbl, setTbl] = useState(false); const [more, setMore] = useState(false);
   const nArrived = fullArr ? r.filter((x: any) => x.ciBy).length : depSig ? r.filter(isDeparted).length : 0;
+  const nGone = r.filter((x: any) => (fullArr ? !x.ciBy && (x.cancelled || x.noShow) : depSig ? !isDeparted(x) && x.extended : false)).length;
   const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
   const shownRows = r.filter(FLT[flt] || FLT.all);
   const due = shownRows.filter(dueRow), rest = shownRows.filter((x) => !dueRow(x));
@@ -1331,8 +1350,9 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
   const sum = (k: string) => r.reduce((a, x) => a + (Number(x[k]) || 0), 0);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + (k === 'arrivals' && lists[k].baseRows && lists[k].baseRows.length > lists[k].rows.length ? lists[k].rows.length + '/' + lists[k].baseRows.length : lists[k].rows.length) : ''}</button>)}</div>
-    <h1 className="d-h1">{LTITLE[lt]} · {depSig ? (r.length - nArrived) + ' still to depart of ' + r.length : fullArr ? (r.length - nArrived) + ' still to come of ' + r.length : r.length}</h1>
-    {fullArr ? <p className="d-sub">Full list for the day: {nArrived} arrived (marked below), {r.length - nArrived} remaining. The count drops as guests check in.</p> : null}
+    <h1 className="d-h1">{LTITLE[lt]} · {depSig ? (r.length - nArrived - nGone) + ' still to depart of ' + r.length : fullArr ? (r.length - nArrived - nGone) + ' still to come of ' + r.length : r.length}</h1>
+    <BreakdownLine lt={lt} />
+    {fullArr ? <p className="d-sub">Full list for the day: {nArrived} arrived (marked below), {r.length - nArrived - nGone} remaining. The count drops as guests check in.</p> : null}
     {lt === 'departures' ? (() => { const cc = canonCounts(); return cc.depTot != null && cc.depFrom !== 'departures list' ? <p className="d-sub">OPERA {cc.depLab}: {cc.dep} pending of {cc.depTot} today ({cc.depOut != null ? cc.depOut : '-'} checked out). The list below is the full day.</p> : null; })() : null}
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
     {l.read && l.read.m ? <p className="st-m">{l.read.n} of {l.read.m} read{l.read.complete === false ? ' · partial read. Open the other pages of the list in OPERA; each page is added automatically.' : ''}</p> : null}
