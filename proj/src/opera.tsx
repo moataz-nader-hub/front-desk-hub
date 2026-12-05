@@ -482,6 +482,7 @@ const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
 function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
   put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt));
+  put('arr', num(j.arr)); put('ar', num(j.ar)); put('arrNoRoom', num(j.arrNoRoom)); put('depPend', num(j.depPend));
   const vlist = (a: any) => (Array.isArray(a) ? a : []).map((r: any) => ({ room: String(r && r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4), lvl: String(r && (r.vip_level || r.vipLevel || r.lvl) || '').replace(/[<>]/g, '').slice(0, 12) })).filter((r: any) => /^\d{4}$/.test(r.room) && !isPM(r.room)).slice(0, 60);
   if (Array.isArray(j.vip_arrivals)) o.vipArr = vlist(j.vip_arrivals); else put('vipArrN', num(j.vip_arrivals_count));
   if (Array.isArray(j.vip_inhouse)) o.vipInh = vlist(j.vip_inhouse); else put('vipInhN', num(j.vip_inhouse_count));
@@ -495,10 +496,15 @@ function shiftData() {
   const st = (re: RegExp) => withRoom.filter((r: any) => re.test(String(r.roomStatus || ''))).length;
   const d: any = loadDash() || {}; const p = d.projections || {}; const occ = p.occupiedTonight || {}; const h = d.inHouse || {}; const q = d.queue || {};
   const ov = shOv(); const pk = (k: string, v: any) => (ov && ov[k] !== undefined && (v === undefined || v === null || v === '' || ov.at > (d.receivedAt || 0)) ? ov[k] : v);
+  // Still-to-arrive and pending-departure counts come in two sources with the same definition:
+  // the assistant's OPERA block (ov, Checked In unticked) and the extension list minus checked-in rows.
+  // Use the newer of the two; never mix one source's total with the other's parts.
+  const ovArr = ov && typeof ov.arr === 'number' && ov.at > (lists.arrivals ? lists.arrivals.at || 0 : 0);
+  const ovDep = ov && typeof ov.depPend === 'number' && ov.at > (lists.departures ? lists.departures.at || 0 : 0);
   const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
   const day = dubaiDay(Date.now()); const ci = Object.values(evStore.rows).filter((r: any) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === day; }).length;
   const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
-  return { arr: pend.length, ar: withRoom.length, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk('dep', d.departures && d.departures.total), depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, inhRes: inh.length, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : (lists.departures ? dep.length : pk('dep', d.departures && d.departures.total)), depOut: ov ? ov.dep : undefined, depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : 0, inhRes: inh.length, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
 }
 // Aurora-style ops overview data for the Hub home. Counts and amounts only,
 // never names. Adds today's upsells to the shift data.
@@ -527,19 +533,20 @@ function shiftText(kind: string, notes: string): string {
   const s = shiftData(); const dash = (v: any) => (v === undefined || v === null || v === '' ? '-' : v); const dt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
   const tm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
   if (kind === 'start') {
-    const L = ['ملخص أول الشيفت - ' + dt + '، ' + tm, '• ' + s.arr + ' وصول لسه جاي (' + s.ar + ' متسكنين غرف)'];
+    const L = ['ملخص أول الشيفت - ' + dt + '، ' + tm, '• ' + s.arr + ' وصول لسه جاي (' + s.ar + ' متسكنين غرف' + (typeof s.arrNoRoom === 'number' ? '، ' + s.arrNoRoom + ' من غير غرفة' : '') + ')' + (s.arrSrc ? ' - OPERA ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.arrSrc)) : '')];
     if (s.burn.length) L.push('• حرق نقط: ' + s.burn.length + ' حجوزات - غرف ' + s.burn.join(', '));
     L.push('• VIP/أعضاء في الوصول: ' + s.vm); if (s.late) L.push('• وصول عدّى الـ ETA: ' + s.late);
     L.push('• الغرف: ' + (s.haveSt ? s.ins + ' inspected و' + s.cln + ' clean و' + s.dty + ' dirty (غرف الوصول)' : '-'));
-    L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق'); L.push('• ' + dash(s.dep) + ' مغادرة النهاردة');
+    L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق');
+    L.push(s.depTot != null && s.depSrc ? '• مغادرة النهاردة: ' + s.depTot + ' بالكامل (' + dash(s.depOut) + ' خرجوا، ' + s.dep + ' لسه)' : '• ' + dash(s.dep) + ' مغادرة لسه تخرج النهاردة');
     const ovs = shOv(); const vfmt = (a: any[]) => a.map((x) => x.room + (x.lvl ? ' (' + x.lvl + ')' : '')).join(', ');
     if (ovs && Array.isArray(ovs.vipArr) && ovs.vipArr.length) L.push('• VIP لسه جايين: ' + vfmt(ovs.vipArr));
     if (ovs && Array.isArray(ovs.vipInh) && ovs.vipInh.length) L.push('• VIP متسكنين: ' + vfmt(ovs.vipInh));
     return L.join('\n');
   }
-  const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms)'];
+  const L = ['End of shift handover - ' + dt, '- Arrivals still to come: ' + s.arr + ' (' + s.ar + ' pre-assigned rooms' + (typeof s.arrNoRoom === 'number' ? ', ' + s.arrNoRoom + ' without a room' : '') + ')'];
   if (s.burn.length) L.push('- Burn points: ' + s.burn.length + ' reservations - rooms ' + s.burn.join(', '));
-  L.push('- Departures today: ' + dash(s.dep) + (s.depTot !== undefined && s.depTot !== null ? ' pending (' + s.depTot + ' total' + (s.depAt ? ' at ' + s.depAt : '') + ')' : ''), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + (typeof s.rev === 'number' ? s.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s.rev)), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
+  L.push('- Departures today: ' + dash(s.dep) + (s.depSrc && s.depTot !== undefined && s.depTot !== null ? ' pending (' + s.depTot + ' total' + (s.depAt ? ' at ' + s.depAt : '') + ')' : ' pending'), '- In house: ' + s.inhRes + ' reservations / ' + dash(s.inhRooms) + ' rooms occupied, ' + dash(s.occVip) + ' VIP', '- Room status (arrival rooms): ' + (s.haveSt ? s.ins + ' inspected, ' + s.cln + ' clean, ' + s.dty + ' dirty' : '-'), '- Room revenue: AED ' + (typeof s.rev === 'number' ? s.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s.rev)), '- Queue: ' + dash(s.qn) + ', avg wait ' + dash(s.qw), '- Check-ins done this shift: ' + s.ci, '- To do ticked: ' + s.todoDone + ' of ' + s.todoTot);
   L.push(upLine()); crLines().forEach((x) => L.push(x));
   if (notes.trim()) L.push('- Notes: ' + notes.trim().replace(/\s*\n\s*/g, '; ')); return L.join('\n');
 }

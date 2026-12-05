@@ -16891,6 +16891,10 @@ Error generating stack: ` + i.message + `
       put("dep", num7(j6.dep));
       put("depTot", num7(j6.depTot));
       put("depAt", tm2(j6.depAt));
+      put("arr", num7(j6.arr));
+      put("ar", num7(j6.ar));
+      put("arrNoRoom", num7(j6.arrNoRoom));
+      put("depPend", num7(j6.depPend));
       const vlist = (a) => (Array.isArray(a) ? a : []).map((r) => ({ room: String(r && r.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4), lvl: String(r && (r.vip_level || r.vipLevel || r.lvl) || "").replace(/[<>]/g, "").slice(0, 12) })).filter((r) => /^\d{4}$/.test(r.room) && !isPM(r.room)).slice(0, 60);
       if (Array.isArray(j6.vip_arrivals)) o.vipArr = vlist(j6.vip_arrivals);
       else put("vipArrN", num7(j6.vip_arrivals_count));
@@ -16926,6 +16930,8 @@ Error generating stack: ` + i.message + `
     const q3 = d.queue || {};
     const ov = shOv();
     const pk = (k3, v) => ov && ov[k3] !== void 0 && (v === void 0 || v === null || v === "" || ov.at > (d.receivedAt || 0)) ? ov[k3] : v;
+    const ovArr = ov && typeof ov.arr === "number" && ov.at > (lists.arrivals ? lists.arrivals.at || 0 : 0);
+    const ovDep = ov && typeof ov.depPend === "number" && ov.at > (lists.departures ? lists.departures.at || 0 : 0);
     const ts2 = tdDone();
     const gs = todoGroups().filter((x4) => !x4.info);
     const tot = gs.reduce((a, x4) => a + x4.items.length, 0);
@@ -16939,7 +16945,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: pend.length, ar: withRoom.length, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? typeof ov.ar === "number" ? ov.ar : withRoom.length : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === "number" ? ov.arrNoRoom : void 0, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depOut: ov ? ov.dep : void 0, depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, depSrc: ovDep ? ov.at : 0, inhRes: inh.length, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function overviewStats() {
     const s6 = shiftData();
@@ -16985,22 +16991,22 @@ Error generating stack: ` + i.message + `
     const dt3 = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "2-digit", year: "numeric" }).format(/* @__PURE__ */ new Date());
     const tm2 = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date());
     if (kind === "start") {
-      const L6 = ["\u0645\u0644\u062E\u0635 \u0623\u0648\u0644 \u0627\u0644\u0634\u064A\u0641\u062A - " + dt3 + "\u060C " + tm2, "\u2022 " + s6.arr + " \u0648\u0635\u0648\u0644 \u0644\u0633\u0647 \u062C\u0627\u064A (" + s6.ar + " \u0645\u062A\u0633\u0643\u0646\u064A\u0646 \u063A\u0631\u0641)"];
+      const L6 = ["\u0645\u0644\u062E\u0635 \u0623\u0648\u0644 \u0627\u0644\u0634\u064A\u0641\u062A - " + dt3 + "\u060C " + tm2, "\u2022 " + s6.arr + " \u0648\u0635\u0648\u0644 \u0644\u0633\u0647 \u062C\u0627\u064A (" + s6.ar + " \u0645\u062A\u0633\u0643\u0646\u064A\u0646 \u063A\u0631\u0641" + (typeof s6.arrNoRoom === "number" ? "\u060C " + s6.arrNoRoom + " \u0645\u0646 \u063A\u064A\u0631 \u063A\u0631\u0641\u0629" : "") + ")" + (s6.arrSrc ? " - OPERA " + new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(s6.arrSrc)) : "")];
       if (s6.burn.length) L6.push("\u2022 \u062D\u0631\u0642 \u0646\u0642\u0637: " + s6.burn.length + " \u062D\u062C\u0648\u0632\u0627\u062A - \u063A\u0631\u0641 " + s6.burn.join(", "));
       L6.push("\u2022 VIP/\u0623\u0639\u0636\u0627\u0621 \u0641\u064A \u0627\u0644\u0648\u0635\u0648\u0644: " + s6.vm);
       if (s6.late) L6.push("\u2022 \u0648\u0635\u0648\u0644 \u0639\u062F\u0651\u0649 \u0627\u0644\u0640 ETA: " + s6.late);
       L6.push("\u2022 \u0627\u0644\u063A\u0631\u0641: " + (s6.haveSt ? s6.ins + " inspected \u0648" + s6.cln + " clean \u0648" + s6.dty + " dirty (\u063A\u0631\u0641 \u0627\u0644\u0648\u0635\u0648\u0644)" : "-"));
       L6.push("\u2022 \u0625\u0634\u063A\u0627\u0644 \u0627\u0644\u0644\u064A\u0644\u0629: " + dash(s6.occRooms) + " \u063A\u0631\u0641\u0629\u060C " + dash(s6.occVip) + " VIP \u0641\u064A \u0627\u0644\u0641\u0646\u062F\u0642");
-      L6.push("\u2022 " + dash(s6.dep) + " \u0645\u063A\u0627\u062F\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629");
+      L6.push(s6.depTot != null && s6.depSrc ? "\u2022 \u0645\u063A\u0627\u062F\u0631\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629: " + s6.depTot + " \u0628\u0627\u0644\u0643\u0627\u0645\u0644 (" + dash(s6.depOut) + " \u062E\u0631\u062C\u0648\u0627\u060C " + s6.dep + " \u0644\u0633\u0647)" : "\u2022 " + dash(s6.dep) + " \u0645\u063A\u0627\u062F\u0631\u0629 \u0644\u0633\u0647 \u062A\u062E\u0631\u062C \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629");
       const ovs = shOv();
       const vfmt = (a) => a.map((x4) => x4.room + (x4.lvl ? " (" + x4.lvl + ")" : "")).join(", ");
       if (ovs && Array.isArray(ovs.vipArr) && ovs.vipArr.length) L6.push("\u2022 VIP \u0644\u0633\u0647 \u062C\u0627\u064A\u064A\u0646: " + vfmt(ovs.vipArr));
       if (ovs && Array.isArray(ovs.vipInh) && ovs.vipInh.length) L6.push("\u2022 VIP \u0645\u062A\u0633\u0643\u0646\u064A\u0646: " + vfmt(ovs.vipInh));
       return L6.join("\n");
     }
-    const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms)"];
+    const L3 = ["End of shift handover - " + dt3, "- Arrivals still to come: " + s6.arr + " (" + s6.ar + " pre-assigned rooms" + (typeof s6.arrNoRoom === "number" ? ", " + s6.arrNoRoom + " without a room" : "") + ")"];
     if (s6.burn.length) L3.push("- Burn points: " + s6.burn.length + " reservations - rooms " + s6.burn.join(", "));
-    L3.push("- Departures today: " + dash(s6.dep) + (s6.depTot !== void 0 && s6.depTot !== null ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : ""), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
+    L3.push("- Departures today: " + dash(s6.dep) + (s6.depSrc && s6.depTot !== void 0 && s6.depTot !== null ? " pending (" + s6.depTot + " total" + (s6.depAt ? " at " + s6.depAt : "") + ")" : " pending"), "- In house: " + s6.inhRes + " reservations / " + dash(s6.inhRooms) + " rooms occupied, " + dash(s6.occVip) + " VIP", "- Room status (arrival rooms): " + (s6.haveSt ? s6.ins + " inspected, " + s6.cln + " clean, " + s6.dty + " dirty" : "-"), "- Room revenue: AED " + (typeof s6.rev === "number" ? s6.rev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : dash(s6.rev)), "- Queue: " + dash(s6.qn) + ", avg wait " + dash(s6.qw), "- Check-ins done this shift: " + s6.ci, "- To do ticked: " + s6.todoDone + " of " + s6.todoTot);
     L3.push(upLine());
     crLines().forEach((x4) => L3.push(x4));
     if (notes.trim()) L3.push("- Notes: " + notes.trim().replace(/\s*\n\s*/g, "; "));
