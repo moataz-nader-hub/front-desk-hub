@@ -18858,7 +18858,7 @@ Error generating stack: ` + i.message + `
     const f = flagsOf(x4);
     return f.early || f.late || f.noShow || f.vip || f.req || f.burn;
   };
-  var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag };
+  var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag, left: (x4) => !x4.ciBy, arrived: (x4) => !!x4.ciBy };
   var roomsOf = (rows, n6 = 4) => rows.slice(0, n6).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n6 ? " +" + (rows.length - n6) : "");
   var chips = (x4) => {
     const f = flagsOf(x4);
@@ -18953,6 +18953,7 @@ Error generating stack: ` + i.message + `
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: x4.rate || "" })
       ] }),
       tog ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "op-x d-tog", onClick: tog.on, children: tog.label }) : null,
+      x4.ciBy ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-badge", children: "Arrived" }) : null,
       x4.ciBy && x4.ciBy !== "manual" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { className: "d-src", children: [
         "Checked in: ",
         x4.ciBy === "ext" ? "extension status" : x4.ciBy === "inhouse" ? "on In house list" : "opened reservation"
@@ -18961,9 +18962,11 @@ Error generating stack: ` + i.message + `
     ] });
   }
   function ListView({ lt: lt3, l, close, flt, setFlt, go: go2 }) {
-    const r = l.rows;
+    const fullArr = lt3 === "arrivals" && Array.isArray(l.baseRows) && l.baseRows.length > l.rows.length;
+    const r = fullArr ? l.baseRows : l.rows;
     const [tbl, setTbl] = (0, import_react6.useState)(false);
     const [more, setMore] = (0, import_react6.useState)(false);
+    const nArrived = fullArr ? r.filter((x4) => x4.ciBy).length : 0;
     const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
     const shownRows = r.filter(FLT[flt] || FLT.all);
     const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
@@ -18978,13 +18981,34 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-tabs", children: ["arrivals", "departures", "inhouse"].map((k3) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: k3 === lt3 ? "on" : "", onClick: () => go2(k3), children: [
         LTITLE[k3],
-        lists[k3] ? " " + lists[k3].rows.length : ""
+        lists[k3] ? " " + (k3 === "arrivals" && lists[k3].baseRows && lists[k3].baseRows.length > lists[k3].rows.length ? lists[k3].rows.length + "/" + lists[k3].baseRows.length : lists[k3].rows.length) : ""
       ] }, k3)) }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h1", { className: "d-h1", children: [
         LTITLE[lt3],
         " \xB7 ",
-        r.length
+        fullArr ? r.length - nArrived + " still to come of " + r.length : r.length
       ] }),
+      fullArr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
+        "Full list for the day: ",
+        nArrived,
+        " arrived (marked below), ",
+        r.length - nArrived,
+        " remaining. The count drops as guests check in."
+      ] }) : null,
+      lt3 === "departures" ? (() => {
+        const cc2 = canonCounts();
+        return cc2.depTot != null && cc2.depFrom === "OPERA read" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
+          "OPERA ",
+          cc2.depLab,
+          ": ",
+          cc2.dep,
+          " pending of ",
+          cc2.depTot,
+          " today (",
+          cc2.depOut != null ? cc2.depOut : "-",
+          " checked out). The list below is the full day."
+        ] }) : null;
+      })() : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
         new Set(r.map((x4) => x4.room).filter(Boolean)).size,
         " rooms \xB7 ",
@@ -19029,7 +19053,7 @@ Error generating stack: ` + i.message + `
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-filters", children: [
-        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour], ...nFlag ? [["flag", "Requests", nFlag]] : []].map(([k3, n6, c]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
+        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour], ...fullArr ? [["left", "Remaining", r.length - nArrived], ["arrived", "Arrived", nArrived]] : [], ...nFlag ? [["flag", "Requests", nFlag]] : []].map(([k3, n6, c]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
           n6,
           k3 !== "all" ? " " + c : ""
         ] }, k3)),
