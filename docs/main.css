@@ -7192,7 +7192,8 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
     overflow-y: auto;
   }
   body[data-look=modern]:has(.ov-lux) .shg-bar::before {
-    content: "DASHBOARDS";
+    content: "";
+    display: none;
     position: absolute;
     top: 236px;
     left: 22px;
@@ -8441,4 +8442,25 @@ body[data-look=modern] .d-chips i.via {
   color: #e9e4d6;
   font-weight: 700;
   cursor: pointer;
+}
+.shg-grp {
+  display: none;
+}
+@media (min-width: 900px) {
+  body[data-look=modern] .shg-grp {
+    display: block;
+    margin: 14px 0 4px 14px;
+    font:
+      700 10px/1 system-ui,
+      -apple-system,
+      "Segoe UI",
+      sans-serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #95a2b1;
+    width: 100%;
+  }
+  body[data-look=modern] .shg-bar button[aria-pressed=true] {
+    box-shadow: inset 3px 0 0 #c5a46d;
+  }
 }

@@ -652,7 +652,7 @@ body[data-look="modern"] .hubx .hub-st-pill.k-book{background:rgba(52,120,200,.1
  body[data-look="modern"]:has(.ov-lux) .shg-wrap{background:#141829;padding-left:228px;padding-top:56px;min-height:100vh}
  /* sidebar */
  body[data-look="modern"]:has(.ov-lux) .shg-wrap .shg-bar{width:208px;background:#1a1f36!important;padding:268px 12px 16px;border-right:1px solid #232a48;overflow-y:auto}
- body[data-look="modern"]:has(.ov-lux) .shg-bar::before{content:"DASHBOARDS";position:absolute;top:236px;left:22px;font:700 10px/1 "Nunito",system-ui,sans-serif;letter-spacing:.08em;color:#6f7a99}
+ body[data-look="modern"]:has(.ov-lux) .shg-bar::before{content:"";display:none;position:absolute;top:236px;left:22px;font:700 10px/1 "Nunito",system-ui,sans-serif;letter-spacing:.08em;color:#6f7a99}
  body[data-look="modern"]:has(.ov-lux) .shg-bar button{min-height:40px;font-size:13.5px;color:#aeb8d4;border-radius:10px;background:transparent}
  body[data-look="modern"]:has(.ov-lux) .shg-bar button svg{stroke:#8f9bbd}
  body[data-look="modern"]:has(.ov-lux) .shg-bar button[aria-pressed=true]{background:#232a4d!important}
@@ -914,3 +914,7 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .ov-tap{cursor:pointer;transition:transform .12s,border-color .12s}.ov-tap:hover{transform:translateY(-1px);border-color:rgba(201,162,75,.6)}
 .d-detn{display:flex;align-items:baseline;gap:10px}.d-detn b{font-size:44px;line-height:1;color:#f1e6c8}.d-detn span{opacity:.7}
 .d-chips2{display:flex;flex-wrap:wrap;gap:6px}.d-rchip{padding:6px 10px;border-radius:10px;border:1px solid rgba(201,162,75,.4);background:rgba(255,255,255,.04);color:#e9e4d6;font-weight:700;cursor:pointer}
+
+.shg-grp{display:none}
+@media(min-width:900px){body[data-look="modern"] .shg-grp{display:block;margin:14px 0 4px 14px;font:700 10px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#95a2b1;width:100%}
+body[data-look="modern"] .shg-bar button[aria-pressed=true]{box-shadow:inset 3px 0 0 #c5a46d}}

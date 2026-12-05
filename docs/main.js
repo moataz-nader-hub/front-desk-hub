@@ -106713,15 +106713,10 @@ ${note.trim()}`].filter(Boolean).join("\n");
   var ICONS = ["M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6", "M4 8h16v11H4zM9 8V5h6v3", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z"];
   var LABELS2 = ["Dashboard", "Shift Handover", "Notes & Follow-ups", "Jobs", "Settings"];
   var XNAV = [["pages", "Daily Reports", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8", 2], ["arrivals", "Arrivals", "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3", 3], ["departures", "Departures", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", 4], ["inhouse", "In-House Guests", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", 5]];
-  var NAVORD = [1, 6, 7, 8, 9];
+  var NAVORD = [1, 14, 22, 31, 32];
+  var XORD = { pages: 21, arrivals: 11, departures: 12, inhouse: 13 };
+  var GRP = [["01 \xB7 Overview", 0], ["02 \xB7 Operations", 10], ["03 \xB7 Reports", 20], ["04 \xB7 System", 30]];
   var SUBT = ["Drop reports, see what matters", "Counters, checklist, handover", "Upsell, incidents, notes", "Your applications in one place", "Account, sync and app options"];
-  if (typeof document !== "undefined" && !document.getElementById("nunito-font")) {
-    const l = document.createElement("link");
-    l.id = "nunito-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap";
-    document.head.appendChild(l);
-  }
   var today2 = () => {
     const d = /* @__PURE__ */ new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -107547,7 +107542,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("i", {}),
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: "OPERA dashboard" })
         ] }),
-        XNAV.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "shg-x", style: { order: x4[3] }, "aria-pressed": false, onClick: () => openView(x4[0]), children: [
+        GRP.map((g) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "shg-grp", style: { order: g[1] }, children: g[0] }, g[0])),
+        XNAV.map((x4) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("button", { type: "button", className: "shg-x", style: { order: XORD[x4[0]] != null ? XORD[x4[0]] : x4[3] }, "aria-pressed": false, onClick: () => openView(x4[0]), children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("path", { d: x4[2] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { children: x4[1] }),
           XBADGE[x4[0]] ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("em", { className: "shg-n", title: XTIP[x4[0]] || "", children: XBADGE[x4[0]] }) : null
