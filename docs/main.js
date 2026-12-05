@@ -15155,7 +15155,7 @@ Error generating stack: ` + i.message + `
       ev.some((e6) => e6.det.length) || fb2.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "op-x", onClick: () => setOpen(!open2), children: open2 ? "Show less" : "Show details" }) : null
     ] });
   }
-  var ciForSync = () => Object.values(evStore.rows).map((r) => ({ key: "r" + r.room + "|" + String(r.at || "").slice(0, 10), confirmed: r.confirmed, conf: "", room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+  var ciForSync = () => Object.values(evStore.rows).map((r) => ({ key: "r" + r.room + "|" + String(r.at || "").slice(0, 10), confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
   function mergeCi(rows) {
     let c = 0;
     const now = Date.now();
