@@ -1091,7 +1091,7 @@ export function startOperaReceiver() {
     if (ok && d.payload && typeof d.payload === 'object') {
       const ty = d.payload.type;
       // Idempotency: a payload carrying an idm already seen is acked again and not processed twice.
-      const idm = typeof d.payload.idm === 'string' && /^[0-9a-f-]{16,40}$/i.test(d.payload.idm) ? d.payload.idm : '';
+      const idm = typeof d.payload.idm === 'string' && /^[A-Za-z0-9_-]{8,64}$/i.test(d.payload.idm) ? d.payload.idm : '';
       if (idm) { try { const seen: string[] = JSON.parse(sessionStorage.getItem('hub.idm') || '[]'); if (seen.includes(idm)) { try { source.postMessage({ ack: true }, origin); } catch (x) {} return; } seen.push(idm); sessionStorage.setItem('hub.idm', JSON.stringify(seen.slice(-300))); } catch (x) {} }
       takeClicks(d.payload); takeEnroll(d.payload);
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? acceptCheckin(d.payload) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : ty === 'opera-shift' ? acceptShiftEv(d.payload) : false;

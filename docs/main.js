@@ -18477,7 +18477,7 @@ Error generating stack: ` + i.message + `
       }
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
-        const idm = typeof d.payload.idm === "string" && /^[0-9a-f-]{16,40}$/i.test(d.payload.idm) ? d.payload.idm : "";
+        const idm = typeof d.payload.idm === "string" && /^[A-Za-z0-9_-]{8,64}$/i.test(d.payload.idm) ? d.payload.idm : "";
         if (idm) {
           try {
             const seen2 = JSON.parse(sessionStorage.getItem("hub.idm") || "[]");
