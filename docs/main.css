@@ -8288,3 +8288,33 @@ body[data-look=modern] .d-chips i.via {
   opacity: .65;
   margin-top: 2px;
 }
+.d-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.d-actb {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 12px;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.d-actb.t-plum {
+  background: #5b3a7a;
+  color: #f4ecff;
+}
+.d-actb.t-slate {
+  background: #33415c;
+  color: #e8eefc;
+}
+.d-actwrap {
+  margin: 0 0 12px;
+}
+@media (max-width: 600px) {
+  .d-actb {
+    flex: 1 1 calc(50% - 8px);
+  }
+}

@@ -893,3 +893,10 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .pbar-t{font-size:12px;opacity:.75;margin-top:3px}
 
 .ov-lux-src{display:block;font-size:11px;opacity:.65;margin-top:2px}
+
+.d-actions{flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.d-actb{flex:1 1 auto;min-height:38px;padding:0 16px;border-radius:11px;font-size:12px;letter-spacing:.05em;white-space:nowrap}
+.d-actb.t-plum{background:#5b3a7a;color:#f4ecff}
+.d-actb.t-slate{background:#33415c;color:#e8eefc}
+.d-actwrap{margin:0 0 12px}
+@media (max-width:600px){.d-actb{flex:1 1 calc(50% - 8px)}}

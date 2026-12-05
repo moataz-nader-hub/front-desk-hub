@@ -905,6 +905,7 @@ function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
 
 export function HubApp() {
   const [tab, setTab] = useState('Now');
+  useEffect(() => { const f = (e: any) => { if (e && e.detail) { setTab(e.detail); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); } }; window.addEventListener('hub-tab', f); return () => window.removeEventListener('hub-tab', f); }, []);
   const [at, setAt] = useState(''); const [dt, setDt] = useState('');
   const [checkin, setCheckin] = useState(null); const [tdFull, setTd] = useState(null); const [portalIn, setPortalIn] = useState(null); const [journalIn, setJournalIn] = useState(null); const [roomFile, setRoomFile] = useState(null);
   const [ro, setRo] = useState(''); const [rv, setRv] = useState('');

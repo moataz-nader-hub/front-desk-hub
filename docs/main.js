@@ -17456,6 +17456,39 @@ Error generating stack: ` + i.message + `
       return [];
     }
   }
+  function ActionsRow({ go: go2 }) {
+    const [enr, setEnr] = (0, import_react6.useState)(false);
+    const n6 = (() => {
+      try {
+        return enrollRoomsList().length;
+      } catch (e6) {
+        return 0;
+      }
+    })();
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actwrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
+          sfAsk("start");
+          ccStart();
+          go2("shiftS");
+        }, children: "START OF THE SHIFT" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-navy", onClick: () => {
+          sfAsk("end");
+          ccEnd(deskDue().cases.length + deskDue().late.length, []);
+          go2("shiftE");
+        }, children: "END OF THE SHIFT" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-gold", onClick: () => go2("upsell"), children: "UPSELL SHEET" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "d-actb t-plum", "aria-expanded": enr, onClick: () => setEnr(!enr), children: [
+          "ENROLL NOW",
+          n6 ? " (" + n6 + ")" : ""
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-slate", onClick: () => {
+          window.dispatchEvent(new CustomEvent("hub-tab", { detail: "Sheet" }));
+        }, children: "PURPOSE OF STAY" })
+      ] }),
+      enr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EnrollButton, {}) : null
+    ] });
+  }
   function EnrollButton() {
     const [, bump] = (0, import_react6.useState)(0);
     (0, import_react6.useEffect)(() => {
@@ -19911,19 +19944,7 @@ Error generating stack: ` + i.message + `
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec d-light", children: [
       banner,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DayStrip, { view: viewDay, setView: setViewDay }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-teal", onClick: () => {
-          sfAsk("start");
-          ccStart();
-          go2("shiftS");
-        }, children: "START OF THE SHIFT" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-navy", onClick: () => {
-          sfAsk("end");
-          ccEnd(deskDue().cases.length + deskDue().late.length, []);
-          go2("shiftE");
-        }, children: "END OF THE SHIFT" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-actb t-gold d-actb-wide", onClick: () => go2("upsell"), children: "UPSELL SHEET" })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ActionsRow, { go: go2 })
     ] });
   }
 
@@ -106000,6 +106021,16 @@ ${note.trim()}`].filter(Boolean).join("\n");
   }
   function HubApp() {
     const [tab, setTab] = (0, import_react23.useState)("Now");
+    (0, import_react23.useEffect)(() => {
+      const f = (e6) => {
+        if (e6 && e6.detail) {
+          setTab(e6.detail);
+          setTimeout(() => document.querySelector(".hub-purpose")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+        }
+      };
+      window.addEventListener("hub-tab", f);
+      return () => window.removeEventListener("hub-tab", f);
+    }, []);
     const [at2, setAt] = (0, import_react23.useState)("");
     const [dt3, setDt] = (0, import_react23.useState)("");
     const [checkin, setCheckin] = (0, import_react23.useState)(null);

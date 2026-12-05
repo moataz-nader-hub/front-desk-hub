@@ -674,6 +674,17 @@ function enrollRoomsList(): string[] {
       .map((r) => String(r.room || '')).filter(Boolean).slice(0, 60);
   } catch (e) { return []; }
 }
+function ActionsRow({ go }: { go: (k: string) => void }) {
+  const [enr, setEnr] = useState(false);
+  const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
+  return <div className="d-actwrap"><div className="d-actions">
+    <button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button>
+    <button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button>
+    <button className="d-actb t-gold" onClick={() => go('upsell')}>UPSELL SHEET</button>
+    <button className="d-actb t-plum" aria-expanded={enr} onClick={() => setEnr(!enr)}>ENROLL NOW{n ? ' (' + n + ')' : ''}</button>
+    <button className="d-actb t-slate" onClick={() => { window.dispatchEvent(new CustomEvent('hub-tab', { detail: 'Sheet' })); }}>PURPOSE OF STAY</button>
+  </div>{enr ? <EnrollButton /> : null}</div>;
+}
 function EnrollButton() {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
@@ -1645,8 +1656,7 @@ export function OperaPanel() {
   return <section className="d-sec d-light">
     {banner}
     <DayStrip view={viewDay} setView={setViewDay} />
-    <div className="d-actions"><button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button><button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button></div>
-    <button className="d-actb t-gold d-actb-wide" onClick={() => go('upsell')}>UPSELL SHEET</button>
+    <ActionsRow go={go} />
 
 </section>;
 }
