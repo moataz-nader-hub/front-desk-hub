@@ -17538,7 +17538,8 @@ Error generating stack: ` + i.message + `
     try {
       if (!j6 || j6.d !== dubaiDay(Date.now())) return;
       const rl = (a) => (Array.isArray(a) ? a : []).map((r) => String(r).replace(/\D/g, "").padStart(4, "0").slice(-4)).filter((r) => /^\d{4}$/.test(r) && !isPM(r)).slice(0, 80);
-      localStorage.setItem(RVK, JSON.stringify({ day: j6.d, n: Math.max(0, Math.round(+j6.n || 0)), reg: rl(j6.reg), pass: rl(j6.pass), bcc: rl(j6.vcc || j6.bcc), agoda: rl(j6.agoda) }));
+      const rn5 = (k3) => Array.isArray(k3) ? rl(k3) : null;
+      localStorage.setItem(RVK, JSON.stringify({ day: j6.d, n: Math.max(0, Math.round(+j6.n || 0)), rooms: rn5(j6.rooms), reg: rn5(j6.reg), pass: rn5(j6.pass), bcc: rn5(j6.vcc !== void 0 ? j6.vcc : j6.bcc), agoda: rn5(j6.agoda) }));
       window.dispatchEvent(new Event("hub-page"));
     } catch (e6) {
     }
@@ -17565,7 +17566,7 @@ Error generating stack: ` + i.message + `
     const pass = rooms.filter((r) => !(m[r.room] || []).includes("pass") || !r.nat && !(m[r.room] || []).includes("nat")).map((r) => r.room);
     const bcc = miss("bcc");
     const fee = miss("fee");
-    if (rv) return { n: rv.n, reg: rv.reg, pass: rv.pass, bcc: rv.bcc, fee: rv.agoda, from: "assistant" };
+    if (rv) return { n: rv.n, rooms: rv.rooms, reg: rv.reg, pass: rv.pass, bcc: rv.bcc, fee: rv.agoda, from: "assistant" };
     return { n: rooms.length, reg, pass, bcc, fee, from: rooms.length ? "card" : "none" };
   }
   function crLines() {
@@ -17575,10 +17576,10 @@ Error generating stack: ` + i.message + `
       L3.push("- Your check-ins today: -");
       return L3;
     }
-    const f = (a) => a.length ? a.length + " - rooms " + a.join(", ") : "0";
-    L3.push("- Your check-ins today: " + s6.n + " rooms");
+    const f = (a) => a == null ? "not read" : a.length ? a.length + " - rooms " + a.join(", ") : "0";
+    L3.push("- Your check-ins today: " + s6.n + " rooms" + (s6.rooms && s6.rooms.length ? " (" + s6.rooms.join(", ") + ")" : ""));
     const ls2 = [["Registration form not filled", s6.reg], ["Passport/nationality not updated", s6.pass], ["VCC not charged", s6.bcc], ["Tourism fee (15 AED/night) missing", s6.fee]];
-    if (ls2.every((x4) => !x4[1].length)) L3.push("- All clear");
+    if (ls2.every((x4) => Array.isArray(x4[1]) && !x4[1].length)) L3.push("- All clear");
     else ls2.forEach((x4) => L3.push("- " + x4[0] + ": " + f(x4[1])));
     return L3;
   }

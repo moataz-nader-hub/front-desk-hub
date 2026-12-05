@@ -648,7 +648,7 @@ const CRK = 'hub.cirev.v1'; const RVK = 'hub.review.v1';
 const CR_STEPS: [string, string][] = [['reg', 'Registration form'], ['pass', 'Passport scanned'], ['nat', 'Nationality updated'], ['bcc', 'VCC / payment charged'], ['fee', 'Tourism fee (15 AED/night)'], ['key', 'Key and instructions']];
 function crLoad(): any { try { const o = JSON.parse(localStorage.getItem(CRK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && o.m) return o; } catch (e) { } return { day: dubaiDay(Date.now()), m: {} }; }
 function rvLoad(): any { try { const o = JSON.parse(localStorage.getItem(RVK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
-function rvApply(j: any) { try { if (!j || j.d !== dubaiDay(Date.now())) return; const rl = (a: any) => (Array.isArray(a) ? a : []).map((r: any) => String(r).replace(/\D/g, '').padStart(4, '0').slice(-4)).filter((r: string) => /^\d{4}$/.test(r) && !isPM(r)).slice(0, 80); localStorage.setItem(RVK, JSON.stringify({ day: j.d, n: Math.max(0, Math.round(+j.n || 0)), reg: rl(j.reg), pass: rl(j.pass), bcc: rl(j.vcc || j.bcc), agoda: rl(j.agoda) })); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+function rvApply(j: any) { try { if (!j || j.d !== dubaiDay(Date.now())) return; const rl = (a: any) => (Array.isArray(a) ? a : []).map((r: any) => String(r).replace(/\D/g, '').padStart(4, '0').slice(-4)).filter((r: string) => /^\d{4}$/.test(r) && !isPM(r)).slice(0, 80); const rn = (k: any) => (Array.isArray(k) ? rl(k) : null); /* a field the assistant did not read stays null: shown as 'not read', never as 'all clear' */ localStorage.setItem(RVK, JSON.stringify({ day: j.d, n: Math.max(0, Math.round(+j.n || 0)), rooms: rn(j.rooms), reg: rn(j.reg), pass: rn(j.pass), bcc: rn(j.vcc !== undefined ? j.vcc : j.bcc), agoda: rn(j.agoda) })); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
 function crRooms() {
   const day = dubaiDay(Date.now()); const seen: any = {}; const src = (['arrivals', 'inhouse'] as string[]).flatMap((k) => (lists[k] ? lists[k].rows : []) as any[]);
   Object.values(evStore.rows).forEach((r: any) => { const t = Date.parse(r.at || ''); if (!r.room || isPM(r.room) || (!isNaN(t) && dubaiDay(t) !== day)) return; const k = String(r.room).replace(/\D/g, '').padStart(4, '0').slice(-4); const row = src.find((x: any) => String(x.conf || '').replace(/\D/g, '') === String(r.conf || '').replace(/\D/g, '') && r.conf) || src.find((x: any) => String(x.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4) === k); seen[k] = { room: k, nat: row && row.xf && typeof row.xf.natOk === 'boolean' ? row.xf.natOk : !!(row && (row.nat || row.country)), bal: row && typeof row.balanceNum === 'number' ? row.balanceNum : null, settled: row && row.xf ? row.xf.settled : null, agoda: !!(row && ((row.xf && ['Agoda', 'MakeMyTrip', 'HotelBeds', 'Emirates'].includes(row.xf.st)) || /agoda|makemytrip|hotelbeds|emirates/i.test(String(row.source || row.agent || row.company || '')))), src: row && row.xf && row.xf.st ? row.xf.st : '', feeAed: row && row.xf && typeof row.xf.fee === 'number' ? row.xf.fee : null, booking: !!(row && row.xf && row.xf.st === 'Booking.com'), walk: !!(row && row.xf && row.xf.walkIn === true) }; });
@@ -657,14 +657,14 @@ function crRooms() {
 function crStats() {
   const rooms = crRooms(); const m = crLoad().m; const rv = rvLoad(); const miss = (key: string) => rooms.filter((r) => !(key === 'nat' && r.nat) && !(m[r.room] || []).includes(key) && (key !== 'fee' || r.agoda)).map((r) => r.room);
   const reg = miss('reg'); const pass = rooms.filter((r) => !(m[r.room] || []).includes('pass') || (!r.nat && !(m[r.room] || []).includes('nat'))).map((r) => r.room); const bcc = miss('bcc'); const fee = miss('fee');
-  if (rv) return { n: rv.n, reg: rv.reg, pass: rv.pass, bcc: rv.bcc, fee: rv.agoda, from: 'assistant' };
+  if (rv) return { n: rv.n, rooms: rv.rooms, reg: rv.reg, pass: rv.pass, bcc: rv.bcc, fee: rv.agoda, from: 'assistant' };
   return { n: rooms.length, reg, pass, bcc, fee, from: rooms.length ? 'card' : 'none' };
 }
 function crLines(): string[] {
   const s = crStats(); const L = ['Shift review (your check-ins):']; if (s.from === 'none') { L.push('- Your check-ins today: -'); return L; }
-  const f = (a: string[]) => a.length ? a.length + ' - rooms ' + a.join(', ') : '0'; L.push('- Your check-ins today: ' + s.n + ' rooms');
+  const f = (a: string[] | null) => (a == null ? 'not read' : a.length ? a.length + ' - rooms ' + a.join(', ') : '0'); L.push('- Your check-ins today: ' + s.n + ' rooms' + (s.rooms && s.rooms.length ? ' (' + s.rooms.join(', ') + ')' : ''));
   const ls = [['Registration form not filled', s.reg], ['Passport/nationality not updated', s.pass], ['VCC not charged', s.bcc], ['Tourism fee (15 AED/night) missing', s.fee]] as [string, string[]][];
-  if (ls.every((x) => !x[1].length)) L.push('- All clear'); else ls.forEach((x) => L.push('- ' + x[0] + ': ' + f(x[1])));
+  if (ls.every((x) => Array.isArray(x[1]) && !x[1].length)) L.push('- All clear'); else ls.forEach((x) => L.push('- ' + x[0] + ': ' + f(x[1])));
   return L;
 }
 function CheckinReview() {
