@@ -18477,6 +18477,22 @@ Error generating stack: ` + i.message + `
       }
       if (ok && d.payload && typeof d.payload === "object") {
         const ty = d.payload.type;
+        const idm = typeof d.payload.idm === "string" && /^[0-9a-f-]{16,40}$/i.test(d.payload.idm) ? d.payload.idm : "";
+        if (idm) {
+          try {
+            const seen2 = JSON.parse(sessionStorage.getItem("hub.idm") || "[]");
+            if (seen2.includes(idm)) {
+              try {
+                source.postMessage({ ack: true }, origin);
+              } catch (x4) {
+              }
+              return;
+            }
+            seen2.push(idm);
+            sessionStorage.setItem("hub.idm", JSON.stringify(seen2.slice(-300)));
+          } catch (x4) {
+          }
+        }
         takeClicks(d.payload);
         takeEnroll(d.payload);
         const good = ty === "opera-dashboard" ? accept(d.payload) : ty === "opera-reslist" ? acceptList(d.payload) : ty === "opera-page" ? acceptPage(d.payload) : ty === "opera-chat" ? acceptChat(d.payload) : ty === "opera-event" ? acceptCheckin(d.payload) : ty === "opera-billing" ? acceptBilling(d.payload) : ty === "opera-upsell" ? acceptUpsell(d.payload) : ty === "opera-shift" ? acceptShiftEv(d.payload) : false;
