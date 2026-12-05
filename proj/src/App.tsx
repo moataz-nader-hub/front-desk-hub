@@ -9,7 +9,7 @@ import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday, evStore } from './cievents';
 import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, canonCounts } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
@@ -161,8 +161,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const dayCounts = daysOf(st, 'A').map((d) => ({ d, n: st.A.filter((r) => r.arr === d).length }));
   // Quick access tiles.
   const tiles = [
-    ['Arrivals', arrT.length, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', () => openView('arrivals')],
-    ['Departures', depT.length, 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
+    ['Arrivals report', arrT.length, 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', () => openView('arrivals')],
+    ['Departures report', depT.length, 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
     ['To do', s.todoTot ? s.todoTot - s.todoDone : 0, 'M5 12l4 4 10-10', () => openView('todo')],
     ['Upsell sheet', s.upN, 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', () => openView('upsell')],
     ['Check-in sheet', checkedIn || 0, 'M3 5h18v14H3zM3 10h18M9 10v9', () => go('Sheet')],
@@ -192,11 +192,13 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   // Chips pair counts from the same source only. When the done-count can legitimately pass the card total
   // (e.g. today's check-ins include non-today arrivals), it is labelled as a today-wide counter instead.
   const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label + ' today');
+  const arrSrcLab = arrT.length ? 'from the Arrivals report' : (arrTotD != null ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
+  const depSrcLab = depT.length ? 'from the Departures report' : ((s.depExp != null || s.depOut != null) ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
   const topCards = [
-    { t: 'Arrivals today', n: arrCardN, b: s.arrArrived != null ? ofN(s.arrArrived, arrCardN, 'checked in') : (checkedIn ? ofN(checkedIn, arrCardN, 'checked in') : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { t: 'Arrivals today', n: arrCardN, src: arrSrcLab, b: s.arrArrived != null ? ofN(s.arrArrived, arrCardN, 'checked in') : (checkedIn ? ofN(checkedIn, arrCardN, 'checked in') : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
     { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
-    { t: 'Departures today', n: depCardN, b: s.depOut != null ? ofN(s.depOut, depCardN, 'checked out') : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+    { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null ? ofN(s.depOut, depCardN, 'checked out') : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
@@ -243,8 +245,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
       <div className="ovm-hi"><span className="ovm-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><div><b>{greet}</b><span>Welcome to your dashboard</span></div></div>
       <div className="ovm-ov"><h4>TODAY'S OVERVIEW</h4>
         <div className="ovm-grid">
-          <div><b>{hasD ? depT.length : '-'}</b><span>Departures</span></div>
-          <div><b>{hasA ? arrT.length : '-'}</b><span>Arrivals</span></div>
+          <div><b>{hasD ? depT.length : '-'}</b><span>Departures on report</span></div>
+          <div><b>{hasA ? arrT.length : '-'}</b><span>Arrivals on report</span></div>
           <div><b>{pend !== null ? pend : '-'}</b><span>Pending tasks</span></div>
           <div><b>{occN !== null ? occN : '-'}</b><span>Occupancy, rooms</span></div>
         </div>
@@ -261,7 +263,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   </div></div>;
   return <>{mobile}<div className="ov-only-pc"><div className="ov-lux">
     <div className="ov-lux-cards">{topCards.map((c, i) => <div className="ov-lux-card" key={i}>
-      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
+      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.src && c.n != null ? <span className="ov-lux-src">{c.src}</span> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
       {c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
     </div>)}</div>
     <div className="ov-lux-mid">
@@ -851,7 +853,9 @@ function Ticker({ ar, dr, traces, log, go, pasted }) {
   const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
   const items = [...open.map((t) => `Room ${String(t.room).padStart(4, '0')} · conf ${confOf(t, ar, dr, log) || 'not found'} · ${t.text}`)];
   parseLines(pasted).forEach((x) => items.push(lineText(x)));
-  if (ar.recs.length || dr.recs.length) items.push(`Arrivals ${ar.recs.length} · Departures ${dr.recs.length} · ${ar.recs.filter((r) => !r.room).length} arrivals without a room`);
+  const cc = canonCounts();
+  if (cc.latest) items.push(`OPERA ${cc.latestLab}: ${cc.arr} still to arrive · ${cc.dep} departures pending${cc.depTot != null ? ' of ' + cc.depTot : ''} · ${cc.inh} in house`);
+  if (ar.recs.length || dr.recs.length) items.push(`Arrivals report ${ar.recs.length} · Departures report ${dr.recs.length} · ${ar.recs.filter((r) => !r.room).length} arrivals without a room (from the dropped reports)`);
   if (!items.length) items.push('Handover: drop the Traces, Arrivals and Departures reports to see the open items here.');
   const run = items.map((t, i) => <span key={i}>{t}</span>);
   return <div className="hub-ticker" role="button" tabIndex={0} aria-label="Handover ticker, open the Shift handover page" onClick={() => go('Handover')} onKeyDown={(e) => { if (e.key === 'Enter') go('Handover'); }}><b>HANDOVER</b><div className="hub-ticker-track"><div className="hub-ticker-run">{run}{run}</div></div></div>;

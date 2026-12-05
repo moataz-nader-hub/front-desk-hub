@@ -891,3 +891,5 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .pbar>i.indet{width:42%!important;animation:pbslide 1.15s ease-in-out infinite}
 @keyframes pbslide{0%{margin-left:-42%}100%{margin-left:100%}}
 .pbar-t{font-size:12px;opacity:.75;margin-top:3px}
+
+.ov-lux-src{display:block;font-size:11px;opacity:.65;margin-top:2px}

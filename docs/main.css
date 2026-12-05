@@ -8282,3 +8282,9 @@ body[data-look=modern] .d-chips i.via {
   opacity: .75;
   margin-top: 3px;
 }
+.ov-lux-src {
+  display: block;
+  font-size: 11px;
+  opacity: .65;
+  margin-top: 2px;
+}

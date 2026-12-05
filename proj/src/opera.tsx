@@ -482,11 +482,24 @@ const SOK = 'hub.shiftov.v1';
 function shOv(): any { try { const o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.day === dubaiDay(Date.now())) return o; } catch (e) { } return null; }
 function shApply(j: any) { try { const td = dubaiDay(Date.now()); const yd = dubaiDay(Date.now() - 86400000); if (!j || (j.d !== td && j.d !== yd)) return; if (j.d === yd) { const old0 = shOv(); if (old0 && old0.day === td) return; } const o: any = shOv() || { day: j.d }; const num = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined); const tm = (v: any) => (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : undefined); const put = (k: string, v: any) => { if (v !== undefined) o[k] = v; };
   put('occRooms', num(j.occRooms)); put('persons', num(j.persons)); put('occVip', num(j.vip)); put('vac', num(j.vac)); put('vacIns', num(j.vacIns)); put('vacCln', num(j.vacCln)); put('vacPick', num(j.vacPick)); put('vacDty', num(j.vacDty)); put('rev', num(j.rev)); put('revTotal', num(j.revTotal)); put('qn', num(j.qn)); put('qw', tm(j.qw)); put('wci', tm(j.wci)); put('dep', num(j.dep)); put('depTot', num(j.depTot)); put('depAt', tm(j.depAt));
-  put('arr', num(j.arr)); put('ar', num(j.ar)); put('arrNoRoom', num(j.arrNoRoom)); put('depPend', num(j.depPend));
+  put('arr', num(j.arr)); put('ar', num(j.ar)); put('arrNoRoom', num(j.arrNoRoom)); put('depPend', num(j.depPend)); put('inh', num(j.inh));
   const vlist = (a: any) => (Array.isArray(a) ? a : []).map((r: any) => ({ room: String(r && r.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4), lvl: String(r && (r.vip_level || r.vipLevel || r.lvl) || '').replace(/[<>]/g, '').slice(0, 12) })).filter((r: any) => /^\d{4}$/.test(r.room) && !isPM(r.room)).slice(0, 60);
   if (Array.isArray(j.vip_arrivals)) o.vipArr = vlist(j.vip_arrivals); else put('vipArrN', num(j.vip_arrivals_count));
   if (Array.isArray(j.vip_inhouse)) o.vipInh = vlist(j.vip_inhouse); else put('vipInhN', num(j.vip_inhouse_count));
   o.at = Date.now(); localStorage.setItem(SOK, JSON.stringify(o)); daySnapPut(o.day, { sh: o }); window.dispatchEvent(new Event('hub-page')); } catch (e) { } }
+export function canonCounts() {
+  const s = shiftData();
+  const t = (at: number) => (at ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at)) : '');
+  const arrAt = s.arrSrc || (lists.arrivals ? lists.arrivals.at || 0 : 0);
+  const depAt = s.depSrc || (lists.departures ? lists.departures.at || 0 : 0);
+  const inhAt = s.inhSrc || (lists.inhouse ? lists.inhouse.at || 0 : 0);
+  return {
+    arr: s.arr, ar: s.ar, arrNoRoom: s.arrNoRoom, arrAt, arrLab: t(arrAt), arrFrom: s.arrSrc ? 'OPERA read' : 'arrivals list',
+    dep: s.dep, depTot: s.depTot, depOut: s.depOut, depAt, depLab: t(depAt), depFrom: s.depSrc ? 'OPERA read' : 'departures list',
+    inh: s.inhRes, inhAt, inhLab: t(inhAt), inhFrom: s.inhSrc ? 'OPERA read' : 'in-house list',
+    latest: Math.max(arrAt, depAt, inhAt), latestLab: t(Math.max(arrAt, depAt, inhAt))
+  };
+}
 function shiftData() {
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[]; const arr = L('arrivals'), dep = L('departures'), inh = L('inhouse');
   const pend = arr.filter((r: any) => !r.ciBy); const withRoom = pend.filter((r: any) => r.room);
@@ -501,10 +514,11 @@ function shiftData() {
   // Use the newer of the two; never mix one source's total with the other's parts.
   const ovArr = ov && typeof ov.arr === 'number' && ov.at > (lists.arrivals ? lists.arrivals.at || 0 : 0);
   const ovDep = ov && typeof ov.depPend === 'number' && ov.at > (lists.departures ? lists.departures.at || 0 : 0);
+  const ovInh = ov && typeof ov.inh === 'number' && ov.at > (lists.inhouse ? lists.inhouse.at || 0 : 0);
   const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
   const day = dubaiDay(Date.now()); const ci = Object.values(evStore.rows).filter((r: any) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === day; }).length;
   const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
-  return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : (lists.departures ? dep.length : pk('dep', d.departures && d.departures.total)), depOut: ov ? ov.dep : undefined, depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : 0, inhRes: inh.length, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : (lists.departures ? dep.length : pk('dep', d.departures && d.departures.total)), depOut: ov ? ov.dep : undefined, depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : 0, inhRes: ovInh ? ov.inh : inh.length, inhSrc: ovInh ? ov.at : 0, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
 }
 // Aurora-style ops overview data for the Hub home. Counts and amounts only,
 // never names. Adds today's upsells to the shift data.
@@ -538,6 +552,7 @@ function shiftText(kind: string, notes: string): string {
     L.push('• VIP/أعضاء في الوصول: ' + s.vm); if (s.late) L.push('• وصول عدّى الـ ETA: ' + s.late);
     L.push('• الغرف: ' + (s.haveSt ? s.ins + ' inspected و' + s.cln + ' clean و' + s.dty + ' dirty (غرف الوصول)' : '-'));
     L.push('• إشغال الليلة: ' + dash(s.occRooms) + ' غرفة، ' + dash(s.occVip) + ' VIP في الفندق');
+    if (s.inhRes) L.push('• في الفندق دلوقتي: ' + s.inhRes + ' نزيل' + (s.inhSrc ? ' - OPERA ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.inhSrc)) : ''));
     L.push(s.depTot != null && s.depSrc ? '• مغادرة النهاردة: ' + s.depTot + ' بالكامل (' + dash(s.depOut) + ' خرجوا، ' + s.dep + ' لسه)' : '• ' + dash(s.dep) + ' مغادرة لسه تخرج النهاردة');
     const ovs = shOv(); const vfmt = (a: any[]) => a.map((x) => x.room + (x.lvl ? ' (' + x.lvl + ')' : '')).join(', ');
     if (ovs && Array.isArray(ovs.vipArr) && ovs.vipArr.length) L.push('• VIP لسه جايين: ' + vfmt(ovs.vipArr));
@@ -1328,6 +1343,8 @@ export function smartAlerts(): SmartAlert[] {
   const nowM = (() => { const p = dubaiHM(Date.now()).split(':'); return (+p[0]) * 60 + (+p[1]); })();
   const soonMin = (x: any) => { const t = hm(x); if (t < 0) return -1; let dff = t - nowM; if (dff < -720) dff += 1440; return dff; };
   const noRoom = arr.filter((x: any) => !x.room);
+  const ccA = canonCounts();
+  const noRoomN = (ccA.arrFrom === 'OPERA read' && typeof ccA.arrNoRoom === 'number') ? ccA.arrNoRoom : noRoom.length;
   const vipNR = arr.filter((x: any) => flagsOf(x).vip && notReady(x));
   const soon = arr.filter((x: any) => { const dff = soonMin(x); return dff >= 0 && dff <= 60 && notReady(x) && !vipNR.includes(x); });
   const dd = deskDue(); const nTasks = dd.late.length + dd.cases.length;
@@ -1336,7 +1353,7 @@ export function smartAlerts(): SmartAlert[] {
   const stale = last && Date.now() - last > 45 * 60000;
   const rooms = (xs: any[]) => xs.map((x: any) => x.room).filter(Boolean).slice(0, 5).join(', ');
   const all: SmartAlert[] = [];
-  if (noRoom.length) all.push({ c: 'r', t: 'Arrival without a room', s: noRoom.length + ' arrival' + (noRoom.length === 1 ? '' : 's') + ' not assigned yet', n: noRoom.length, to: 'ready', sig: 'noroom|' + noRoom.length });
+  if (noRoomN) all.push({ c: 'r', t: 'Arrival without a room', s: noRoomN + ' arrival' + (noRoomN === 1 ? '' : 's') + ' not assigned yet' + (ccA.arrFrom === 'OPERA read' && typeof ccA.arrNoRoom === 'number' ? ' (OPERA ' + ccA.arrLab + ')' : ''), n: noRoomN, to: 'ready', sig: 'noroom|' + noRoomN });
   if (vipNR.length) all.push({ c: 'r', t: 'VIP room not ready', s: rooms(vipNR) || vipNR.length + ' VIP, no room yet', n: vipNR.length, to: 'ready', sig: 'vip|' + vipNR.map((x: any) => x.room || x.conf).join(',') });
   if (soon.length) all.push({ c: 'y', t: 'Arriving soon, room not ready', s: rooms(soon), n: soon.length, to: 'ready', sig: 'soon|' + soon.map((x: any) => x.room || x.conf).join(',') });
   if (nTasks) all.push({ c: 'r', t: 'Overdue tasks and follow-ups', s: dd.cases.length + ' follow-up' + (dd.cases.length === 1 ? '' : 's') + ', ' + dd.late.length + ' task' + (dd.late.length === 1 ? '' : 's'), n: nTasks, to: dd.late.length ? 'tasks' : 'cases', sig: 'tasks|' + nTasks });
