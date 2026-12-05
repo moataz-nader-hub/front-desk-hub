@@ -16737,6 +16737,15 @@ Error generating stack: ` + i.message + `
               shApply(JSON.parse(t.slice(7)));
             } catch (e6) {
             }
+          } else if (t.startsWith("#lists ")) {
+            try {
+              const L3 = JSON.parse(t.slice(7));
+              ["arrivals", "departures", "inhouse"].forEach((k3) => {
+                if (L3 && L3[k3] && typeof L3[k3] === "object" && !L3[k3].at) L3[k3].at = Number(x4.i) || Date.now();
+              });
+              mergeListFacts(L3, null, null, null);
+            } catch (e6) {
+            }
           } else if (t.startsWith("#upsells ")) {
             try {
               upsApply(JSON.parse(t.slice(9)));
