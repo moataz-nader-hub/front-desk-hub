@@ -15567,6 +15567,7 @@ Error generating stack: ` + i.message + `
       name: LABELWORD.test(sstr(r.name).trim()) ? "" : sstr(r.name),
       room: sstr(r.room, 8),
       roomStatus: sstr(r.roomStatus, 20),
+      departed: r.departed === true,
       checkedIn: r.checkedIn === true || r.statusSource === "checkInBy" ? true : void 0,
       statusHint: sstr(r.statusHint, 40),
       statusSource: sstr(r.statusSource, 12),
@@ -15633,9 +15634,11 @@ Error generating stack: ` + i.message + `
     if (prevL && lt3 !== "unknown") {
       const ukey = (r) => digits(r.conf) ? "c" + digits(r.conf) : r.room ? "r" + String(r.room).replace(/^0+(?=\d)/, "") : "";
       const inNew = new Set(rows.map((r) => ukey(r)).filter(Boolean));
-      const carried = (prevL.baseRows || prevL.rows || []).filter((r) => {
+      const partialRead = (Number(p.totalResults) || 0) - pmOut > Math.max(0, (Number(p.rowsRead) || rows.length) - pmOut) || !!(p.merged && typeof p.merged === "object" && p.merged.complete === false);
+      const sameDay = dubaiDay(prevL.at || 0) === dubaiDay(Date.now());
+      const carried = !sameDay ? [] : (prevL.baseRows || prevL.rows || []).filter((r) => {
         const k3 = ukey(r);
-        return k3 && !inNew.has(k3);
+        return k3 && !inNew.has(k3) && (partialRead || r.ciBy || r.departed);
       });
       if (carried.length) rows = rows.concat(carried).slice(0, 1200);
     }
@@ -15924,7 +15927,9 @@ Error generating stack: ` + i.message + `
         return;
       }
       Object.keys(o.lists || {}).forEach((k3) => {
-        lists[k3] = o.lists[k3];
+        const L02 = o.lists[k3];
+        if (L02 && L02.at && dubaiDay(L02.at) !== dubaiDay(Date.now())) return;
+        lists[k3] = L02;
       });
     } catch (e6) {
     }
@@ -16974,7 +16979,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? typeof ov.ar === "number" ? ov.ar : withRoom.length : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === "number" ? ov.arrNoRoom : void 0, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : lists.departures ? dep.length : pk("dep", d.departures && d.departures.total), depOut: ov ? ov.dep : void 0, depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, depSrc: ovDep ? ov.at : 0, inhRes: ovInh ? ov.inh : inh.length, inhSrc: ovInh ? ov.at : 0, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? typeof ov.ar === "number" ? ov.ar : withRoom.length : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === "number" ? ov.arrNoRoom : void 0, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : lists.departures ? dep.some(isDeparted) ? dep.filter((r) => !isDeparted(r)).length : dep.length : pk("dep", d.departures && d.departures.total), depOut: ov ? ov.dep : void 0, depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, depSrc: ovDep ? ov.at : 0, inhRes: ovInh ? ov.inh : inh.length, inhSrc: ovInh ? ov.at : 0, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function overviewStats() {
     const s6 = shiftData();
@@ -17770,6 +17775,7 @@ Error generating stack: ` + i.message + `
   }
   var enrollForSync = () => enrollTimes();
   var CI_RE = /checked[\s_-]*in|in[\s_-]*house/i;
+  var isDeparted = (r) => r && (r.departed === true || /checked[\s_-]*out|departed/i.test(String(r.status || "")));
   var mkey = (r) => digits(r.conf) || (r.room ? "room:" + r.room : "");
   function reconcile() {
     const A = lists.arrivals;
@@ -18858,7 +18864,7 @@ Error generating stack: ` + i.message + `
     const f = flagsOf(x4);
     return f.early || f.late || f.noShow || f.vip || f.req || f.burn;
   };
-  var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag, left: (x4) => !x4.ciBy, arrived: (x4) => !!x4.ciBy };
+  var FLT = { all: () => true, due: dueRow, hour: hourRow, flag: anyFlag, left: (x4) => !x4.ciBy && !isDeparted(x4), arrived: (x4) => !!x4.ciBy || isDeparted(x4) };
   var roomsOf = (rows, n6 = 4) => rows.slice(0, n6).map((x4) => x4.room).filter(Boolean).join(", ") + (rows.length > n6 ? " +" + (rows.length - n6) : "");
   var chips = (x4) => {
     const f = flagsOf(x4);
@@ -18954,6 +18960,7 @@ Error generating stack: ` + i.message + `
       ] }),
       tog ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "op-x d-tog", onClick: tog.on, children: tog.label }) : null,
       x4.ciBy ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-badge", children: "Arrived" }) : null,
+      isDeparted(x4) ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "d-badge", children: "Departed" }) : null,
       x4.ciBy && x4.ciBy !== "manual" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { className: "d-src", children: [
         "Checked in: ",
         x4.ciBy === "ext" ? "extension status" : x4.ciBy === "inhouse" ? "on In house list" : "opened reservation"
@@ -18963,10 +18970,11 @@ Error generating stack: ` + i.message + `
   }
   function ListView({ lt: lt3, l, close, flt, setFlt, go: go2 }) {
     const fullArr = lt3 === "arrivals" && Array.isArray(l.baseRows) && l.baseRows.length > l.rows.length;
+    const depSig = lt3 === "departures" && l.rows.some(isDeparted);
     const r = fullArr ? l.baseRows : l.rows;
     const [tbl, setTbl] = (0, import_react6.useState)(false);
     const [more, setMore] = (0, import_react6.useState)(false);
-    const nArrived = fullArr ? r.filter((x4) => x4.ciBy).length : 0;
+    const nArrived = fullArr ? r.filter((x4) => x4.ciBy).length : depSig ? r.filter(isDeparted).length : 0;
     const nDue = r.filter(dueRow).length, nHour = r.filter(hourRow).length, nFlag = r.filter(anyFlag).length;
     const shownRows = r.filter(FLT[flt] || FLT.all);
     const due = shownRows.filter(dueRow), rest = shownRows.filter((x4) => !dueRow(x4));
@@ -18986,7 +18994,7 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h1", { className: "d-h1", children: [
         LTITLE[lt3],
         " \xB7 ",
-        fullArr ? r.length - nArrived + " still to come of " + r.length : r.length
+        depSig ? r.length - nArrived + " still to depart of " + r.length : fullArr ? r.length - nArrived + " still to come of " + r.length : r.length
       ] }),
       fullArr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
         "Full list for the day: ",
@@ -19053,7 +19061,7 @@ Error generating stack: ` + i.message + `
         " rows loaded. Scroll OPERA to load the rest and send again."
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-filters", children: [
-        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour], ...fullArr ? [["left", "Remaining", r.length - nArrived], ["arrived", "Arrived", nArrived]] : [], ...nFlag ? [["flag", "Requests", nFlag]] : []].map(([k3, n6, c]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
+        [["all", "All", r.length], ["due", "Balance due", nDue], ["hour", "Next hour", nHour], ...fullArr || depSig ? [["left", "Remaining", r.length - nArrived], [depSig ? "arrived" : "arrived", depSig ? "Departed" : "Arrived", nArrived]] : [], ...nFlag ? [["flag", "Requests", nFlag]] : []].map(([k3, n6, c]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: flt === k3 ? "on" : "", onClick: () => setFlt(k3), children: [
           n6,
           k3 !== "all" ? " " + c : ""
         ] }, k3)),
