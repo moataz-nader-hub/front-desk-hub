@@ -16925,17 +16925,19 @@ Error generating stack: ` + i.message + `
       arrNoRoom: s6.arrNoRoom,
       arrAt,
       arrLab: t(arrAt),
-      arrFrom: s6.arrSrc ? "OPERA read" : "arrivals list",
+      arrFrom: s6.arrKind === "block" ? "OPERA read" : s6.arrKind === "dash" ? "OPERA dashboard" : "arrivals list",
+      arrArrived: s6.arrLive,
+      arrTotal: s6.arrTotLive,
       dep: s6.dep,
       depTot: s6.depTot,
       depOut: s6.depOut,
       depAt,
       depLab: t(depAt),
-      depFrom: s6.depSrc ? "OPERA read" : "departures list",
+      depFrom: s6.depKind === "block" ? "OPERA read" : s6.depKind === "dash" ? "OPERA dashboard" : "departures list",
       inh: s6.inhRes,
       inhAt,
       inhLab: t(inhAt),
-      inhFrom: s6.inhSrc ? "OPERA read" : "in-house list",
+      inhFrom: s6.inhKind === "block" ? "OPERA read" : s6.inhKind === "dash" ? "OPERA dashboard" : "in-house list",
       latest: Math.max(arrAt, depAt, inhAt),
       latestLab: t(Math.max(arrAt, depAt, inhAt))
     };
@@ -16963,9 +16965,17 @@ Error generating stack: ` + i.message + `
     const q3 = d.queue || {};
     const ov = shOv();
     const pk = (k3, v) => ov && ov[k3] !== void 0 && (v === void 0 || v === null || v === "" || ov.at > (d.receivedAt || 0)) ? ov[k3] : v;
-    const ovArr = ov && typeof ov.arr === "number" && ov.at > (lists.arrivals ? lists.arrivals.at || 0 : 0);
-    const ovDep = ov && typeof ov.depPend === "number" && ov.at > (lists.departures ? lists.departures.at || 0 : 0);
-    const ovInh = ov && typeof ov.inh === "number" && ov.at > (lists.inhouse ? lists.inhouse.at || 0 : 0);
+    const dAr = d.arrivals || {}, dDp = d.departures || {};
+    const dashAt = typeof d.receivedAt === "number" ? d.receivedAt : 0;
+    const ovAt = ov ? ov.at || 0 : 0;
+    const nnum = (v) => typeof v === "number" && isFinite(v) && v >= 0 ? v : void 0;
+    const dArrExp = nnum(dAr.expected), dArrArr = nnum(dAr.arrived), dDepExp = nnum(dDp.expected && dDp.expected.rooms), dDepOut = nnum(dDp.checkedOut && dDp.checkedOut.rooms), dInh = nnum(h.rooms);
+    const lA = lists.arrivals ? lists.arrivals.at || 0 : 0, lD2 = lists.departures ? lists.departures.at || 0 : 0, lI = lists.inhouse ? lists.inhouse.at || 0 : 0;
+    const pick3 = (tb2, td2, tl) => tb2 && tb2 >= td2 && tb2 > tl ? "block" : td2 && td2 > tl ? "dash" : "list";
+    const kA = pick3(ov && typeof ov.arr === "number" ? ovAt : 0, dArrExp !== void 0 ? dashAt : 0, lA);
+    const kD2 = pick3(ov && typeof ov.depPend === "number" ? ovAt : 0, dDepExp !== void 0 ? dashAt : 0, lD2);
+    const kI = pick3(ov && typeof ov.inh === "number" ? ovAt : 0, dInh !== void 0 ? dashAt : 0, lI);
+    const ovArr = kA === "block", ovDep = kD2 === "block", ovInh = kI === "block";
     const ts2 = tdDone();
     const gs = todoGroups().filter((x4) => !x4.info);
     const tot = gs.reduce((a, x4) => a + x4.items.length, 0);
@@ -16979,7 +16989,7 @@ Error generating stack: ` + i.message + `
       const g = gs.find((x4) => x4.id === "enroll");
       return g ? g.items.filter((i) => i.et === "real" && !ts2.has(i.key)).length : null;
     })();
-    return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? typeof ov.ar === "number" ? ov.ar : withRoom.length : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === "number" ? ov.arrNoRoom : void 0, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : lists.departures ? dep.some(isDeparted) ? dep.filter((r) => !isDeparted(r)).length : dep.length : pk("dep", d.departures && d.departures.total), depOut: ov ? ov.dep : void 0, depTot: ov ? ov.depTot : void 0, depAt: ov ? ov.depAt : void 0, depSrc: ovDep ? ov.at : 0, inhRes: ovInh ? ov.inh : inh.length, inhSrc: ovInh ? ov.at : 0, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+    return { arrKind: kA, depKind: kD2, inhKind: kI, arrLive: kA === "dash" ? dArrArr : void 0, arrTotLive: kA === "dash" && dArrExp !== void 0 ? (dArrArr || 0) + dArrExp : void 0, arr: ovArr ? ov.arr : kA === "dash" ? dArrExp : pend.length, ar: ovArr ? typeof ov.ar === "number" ? ov.ar : withRoom.length : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === "number" ? ov.arrNoRoom : void 0, arrSrc: ovArr ? ov.at : kA === "dash" ? dashAt : 0, burn: burn.map((r) => String(r.room || r.conf || "")).filter(Boolean), vm: vm2.length, late: late.length, ins: st4(/^(inspected|ins)/i), cln: st4(/^(clean|cl)\b/i), dty: st4(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r) => r.roomStatus), occRooms: pk("occRooms", occ.rooms), occVip: pk("occVip", occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : kD2 === "dash" ? dDepExp : lists.departures ? dep.some(isDeparted) ? dep.filter((r) => !isDeparted(r)).length : dep.length : pk("dep", d.departures && d.departures.total), depOut: ovDep ? ov.dep : kD2 === "dash" ? dDepOut : void 0, depTot: ovDep ? ov.depTot : kD2 === "dash" && dDepExp !== void 0 ? (dDepOut || 0) + dDepExp : void 0, depAt: ov ? ov.depAt : void 0, depSrc: ovDep ? ov.at : kD2 === "dash" ? dashAt : 0, inhRes: ovInh ? ov.inh : kI === "dash" ? dInh : inh.length, inhSrc: ovInh ? ov.at : kI === "dash" ? dashAt : 0, inhRooms: pk("occRooms", h.rooms), rev: pk("rev", p.roomRevenue), qn: pk("qn", q3.count ?? q3.total ?? q3.waiting ?? q3.length), qw: pk("qw", q3.avgWait ?? q3.averageWait ?? q3.avgWaitTime ?? q3.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
   }
   function overviewStats() {
     const s6 = shiftData();
@@ -19005,7 +19015,7 @@ Error generating stack: ` + i.message + `
       ] }) : null,
       lt3 === "departures" ? (() => {
         const cc2 = canonCounts();
-        return cc2.depTot != null && cc2.depFrom === "OPERA read" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
+        return cc2.depTot != null && cc2.depFrom !== "departures list" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
           "OPERA ",
           cc2.depLab,
           ": ",
@@ -104565,11 +104575,17 @@ ${S}
     const ofN = (done, tot, label2) => done == null ? null : tot != null && done <= tot ? done + " of " + tot + " " + label2 : done + " " + label2 + " today";
     const arrSrcLab = arrT.length ? "from the Arrivals report" : arrTotD != null ? "OPERA dashboard" + (s6.dashAt ? " " + new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(s6.dashAt)) : "") : null;
     const depSrcLab = depT.length ? "from the Departures report" : s6.depExp != null || s6.depOut != null ? "OPERA dashboard" + (s6.dashAt ? " " + new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(s6.dashAt)) : "") : null;
+    const cc2 = canonCounts();
+    const blkA = cc2.arrFrom !== "arrivals list";
+    const blkD = cc2.depFrom !== "departures list" && cc2.depTot != null;
+    const repArrived = arrT.filter((r) => /arriv|check/i.test(r.status || "") || inH(r)).length;
+    const aCard = blkA ? { t: "Arrivals still to come", n: cc2.arr, src: cc2.arrFrom + " " + cc2.arrLab, b: cc2.arrArrived != null ? cc2.arrArrived + " arrived \xB7 " + (cc2.arrTotal != null ? cc2.arrTotal + " total" : "") : cc2.arrNoRoom != null ? cc2.ar + " with room \xB7 " + cc2.arrNoRoom + " without" : null } : arrT.length ? { t: "Arrivals today", n: arrT.length, src: "from the Arrivals report", b: repArrived ? repArrived + " of " + arrT.length + " checked in" : null } : { t: "Arrivals today", n: arrTotD, src: arrSrcLab, b: s6.arrArrived != null && arrTotD != null && s6.arrArrived <= arrTotD ? s6.arrArrived + " of " + arrTotD + " checked in" : null };
+    const dCard = blkD ? { t: "Departures today", n: cc2.depTot, src: cc2.depFrom + " " + cc2.depLab, b: (cc2.depOut != null ? cc2.depOut + " checked out \xB7 " : "") + cc2.dep + " pending" } : depT.length ? { t: "Departures today", n: depT.length, src: "from the Departures report", b: null } : { t: "Departures today", n: depCardN, src: depSrcLab, b: s6.depOut != null && depCardN != null && s6.depOut <= depCardN ? s6.depOut + " of " + depCardN + " checked out" : null };
     const topCards = [
-      { t: "Arrivals today", n: arrCardN, src: arrSrcLab, b: s6.arrArrived != null ? ofN(s6.arrArrived, arrCardN, "checked in") : checkedIn ? ofN(checkedIn, arrCardN, "checked in") : null, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { ...aCard, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
       { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
       { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
-      { t: "Departures today", n: depCardN, src: depSrcLab, b: s6.depOut != null ? ofN(s6.depOut, depCardN, "checked out") : null, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+      { ...dCard, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
     const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
     const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));

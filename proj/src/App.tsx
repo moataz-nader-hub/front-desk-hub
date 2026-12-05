@@ -194,11 +194,21 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label + ' today');
   const arrSrcLab = arrT.length ? 'from the Arrivals report' : (arrTotD != null ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
   const depSrcLab = depT.length ? 'from the Departures report' : ((s.depExp != null || s.depOut != null) ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
+  // Same-source rule: a total and the "done" count beside it always come from ONE source.
+  // OPERA block (newest, live) > Arrivals/Departures report > OPERA dashboard. Never a report total with a dashboard or cross-day counter.
+  const cc = canonCounts(); const blkA = cc.arrFrom !== 'arrivals list'; const blkD = cc.depFrom !== 'departures list' && cc.depTot != null;
+  const repArrived = arrT.filter((r) => /arriv|check/i.test(r.status || '') || inH(r)).length;
+  const aCard = blkA ? { t: 'Arrivals still to come', n: cc.arr, src: cc.arrFrom + ' ' + cc.arrLab, b: cc.arrArrived != null ? cc.arrArrived + ' arrived · ' + (cc.arrTotal != null ? cc.arrTotal + ' total' : '') : cc.arrNoRoom != null ? cc.ar + ' with room · ' + cc.arrNoRoom + ' without' : null }
+    : arrT.length ? { t: 'Arrivals today', n: arrT.length, src: 'from the Arrivals report', b: repArrived ? repArrived + ' of ' + arrT.length + ' checked in' : null }
+    : { t: 'Arrivals today', n: arrTotD, src: arrSrcLab, b: s.arrArrived != null && arrTotD != null && s.arrArrived <= arrTotD ? s.arrArrived + ' of ' + arrTotD + ' checked in' : null };
+  const dCard = blkD ? { t: 'Departures today', n: cc.depTot, src: cc.depFrom + ' ' + cc.depLab, b: (cc.depOut != null ? cc.depOut + ' checked out · ' : '') + cc.dep + ' pending' }
+    : depT.length ? { t: 'Departures today', n: depT.length, src: 'from the Departures report', b: null }
+    : { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null && depCardN != null && s.depOut <= depCardN ? s.depOut + ' of ' + depCardN + ' checked out' : null };
   const topCards = [
-    { t: 'Arrivals today', n: arrCardN, src: arrSrcLab, b: s.arrArrived != null ? ofN(s.arrArrived, arrCardN, 'checked in') : (checkedIn ? ofN(checkedIn, arrCardN, 'checked in') : null), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { ...aCard, chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
     { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
-    { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null ? ofN(s.depOut, depCardN, 'checked out') : null, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+    { ...dCard, chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));

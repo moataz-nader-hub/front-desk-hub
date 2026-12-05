@@ -498,9 +498,9 @@ export function canonCounts() {
   const depAt = s.depSrc || (lists.departures ? lists.departures.at || 0 : 0);
   const inhAt = s.inhSrc || (lists.inhouse ? lists.inhouse.at || 0 : 0);
   return {
-    arr: s.arr, ar: s.ar, arrNoRoom: s.arrNoRoom, arrAt, arrLab: t(arrAt), arrFrom: s.arrSrc ? 'OPERA read' : 'arrivals list',
-    dep: s.dep, depTot: s.depTot, depOut: s.depOut, depAt, depLab: t(depAt), depFrom: s.depSrc ? 'OPERA read' : 'departures list',
-    inh: s.inhRes, inhAt, inhLab: t(inhAt), inhFrom: s.inhSrc ? 'OPERA read' : 'in-house list',
+    arr: s.arr, ar: s.ar, arrNoRoom: s.arrNoRoom, arrAt, arrLab: t(arrAt), arrFrom: s.arrKind === 'block' ? 'OPERA read' : s.arrKind === 'dash' ? 'OPERA dashboard' : 'arrivals list', arrArrived: s.arrLive, arrTotal: s.arrTotLive,
+    dep: s.dep, depTot: s.depTot, depOut: s.depOut, depAt, depLab: t(depAt), depFrom: s.depKind === 'block' ? 'OPERA read' : s.depKind === 'dash' ? 'OPERA dashboard' : 'departures list',
+    inh: s.inhRes, inhAt, inhLab: t(inhAt), inhFrom: s.inhKind === 'block' ? 'OPERA read' : s.inhKind === 'dash' ? 'OPERA dashboard' : 'in-house list',
     latest: Math.max(arrAt, depAt, inhAt), latestLab: t(Math.max(arrAt, depAt, inhAt))
   };
 }
@@ -516,13 +516,20 @@ function shiftData() {
   // Still-to-arrive and pending-departure counts come in two sources with the same definition:
   // the assistant's OPERA block (ov, Checked In unticked) and the extension list minus checked-in rows.
   // Use the newer of the two; never mix one source's total with the other's parts.
-  const ovArr = ov && typeof ov.arr === 'number' && ov.at > (lists.arrivals ? lists.arrivals.at || 0 : 0);
-  const ovDep = ov && typeof ov.depPend === 'number' && ov.at > (lists.departures ? lists.departures.at || 0 : 0);
-  const ovInh = ov && typeof ov.inh === 'number' && ov.at > (lists.inhouse ? lists.inhouse.at || 0 : 0);
+  // Newest source wins per definition (block = assistant OPERA read, dash = OPERA dashboard, list = extension/report list).
+  const dAr: any = d.arrivals || {}, dDp: any = d.departures || {}; const dashAt = typeof d.receivedAt === 'number' ? d.receivedAt : 0; const ovAt = ov ? ov.at || 0 : 0;
+  const nnum = (v: any) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined);
+  const dArrExp = nnum(dAr.expected), dArrArr = nnum(dAr.arrived), dDepExp = nnum(dDp.expected && dDp.expected.rooms), dDepOut = nnum(dDp.checkedOut && dDp.checkedOut.rooms), dInh = nnum(h.rooms);
+  const lA = lists.arrivals ? lists.arrivals.at || 0 : 0, lD = lists.departures ? lists.departures.at || 0 : 0, lI = lists.inhouse ? lists.inhouse.at || 0 : 0;
+  const pick = (tb: number, td: number, tl: number) => (tb && tb >= td && tb > tl ? 'block' : td && td > tl ? 'dash' : 'list');
+  const kA = pick(ov && typeof ov.arr === 'number' ? ovAt : 0, dArrExp !== undefined ? dashAt : 0, lA);
+  const kD = pick(ov && typeof ov.depPend === 'number' ? ovAt : 0, dDepExp !== undefined ? dashAt : 0, lD);
+  const kI = pick(ov && typeof ov.inh === 'number' ? ovAt : 0, dInh !== undefined ? dashAt : 0, lI);
+  const ovArr = kA === 'block', ovDep = kD === 'block', ovInh = kI === 'block';
   const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
   const day = dubaiDay(Date.now()); const ci = Object.values(evStore.rows).filter((r: any) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === day; }).length;
   const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
-  return { arr: ovArr ? ov.arr : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : (lists.departures ? (dep.some(isDeparted) ? dep.filter((r: any) => !isDeparted(r)).length : dep.length) : pk('dep', d.departures && d.departures.total)), depOut: ov ? ov.dep : undefined, depTot: ov ? ov.depTot : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : 0, inhRes: ovInh ? ov.inh : inh.length, inhSrc: ovInh ? ov.at : 0, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  return { arrKind: kA, depKind: kD, inhKind: kI, arrLive: kA === 'dash' ? dArrArr : undefined, arrTotLive: kA === 'dash' && dArrExp !== undefined ? (dArrArr || 0) + dArrExp : undefined, arr: ovArr ? ov.arr : kA === 'dash' ? dArrExp : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : kA === 'dash' ? dashAt : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : kD === 'dash' ? dDepExp : (lists.departures ? (dep.some(isDeparted) ? dep.filter((r: any) => !isDeparted(r)).length : dep.length) : pk('dep', d.departures && d.departures.total)), depOut: ovDep ? ov.dep : kD === 'dash' ? dDepOut : undefined, depTot: ovDep ? ov.depTot : kD === 'dash' && dDepExp !== undefined ? (dDepOut || 0) + dDepExp : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : kD === 'dash' ? dashAt : 0, inhRes: ovInh ? ov.inh : kI === 'dash' ? dInh : inh.length, inhSrc: ovInh ? ov.at : kI === 'dash' ? dashAt : 0, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
 }
 // Aurora-style ops overview data for the Hub home. Counts and amounts only,
 // never names. Adds today's upsells to the shift data.
@@ -1238,7 +1245,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + (k === 'arrivals' && lists[k].baseRows && lists[k].baseRows.length > lists[k].rows.length ? lists[k].rows.length + '/' + lists[k].baseRows.length : lists[k].rows.length) : ''}</button>)}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {depSig ? (r.length - nArrived) + ' still to depart of ' + r.length : fullArr ? (r.length - nArrived) + ' still to come of ' + r.length : r.length}</h1>
     {fullArr ? <p className="d-sub">Full list for the day: {nArrived} arrived (marked below), {r.length - nArrived} remaining. The count drops as guests check in.</p> : null}
-    {lt === 'departures' ? (() => { const cc = canonCounts(); return cc.depTot != null && cc.depFrom === 'OPERA read' ? <p className="d-sub">OPERA {cc.depLab}: {cc.dep} pending of {cc.depTot} today ({cc.depOut != null ? cc.depOut : '-'} checked out). The list below is the full day.</p> : null; })() : null}
+    {lt === 'departures' ? (() => { const cc = canonCounts(); return cc.depTot != null && cc.depFrom !== 'departures list' ? <p className="d-sub">OPERA {cc.depLab}: {cc.dep} pending of {cc.depTot} today ({cc.depOut != null ? cc.depOut : '-'} checked out). The list below is the full day.</p> : null; })() : null}
     <p className="d-sub">{new Set(r.map((x) => x.room).filter(Boolean)).size} rooms · {sum('adults')} adults · {sum('children')} {sum('children') === 1 ? 'child' : 'children'}</p>
     {l.read && l.read.m ? <p className="st-m">{l.read.n} of {l.read.m} read{l.read.complete === false ? ' · partial read. Open the other pages of the list in OPERA; each page is added automatically.' : ''}</p> : null}
     {lt === 'arrivals' && l.sig ? <p className="st-m">{ciFoot(l)}</p> : null}
