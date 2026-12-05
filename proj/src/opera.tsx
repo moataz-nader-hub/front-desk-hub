@@ -726,6 +726,37 @@ function BreakdownLine({ lt }: { lt: string }) {
   return <p className="d-sub d-bk">{it.filter((x, i) => i < core || x[1] > 0).map((x) => <span key={x[0]}><b>{x[1]}</b> {x[0]}</span>)}<small>From OPERA status hints on the rows. A flag that OPERA does not show is not counted or inferred.</small></p>;
 }
 
+// Details page for a headline number: total, room numbers, last update, source, refresh, change since last read.
+function CardDetail({ k, go }: { k: string; go: (k: string) => void }) {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); }; }, []);
+  const c = canonCounts(); const o: any = overviewStats() || {};
+  const rooms = (rs: any[]) => [...new Set(rs.filter((x: any) => /\d/.test(String(x.room || ''))).map((x: any) => String(x.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4)).filter((r) => /^\d{4}$/.test(r) && !isPM(r)))].sort();
+  const L = (n: string) => ((lists[n] ? lists[n].rows : []) as any[]);
+  const tr = trendAll(); const hist = (key: string) => { const a: any[] = tr[key] || []; return a.length >= 2 ? { d: a[a.length - 1].v - a[a.length - 2].v, from: a[a.length - 2].t, to: a[a.length - 1].t } : null; };
+  let title = '', total: any = null, tag = '', rs: any[] = [], st: CardSt | undefined, at = 0, src = '', hk = '', lines: [string, any][] = [], noteRooms = '';
+  if (k === 'arrivals') { title = 'Arrivals'; const b = rowBreakdown('arrivals'); total = c.arr; tag = 'still to come'; st = cardStatus('arrivals'); at = c.arrAt; src = c.arrFrom; hk = 'arrivals'; rs = rooms(L('arrivals').filter((x: any) => !x.cancelled && !x.noShow)); if (b) lines = [['Expected today', b.total], ['Checked in', b.done], ['Remaining', b.rem], ['Cancelled', b.cancelled], ['No-show', b.noShow], ['Walk-in', b.walk]]; else if (c.arrTotal != null) lines = [['Expected today', c.arrTotal], ['Arrived', c.arrArrived]]; noteRooms = 'Remaining arrivals with a room'; }
+  else if (k === 'departures') { title = 'Departures'; const b = rowBreakdown('departures'); total = c.dep; tag = 'pending'; st = cardStatus('departures'); at = c.depAt; src = c.depFrom; hk = 'departures'; rs = rooms(L('departures').filter((x: any) => !isDeparted(x) && !x.extended)); if (b) lines = [['Due out', b.total], ['Checked out', b.done], ['Remaining', b.rem], ['Extended', b.ext], ['Early', b.early]]; else if (c.depTot != null) lines = [['Due out', c.depTot], ['Checked out', c.depOut]]; noteRooms = 'Rooms still to depart'; }
+  else if (k === 'inhouse') { title = 'In house'; total = c.inh; tag = 'reservations'; st = cardStatus('inhouse'); at = c.inhAt; src = c.inhFrom; hk = 'inhouse'; rs = rooms(L('inhouse')); lines = [['Persons', o.persons]]; noteRooms = 'Occupied rooms from the in-house list'; }
+  else if (k === 'vacant') { title = 'Available rooms'; total = o.vacTot; tag = 'available'; at = o.dashAt || o.shAt || 0; src = o.shAt && o.shAt >= (o.dashAt || 0) ? 'OPERA read' : 'OPERA dashboard'; hk = 'rooms'; lines = [['Inspected', o.vacIns], ['Clean', o.vacCln], ['Dirty', o.vacDty], ['Pickup', o.vacPick]]; }
+  else { title = 'Room revenue'; total = o.rev; tag = 'AED'; at = o.dashAt || o.shAt || 0; src = o.shAt && o.shAt >= (o.dashAt || 0) ? 'OPERA read' : 'OPERA dashboard'; lines = [['Persons in house', o.persons]]; }
+  const ch = hk ? hist(hk) : null; const hm = (t: number) => (t ? dubaiHM(t) : '-');
+  const num = (v: any) => (typeof v === 'number' && isFinite(v) ? nf(v) : 'Not read yet');
+  const tabs: [string, string][] = [['arrivals', 'Arrivals'], ['departures', 'Departures'], ['inhouse', 'In house'], ['vacant', 'Available'], ['revenue', 'Revenue']];
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <div className="d-tabs">{tabs.map(([kk, lab]) => <button key={kk} className={kk === k ? 'on' : ''} onClick={() => go('d:' + kk)}>{lab}</button>)}</div>
+    <h1 className="d-h1">{title}</h1>
+    <div className="d-card d-det"><div className="d-detn"><b>{num(total)}</b><span>{tag}</span></div>
+      <p className="d-sub">Last update <b>{hm(at)}</b> Dubai time · Source <b>{src || 'none yet'}</b> <StatusPill st={st} /></p>
+      <p className="d-sub">Business date {dubaiDay(at || Date.now())}</p>
+      <p className="d-sub">{ch ? <>Change since the last read: <b>{ch.d > 0 ? '+' + ch.d : String(ch.d)}</b> ({hm(ch.from)} to {hm(ch.to)})</> : 'No earlier read to compare yet.'}</p>
+      <div className="d-bk">{lines.filter((x) => x[1] !== undefined && x[1] !== null && !(x[1] === 0 && /Cancelled|No-show|Walk-in|Extended|Early/.test(x[0]))).map((x) => <span key={x[0]}><b>{x[1]}</b> {x[0]}</span>)}</div>
+      <div className="st-btns"><button className="d-ko" onClick={() => { sfAsk('start'); }}>Refresh from OPERA</button><button className="d-ko" onClick={() => go('contract')}>How this is counted</button></div>
+    </div>
+    {hk && hk !== 'rooms' ? <div className="d-card"><h3>{noteRooms || 'Rooms'} · {rs.length}</h3>{rs.length ? <div className="d-chips2">{rs.map((r) => <button key={r} className="d-rchip" onClick={() => go('room360:' + r)}>{r}</button>)}</div> : <p className="st-m">No rooms to list from the current read.</p>}<p className="st-m">Room numbers only. 9xxx PM rooms are excluded.</p></div> : null}
+  </section>;
+}
+
 function ActionsRow({ go }: { go: (k: string) => void }) {
   const [enr, setEnr] = useState(false);
   const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
@@ -1650,6 +1681,8 @@ export function OperaPanel() {
   if (sel === 'ready') return <ReadyBoard go={go} openRoom={(r) => { setRoom360(r); setSel('room360'); }} />
   if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
   if (sel === 'contract') return <DataContract go={go} />;
+  if (sel.startsWith('d:')) return <CardDetail k={sel.slice(2)} go={go} />;
+  if (sel.startsWith('room360:')) { return <Room360View go={go} room0={sel.slice(8)} />; }
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;

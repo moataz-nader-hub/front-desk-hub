@@ -199,10 +199,10 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     : depT.length ? { t: 'Departures today', n: depT.length, src: 'from the Departures report', b: null }
     : { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null && depCardN != null && s.depOut <= depCardN ? s.depOut + ' of ' + depCardN + ' checked out' : null };
   const topCards = [
-    { ...aCard, st: cardStatus('arrivals'), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
-    { t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
-    { t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
-    { ...dCard, st: cardStatus('departures'), chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
+    { ...aCard, k: 'arrivals', st: cardStatus('arrivals'), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
+    { k: 'vacant', t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
+    { k: 'revenue', t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
+    { ...dCard, k: 'departures', st: cardStatus('departures'), chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
@@ -266,7 +266,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
     </div>
   </div></div>;
   return <>{mobile}<div className="ov-only-pc"><div className="ov-lux">
-    <div className="ov-lux-cards">{topCards.map((c, i) => <div className="ov-lux-card" key={i}>
+    <div className="ov-lux-cards">{topCards.map((c, i) => <div className="ov-lux-card ov-tap" key={i} role="button" tabIndex={0} aria-label={c.t} onClick={() => openView("d:" + c.k)} onKeyDown={(e) => { if (e.key === "Enter") openView("d:" + c.k); }}>
       <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.src && c.n != null ? <span className="ov-lux-src">{c.src}</span> : null}{c.n != null ? <StatusPill st={c.st} /> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
       {c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
     </div>)}</div>

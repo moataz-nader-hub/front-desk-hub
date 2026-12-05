@@ -910,3 +910,7 @@ body[data-look="modern"] .d-chips>*,body[data-look="modern"] .d-chips i{backgrou
 .d-shlink{margin-left:auto;background:none;border:0;color:#c9a24b;font-size:12px;text-decoration:underline;cursor:pointer}
 
 .d-bk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.d-bk span{font-size:13px}.d-bk b{font-size:16px;color:#e8c07d}.d-bk small{flex-basis:100%;opacity:.6;font-size:11px}
+
+.ov-tap{cursor:pointer;transition:transform .12s,border-color .12s}.ov-tap:hover{transform:translateY(-1px);border-color:rgba(201,162,75,.6)}
+.d-detn{display:flex;align-items:baseline;gap:10px}.d-detn b{font-size:44px;line-height:1;color:#f1e6c8}.d-detn span{opacity:.7}
+.d-chips2{display:flex;flex-wrap:wrap;gap:6px}.d-rchip{padding:6px 10px;border-radius:10px;border:1px solid rgba(201,162,75,.4);background:rgba(255,255,255,.04);color:#e9e4d6;font-weight:700;cursor:pointer}

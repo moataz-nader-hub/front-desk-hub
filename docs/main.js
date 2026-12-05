@@ -17527,6 +17527,137 @@ Error generating stack: ` + i.message + `
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: "From OPERA status hints on the rows. A flag that OPERA does not show is not counted or inferred." })
     ] });
   }
+  function CardDetail({ k: k3, go: go2 }) {
+    const [, bump] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const f = () => bump((n6) => n6 + 1);
+      window.addEventListener("hub-page", f);
+      window.addEventListener(EVT, f);
+      return () => {
+        window.removeEventListener("hub-page", f);
+        window.removeEventListener(EVT, f);
+      };
+    }, []);
+    const c = canonCounts();
+    const o = overviewStats() || {};
+    const rooms = (rs3) => [...new Set(rs3.filter((x4) => /\d/.test(String(x4.room || ""))).map((x4) => String(x4.room || "").replace(/\D/g, "").padStart(4, "0").slice(-4)).filter((r) => /^\d{4}$/.test(r) && !isPM(r)))].sort();
+    const L3 = (n6) => lists[n6] ? lists[n6].rows : [];
+    const tr = trendAll();
+    const hist = (key2) => {
+      const a = tr[key2] || [];
+      return a.length >= 2 ? { d: a[a.length - 1].v - a[a.length - 2].v, from: a[a.length - 2].t, to: a[a.length - 1].t } : null;
+    };
+    let title = "", total = null, tag = "", rs2 = [], st4, at2 = 0, src = "", hk = "", lines = [], noteRooms = "";
+    if (k3 === "arrivals") {
+      title = "Arrivals";
+      const b = rowBreakdown("arrivals");
+      total = c.arr;
+      tag = "still to come";
+      st4 = cardStatus("arrivals");
+      at2 = c.arrAt;
+      src = c.arrFrom;
+      hk = "arrivals";
+      rs2 = rooms(L3("arrivals").filter((x4) => !x4.cancelled && !x4.noShow));
+      if (b) lines = [["Expected today", b.total], ["Checked in", b.done], ["Remaining", b.rem], ["Cancelled", b.cancelled], ["No-show", b.noShow], ["Walk-in", b.walk]];
+      else if (c.arrTotal != null) lines = [["Expected today", c.arrTotal], ["Arrived", c.arrArrived]];
+      noteRooms = "Remaining arrivals with a room";
+    } else if (k3 === "departures") {
+      title = "Departures";
+      const b = rowBreakdown("departures");
+      total = c.dep;
+      tag = "pending";
+      st4 = cardStatus("departures");
+      at2 = c.depAt;
+      src = c.depFrom;
+      hk = "departures";
+      rs2 = rooms(L3("departures").filter((x4) => !isDeparted(x4) && !x4.extended));
+      if (b) lines = [["Due out", b.total], ["Checked out", b.done], ["Remaining", b.rem], ["Extended", b.ext], ["Early", b.early]];
+      else if (c.depTot != null) lines = [["Due out", c.depTot], ["Checked out", c.depOut]];
+      noteRooms = "Rooms still to depart";
+    } else if (k3 === "inhouse") {
+      title = "In house";
+      total = c.inh;
+      tag = "reservations";
+      st4 = cardStatus("inhouse");
+      at2 = c.inhAt;
+      src = c.inhFrom;
+      hk = "inhouse";
+      rs2 = rooms(L3("inhouse"));
+      lines = [["Persons", o.persons]];
+      noteRooms = "Occupied rooms from the in-house list";
+    } else if (k3 === "vacant") {
+      title = "Available rooms";
+      total = o.vacTot;
+      tag = "available";
+      at2 = o.dashAt || o.shAt || 0;
+      src = o.shAt && o.shAt >= (o.dashAt || 0) ? "OPERA read" : "OPERA dashboard";
+      hk = "rooms";
+      lines = [["Inspected", o.vacIns], ["Clean", o.vacCln], ["Dirty", o.vacDty], ["Pickup", o.vacPick]];
+    } else {
+      title = "Room revenue";
+      total = o.rev;
+      tag = "AED";
+      at2 = o.dashAt || o.shAt || 0;
+      src = o.shAt && o.shAt >= (o.dashAt || 0) ? "OPERA read" : "OPERA dashboard";
+      lines = [["Persons in house", o.persons]];
+    }
+    const ch = hk ? hist(hk) : null;
+    const hm3 = (t) => t ? dubaiHM(t) : "-";
+    const num7 = (v) => typeof v === "number" && isFinite(v) ? nf(v) : "Not read yet";
+    const tabs = [["arrivals", "Arrivals"], ["departures", "Departures"], ["inhouse", "In house"], ["vacant", "Available"], ["revenue", "Revenue"]];
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-tabs", children: tabs.map(([kk, lab3]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: kk === k3 ? "on" : "", onClick: () => go2("d:" + kk), children: lab3 }, kk)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: title }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card d-det", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-detn", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: num7(total) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: tag })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
+          "Last update ",
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: hm3(at2) }),
+          " Dubai time \xB7 Source ",
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: src || "none yet" }),
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(StatusPill, { st: st4 })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "d-sub", children: [
+          "Business date ",
+          dubaiDay(at2 || Date.now())
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: ch ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          "Change since the last read: ",
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: ch.d > 0 ? "+" + ch.d : String(ch.d) }),
+          " (",
+          hm3(ch.from),
+          " to ",
+          hm3(ch.to),
+          ")"
+        ] }) : "No earlier read to compare yet." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-bk", children: lines.filter((x4) => x4[1] !== void 0 && x4[1] !== null && !(x4[1] === 0 && /Cancelled|No-show|Walk-in|Extended|Early/.test(x4[0]))).map((x4) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: x4[1] }),
+          " ",
+          x4[0]
+        ] }, x4[0])) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-btns", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => {
+            sfAsk("start");
+          }, children: "Refresh from OPERA" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-ko", onClick: () => go2("contract"), children: "How this is counted" })
+        ] })
+      ] }),
+      hk && hk !== "rooms" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { children: [
+          noteRooms || "Rooms",
+          " \xB7 ",
+          rs2.length
+        ] }),
+        rs2.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "d-chips2", children: rs2.map((r) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-rchip", onClick: () => go2("room360:" + r), children: r }, r)) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "No rooms to list from the current read." }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: "Room numbers only. 9xxx PM rooms are excluded." })
+      ] }) : null
+    ] });
+  }
   function ActionsRow({ go: go2 }) {
     const [enr, setEnr] = (0, import_react6.useState)(false);
     const n6 = (() => {
@@ -19871,6 +20002,10 @@ Error generating stack: ` + i.message + `
     } });
     if (sel === "shiftS" || sel === "shiftE") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftView, { go: go2, kind: sel === "shiftS" ? "start" : "end" });
     if (sel === "contract") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DataContract, { go: go2 });
+    if (sel.startsWith("d:")) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CardDetail, { k: sel.slice(2), go: go2 });
+    if (sel.startsWith("room360:")) {
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Room360View, { go: go2, room0: sel.slice(8) });
+    }
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -104764,10 +104899,10 @@ ${S}
     const aCard = blkA ? { t: "Arrivals still to come", n: cc2.arr, src: cc2.arrFrom + " " + cc2.arrLab, b: cc2.arrArrived != null ? cc2.arrArrived + " arrived \xB7 " + (cc2.arrTotal != null ? cc2.arrTotal + " total" : "") : cc2.arrNoRoom != null ? cc2.ar + " with room \xB7 " + cc2.arrNoRoom + " without" : null } : arrT.length ? { t: "Arrivals today", n: arrT.length, src: "from the Arrivals report", b: repArrived ? repArrived + " of " + arrT.length + " checked in" : null } : { t: "Arrivals today", n: arrTotD, src: arrSrcLab, b: s6.arrArrived != null && arrTotD != null && s6.arrArrived <= arrTotD ? s6.arrArrived + " of " + arrTotD + " checked in" : null };
     const dCard = blkD ? { t: "Departures today", n: cc2.depTot, src: cc2.depFrom + " " + cc2.depLab, b: (cc2.depOut != null ? cc2.depOut + " checked out \xB7 " : "") + cc2.dep + " pending" } : depT.length ? { t: "Departures today", n: depT.length, src: "from the Departures report", b: null } : { t: "Departures today", n: depCardN, src: depSrcLab, b: s6.depOut != null && depCardN != null && s6.depOut <= depCardN ? s6.depOut + " of " + depCardN + " checked out" : null };
     const topCards = [
-      { ...aCard, st: cardStatus("arrivals"), chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
-      { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
-      { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
-      { ...dCard, st: cardStatus("departures"), chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+      { ...aCard, k: "arrivals", st: cardStatus("arrivals"), chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { k: "vacant", t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
+      { k: "revenue", t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
+      { ...dCard, k: "departures", st: cardStatus("departures"), chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
     const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
     const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));
@@ -104883,7 +105018,9 @@ ${S}
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
       mobile,
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-only-pc", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cards", children: topCards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cards", children: topCards.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-card ov-tap", role: "button", tabIndex: 0, "aria-label": c.t, onClick: () => openView("d:" + c.k), onKeyDown: (e6) => {
+          if (e6.key === "Enter") openView("d:" + c.k);
+        }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "ov-lux-cl", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: c.t }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: c.n == null ? "-" : c.money ? "AED " + c.n.toLocaleString("en-US") : c.n }),
