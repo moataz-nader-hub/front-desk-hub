@@ -17014,7 +17014,7 @@ Error generating stack: ` + i.message + `
   function shOv() {
     try {
       const o = JSON.parse(localStorage.getItem(SOK) || "null");
-      if (o && o.day === dubaiDay(Date.now())) return o;
+      if (o && (o.day === dubaiDay(Date.now()) || o.day === dubaiDay(Date.now() - 864e5))) return o;
     } catch (e6) {
     }
     return null;
@@ -17028,7 +17028,8 @@ Error generating stack: ` + i.message + `
         const old0 = shOv();
         if (old0 && old0.day === td2) return;
       }
-      const o = shOv() || { day: j6.d };
+      const ex0 = shOv();
+      const o = ex0 && ex0.day === j6.d ? ex0 : { day: j6.d };
       const num7 = (v) => typeof v === "number" && isFinite(v) && v >= 0 ? v : void 0;
       const tm2 = (v) => typeof v === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) ? v : void 0;
       const put = (k3, v) => {
