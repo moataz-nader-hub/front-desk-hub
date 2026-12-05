@@ -17456,6 +17456,47 @@ Error generating stack: ` + i.message + `
       return [];
     }
   }
+  function cardStatus(k3) {
+    const c = canonCounts();
+    const at2 = k3 === "arrivals" ? c.arrAt : k3 === "departures" ? c.depAt : c.inhAt;
+    const src = k3 === "arrivals" ? c.arrFrom : k3 === "departures" ? c.depFrom : c.inhFrom;
+    const l = lists[k3];
+    const day3 = dubaiDay(at2 || Date.now());
+    if (!at2) return { s: "None", at: 0, src: "", day: day3, note: "No read yet" };
+    const sf = sfLoad();
+    const failed = !!sf && (sf.state === "stopped" || sf.state === "no-bridge") && (sf.at || 0) > at2;
+    const partial = !!l && l.rawTotal > 0 && Array.isArray(l.rows) && l.rows.length < l.rawTotal && /list/.test(src);
+    const stale = Date.now() - at2 > 45 * 6e4 || day3 !== dubaiDay(Date.now());
+    const s6 = failed ? "Failed" : partial ? "Partial" : stale ? "Stale" : "Live";
+    const note = s6 === "Failed" ? "The last feed attempt failed; showing the last good read" : s6 === "Partial" ? l.rows.length + " of " + l.rawTotal + " rows read" : s6 === "Stale" ? day3 !== dubaiDay(Date.now()) ? "From a previous business date" : "Older than 45 minutes" : "Recalculated from the latest read";
+    return { s: s6, at: at2, src, day: day3, note };
+  }
+  function StatusPill({ st: st4 }) {
+    if (!st4 || st4.s === "None") return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "d-dst " + st4.s.toLowerCase(), title: st4.note + " \xB7 " + st4.src + " \xB7 " + dubaiHM(st4.at) + " Dubai \xB7 " + st4.day, children: [
+      st4.s,
+      st4.s === "Partial" ? ": " + st4.note : ""
+    ] });
+  }
+  function DataContract({ go: go2 }) {
+    const R6 = ({ t, c }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-card", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-m", children: c })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "d-h1", children: "Data contract" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "d-sub", children: "How every number is made. Counts and room numbers only. No guest names." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Recalculated, never +1 / -1", c: "Every count is recalculated from the latest complete read. An older read never overwrites a newer one. Each total and its done-count come from the same read." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Arrivals", c: "Expected = all arrivals due on the business date. Checked in = arrived status in OPERA. Remaining = expected minus checked in, no-show and cancelled. No-show or cancelled only when OPERA shows that status, never inferred. Walk-ins are counted when they appear in a read." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Departures", c: "Due out = departures due on the business date, recalculated from the latest state. Checked out = departed in OPERA. Extended and early departures follow the latest state, nothing is inferred. Remaining = due out minus checked out." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "In house", c: "Reservations, rooms and guests are separate counts, taken from the CURRENT state. A room move is one reservation with many events and never counts twice. The room number is never the key, the confirmation is." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Business date", c: "Dubai date. A date change resets the day lists. It never closes a shift and never double counts." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Data status on each card", c: "Live = read within 45 minutes, same business date. Stale = older, or from a previous date. Partial = only some rows were read, shown with the rows read. Failed = the last feed attempt failed, the last good read is shown. Each card shows source, read time and business date." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Shift", c: "Active, Idle (uncertain) or Closed. Closing shows the last known snapshot, not a confirmed end of shift. Who ran the shift is shown as Unattributed unless it is known." }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(R6, { t: "Excluded", c: "9xxx rooms are PM rooms and are excluded everywhere. Fee and VCC are not verifiable from OPERA and are not shown." })
+    ] });
+  }
   function ActionsRow({ go: go2 }) {
     const [enr, setEnr] = (0, import_react6.useState)(false);
     const n6 = (() => {
@@ -18245,8 +18286,8 @@ Error generating stack: ` + i.message + `
     const s6 = shiftStateLoad();
     const hm3 = (t) => t ? dubaiHM(t) : "";
     const sameDay = s6 && dubaiDay(s6.startedAt || s6.at) >= dubaiDay(Date.now() - 864e5);
-    const lab3 = !s6 || !sameDay ? "No shift detected" : s6.state === "active" ? "Shift active" : s6.state === "paused" ? "Shift idle (paused)" : "Shift closed";
-    const sub = !s6 || !sameDay ? "Waiting for the extension" : s6.state === "closed" ? "Started " + hm3(s6.startedAt) + " \xB7 ended " + hm3(s6.endedAt || s6.at) : "Started " + hm3(s6.startedAt) + " \xB7 last event " + hm3(s6.at);
+    const lab3 = !s6 || !sameDay ? "No shift detected" : s6.state === "active" ? "Shift active" : s6.state === "paused" ? "Shift idle, uncertain" : "Shift closed";
+    const sub = !s6 || !sameDay ? "Waiting for the extension" : s6.state === "closed" ? "Started " + hm3(s6.startedAt) + " \xB7 last known snapshot " + hm3(s6.endedAt || s6.at) : "Started " + hm3(s6.startedAt) + " \xB7 last event " + hm3(s6.at);
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "d-shst " + (s6 && sameDay ? s6.state : "none"), role: "status", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("i", {}),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: lab3 }),
@@ -18254,8 +18295,10 @@ Error generating stack: ` + i.message + `
         sub,
         " ",
         "\xB7",
-        " Dubai time"
-      ] })
+        " Dubai time",
+        s6 && sameDay ? " \xB7 Unattributed" : ""
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "d-shlink", onClick: () => openView("contract"), children: "Data contract" })
     ] });
   }
   var started = false;
@@ -19795,6 +19838,7 @@ Error generating stack: ` + i.message + `
       setSel("room360");
     } });
     if (sel === "shiftS" || sel === "shiftE") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShiftView, { go: go2, kind: sel === "shiftS" ? "start" : "end" });
+    if (sel === "contract") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DataContract, { go: go2 });
     if (sel === "sheet") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GuestSheet, { go: go2 });
     if (sel === "dash") return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "d-sec", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "d-back", onClick: () => go2("now"), children: "\u2039 Now" }),
@@ -104694,10 +104738,10 @@ ${S}
     const aCard = blkA ? { t: "Arrivals still to come", n: cc2.arr, src: cc2.arrFrom + " " + cc2.arrLab, b: cc2.arrArrived != null ? cc2.arrArrived + " arrived \xB7 " + (cc2.arrTotal != null ? cc2.arrTotal + " total" : "") : cc2.arrNoRoom != null ? cc2.ar + " with room \xB7 " + cc2.arrNoRoom + " without" : null } : arrT.length ? { t: "Arrivals today", n: arrT.length, src: "from the Arrivals report", b: repArrived ? repArrived + " of " + arrT.length + " checked in" : null } : { t: "Arrivals today", n: arrTotD, src: arrSrcLab, b: s6.arrArrived != null && arrTotD != null && s6.arrArrived <= arrTotD ? s6.arrArrived + " of " + arrTotD + " checked in" : null };
     const dCard = blkD ? { t: "Departures today", n: cc2.depTot, src: cc2.depFrom + " " + cc2.depLab, b: (cc2.depOut != null ? cc2.depOut + " checked out \xB7 " : "") + cc2.dep + " pending" } : depT.length ? { t: "Departures today", n: depT.length, src: "from the Departures report", b: null } : { t: "Departures today", n: depCardN, src: depSrcLab, b: s6.depOut != null && depCardN != null && s6.depOut <= depCardN ? s6.depOut + " of " + depCardN + " checked out" : null };
     const topCards = [
-      { ...aCard, chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
+      { ...aCard, st: cardStatus("arrivals"), chart: arrH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniBars, { points: arrH, color: OV_COL.warn }) : null },
       { t: "Available rooms", n: s6.vacTot != null ? s6.vacTot : num7(s6.minAvail), b: s6.vacIns != null ? s6.vacIns + " inspected" + (s6.vacCln ? " \xB7 " + s6.vacCln + " clean" : "") : null, chart: s6.vacTot != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniDonut, { segs: [{ label: "Available", n: availReady || 0, color: OV_COL.ok }, { label: "Occupied", n: occCard || 0, color: OV_COL.warn }, { label: "Not ready", n: notReady || 0, color: OV_COL.bad }] }) : null },
       { t: "Room revenue", n: num7(s6.rev), money: true, b: s6.persons ? s6.persons + " persons in house" : s6.totalRev ? "total AED " + s6.totalRev.toLocaleString("en-US") : null, chart: null },
-      { ...dCard, chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
+      { ...dCard, st: cardStatus("departures"), chart: depH.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(OvMiniLine, { points: depH, color: OV_COL.teal }) : null }
     ];
     const dA = dayCounts.map((x4) => ({ k: x4.d, n: x4.n }));
     const dD2 = daysOf(st4, "D").map((d) => ({ k: d, n: st4.D.filter((r) => r.dep === d).length }));
@@ -104819,6 +104863,7 @@ ${S}
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: c.n == null ? "-" : c.money ? "AED " + c.n.toLocaleString("en-US") : c.n }),
             c.b && c.n != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-badge t-ok", children: c.b }) : null,
             c.src && c.n != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-src", children: c.src }) : null,
+            c.n != null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(StatusPill, { st: c.st }) : null,
             c.n == null ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "ov-lux-sub", children: "no data yet" }) : null
           ] }),
           c.n != null && c.chart ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "ov-lux-cr", children: c.chart }) : null

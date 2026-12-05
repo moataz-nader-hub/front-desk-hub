@@ -674,6 +674,40 @@ function enrollRoomsList(): string[] {
       .map((r) => String(r.room || '')).filter(Boolean).slice(0, 60);
   } catch (e) { return []; }
 }
+// Per-card data status: Live / Stale / Partial / Failed. Never shows a partial read as synced.
+export type CardSt = { s: 'Live' | 'Stale' | 'Partial' | 'Failed' | 'None'; at: number; src: string; day: string; note: string };
+export function cardStatus(k: 'arrivals' | 'departures' | 'inhouse'): CardSt {
+  const c = canonCounts(); const at = k === 'arrivals' ? c.arrAt : k === 'departures' ? c.depAt : c.inhAt;
+  const src = k === 'arrivals' ? c.arrFrom : k === 'departures' ? c.depFrom : c.inhFrom;
+  const l: any = lists[k]; const day = dubaiDay(at || Date.now());
+  if (!at) return { s: 'None', at: 0, src: '', day, note: 'No read yet' };
+  const sf = sfLoad(); const failed = !!sf && (sf.state === 'stopped' || sf.state === 'no-bridge') && (sf.at || 0) > at;
+  const partial = !!l && l.rawTotal > 0 && Array.isArray(l.rows) && l.rows.length < l.rawTotal && /list/.test(src);
+  const stale = Date.now() - at > 45 * 60000 || day !== dubaiDay(Date.now());
+  const s = failed ? 'Failed' : partial ? 'Partial' : stale ? 'Stale' : 'Live';
+  const note = s === 'Failed' ? 'The last feed attempt failed; showing the last good read' : s === 'Partial' ? l.rows.length + ' of ' + l.rawTotal + ' rows read' : s === 'Stale' ? (day !== dubaiDay(Date.now()) ? 'From a previous business date' : 'Older than 45 minutes') : 'Recalculated from the latest read';
+  return { s, at, src, day, note };
+}
+export function StatusPill({ st }: { st: CardSt | undefined }) {
+  if (!st || st.s === 'None') return null;
+  return <span className={'d-dst ' + st.s.toLowerCase()} title={st.note + ' \u00b7 ' + st.src + ' \u00b7 ' + dubaiHM(st.at) + ' Dubai \u00b7 ' + st.day}>{st.s}{st.s === 'Partial' ? ': ' + st.note : ''}</span>;
+}
+function DataContract({ go }: { go: (k: string) => void }) {
+  const R = ({ t, c }: any) => <div className="d-card"><h3>{t}</h3><p className="st-m">{c}</p></div>;
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Data contract</h1>
+    <p className="d-sub">How every number is made. Counts and room numbers only. No guest names.</p>
+    <R t="Recalculated, never +1 / -1" c="Every count is recalculated from the latest complete read. An older read never overwrites a newer one. Each total and its done-count come from the same read." />
+    <R t="Arrivals" c="Expected = all arrivals due on the business date. Checked in = arrived status in OPERA. Remaining = expected minus checked in, no-show and cancelled. No-show or cancelled only when OPERA shows that status, never inferred. Walk-ins are counted when they appear in a read." />
+    <R t="Departures" c="Due out = departures due on the business date, recalculated from the latest state. Checked out = departed in OPERA. Extended and early departures follow the latest state, nothing is inferred. Remaining = due out minus checked out." />
+    <R t="In house" c="Reservations, rooms and guests are separate counts, taken from the CURRENT state. A room move is one reservation with many events and never counts twice. The room number is never the key, the confirmation is." />
+    <R t="Business date" c="Dubai date. A date change resets the day lists. It never closes a shift and never double counts." />
+    <R t="Data status on each card" c="Live = read within 45 minutes, same business date. Stale = older, or from a previous date. Partial = only some rows were read, shown with the rows read. Failed = the last feed attempt failed, the last good read is shown. Each card shows source, read time and business date." />
+    <R t="Shift" c="Active, Idle (uncertain) or Closed. Closing shows the last known snapshot, not a confirmed end of shift. Who ran the shift is shown as Unattributed unless it is known." />
+    <R t="Excluded" c="9xxx rooms are PM rooms and are excluded everywhere. Fee and VCC are not verifiable from OPERA and are not shown." />
+  </section>;
+}
+
 function ActionsRow({ go }: { go: (k: string) => void }) {
   const [enr, setEnr] = useState(false);
   const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
@@ -987,9 +1021,9 @@ export function ShiftStateChip() {
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const s = shiftStateLoad(); const hm = (t: number) => (t ? dubaiHM(t) : '');
   const sameDay = s && dubaiDay(s.startedAt || s.at) >= dubaiDay(Date.now() - 86400000);
-  const lab = !s || !sameDay ? 'No shift detected' : s.state === 'active' ? 'Shift active' : s.state === 'paused' ? 'Shift idle (paused)' : 'Shift closed';
-  const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 ended ' + hm(s.endedAt || s.at) : 'Started ' + hm(s.startedAt) + ' \u00b7 last event ' + hm(s.at);
-  return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time</span></div>;
+  const lab = !s || !sameDay ? 'No shift detected' : s.state === 'active' ? 'Shift active' : s.state === 'paused' ? 'Shift idle, uncertain' : 'Shift closed';
+  const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 last known snapshot ' + hm(s.endedAt || s.at) : 'Started ' + hm(s.startedAt) + ' \u00b7 last event ' + hm(s.at);
+  return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time{s && sameDay ? ' \u00b7 Unattributed' : ''}</span><button type="button" className="d-shlink" onClick={() => openView('contract')}>Data contract</button></div>;
 }
 
 let started = false;
@@ -1595,6 +1629,7 @@ export function OperaPanel() {
   if (sel === 'room360') return <Room360View go={go} room0={room360} />;
   if (sel === 'ready') return <ReadyBoard go={go} openRoom={(r) => { setRoom360(r); setSel('room360'); }} />
   if (sel === 'shiftS' || sel === 'shiftE') return <ShiftView go={go} kind={sel === 'shiftS' ? 'start' : 'end'} />;
+  if (sel === 'contract') return <DataContract go={go} />;
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
   if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
