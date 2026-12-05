@@ -332,29 +332,6 @@ function useNotesPull(upd, Sref) {
 import { ShoghliAI, scrub as aiScrub } from './shoghliai';
 import { LookHotspot, ExitHotspot } from './look';
 import './sync2';
-function CommandCenter() {
- const [, refresh] = useState(0);
- useEffect(() => { const f=()=>refresh(n=>n+1); window.addEventListener('hub-page',f); window.addEventListener('hub-opera',f); return ()=>{window.removeEventListener('hub-page',f);window.removeEventListener('hub-opera',f);}; },[]);
- const v=overviewStats(); const n=x=>typeof x==='number'&&isFinite(x)?x:'—';
- const arr=typeof v.arrExp==='number'?v.arrExp:v.arr; const dep=typeof v.depExp==='number'?v.depExp:v.dep; const inhouse=typeof v.inhRes==='number'?v.inhRes:v.inhouse;
- const fresh=!!v.dashAt&&Date.now()-v.dashAt<21600000; const priorities=[];
- if(!v.dashAt) priorities.push({tone:'warn',title:'OPERA data not loaded',detail:'Open the OPERA dashboard and send the latest report.',action:'dash',label:'Open dashboard'});
- else if(!fresh) priorities.push({tone:'warn',title:'Refresh operational data',detail:'The last dashboard snapshot may be out of date.',action:'dash',label:'Refresh data'});
- if(typeof arr==='number'&&arr>0) priorities.push({tone:'info',title:'Upcoming arrivals',detail:arr+' arrivals to review and prepare.',action:'arrivals',label:'Review arrivals'});
- if(typeof dep==='number'&&dep>0) priorities.push({tone:'info',title:'Departures today',detail:dep+' departures to follow up.',action:'departures',label:'Review departures'});
- if(!priorities.length) priorities.push({tone:'ok',title:'No priority alerts',detail:'No open alerts are available from the current data snapshot.',action:'todo',label:'Open task list'});
- const stamp=v.dashAt?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}).format(new Date(v.dashAt)):'Not synced';
- return <section className="fc-command" aria-label="Front Desk Command Center">
- <div className="fc-command-head"><div><span className="fc-eyebrow">FRONT OFFICE · LIVE OVERVIEW</span><h2>Command Center</h2><p>One place for the shift’s key priorities.</p></div><span className={'fc-live '+(fresh?'is-live':'')}>{fresh?'● DATA FRESH':'○ CHECK DATA'}</span></div>
- <div className="fc-metrics">
- <button type="button" onClick={()=>openView('arrivals')}><span>Arrivals</span><b>{n(arr)}</b><small>Today</small></button>
- <button type="button" onClick={()=>openView('departures')}><span>Departures</span><b>{n(dep)}</b><small>Today</small></button>
- <button type="button" onClick={()=>openView('inhouse')}><span>In-house</span><b>{n(inhouse)}</b><small>Guests</small></button>
- <button type="button" onClick={()=>openView('upsell')}><span>Upsells</span><b>{n(v.upN)}</b><small>Logged today</small></button></div>
- <div className="fc-priority"><div className="fc-priority-title"><b>Priority desk</b><span>Based on available OPERA data</span></div>{priorities.slice(0,3).map(p=><div className={'fc-priority-row '+p.tone} key={p.title}><span className="fc-priority-dot"/><div><b>{p.title}</b><small>{p.detail}</small></div><button type="button" onClick={()=>openView(p.action)}>{p.label} →</button></div>)}</div>
- <div className="fc-shortcuts"><button type="button" onClick={()=>openView('todo')}>✓ To-do list</button><button type="button" onClick={()=>openView('shiftS')}>↗ Start shift</button><button type="button" onClick={()=>openView('shiftE')}>↙ End shift</button><button type="button" onClick={()=>openView('upsell')}>＋ Upsell sheet</button></div>
- <div className="fc-command-foot">Last OPERA snapshot: {stamp} · Dubai time</div></section>;
-}
 function UpdateBanner() {
   const [up, setUp] = useState(!!(window as any).__hubUpdate);
   useEffect(() => { const f = () => setUp(true); window.addEventListener('hub-update', f); return () => window.removeEventListener('hub-update', f); }, []);
@@ -392,7 +369,7 @@ export function Shell() {
     <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span>{i === 0 ? <AlertsBadge /> : null}{i === 0 ? <svg className="shg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg> : null}</button>)}<button type="button" className="shg-sub" style={{ order: 1 }} aria-pressed={false} onClick={() => { upd((s) => ({ ...s, tab: 0 })); openView('dash'); }}><i /><span>OPERA dashboard</span></button>{XNAV.map((x) => <button key={x[0]} type="button" className="shg-x" style={{ order: x[3] }} aria-pressed={false} onClick={() => openView(x[0])}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={x[2]} /></svg><span>{x[1]}</span>{XBADGE[x[0]] ? <em className="shg-n" title={XTIP[x[0]] || ''}>{XBADGE[x[0]]}</em> : null}</button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     <UpdateBanner />
-    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><AlertsBanner /><CommandCenter /><OperaPanel /><HubApp /></div> : null}
+    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><AlertsBanner /><OperaPanel /><HubApp /></div> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
