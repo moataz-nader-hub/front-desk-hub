@@ -8947,3 +8947,51 @@ body[data-look=modern] .d-row {
   border-top: 1px solid rgba(140, 155, 185, .22);
   padding-top: 8px;
 }
+.d-card h3 {
+  font-size: 13px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.d-stats button {
+  min-height: 88px;
+}
+.d-kpi {
+  min-height: 94px;
+  justify-content: center;
+}
+.hubx .hub-stats div {
+  min-height: 88px;
+}
+.d-act {
+  border-radius: 12px;
+}
+.d-act:hover {
+  background: rgba(160, 175, 205, .08);
+}
+.al-ban {
+  border-radius: 16px;
+}
+.d-am b,
+.d-kpi b,
+.hubx .hub-stats b {
+  font-variant-numeric: tabular-nums;
+}
+.d-rn {
+  font-weight: 700;
+}
+.d-chips i {
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.d-rowdet {
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: rgba(127, 140, 170, .06);
+}
+.d-kv {
+  padding: 7px 0;
+}
+.d-ko {
+  padding: 9px 0;
+}
