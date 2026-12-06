@@ -311,4 +311,1640 @@ Action taken: `+scrub2(o.ia)+`
 Follow-up: `+scrub2(o.ifu),a=f=>f===0?"No internet or the connection dropped":f===400||f===403?"The key was not accepted ("+f+"). Check it at aistudio.google.com/apikey":f===429?"Free limit reached. Try again later":f===404?"Model not available right now ("+f+")":"Something went wrong ("+f+")",p=()=>{if(!o.key.trim()){h(f=>({...f,ai:"Enter the key below first."}));return}if(!o.id.trim()){h(f=>({...f,ai:"Write what happened first."}));return}h(f=>({...f,cf:!0,ai:""}))},g=()=>{h(A=>({...A,cf:!1,ai:"busy"}));const f=(A,I)=>h(_=>({..._,out:A,ai:I})),w=A=>f(d(),A+". Made the plain note instead (no AI)."),E=(A,I)=>fetch(A,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":o.key.trim()},body:I}).then(_=>_.text().then(C=>({st:_.status,t:C}))).catch(()=>({st:0,t:""}));E("https://generativelanguage.googleapis.com/v1beta/interactions",JSON.stringify({model:GM2,input:r()})).then(({st:A,t:I})=>{let _=null;try{_=JSON.parse(I)}catch{}const C=A===200&&_?String(m(_)).trim():"";if(C){f(C,"Written with AI. Review it before copying.");return}if(A===200||A===404||A===400&&!/API key/i.test(I||"")){E("https://generativelanguage.googleapis.com/v1beta/models/"+GM2+":generateContent",JSON.stringify({contents:[{parts:[{text:r()}]}]})).then(({st:D,t:ne})=>{let ye=null;try{ye=JSON.parse(ne)}catch{}const Z=D===200&&ye?String(m(ye)).trim():"";Z?f(Z,"Written with AI. Review it before copying."):w(a(D))});return}w(a(A))})},y=()=>{const f=today2().slice(0,7),w=u(f);return(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsxs)("div",{className:"cs",style:{gridTemplateColumns:"repeat(2,minmax(0,1fr))"},children:[(0,import_jsx_runtime29.jsxs)("div",{className:"c",children:[(0,import_jsx_runtime29.jsx)("small",{children:"Upsells this month"}),(0,import_jsx_runtime29.jsx)("b",{children:w.l.length})]}),(0,import_jsx_runtime29.jsxs)("div",{className:"c",children:[(0,import_jsx_runtime29.jsx)("small",{children:"Total (AED)"}),(0,import_jsx_runtime29.jsx)("b",{children:money8(w.t)})]})]}),(0,import_jsx_runtime29.jsx)("h2",{children:"New upsell"}),(0,import_jsx_runtime29.jsx)("div",{className:"pills",children:UT.map((E,A)=>(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"p","aria-pressed":A===e.uk,onClick:()=>t(I=>({...I,uk:A})),children:E},E))}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-ur",label:"Room number",value:o.ur,onChange:c("ur"),numeric:"numeric"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-ua",label:"Amount (AED)",value:o.ua,onChange:c("ua"),numeric:"decimal"}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:()=>{const E=parseFloat(String(o.ua).replace(/[^\d.]/g,""));if(!(E>=0)||o.ua.trim()===""){h(I=>({...I,um:"Enter the amount first."}));return}const A=Date.now();t(I=>({...I,ups:[{id:A,uid:"web-"+A,date:today2(),room:o.ur.trim(),type:I.uk,amt:E},...I.ups]})),h(I=>({...I,ur:"",ua:"",um:"Saved \u2713"})),i&&i()},children:"Save"}),o.um&&(0,import_jsx_runtime29.jsx)("p",{className:"m",children:o.um}),(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Upsells sync between this page and the phone app by themselves. Only the room, type, amount and date travel, never a guest name."}),(0,import_jsx_runtime29.jsx)("h2",{children:"By type (this month)"}),UT.map((E,A)=>{const I=w.l.filter(C=>C.type===A);let _=0;return I.forEach(C=>{_+=C.amt}),(0,import_jsx_runtime29.jsxs)("div",{className:"row",children:[(0,import_jsx_runtime29.jsx)("span",{style:{flex:1},children:E}),(0,import_jsx_runtime29.jsxs)("span",{className:"m",dir:"ltr",children:[I.length," \xD7 | AED ",money8(_)]})]},E)}),(0,import_jsx_runtime29.jsx)("div",{className:"acts",children:(0,import_jsx_runtime29.jsx)(CopyButton,{variant:"secondary",compact:!0,label:"Copy monthly summary",text:l(f)})}),(0,import_jsx_runtime29.jsx)("h2",{children:"Latest entries"}),!e.ups.length&&(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"No upsells yet."}),e.ups.slice(0,40).map(E=>(0,import_jsx_runtime29.jsx)("div",{className:"job",children:(0,import_jsx_runtime29.jsxs)("div",{className:"jh",children:[(0,import_jsx_runtime29.jsxs)("strong",{children:[UT[E.type],E.room?" \xB7 Room "+E.room:""]}),(0,import_jsx_runtime29.jsxs)("span",{className:"m",dir:"ltr",children:[E.date," | AED ",money8(E.amt)]}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"x","aria-label":"Delete",onClick:()=>{t(A=>({...A,ups:A.ups.filter(I=>I.id!==E.id)})),i&&i()},children:"\xD7"})]})},E.id))]})},S=()=>(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Type or dictate with the keyboard mic. With AI you get a ready English note to copy. Without a key or internet it just tidies what you wrote. Write the room number only, no guest name."}),(0,import_jsx_runtime29.jsx)("div",{className:"pills",children:IT.map((f,w)=>(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"p","aria-pressed":w===o.ik,onClick:()=>h(E=>({...E,ik:w})),children:f},f))}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-ir",label:"Room number",value:o.ir,onChange:c("ir"),numeric:"numeric"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-id",label:"What happened",value:o.id,onChange:c("id"),area:!0,placeholder:"Pillows were missing from the room"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-ia",label:"Action taken",value:o.ia,onChange:c("ia"),placeholder:"Sent housekeeping, delivered in 10 minutes"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-if",label:"Follow-up (optional)",value:o.ifu,onChange:c("ifu")}),(0,import_jsx_runtime29.jsx)("p",{className:"m",children:'"Write it with AI": the text you typed is sent to Google (free Gemini, may be reviewed by people). Names, emails and numbers are masked first. No guest names or personal details, please.'}),(0,import_jsx_runtime29.jsxs)("div",{className:"acts",children:[(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:p,children:"Write it with AI"}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b g",onClick:()=>h(f=>({...f,out:d(),ai:"",cf:!1})),children:"Plain note (offline)"})]}),o.cf?(0,import_jsx_runtime29.jsxs)("div",{className:"job",role:"alertdialog","aria-label":"Confirm sending this note to Google Gemini",children:[(0,import_jsx_runtime29.jsx)("div",{className:"jh",children:(0,import_jsx_runtime29.jsx)("strong",{children:"Send this note to Google Gemini?"})}),(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"This note will leave this device and go to Google (free Gemini). Names, emails and numbers are masked first \u2014 exactly what is sent is below. On the free tier Google may review it and use it to improve its products. Nothing is sent until you tap Send."}),(0,import_jsx_runtime29.jsx)("div",{dir:"auto",style:{whiteSpace:"pre-wrap"},children:"Type: "+IE2[o.ik]+`
 What happened: `+scrub2(o.id)+`
 Action taken: `+scrub2(o.ia)+`
-Follow-up: `+scrub2(o.ifu)}),(0,import_jsx_runtime29.jsxs)("div",{className:"acts",children:[(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:g,children:"Send to Google Gemini"}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b g",onClick:()=>h(f=>({...f,cf:!1})),children:"Cancel"})]})]}):null,o.ai==="busy"?(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Writing the note..."}):o.ai?(0,import_jsx_runtime29.jsx)("p",{className:"m",children:o.ai}):null,(0,import_jsx_runtime29.jsx)("h2",{children:"AI settings"}),(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey."}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-gk",label:"Gemini API key",value:o.key,onChange:c("key"),password:!0,placeholder:"AIza..."}),o.out?(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsx)("h2",{children:"The note"}),(0,import_jsx_runtime29.jsx)("textarea",{dir:"ltr",style:{minHeight:130},readOnly:!0,value:o.out}),(0,import_jsx_runtime29.jsxs)("div",{className:"acts",children:[(0,import_jsx_runtime29.jsx)(CopyButton,{variant:"secondary",compact:!0,label:"Copy note",text:o.out}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b g",onClick:()=>{const f=Date.now();t(w=>({...w,book:[{id:f,uid:"web-"+f,date:today2(),room:o.ir.trim(),text:o.out},...w.book]})),i&&i()},children:"Save it to the notebook"})]})]}):null]}),b=()=>{const f=norm5(o.q),w=(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name."}),E=e.book.filter(A=>!f||norm5((A.room||"")+" "+A.date+" "+A.text).includes(f));return(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[w,(0,import_jsx_runtime29.jsx)(Field,{id:"shg-q",label:"Search (room, date, word)",value:o.q,onChange:c("q")}),(0,import_jsx_runtime29.jsx)("h2",{children:"New note"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-br",label:"Room number (optional)",value:o.br,onChange:c("br"),numeric:"numeric"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-bt",label:"Note",value:o.bt,onChange:c("bt"),area:!0}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:()=>{if(!o.bt.trim())return;const A=Date.now();t(I=>({...I,book:[{id:A,uid:"web-"+A,date:today2(),room:o.br.trim(),text:o.bt.trim()},...I.book]})),h(I=>({...I,br:"",bt:""})),i&&i()},children:"Save"}),(0,import_jsx_runtime29.jsx)("h2",{children:"Notes"}),!E.length&&(0,import_jsx_runtime29.jsx)("p",{className:"m",children:e.book.length?"No results.":"The notebook is empty."}),E.map(A=>(0,import_jsx_runtime29.jsxs)("div",{className:"job",children:[(0,import_jsx_runtime29.jsxs)("div",{className:"jh",children:[(0,import_jsx_runtime29.jsx)("strong",{children:A.room?"Room "+A.room:"General"}),(0,import_jsx_runtime29.jsx)("span",{className:"m",dir:"ltr",children:A.date}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"x","aria-label":"Delete",onClick:()=>{t(I=>({...I,book:I.book.filter(_=>_.id!==A.id)})),i&&i()},children:"\xD7"})]}),(0,import_jsx_runtime29.jsx)("div",{dir:"auto",style:{whiteSpace:"pre-wrap"},children:A.text})]},A.id))]})};return(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsx)("div",{className:"pills",children:SUBS.map((f,w)=>(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"p","aria-pressed":w===e.sub,onClick:()=>t(E=>({...E,sub:w})),children:f},f))}),e.sub===3?(0,import_jsx_runtime29.jsx)(ComplaintCases,{}):[y,S,b][e.sub]()]})}function useJobsPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=async()=>{const d=Date.now();if(!(d-i.current.lastPull<15e3)){i.current.lastPull=d;try{const m=await pullJobs(o,"web"),r=[];m.forEach(a=>{const p=scrubJob(a);if(!p.company)return;const g=norm5(p.company)+"|"+norm5(p.role)+"|"+p.date;t.current.jobs.some(y=>norm5(y.company)+"|"+norm5(y.role)+"|"+y.date===g)||(p.id=Date.now()+r.length,p.status=ST.includes(p.status)?p.status:"Applied",r.push(p))}),r.length&&e(a=>({...a,jobs:[...r,...a.jobs]}))}catch{}}};h();const c=()=>{document.visibilityState==="visible"&&h()},u=()=>h(),l=setInterval(()=>{document.visibilityState==="visible"&&h()},6e4);return document.addEventListener("visibilitychange",c),window.addEventListener("focus",u),()=>{clearInterval(l),document.removeEventListener("visibilitychange",c),window.removeEventListener("focus",u)}},[])}function useUpsPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=m=>m.uid||m.date+"|"+String(m.room||"").toLowerCase()+"|"+m.type+"|"+m.amt,c=async()=>{const m=Date.now();if(!(m-i.current.lastPull<15e3)){i.current.lastPull=m;try{const r=await pullUps(o,"web"),a=[];r.forEach(p=>{const g=scrubUp(p);g&&(t.current.ups.some(y=>h(y)===h(g))||(g.id=Date.now()+a.length,a.push(g)))}),a.length&&e(p=>({...p,ups:[...a,...p.ups]}))}catch{}}};c();const u=()=>{document.visibilityState==="visible"&&c()},l=()=>c(),d=setInterval(()=>{document.visibilityState==="visible"&&c()},6e4);return document.addEventListener("visibilitychange",u),window.addEventListener("focus",l),()=>{clearInterval(d),document.removeEventListener("visibilitychange",u),window.removeEventListener("focus",l)}},[])}function useNotesPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=r=>r.date+"|"+String(r.room||"").toLowerCase()+"|"+String(r.text||"").slice(0,80),c=(r,a)=>r.uid&&a.uid&&r.uid===a.uid||h(r)===h(a),u=async()=>{const r=Date.now();if(!(r-i.current.lastPull<15e3)){i.current.lastPull=r;try{const a=await pullNotes(o,"web"),p=[];a.forEach(g=>{const y=scrubNote(g);y&&(t.current.book.some(S=>c(S,y))||p.some(S=>c(S,y))||(y.id=Date.now()+p.length,p.push(y)))}),p.length&&e(g=>({...g,book:[...p,...g.book]}))}catch{}}};u();const l=()=>{document.visibilityState==="visible"&&u()},d=()=>u(),m=setInterval(()=>{document.visibilityState==="visible"&&u()},6e4);return document.addEventListener("visibilitychange",l),window.addEventListener("focus",d),()=>{clearInterval(m),document.removeEventListener("visibilitychange",l),window.removeEventListener("focus",d)}},[])}function UpdateBanner(){const[e,t]=(0,import_react24.useState)(!!window.__hubUpdate);return(0,import_react24.useEffect)(()=>{const i=()=>t(!0);return window.addEventListener("hub-update",i),()=>window.removeEventListener("hub-update",i)},[]),e?(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"hub-upd",onClick:()=>{try{const i=window.__hubUpdate&&window.__hubUpdate.reg;i&&i.waiting&&i.waiting.postMessage("skip")}catch{}setTimeout(()=>window.location.reload(),700)},children:"Update ready, tap to reload"}):null}function Shell(){const{S:e,upd:t,saved:i}=useShellState(),o=(0,import_react24.useRef)(e);(0,import_react24.useEffect)(()=>{o.current=e}),(0,import_react24.useEffect)(()=>{t(b=>b.tab?{...b,tab:0}:b)},[]);const h=(0,import_react24.useRef)(null),c=()=>{clearTimeout(h.current),h.current=setTimeout(()=>{pushJobs(loadSync(),"web",o.current.jobs).catch(()=>{})},1500)};(0,import_react24.useEffect)(()=>{const b=()=>t(f=>f.tab?{...f,tab:0}:f);return window.addEventListener("hub-reslist",b),()=>window.removeEventListener("hub-reslist",b)},[]),(0,import_react24.useEffect)(()=>{const b=f=>{const w=f.detail||{};t(E=>({...E,tab:w.tab,sub:w.sub===void 0?E.sub:w.sub})),setTimeout(()=>{const E=w.anchor&&document.getElementById(w.anchor);E?E.scrollIntoView({block:"start"}):window.scrollTo({top:0})},120)};return window.addEventListener("hub-nav",b),()=>window.removeEventListener("hub-nav",b)},[]),useJobsPull(t,o);const u=(0,import_react24.useRef)(null),l=()=>{clearTimeout(u.current),u.current=setTimeout(()=>{pushUps(loadSync(),"web",o.current.ups).catch(()=>{})},1500)};useUpsPull(t,o);const d=(0,import_react24.useRef)(null),m=()=>{clearTimeout(d.current),d.current=setTimeout(()=>{pushNotes(loadSync(),"web",o.current.book).catch(()=>{})},1500)};useNotesPull(t,o);const[,r]=(0,import_react24.useState)(0);(0,import_react24.useEffect)(()=>{const b=()=>r(f=>f+1);return window.addEventListener("hub-page",b),()=>window.removeEventListener("hub-page",b)},[]);const a=overviewStats(),p={arrivals:a.arr||0,departures:typeof a.dep=="number"?a.dep:0,inhouse:a.inhRes||0,pages:0},g=b=>b?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",hour:"2-digit",minute:"2-digit",hour12:!1}).format(new Date(b)):"",y={arrivals:(a.arr||0)+" still to arrive"+(a.arrSrc?" \xB7 OPERA "+g(a.arrSrc):lists.arrivals?" \xB7 list read "+g(lists.arrivals.at):""),departures:(typeof a.dep=="number"?a.dep:0)+" departures pending"+(a.depSrc?" \xB7 OPERA "+g(a.depSrc):lists.departures?" \xB7 list read "+g(lists.departures.at):""),inhouse:(a.inhRes||0)+" guests in house"+(a.inhSrc?" \xB7 OPERA "+g(a.inhSrc):lists.inhouse?" \xB7 list read "+g(lists.inhouse.at):"")},S=b=>(0,import_jsx_runtime29.jsx)(FileCard,{children:(0,import_jsx_runtime29.jsxs)("div",{className:"shg-sh",dir:"ltr",children:[b,(0,import_jsx_runtime29.jsx)("p",{className:"m",style:{textAlign:"center"},children:"Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device."})]})});return(0,import_jsx_runtime29.jsxs)("div",{className:"shg-wrap",children:[(0,import_jsx_runtime29.jsxs)("div",{className:"shg-top",children:[(0,import_jsx_runtime29.jsx)("div",{className:"lg",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 48 48","aria-hidden":"true",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"24",cy:"24",r:"22",fill:"#0a1730",stroke:"#d6a84a",strokeWidth:"2.5"}),(0,import_jsx_runtime29.jsx)("path",{d:"M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6",fill:"none",stroke:"#d6a84a",strokeWidth:"2.4",strokeLinecap:"round"}),(0,import_jsx_runtime29.jsx)("path",{d:"M13 35h22",stroke:"#f1d58b",strokeWidth:"2.4",strokeLinecap:"round"})]})}),(0,import_jsx_runtime29.jsxs)("div",{children:[(0,import_jsx_runtime29.jsx)("b",{children:TABS2[e.tab]==="Hub"?"Front Desk Hub":LABELS2[e.tab]}),(0,import_jsx_runtime29.jsx)("small",{children:TABS2[e.tab]==="Hub"?"PLAN \xB7 OPERATE \xB7 DELIGHT":SUBT[e.tab]})]})]}),(0,import_jsx_runtime29.jsxs)("div",{className:"shg-prof",children:[(0,import_jsx_runtime29.jsx)("span",{className:"shg-ava",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"12",cy:"8",r:"4"}),(0,import_jsx_runtime29.jsx)("path",{d:"M4 21v-1a8 8 0 0 1 16 0v1"})]})}),(0,import_jsx_runtime29.jsxs)("div",{children:[(0,import_jsx_runtime29.jsx)("b",{children:"Front Office"}),(0,import_jsx_runtime29.jsx)("small",{children:"Desk shift"})]})]}),(0,import_jsx_runtime29.jsxs)("div",{className:"shg-tb",children:[(0,import_jsx_runtime29.jsx)("button",{type:"button","aria-label":"Full screen",onClick:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}},children:(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"})})}),(0,import_jsx_runtime29.jsxs)("button",{type:"button","aria-label":"To do",onClick:()=>openView("todo"),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"})}),a.todoTot-a.todoDone>0?(0,import_jsx_runtime29.jsx)("em",{children:a.todoTot-a.todoDone}):null]}),(0,import_jsx_runtime29.jsx)("button",{type:"button","aria-label":"Notes",onClick:()=>t(b=>({...b,tab:2})),children:(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 3h12v18l-6-4-6 4z"})})}),(0,import_jsx_runtime29.jsxs)("span",{className:"shg-tb-u",children:[(0,import_jsx_runtime29.jsx)("span",{className:"shg-ava",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"12",cy:"8",r:"4"}),(0,import_jsx_runtime29.jsx)("path",{d:"M4 21v-1a8 8 0 0 1 16 0v1"})]})}),"admin"]})]}),(0,import_jsx_runtime29.jsxs)("nav",{className:"shg-bar","aria-label":"Shoghli sections",children:[TABS2.map((b,f)=>(0,import_jsx_runtime29.jsxs)("button",{type:"button",style:{order:NAVORD[f]},"aria-pressed":e.tab===f,onClick:()=>t(w=>({...w,tab:f})),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:ICONS[f]})}),(0,import_jsx_runtime29.jsx)("span",{children:LABELS2[f]}),f===0?(0,import_jsx_runtime29.jsx)(AlertsBadge,{}):null,f===0?(0,import_jsx_runtime29.jsx)("svg",{className:"shg-chev",viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 9l6 6 6-6"})}):null]},b)),(0,import_jsx_runtime29.jsxs)("button",{type:"button",className:"shg-sub",style:{order:1},"aria-pressed":!1,onClick:()=>{t(b=>({...b,tab:0})),openView("dash")},children:[(0,import_jsx_runtime29.jsx)("i",{}),(0,import_jsx_runtime29.jsx)("span",{children:"OPERA dashboard"})]}),GRP.map(b=>(0,import_jsx_runtime29.jsx)("span",{className:"shg-grp",style:{order:b[1]},children:b[0]},b[0])),XNAV.map(b=>(0,import_jsx_runtime29.jsxs)("button",{type:"button",className:"shg-x",style:{order:XORD[b[0]]!=null?XORD[b[0]]:b[3]},"aria-pressed":!1,onClick:()=>openView(b[0]),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:b[2]})}),(0,import_jsx_runtime29.jsx)("span",{children:b[1]}),p[b[0]]?(0,import_jsx_runtime29.jsx)("em",{className:"shg-n",title:y[b[0]]||"",children:p[b[0]]}):null]},b[0]))]}),i.message?(0,import_jsx_runtime29.jsx)(Caption,{children:i.message}):null,(0,import_jsx_runtime29.jsx)(DemoBanner,{}),(0,import_jsx_runtime29.jsx)(UpdateBanner,{}),e.tab===0?(0,import_jsx_runtime29.jsxs)("div",{className:"shg-hub",dir:"ltr",children:[(0,import_jsx_runtime29.jsx)(AlertsBanner,{}),(0,import_jsx_runtime29.jsx)(OperaPanel,{}),(0,import_jsx_runtime29.jsx)(HubApp,{})]}):null,e.tab===1?S((0,import_jsx_runtime29.jsx)(ShiftPane,{S:e,upd:t})):null,e.tab===2?S((0,import_jsx_runtime29.jsx)(NotebookPane,{S:e,upd:t,onSync:()=>{l(),m()}})):null,e.tab===3?S((0,import_jsx_runtime29.jsx)(JobsPane,{S:e,upd:t,onSync:c})):null,e.tab===4?(0,import_jsx_runtime29.jsx)("div",{dir:"ltr",children:(0,import_jsx_runtime29.jsx)(SettingsPane,{})}):null,(0,import_jsx_runtime29.jsx)(LookHotspot,{}),(0,import_jsx_runtime29.jsx)(ExitHotspot,{}),(0,import_jsx_runtime29.jsx)(ShoghliAI,{S:e,cfg:{kinds:KINDS,upsell:UT,tasks:TASKS,tabs:TABS2},api:{note:(b,f)=>t(w=>({...w,notes:[...w.notes,{id:Date.now(),kind:b,text:f,done:!1}]})),upsell:(b,f,w)=>{const E=Date.now();t(A=>({...A,ups:[{id:E,uid:"web-"+E,date:today2(),room:f,type:b,amt:w},...A.ups]})),l()},counter:(b,f)=>t(w=>({...w,counts:{...w.counts,[b]:Math.max(0,w.counts[b]+f)}})),check:(b,f)=>t(w=>({...w,checks:f?w.checks.includes(b)?w.checks:[...w.checks,b]:w.checks.filter(E=>E!==b)})),book:(b,f)=>{const w=Date.now();t(E=>({...E,book:[{id:w,uid:"web-"+w,date:today2(),room:b,text:f},...E.book]})),m()},job:(b,f,w)=>{t(E=>({...E,jobs:[{id:Date.now(),company:b,role:f,status:"Applied",date:today2(),note:w},...E.jobs]})),c()},open:b=>t(f=>({...f,tab:b}))}})]})}var import_react25=__toESM(require_react(),1),import_jsx_runtime30=__toESM(require_jsx_runtime(),1),GLogo=()=>(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 48 48",width:"20",height:"20",children:[(0,import_jsx_runtime30.jsx)("path",{fill:"#EA4335",d:"M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#4285F4",d:"M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#FBBC05",d:"M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#34A853",d:"M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"})]});function AuthGate({children:e}){const[t,i]=(0,import_react25.useState)(void 0),[o,h]=(0,import_react25.useState)("ok"),[c,u]=(0,import_react25.useState)(()=>localStorage.getItem("hub.guest")==="1");return(0,import_react25.useEffect)(()=>(finishRedirect(),onUser(async l=>{if(i(l),l){let d="ok";try{const r=await ensureProfile(l);window.__profile=r,r.disabled?d="off":r.approved===!1?d="wait":sessionStorage.getItem("hub.logged")||(sessionStorage.setItem("hub.logged","1"),logAct("sign-in"))}catch{d="wait"}if(h(d),d!=="ok")return;await pullAll()&&!window.__opGot&&!sessionStorage.getItem("hub.reloaded")&&(sessionStorage.setItem("hub.reloaded","1"),location.reload())}else h("ok")})),[]),(0,import_react25.useEffect)(()=>{if(!t||o!=="wait")return;const l=setInterval(async()=>{try{const d=await myProfile(t.uid);d&&d.approved!==!1&&!d.disabled?location.reload():d&&d.disabled&&h("off")}catch{}},15e3);return()=>clearInterval(l)},[t&&t.uid,o]),t===void 0&&!c?(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsx)("div",{className:"lg-spin"})}):t&&o!=="ok"?(0,import_jsx_runtime30.jsx)(Waiting,{off:o==="off",email:t.email||""}):t||c?e:(0,import_jsx_runtime30.jsx)(Login,{onGuest:()=>{localStorage.setItem("hub.guest","1"),u(!0)}})}var UDOM="@users.front-desk-hub.app",toEmail=e=>{const t=e.trim();return t.includes("@")?t:t.toLowerCase()+UDOM},okUser=e=>/^[a-zA-Z0-9._-]{3,30}$/.test(e.trim()),MINPW=8;function Waiting({off:e,email:t}){const i=t.endsWith("@users.front-desk-hub.app")?t.split("@")[0]:t;return(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsxs)("div",{className:"lg-card",style:{textAlign:"center"},children:[(0,import_jsx_runtime30.jsx)("div",{className:"lg-logo",children:(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime30.jsx)("circle",{cx:"12",cy:"12",r:"9"}),(0,import_jsx_runtime30.jsx)("path",{d:"M12 7v5l3 2"})]})}),(0,import_jsx_runtime30.jsx)("h1",{children:e?"Access not granted":"Waiting for approval"}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:e?"The admin has not approved this account, or access was removed. Ask the admin if you think this is a mistake.":"Your account was created. The admin must approve it before you can use the Hub. This page checks automatically."}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:(0,import_jsx_runtime30.jsx)("b",{children:i})}),e?null:(0,import_jsx_runtime30.jsx)("button",{className:"lg-cta",type:"button",onClick:()=>location.reload(),children:"Check again"}),(0,import_jsx_runtime30.jsx)("button",{className:"lg-guest",type:"button",onClick:()=>signOut2(),children:"Sign out"})]})})}function Login({onGuest:e}){const[t,i]=(0,import_react25.useState)("in"),[o,h]=(0,import_react25.useState)(""),[c,u]=(0,import_react25.useState)(""),[l,d]=(0,import_react25.useState)(""),[m,r]=(0,import_react25.useState)(!1),[a,p]=(0,import_react25.useState)(!0),[g,y]=(0,import_react25.useState)(""),[S,b]=(0,import_react25.useState)(""),[f,w]=(0,import_react25.useState)(!1),E=async _=>{w(!0),y(""),b("");try{await _()}catch(C){y(nice2(C))}w(!1)},A=!!o.trim()&&!o.includes("@"),I=_=>{if(_.preventDefault(),!o.trim()){y("Enter your username or email.");return}if(A&&!okUser(o)){y("Username: 3 to 30 letters, numbers, dot, dash or underscore. No spaces.");return}if(t==="reset"){if(A){y("Password reset by email only works for accounts made with an email. For a username account, ask the admin.");return}return E(async()=>{await reset(o.trim()),b("Reset link sent. Check your inbox.")})}if(!c){y("Enter your password.");return}if(t==="up"){if(c.length<MINPW){y("Use at least "+MINPW+" characters.");return}if(c!==l){y("The two passwords do not match.");return}}return E(()=>t==="in"?emailIn(toEmail(o),c,a):emailUp(toEmail(o),c))};return(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsxs)("div",{className:"lg-card",children:[(0,import_jsx_runtime30.jsx)("div",{className:"lg-logo",children:(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime30.jsx)("rect",{x:"3",y:"7",width:"18",height:"13",rx:"3"}),(0,import_jsx_runtime30.jsx)("path",{d:"M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"})]})}),(0,import_jsx_runtime30.jsx)("h1",{children:t==="up"?"Create account":t==="reset"?"Reset password":"Welcome back"}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:t==="up"?"Your desk data will sync across your devices.":t==="reset"?"We will email you a reset link.":"Sign in to Front Desk Hub"}),t!=="reset"?(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:[(0,import_jsx_runtime30.jsxs)("button",{className:"lg-g",type:"button",disabled:f,onClick:()=>E(google),children:[(0,import_jsx_runtime30.jsx)(GLogo,{}),"Continue with Google"]}),(0,import_jsx_runtime30.jsx)("div",{className:"lg-or",children:(0,import_jsx_runtime30.jsx)("span",{children:"or"})})]}):null,(0,import_jsx_runtime30.jsxs)("form",{onSubmit:I,children:[(0,import_jsx_runtime30.jsxs)("label",{children:["Username or email",(0,import_jsx_runtime30.jsx)("input",{type:"text",autoCapitalize:"none",autoCorrect:"off",spellCheck:!1,autoComplete:"username",value:o,onChange:_=>h(_.target.value),placeholder:"username or you@example.com"})]}),t!=="reset"?(0,import_jsx_runtime30.jsxs)("label",{children:["Password",(0,import_jsx_runtime30.jsx)("input",{type:m?"text":"password",autoComplete:t==="up"?"new-password":"current-password",value:c,onChange:_=>u(_.target.value),placeholder:t==="up"?"At least "+MINPW+" characters":"Your password"})]}):null,t==="up"?(0,import_jsx_runtime30.jsxs)("label",{children:["Repeat password",(0,import_jsx_runtime30.jsx)("input",{type:m?"text":"password",autoComplete:"new-password",value:l,onChange:_=>d(_.target.value),placeholder:"Same password again"})]}):null,t!=="reset"?(0,import_jsx_runtime30.jsxs)("label",{className:"lg-chk",children:[(0,import_jsx_runtime30.jsx)("input",{type:"checkbox",checked:m,onChange:_=>r(_.target.checked)}),"Show password"]}):null,t==="up"&&A?(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:"Username accounts cannot reset the password by email. Write it down, or sign up with an email instead."}):null,t==="in"?(0,import_jsx_runtime30.jsxs)("div",{className:"lg-row",children:[(0,import_jsx_runtime30.jsxs)("label",{className:"lg-chk",children:[(0,import_jsx_runtime30.jsx)("input",{type:"checkbox",checked:a,onChange:_=>p(_.target.checked)}),"Stay signed in"]}),(0,import_jsx_runtime30.jsx)("button",{type:"button",className:"lg-link",onClick:()=>{i("reset"),y("")},children:"Forgot password?"})]}):null,g?(0,import_jsx_runtime30.jsx)("div",{className:"lg-err",role:"alert",children:g}):null,S?(0,import_jsx_runtime30.jsx)("div",{className:"lg-ok",children:S}):null,(0,import_jsx_runtime30.jsx)("button",{className:"lg-cta",type:"submit",disabled:f,children:f?"Please wait...":t==="up"?"Create account":t==="reset"?"Send reset link":"Sign in"})]}),(0,import_jsx_runtime30.jsx)("div",{className:"lg-foot",children:t==="in"?(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:["No account? ",(0,import_jsx_runtime30.jsx)("button",{className:"lg-link",onClick:()=>{i("up"),y("")},children:"Sign up"})]}):(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:["Back to ",(0,import_jsx_runtime30.jsx)("button",{className:"lg-link",onClick:()=>{i("in"),y(""),b("")},children:"Sign in"})]})}),(0,import_jsx_runtime30.jsx)("button",{className:"lg-guest",type:"button",onClick:e,children:"Use on this device only, no account"})]})})}var import_jsx_runtime31=__toESM(require_jsx_runtime(),1),G6=globalThis;G6.structuredClone||(G6.structuredClone=e=>JSON.parse(JSON.stringify(e))),Array.prototype.at||(Array.prototype.at=function(e){return e=Math.trunc(e)||0,e<0&&(e+=this.length),this[e]}),Array.prototype.findLast||(Array.prototype.findLast=function(e){for(let t=this.length-1;t>=0;t--)if(e(this[t],t,this))return this[t]}),Promise.withResolvers||(Promise.withResolvers=function(){let e,t;return{promise:new Promise((o,h)=>{e=o,t=h}),resolve:e,reject:t}}),startOperaReceiver(),window.addEventListener("hub-write",e=>noteWrite(e.detail)),(0,import_client.createRoot)(document.getElementById("root")).render((0,import_jsx_runtime31.jsx)(FileRouter,{children:(0,import_jsx_runtime31.jsx)(AuthGate,{children:(0,import_jsx_runtime31.jsx)(Shell,{})})}))})();
+Follow-up: `+scrub2(o.ifu)}),(0,import_jsx_runtime29.jsxs)("div",{className:"acts",children:[(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:g,children:"Send to Google Gemini"}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b g",onClick:()=>h(f=>({...f,cf:!1})),children:"Cancel"})]})]}):null,o.ai==="busy"?(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Writing the note..."}):o.ai?(0,import_jsx_runtime29.jsx)("p",{className:"m",children:o.ai}):null,(0,import_jsx_runtime29.jsx)("h2",{children:"AI settings"}),(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey."}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-gk",label:"Gemini API key",value:o.key,onChange:c("key"),password:!0,placeholder:"AIza..."}),o.out?(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsx)("h2",{children:"The note"}),(0,import_jsx_runtime29.jsx)("textarea",{dir:"ltr",style:{minHeight:130},readOnly:!0,value:o.out}),(0,import_jsx_runtime29.jsxs)("div",{className:"acts",children:[(0,import_jsx_runtime29.jsx)(CopyButton,{variant:"secondary",compact:!0,label:"Copy note",text:o.out}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b g",onClick:()=>{const f=Date.now();t(w=>({...w,book:[{id:f,uid:"web-"+f,date:today2(),room:o.ir.trim(),text:o.out},...w.book]})),i&&i()},children:"Save it to the notebook"})]})]}):null]}),b=()=>{const f=norm5(o.q),w=(0,import_jsx_runtime29.jsx)("p",{className:"m",children:"Notes sync between this page and the phone app by themselves. Write room numbers only, never a guest name."}),E=e.book.filter(A=>!f||norm5((A.room||"")+" "+A.date+" "+A.text).includes(f));return(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[w,(0,import_jsx_runtime29.jsx)(Field,{id:"shg-q",label:"Search (room, date, word)",value:o.q,onChange:c("q")}),(0,import_jsx_runtime29.jsx)("h2",{children:"New note"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-br",label:"Room number (optional)",value:o.br,onChange:c("br"),numeric:"numeric"}),(0,import_jsx_runtime29.jsx)(Field,{id:"shg-bt",label:"Note",value:o.bt,onChange:c("bt"),area:!0}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"b",onClick:()=>{if(!o.bt.trim())return;const A=Date.now();t(I=>({...I,book:[{id:A,uid:"web-"+A,date:today2(),room:o.br.trim(),text:o.bt.trim()},...I.book]})),h(I=>({...I,br:"",bt:""})),i&&i()},children:"Save"}),(0,import_jsx_runtime29.jsx)("h2",{children:"Notes"}),!E.length&&(0,import_jsx_runtime29.jsx)("p",{className:"m",children:e.book.length?"No results.":"The notebook is empty."}),E.map(A=>(0,import_jsx_runtime29.jsxs)("div",{className:"job",children:[(0,import_jsx_runtime29.jsxs)("div",{className:"jh",children:[(0,import_jsx_runtime29.jsx)("strong",{children:A.room?"Room "+A.room:"General"}),(0,import_jsx_runtime29.jsx)("span",{className:"m",dir:"ltr",children:A.date}),(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"x","aria-label":"Delete",onClick:()=>{t(I=>({...I,book:I.book.filter(_=>_.id!==A.id)})),i&&i()},children:"\xD7"})]}),(0,import_jsx_runtime29.jsx)("div",{dir:"auto",style:{whiteSpace:"pre-wrap"},children:A.text})]},A.id))]})};return(0,import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment,{children:[(0,import_jsx_runtime29.jsx)("div",{className:"pills",children:SUBS.map((f,w)=>(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"p","aria-pressed":w===e.sub,onClick:()=>t(E=>({...E,sub:w})),children:f},f))}),e.sub===3?(0,import_jsx_runtime29.jsx)(ComplaintCases,{}):[y,S,b][e.sub]()]})}function useJobsPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=async()=>{const d=Date.now();if(!(d-i.current.lastPull<15e3)){i.current.lastPull=d;try{const m=await pullJobs(o,"web"),r=[];m.forEach(a=>{const p=scrubJob(a);if(!p.company)return;const g=norm5(p.company)+"|"+norm5(p.role)+"|"+p.date;t.current.jobs.some(y=>norm5(y.company)+"|"+norm5(y.role)+"|"+y.date===g)||(p.id=Date.now()+r.length,p.status=ST.includes(p.status)?p.status:"Applied",r.push(p))}),r.length&&e(a=>({...a,jobs:[...r,...a.jobs]}))}catch{}}};h();const c=()=>{document.visibilityState==="visible"&&h()},u=()=>h(),l=setInterval(()=>{document.visibilityState==="visible"&&h()},6e4);return document.addEventListener("visibilitychange",c),window.addEventListener("focus",u),()=>{clearInterval(l),document.removeEventListener("visibilitychange",c),window.removeEventListener("focus",u)}},[])}function useUpsPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=m=>m.uid||m.date+"|"+String(m.room||"").toLowerCase()+"|"+m.type+"|"+m.amt,c=async()=>{const m=Date.now();if(!(m-i.current.lastPull<15e3)){i.current.lastPull=m;try{const r=await pullUps(o,"web"),a=[];r.forEach(p=>{const g=scrubUp(p);g&&(t.current.ups.some(y=>h(y)===h(g))||(g.id=Date.now()+a.length,a.push(g)))}),a.length&&e(p=>({...p,ups:[...a,...p.ups]}))}catch{}}};c();const u=()=>{document.visibilityState==="visible"&&c()},l=()=>c(),d=setInterval(()=>{document.visibilityState==="visible"&&c()},6e4);return document.addEventListener("visibilitychange",u),window.addEventListener("focus",l),()=>{clearInterval(d),document.removeEventListener("visibilitychange",u),window.removeEventListener("focus",l)}},[])}function useNotesPull(e,t){const i=(0,import_react24.useRef)({lastPull:0});(0,import_react24.useEffect)(()=>{const o=loadSync();if(!o.url||!o.key)return;const h=r=>r.date+"|"+String(r.room||"").toLowerCase()+"|"+String(r.text||"").slice(0,80),c=(r,a)=>r.uid&&a.uid&&r.uid===a.uid||h(r)===h(a),u=async()=>{const r=Date.now();if(!(r-i.current.lastPull<15e3)){i.current.lastPull=r;try{const a=await pullNotes(o,"web"),p=[];a.forEach(g=>{const y=scrubNote(g);y&&(t.current.book.some(S=>c(S,y))||p.some(S=>c(S,y))||(y.id=Date.now()+p.length,p.push(y)))}),p.length&&e(g=>({...g,book:[...p,...g.book]}))}catch{}}};u();const l=()=>{document.visibilityState==="visible"&&u()},d=()=>u(),m=setInterval(()=>{document.visibilityState==="visible"&&u()},6e4);return document.addEventListener("visibilitychange",l),window.addEventListener("focus",d),()=>{clearInterval(m),document.removeEventListener("visibilitychange",l),window.removeEventListener("focus",d)}},[])}function UpdateBanner(){const[e,t]=(0,import_react24.useState)(!!window.__hubUpdate);return(0,import_react24.useEffect)(()=>{const i=()=>t(!0);return window.addEventListener("hub-update",i),()=>window.removeEventListener("hub-update",i)},[]),e?(0,import_jsx_runtime29.jsx)("button",{type:"button",className:"hub-upd",onClick:()=>{try{const i=window.__hubUpdate&&window.__hubUpdate.reg;i&&i.waiting&&i.waiting.postMessage("skip")}catch{}setTimeout(()=>window.location.reload(),700)},children:"Update ready, tap to reload"}):null}function Shell(){const{S:e,upd:t,saved:i}=useShellState(),o=(0,import_react24.useRef)(e);(0,import_react24.useEffect)(()=>{o.current=e}),(0,import_react24.useEffect)(()=>{t(b=>b.tab?{...b,tab:0}:b)},[]);const h=(0,import_react24.useRef)(null),c=()=>{clearTimeout(h.current),h.current=setTimeout(()=>{pushJobs(loadSync(),"web",o.current.jobs).catch(()=>{})},1500)};(0,import_react24.useEffect)(()=>{const b=()=>t(f=>f.tab?{...f,tab:0}:f);return window.addEventListener("hub-reslist",b),()=>window.removeEventListener("hub-reslist",b)},[]),(0,import_react24.useEffect)(()=>{const b=f=>{const w=f.detail||{};t(E=>({...E,tab:w.tab,sub:w.sub===void 0?E.sub:w.sub})),setTimeout(()=>{const E=w.anchor&&document.getElementById(w.anchor);E?E.scrollIntoView({block:"start"}):window.scrollTo({top:0})},120)};return window.addEventListener("hub-nav",b),()=>window.removeEventListener("hub-nav",b)},[]),useJobsPull(t,o);const u=(0,import_react24.useRef)(null),l=()=>{clearTimeout(u.current),u.current=setTimeout(()=>{pushUps(loadSync(),"web",o.current.ups).catch(()=>{})},1500)};useUpsPull(t,o);const d=(0,import_react24.useRef)(null),m=()=>{clearTimeout(d.current),d.current=setTimeout(()=>{pushNotes(loadSync(),"web",o.current.book).catch(()=>{})},1500)};useNotesPull(t,o);const[,r]=(0,import_react24.useState)(0);(0,import_react24.useEffect)(()=>{const b=()=>r(f=>f+1);return window.addEventListener("hub-page",b),()=>window.removeEventListener("hub-page",b)},[]);const a=overviewStats(),p={arrivals:a.arr||0,departures:typeof a.dep=="number"?a.dep:0,inhouse:a.inhRes||0,pages:0},g=b=>b?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",hour:"2-digit",minute:"2-digit",hour12:!1}).format(new Date(b)):"",y={arrivals:(a.arr||0)+" still to arrive"+(a.arrSrc?" \xB7 OPERA "+g(a.arrSrc):lists.arrivals?" \xB7 list read "+g(lists.arrivals.at):""),departures:(typeof a.dep=="number"?a.dep:0)+" departures pending"+(a.depSrc?" \xB7 OPERA "+g(a.depSrc):lists.departures?" \xB7 list read "+g(lists.departures.at):""),inhouse:(a.inhRes||0)+" guests in house"+(a.inhSrc?" \xB7 OPERA "+g(a.inhSrc):lists.inhouse?" \xB7 list read "+g(lists.inhouse.at):"")},S=b=>(0,import_jsx_runtime29.jsx)(FileCard,{children:(0,import_jsx_runtime29.jsxs)("div",{className:"shg-sh",dir:"ltr",children:[b,(0,import_jsx_runtime29.jsx)("p",{className:"m",style:{textAlign:"center"},children:"Reports, jobs and upsells sync between your phone and this page with no guest names. Everything else stays on this device."})]})});return(0,import_jsx_runtime29.jsxs)("div",{className:"shg-wrap",children:[(0,import_jsx_runtime29.jsxs)("div",{className:"shg-top",children:[(0,import_jsx_runtime29.jsx)("div",{className:"lg",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 48 48","aria-hidden":"true",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"24",cy:"24",r:"22",fill:"#0a1730",stroke:"#d6a84a",strokeWidth:"2.5"}),(0,import_jsx_runtime29.jsx)("path",{d:"M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6",fill:"none",stroke:"#d6a84a",strokeWidth:"2.4",strokeLinecap:"round"}),(0,import_jsx_runtime29.jsx)("path",{d:"M13 35h22",stroke:"#f1d58b",strokeWidth:"2.4",strokeLinecap:"round"})]})}),(0,import_jsx_runtime29.jsxs)("div",{children:[(0,import_jsx_runtime29.jsx)("b",{children:TABS2[e.tab]==="Hub"?"Front Desk Hub":LABELS2[e.tab]}),(0,import_jsx_runtime29.jsx)("small",{children:TABS2[e.tab]==="Hub"?"PLAN \xB7 OPERATE \xB7 DELIGHT":SUBT[e.tab]})]})]}),(0,import_jsx_runtime29.jsxs)("div",{className:"shg-prof",children:[(0,import_jsx_runtime29.jsx)("span",{className:"shg-ava",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"12",cy:"8",r:"4"}),(0,import_jsx_runtime29.jsx)("path",{d:"M4 21v-1a8 8 0 0 1 16 0v1"})]})}),(0,import_jsx_runtime29.jsxs)("div",{children:[(0,import_jsx_runtime29.jsx)("b",{children:"Front Office"}),(0,import_jsx_runtime29.jsx)("small",{children:"Desk shift"})]})]}),(0,import_jsx_runtime29.jsxs)("div",{className:"shg-tb",children:[(0,import_jsx_runtime29.jsx)("button",{type:"button","aria-label":"Full screen",onClick:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}},children:(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"})})}),(0,import_jsx_runtime29.jsxs)("button",{type:"button","aria-label":"To do",onClick:()=>openView("todo"),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"})}),a.todoTot-a.todoDone>0?(0,import_jsx_runtime29.jsx)("em",{children:a.todoTot-a.todoDone}):null]}),(0,import_jsx_runtime29.jsx)("button",{type:"button","aria-label":"Notes",onClick:()=>t(b=>({...b,tab:2})),children:(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 3h12v18l-6-4-6 4z"})})}),(0,import_jsx_runtime29.jsxs)("span",{className:"shg-tb-u",children:[(0,import_jsx_runtime29.jsx)("span",{className:"shg-ava",children:(0,import_jsx_runtime29.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime29.jsx)("circle",{cx:"12",cy:"8",r:"4"}),(0,import_jsx_runtime29.jsx)("path",{d:"M4 21v-1a8 8 0 0 1 16 0v1"})]})}),"admin"]})]}),(0,import_jsx_runtime29.jsxs)("nav",{className:"shg-bar","aria-label":"Shoghli sections",children:[TABS2.map((b,f)=>(0,import_jsx_runtime29.jsxs)("button",{type:"button",style:{order:NAVORD[f]},"aria-pressed":e.tab===f,onClick:()=>t(w=>({...w,tab:f})),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:ICONS[f]})}),(0,import_jsx_runtime29.jsx)("span",{children:LABELS2[f]}),f===0?(0,import_jsx_runtime29.jsx)(AlertsBadge,{}):null,f===0?(0,import_jsx_runtime29.jsx)("svg",{className:"shg-chev",viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:"M6 9l6 6 6-6"})}):null]},b)),(0,import_jsx_runtime29.jsxs)("button",{type:"button",className:"shg-sub",style:{order:1},"aria-pressed":!1,onClick:()=>{t(b=>({...b,tab:0})),openView("dash")},children:[(0,import_jsx_runtime29.jsx)("i",{}),(0,import_jsx_runtime29.jsx)("span",{children:"OPERA dashboard"})]}),GRP.map(b=>(0,import_jsx_runtime29.jsx)("span",{className:"shg-grp",style:{order:b[1]},children:b[0]},b[0])),XNAV.map(b=>(0,import_jsx_runtime29.jsxs)("button",{type:"button",className:"shg-x",style:{order:XORD[b[0]]!=null?XORD[b[0]]:b[3]},"aria-pressed":!1,onClick:()=>openView(b[0]),children:[(0,import_jsx_runtime29.jsx)("svg",{viewBox:"0 0 24 24","aria-hidden":"true",children:(0,import_jsx_runtime29.jsx)("path",{d:b[2]})}),(0,import_jsx_runtime29.jsx)("span",{children:b[1]}),p[b[0]]?(0,import_jsx_runtime29.jsx)("em",{className:"shg-n",title:y[b[0]]||"",children:p[b[0]]}):null]},b[0]))]}),i.message?(0,import_jsx_runtime29.jsx)(Caption,{children:i.message}):null,(0,import_jsx_runtime29.jsx)(DemoBanner,{}),(0,import_jsx_runtime29.jsx)(UpdateBanner,{}),e.tab===0?(0,import_jsx_runtime29.jsxs)("div",{className:"shg-hub",dir:"ltr",children:[(0,import_jsx_runtime29.jsx)(AlertsBanner,{}),(0,import_jsx_runtime29.jsx)(OperaPanel,{}),(0,import_jsx_runtime29.jsx)(HubApp,{})]}):null,e.tab===1?S((0,import_jsx_runtime29.jsx)(ShiftPane,{S:e,upd:t})):null,e.tab===2?S((0,import_jsx_runtime29.jsx)(NotebookPane,{S:e,upd:t,onSync:()=>{l(),m()}})):null,e.tab===3?S((0,import_jsx_runtime29.jsx)(JobsPane,{S:e,upd:t,onSync:c})):null,e.tab===4?(0,import_jsx_runtime29.jsx)("div",{dir:"ltr",children:(0,import_jsx_runtime29.jsx)(SettingsPane,{})}):null,(0,import_jsx_runtime29.jsx)(LookHotspot,{}),(0,import_jsx_runtime29.jsx)(ExitHotspot,{}),(0,import_jsx_runtime29.jsx)(ShoghliAI,{S:e,cfg:{kinds:KINDS,upsell:UT,tasks:TASKS,tabs:TABS2},api:{note:(b,f)=>t(w=>({...w,notes:[...w.notes,{id:Date.now(),kind:b,text:f,done:!1}]})),upsell:(b,f,w)=>{const E=Date.now();t(A=>({...A,ups:[{id:E,uid:"web-"+E,date:today2(),room:f,type:b,amt:w},...A.ups]})),l()},counter:(b,f)=>t(w=>({...w,counts:{...w.counts,[b]:Math.max(0,w.counts[b]+f)}})),check:(b,f)=>t(w=>({...w,checks:f?w.checks.includes(b)?w.checks:[...w.checks,b]:w.checks.filter(E=>E!==b)})),book:(b,f)=>{const w=Date.now();t(E=>({...E,book:[{id:w,uid:"web-"+w,date:today2(),room:b,text:f},...E.book]})),m()},job:(b,f,w)=>{t(E=>({...E,jobs:[{id:Date.now(),company:b,role:f,status:"Applied",date:today2(),note:w},...E.jobs]})),c()},open:b=>t(f=>({...f,tab:b}))}})]})}var import_react25=__toESM(require_react(),1),import_jsx_runtime30=__toESM(require_jsx_runtime(),1),GLogo=()=>(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 48 48",width:"20",height:"20",children:[(0,import_jsx_runtime30.jsx)("path",{fill:"#EA4335",d:"M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#4285F4",d:"M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#FBBC05",d:"M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"}),(0,import_jsx_runtime30.jsx)("path",{fill:"#34A853",d:"M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"})]});function AuthGate({children:e}){const[t,i]=(0,import_react25.useState)(void 0),[o,h]=(0,import_react25.useState)("ok"),[c,u]=(0,import_react25.useState)(()=>localStorage.getItem("hub.guest")==="1");return(0,import_react25.useEffect)(()=>(finishRedirect(),onUser(async l=>{if(i(l),l){let d="ok";try{const r=await ensureProfile(l);window.__profile=r,r.disabled?d="off":r.approved===!1?d="wait":sessionStorage.getItem("hub.logged")||(sessionStorage.setItem("hub.logged","1"),logAct("sign-in"))}catch{d="wait"}if(h(d),d!=="ok")return;await pullAll()&&!window.__opGot&&!sessionStorage.getItem("hub.reloaded")&&(sessionStorage.setItem("hub.reloaded","1"),location.reload())}else h("ok")})),[]),(0,import_react25.useEffect)(()=>{if(!t||o!=="wait")return;const l=setInterval(async()=>{try{const d=await myProfile(t.uid);d&&d.approved!==!1&&!d.disabled?location.reload():d&&d.disabled&&h("off")}catch{}},15e3);return()=>clearInterval(l)},[t&&t.uid,o]),t===void 0&&!c?(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsx)("div",{className:"lg-spin"})}):t&&o!=="ok"?(0,import_jsx_runtime30.jsx)(Waiting,{off:o==="off",email:t.email||""}):t||c?e:(0,import_jsx_runtime30.jsx)(Login,{onGuest:()=>{localStorage.setItem("hub.guest","1"),u(!0)}})}var UDOM="@users.front-desk-hub.app",toEmail=e=>{const t=e.trim();return t.includes("@")?t:t.toLowerCase()+UDOM},okUser=e=>/^[a-zA-Z0-9._-]{3,30}$/.test(e.trim()),MINPW=8;function Waiting({off:e,email:t}){const i=t.endsWith("@users.front-desk-hub.app")?t.split("@")[0]:t;return(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsxs)("div",{className:"lg-card",style:{textAlign:"center"},children:[(0,import_jsx_runtime30.jsx)("div",{className:"lg-logo",children:(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime30.jsx)("circle",{cx:"12",cy:"12",r:"9"}),(0,import_jsx_runtime30.jsx)("path",{d:"M12 7v5l3 2"})]})}),(0,import_jsx_runtime30.jsx)("h1",{children:e?"Access not granted":"Waiting for approval"}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:e?"The admin has not approved this account, or access was removed. Ask the admin if you think this is a mistake.":"Your account was created. The admin must approve it before you can use the Hub. This page checks automatically."}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:(0,import_jsx_runtime30.jsx)("b",{children:i})}),e?null:(0,import_jsx_runtime30.jsx)("button",{className:"lg-cta",type:"button",onClick:()=>location.reload(),children:"Check again"}),(0,import_jsx_runtime30.jsx)("button",{className:"lg-guest",type:"button",onClick:()=>signOut2(),children:"Sign out"})]})})}function Login({onGuest:e}){const[t,i]=(0,import_react25.useState)("in"),[o,h]=(0,import_react25.useState)(""),[c,u]=(0,import_react25.useState)(""),[l,d]=(0,import_react25.useState)(""),[m,r]=(0,import_react25.useState)(!1),[a,p]=(0,import_react25.useState)(!0),[g,y]=(0,import_react25.useState)(""),[S,b]=(0,import_react25.useState)(""),[f,w]=(0,import_react25.useState)(!1),E=async _=>{w(!0),y(""),b("");try{await _()}catch(C){y(nice2(C))}w(!1)},A=!!o.trim()&&!o.includes("@"),I=_=>{if(_.preventDefault(),!o.trim()){y("Enter your username or email.");return}if(A&&!okUser(o)){y("Username: 3 to 30 letters, numbers, dot, dash or underscore. No spaces.");return}if(t==="reset"){if(A){y("Password reset by email only works for accounts made with an email. For a username account, ask the admin.");return}return E(async()=>{await reset(o.trim()),b("Reset link sent. Check your inbox.")})}if(!c){y("Enter your password.");return}if(t==="up"){if(c.length<MINPW){y("Use at least "+MINPW+" characters.");return}if(c!==l){y("The two passwords do not match.");return}}return E(()=>t==="in"?emailIn(toEmail(o),c,a):emailUp(toEmail(o),c))};return(0,import_jsx_runtime30.jsx)("div",{className:"lg-wrap",children:(0,import_jsx_runtime30.jsxs)("div",{className:"lg-card",children:[(0,import_jsx_runtime30.jsx)("div",{className:"lg-logo",children:(0,import_jsx_runtime30.jsxs)("svg",{viewBox:"0 0 24 24",children:[(0,import_jsx_runtime30.jsx)("rect",{x:"3",y:"7",width:"18",height:"13",rx:"3"}),(0,import_jsx_runtime30.jsx)("path",{d:"M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"})]})}),(0,import_jsx_runtime30.jsx)("h1",{children:t==="up"?"Create account":t==="reset"?"Reset password":"Welcome back"}),(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:t==="up"?"Your desk data will sync across your devices.":t==="reset"?"We will email you a reset link.":"Sign in to Front Desk Hub"}),t!=="reset"?(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:[(0,import_jsx_runtime30.jsxs)("button",{className:"lg-g",type:"button",disabled:f,onClick:()=>E(google),children:[(0,import_jsx_runtime30.jsx)(GLogo,{}),"Continue with Google"]}),(0,import_jsx_runtime30.jsx)("div",{className:"lg-or",children:(0,import_jsx_runtime30.jsx)("span",{children:"or"})})]}):null,(0,import_jsx_runtime30.jsxs)("form",{onSubmit:I,children:[(0,import_jsx_runtime30.jsxs)("label",{children:["Username or email",(0,import_jsx_runtime30.jsx)("input",{type:"text",autoCapitalize:"none",autoCorrect:"off",spellCheck:!1,autoComplete:"username",value:o,onChange:_=>h(_.target.value),placeholder:"username or you@example.com"})]}),t!=="reset"?(0,import_jsx_runtime30.jsxs)("label",{children:["Password",(0,import_jsx_runtime30.jsx)("input",{type:m?"text":"password",autoComplete:t==="up"?"new-password":"current-password",value:c,onChange:_=>u(_.target.value),placeholder:t==="up"?"At least "+MINPW+" characters":"Your password"})]}):null,t==="up"?(0,import_jsx_runtime30.jsxs)("label",{children:["Repeat password",(0,import_jsx_runtime30.jsx)("input",{type:m?"text":"password",autoComplete:"new-password",value:l,onChange:_=>d(_.target.value),placeholder:"Same password again"})]}):null,t!=="reset"?(0,import_jsx_runtime30.jsxs)("label",{className:"lg-chk",children:[(0,import_jsx_runtime30.jsx)("input",{type:"checkbox",checked:m,onChange:_=>r(_.target.checked)}),"Show password"]}):null,t==="up"&&A?(0,import_jsx_runtime30.jsx)("p",{className:"lg-sub",children:"Username accounts cannot reset the password by email. Write it down, or sign up with an email instead."}):null,t==="in"?(0,import_jsx_runtime30.jsxs)("div",{className:"lg-row",children:[(0,import_jsx_runtime30.jsxs)("label",{className:"lg-chk",children:[(0,import_jsx_runtime30.jsx)("input",{type:"checkbox",checked:a,onChange:_=>p(_.target.checked)}),"Stay signed in"]}),(0,import_jsx_runtime30.jsx)("button",{type:"button",className:"lg-link",onClick:()=>{i("reset"),y("")},children:"Forgot password?"})]}):null,g?(0,import_jsx_runtime30.jsx)("div",{className:"lg-err",role:"alert",children:g}):null,S?(0,import_jsx_runtime30.jsx)("div",{className:"lg-ok",children:S}):null,(0,import_jsx_runtime30.jsx)("button",{className:"lg-cta",type:"submit",disabled:f,children:f?"Please wait...":t==="up"?"Create account":t==="reset"?"Send reset link":"Sign in"})]}),(0,import_jsx_runtime30.jsx)("div",{className:"lg-foot",children:t==="in"?(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:["No account? ",(0,import_jsx_runtime30.jsx)("button",{className:"lg-link",onClick:()=>{i("up"),y("")},children:"Sign up"})]}):(0,import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment,{children:["Back to ",(0,import_jsx_runtime30.jsx)("button",{className:"lg-link",onClick:()=>{i("in"),y(""),b("")},children:"Sign in"})]})}),(0,import_jsx_runtime30.jsx)("button",{className:"lg-guest",type:"button",onClick:e,children:"Use on this device only, no account"})]})})}var import_jsx_runtime31=__toESM(require_jsx_runtime(),1),G6=globalThis;G6.structuredClone||(G6.structuredClone=e=>JSON.parse(JSON.stringify(e))),Array.prototype.at||(Array.prototype.at=function(e){return e=Math.trunc(e)||0,e<0&&(e+=this.length),this[e]}),Array.prototype.findLast||(Array.prototype.findLast=function(e){for(let t=this.length-1;t>=0;t--)if(e(this[t],t,this))return this[t]}),Promise.withResolvers||(Promise.withResolvers=function(){let e,t;return{promise:new Promise((o,h)=>{e=o,t=h}),resolve:e,reject:t}}),startOperaReceiver(),window.addEventListener("hub-write",e=>noteWrite(e.detail)),(0,import_client.createRoot)(document.getElementById("root")).render((0,import_jsx_runtime31.jsx)(FileRouter,{children:(0,import_jsx_runtime31.jsx)(AuthGate,{children:(0,import_jsx_runtime31.jsx)(Shell,{})})}))})();/*! Bundled license information:
+
+classnames/index.js:
+  (*!
+  	Copyright (c) 2018 Jed Watson.
+  	Licensed under the MIT License (MIT), see
+  	http://jedwatson.github.io/classnames
+  *)
+*//*! Bundled license information:
+
+react/cjs/react.production.min.js:
+  (**
+   * @license React
+   * react.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+
+react/cjs/react-jsx-runtime.production.min.js:
+  (**
+   * @license React
+   * react-jsx-runtime.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+
+scheduler/cjs/scheduler.production.min.js:
+  (**
+   * @license React
+   * scheduler.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+
+react-dom/cjs/react-dom.production.min.js:
+  (**
+   * @license React
+   * react-dom.production.min.js
+   *
+   * Copyright (c) Facebook, Inc. and its affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+
+react-router/dist/development/chunk-BV7QT456.mjs:
+react-router/dist/development/chunk-HT4INDD5.mjs:
+react-router/dist/development/dom-export.mjs:
+react-router/dist/development/index.mjs:
+  (**
+   * react-router v7.18.3
+   *
+   * Copyright (c) Remix Software Inc.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE.md file in the root directory of this source tree.
+   *
+   * @license MIT
+   *)
+
+react-router-dom/dist/index.mjs:
+  (**
+   * react-router-dom v7.18.3
+   *
+   * Copyright (c) Remix Software Inc.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE.md file in the root directory of this source tree.
+   *
+   * @license MIT
+   *)
+*//*! Bundled license information:
+
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/util/dist/index.esm2017.js:
+@firebase/logger/dist/esm/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/util/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2025 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/util/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/util/dist/index.esm2017.js:
+@firebase/component/dist/esm/index.esm2017.js:
+@firebase/app/dist/esm/index.esm2017.js:
+@firebase/app/dist/esm/index.esm2017.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/util/dist/index.esm2017.js:
+firebase/app/dist/esm/index.esm.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/util/dist/index.esm2017.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app/dist/esm/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app/dist/esm/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2025 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC.
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/auth/dist/esm2017/index-35c79a8a.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC.
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/webchannel-wrapper/dist/bloom-blob/esm/bloom_blob_es2018.js:
+@firebase/webchannel-wrapper/dist/webchannel-blob/esm/webchannel_blob_es2018.js:
+  (** @license
+  Copyright The Closure Library Authors.
+  SPDX-License-Identifier: Apache-2.0
+  *)
+  (** @license
+  
+   Copyright The Closure Library Authors.
+   SPDX-License-Identifier: Apache-2.0
+  *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+  * @license
+  * Copyright 2020 Google LLC
+  *
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+  * You may obtain a copy of the License at
+  *
+  *   http://www.apache.org/licenses/LICENSE-2.0
+  *
+  * Unless required by applicable law or agreed to in writing, software
+  * distributed under the License is distributed on an "AS IS" BASIS,
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
+  *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2025 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2018 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2018 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2024 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law | agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES | CONDITIONS OF ANY KIND, either express | implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2018 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2024 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2018 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2025 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2024 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2025 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/firestore/dist/index.esm2017.js:
+@firebase/firestore/dist/index.esm2017.js:
+  (**
+   * @license
+   * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+*/
