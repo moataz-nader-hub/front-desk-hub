@@ -1080,3 +1080,5 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1
 .d-back{min-height:40px;padding:8px 12px}
 .hub-panel .st-btns button{min-height:42px}
 .hub-pages button{min-height:38px}
+/* 2.6.1: Momo's choice — the numbers board goes above the OPERA section (overrides the merged-home pin) */
+.shg-hub:has(.d-light)>.d-sec{order:2!important;margin-top:16px!important}

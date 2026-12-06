@@ -9192,3 +9192,7 @@ body,
 .hub-pages button {
   min-height: 38px;
 }
+.shg-hub:has(.d-light) > .d-sec {
+  order: 2 !important;
+  margin-top: 16px !important;
+}
