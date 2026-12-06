@@ -34,6 +34,7 @@ export function rowToRec(r, type, todayGuess) {
     // itself instead of showing the room status (INSPECTED etc.) as the guest status.
     status: str(r.statusHint || r.resType || r.roomStatus, 30), rate: str(r.rateCode || r.rate, 20), block: '',
     depTime: /^\d\d:\d\d$/.test(str(r.etd, 8)) ? str(r.etd, 8) : str(r.depTime, 8), pay: '', conf: str(r.conf, 20).replace(/\D/g, ''), arrTime: str(r.eta || r.arrTime, 8),
+    flags: [],
   };
   // Carry the OPERA row flags onto the record so downstream views (home, Tonight,
   // handover) can tell a checked-in / cancelled / departed row from a plain one.
@@ -43,7 +44,6 @@ export function rowToRec(r, type, todayGuess) {
   if (r.departed) rec.flags.push('Checked out');
   if (r.extended) rec.flags.push('Extended');
   rec.name = n.display; rec.title = n.title; rec.key = nameKey(nameRaw); rec.kind = kindOf(co);
-  rec.flags = [];
   if (!rec.arr || !rec.dep) rec.flags.push('Dates missing');
   if (!/,/.test(nameRaw)) rec.flags.push('Name format');
   if (type === 'A' && !rec.conf) rec.flags.push('No confirmation no.');

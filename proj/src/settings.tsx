@@ -7,7 +7,7 @@ import { loadSync, saveSync } from './sync';
 import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay, askRevoke } from './opera';
 import { clearReports } from './reports';
 
-const VERSION = '2.0.0';
+const VERSION = String((window as any).__HUB_VERSION__ || '');
 const P = 'hub.state.';
 
 const clrHm = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date());
