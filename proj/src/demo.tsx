@@ -52,7 +52,9 @@ export function seedDemo() {
       queue: { count: 1, avgWait: '00:05', avgWaitToCheckIn: '00:09' }, vacantByStatus: [30, 4, 2, 6],
       arrivals: { arrived: 2, expected: 5, total: 7 }, inHouse: { rooms: 4, adults: 6, children: 2 }, vip: { arrivals: 1, departures: 1, total: 3 },
       departures: { expected: { rooms: 2 }, checkedOut: { rooms: 2 } } });
-    const row = (conf, room, extra) => ({ conf, name: 'Demo Guest ' + conf, room, ...extra });
+    const fmtD = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear(); };
+    const dNow = new Date(), dM2 = new Date(Date.now() - 2 * 86400000), dP2 = new Date(Date.now() + 2 * 86400000);
+    const row = (conf, room, extra) => ({ conf, name: 'Demo Guest ' + conf, room, arrival: fmtD(dNow), departure: fmtD(dP2), nights: 2, adults: 2, children: 0, rate: 'AED236.73', rateCode: 'CORPRO', source: 'Corporate Promotion', ...extra });
     send({ type: 'opera-reslist', v: 1, listType: 'arrivals', todayGuess: today, columns: [], rowsRead: 8, totalResults: 8, rows: [
       row('9001', '0301', { arrTime: '12:00', checkedIn: true, statusHint: 'Checked In', statusSource: 'status', roomStatus: 'INSPECTED' }),
       row('9002', '0405', { arrTime: '13:30', checkedIn: true, statusHint: 'Checked In', statusSource: 'status', roomStatus: 'INSPECTED' }),
@@ -63,10 +65,10 @@ export function seedDemo() {
       row('9007', '0811', { arrTime: '19:00', cancelled: true, statusHint: 'Cancelled', statusSource: 'status' }),
       row('9008', '', { arrTime: '21:00', flags: { walkIn: true } })] });
     send({ type: 'opera-reslist', v: 1, listType: 'departures', todayGuess: today, columns: [], rowsRead: 5, totalResults: 5, rows: [
-      row('9101', '0210', { departed: true, statusHint: 'Checked Out' }), row('9102', '0214', { departed: true, statusHint: 'Checked Out' }),
-      row('9103', '0320', {}), row('9104', '0415', { extended: true, statusHint: 'Extended' }), row('9105', '0518', {})] });
+      row('9101', '0210', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9102', '0214', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }),
+      row('9103', '0320', { arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
-      row('9201', '0301', { adults: 2, children: 0 }), row('9202', '0405', { adults: 2, children: 0 }), row('9203', '0620', { adults: 1, children: 1 }), row('9204', '0725', { adults: 1, children: 1 })] });
+      row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2) }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2) }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2) }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2) })] });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90) });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40) });
     send({ type: 'opera-shift', v: 1, event: 'start', at: at(120), shift: { state: 'active', startedAt: at(120) }, counts: { dashboard: { 'occ.rooms': 4, 'occ.persons': 8, 'inHouse.rooms': 4 } } });
