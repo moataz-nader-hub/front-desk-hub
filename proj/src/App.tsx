@@ -1030,7 +1030,6 @@ export function HubApp() {
     <Loaded items={items} />
     <Dashboard st={st} go={setTab} />
     <SavedPanel st={st} persist={persist} stRef={stRef} diffs={diffs} setDiffs={setDiffs} clearAll={clearAll} storeMsg={storeMsg} truncated={truncated} />
-    <SyncPanel origin="web" st={st} applyStore={persist} cfg={syncCfg} setCfg={setSyncCfg} />
     <BookingLookup all={[...st.A, ...st.D]} checkin={checkin} actLog={actLog} hist={hist} payIn={payIn} traces={traces} />
     <div className="hub-nav">
       <nav className="hub-groups-row" aria-label="Main sections">{GROUPS.map(([g, ts]) => <button key={g} type="button" className={'hub-g' + (g === 'Accor' ? ' hub-g-accor' : '')} aria-current={groupOf(tab) === g ? 'page' : undefined} onClick={() => { setTab(groupOf(tab) === g ? tab : ts[0]); toTop(); }}><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[g]} /></svg></b><span>{g}</span></button>)}</nav>

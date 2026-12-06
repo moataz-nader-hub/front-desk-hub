@@ -1044,3 +1044,39 @@ body[data-look="modern"] .d-row{border-color:#e7ecf4!important}
 .ov-sheet-t b{font-size:16px}
 .ov-sheet-t small{color:#aebadd;font-size:12.5px}
 .ov-sheet-go{color:#f1d58b;font-weight:700;white-space:nowrap}
+
+/* ===== 2.6.0 review fixes: one nav bar, numbers first, charcoal surfaces, tap targets ===== */
+/* leftover navy surfaces -> charcoal, gold stays */
+.shg-wrap .shg-top{background:linear-gradient(100deg,#101013,#17181d 60%,#101013)!important}
+body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1c22 0,#0b0c0f 60%)!important;background-color:#0b0c0f!important}
+.d-banner{background:linear-gradient(100deg,#101013,#1a1b21 60%,#14151a);min-height:92px}
+.d-stats{background:linear-gradient(160deg,#17181d,#101013)}
+.d-kpi{background:linear-gradient(165deg,#17181d,#101013)}
+.d-actb.t-navy{background:linear-gradient(160deg,#1d1e24,#101013);color:#e8dfc8}
+.d-actb.t-teal{background:linear-gradient(160deg,#d9bc7a,#c6a15b);color:#1b1405}
+.sai-fab{background:#101013;width:52px;height:52px;font-size:15px}
+/* AI button: above the bottom bar on small screens, never over the last line */
+@media(max-width:899px){.sai-fab{bottom:calc(env(safe-area-inset-bottom) + 92px)}.sai-panel{bottom:calc(env(safe-area-inset-bottom) + 154px)}}
+/* numbers board first at every width (was phone-only) */
+.shg-hub:has(.d-light){display:flex;flex-direction:column}
+.shg-hub:has(.d-light)>main{order:1}
+.shg-hub:has(.d-light)>.d-sec{order:2;margin-top:16px}
+.shg-hub:has(.d-light) .hubx{display:flex;flex-direction:column}
+.shg-hub:has(.d-light) .hubx>*{order:5}
+.shg-hub:has(.d-light) .hubx>section.file-group:first-of-type{order:0}
+.shg-hub:has(.d-light) .hubx>.hub-ticker{order:-1}
+/* HubApp local nav: one row instead of two stacked rows */
+.hub-nav{display:flex;align-items:center;gap:8px;overflow-x:auto;padding-bottom:4px}
+.hub-nav .hub-groups-row,.hub-nav .hub-pages{display:contents}
+.hub-nav .hub-g{flex:none}
+.hub-nav .hub-pages button{flex:none}
+/* compact import box (no tall empty black box) */
+.hub-drop{padding:16px!important;min-height:0!important}
+.hub-drop-ico{width:38px;height:38px}
+/* tap targets */
+.al-x{min-width:38px;min-height:38px;font-size:17px}
+.op-x{min-height:38px;padding:8px 12px}
+.d-ko{min-height:40px}
+.d-back{min-height:40px;padding:8px 12px}
+.hub-panel .st-btns button{min-height:42px}
+.hub-pages button{min-height:38px}

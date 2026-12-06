@@ -1967,6 +1967,7 @@ export function OperaPanel() {
   return <section className="d-sec d-light">
     {banner}
     <DayStrip view={viewDay} setView={setViewDay} />
+    {kpis}
     <ActionsRow go={go} />
 
 </section>;

@@ -1,7 +1,10 @@
 import { DemoCard } from './demo';
 import { LookSettings } from './look';
 import { DeviceSync } from './sync2';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocalState } from '@instinct/files';
+import { useHubStore } from './store';
+import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, cloudBlock, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
 import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay, askRevoke } from './opera';
@@ -31,6 +34,13 @@ function ClearData() {
   </div>;
 }
 
+// The reports sync panel lives in Settings (moved out of the Hub page in 2.6.0).
+function ReportsSync() {
+  const { st, persist } = useHubStore();
+  const [raw, setRaw] = useLocalState('shg.sync.v1', '');
+  const cfg = useMemo(() => { try { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY, ...(JSON.parse(raw || '{}')) }; } catch (e) { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY }; } }, [raw]);
+  return <SyncPanel origin="web" st={st} applyStore={persist} cfg={cfg} setCfg={(c: any) => setRaw(JSON.stringify(c))} />;
+}
 export function SettingsPane() {
   const [, tick] = useState(0);
   useEffect(() => onSync(() => tick((n) => n + 1)), []);
@@ -51,7 +61,7 @@ export function SettingsPane() {
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
-  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync />
+  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync /><ReportsSync />
     <section className="st-card"><h3>Sync and your data</h3>
       <p className="st-m">Sync is on. Only room-level facts ever leave this device: room numbers, statuses, dates and counts. Guest names, emails and phone numbers stay on this device and are never sent.</p>
       <p className="st-m">• Device sync and cloud sync are encrypted with your sync passphrase before anything is sent. If no passphrase is set, nothing is sent — there is no unencrypted fallback.</p>
