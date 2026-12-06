@@ -8995,3 +8995,18 @@ body[data-look=modern] .d-row {
 .d-ko {
   padding: 9px 0;
 }
+.al-act {
+  border: 1px solid rgba(201, 161, 74, .55);
+  background: rgba(201, 161, 74, .12);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.al-act:hover {
+  background: rgba(201, 161, 74, .22);
+}

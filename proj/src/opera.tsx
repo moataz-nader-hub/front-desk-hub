@@ -1586,7 +1586,7 @@ const alertLoadAll = (): any => { try { const o = JSON.parse(localStorage.getIte
 // Dismissals are scoped to the Dubai day, so each day's alerts stand on their own.
 const alertLoad = (): any => { const o = alertLoadAll(); const t = dubaiDay(Date.now()); if (o[t] && typeof o[t] === 'object') return o[t]; const out: any = {}; Object.keys(o).forEach((k) => { if (typeof o[k] === 'number' && dubaiDay(o[k]) === t) out[k] = o[k]; }); return out; };
 const alertDismiss = (sig: string) => { try { const all = alertLoadAll(); const t = dubaiDay(Date.now()); const nu: any = {}; Object.keys(all).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k !== t).sort().slice(-2).forEach((k) => { nu[k] = all[k]; }); nu[t] = alertLoad(); nu[t][sig] = Date.now(); localStorage.setItem(ALERTK, JSON.stringify(nu)); } catch (e) {} };
-export type SmartAlert = { c: string; t: string; s: string; n: number | string; to: string; sig: string };
+export type SmartAlert = { c: string; t: string; s: string; n: number | string; to: string; sig: string; act?: { label: string; to: string } };
 export function smartAlerts(): SmartAlert[] {
   const arr = ((lists.arrivals ? lists.arrivals.rows : []) as any[]).filter((x: any) => !isPM(x.room));
   const notReady = (x: any) => String(x.roomStatus || '').toUpperCase() !== 'INSPECTED';
@@ -1629,6 +1629,9 @@ export function smartAlerts(): SmartAlert[] {
   if (etaLate.length) all.push({ c: 'y', t: 'Arrival overdue', s: rooms(etaLate) + ' - ETA passed, not arrived yet', n: etaLate.length, to: 'arrivals', sig: 'etalate|' + etaLate.map((x: any) => x.room || x.conf).join(',') });
   const mm = pages.filter((p: any) => p.kind === 'reservation' && p.res && p.rinfo && typeof p.res.totalCostNum === 'number' && typeof p.rinfo.sumAmount === 'number' && Math.abs(p.res.totalCostNum - p.rinfo.sumAmount) > 0.01);
   if (mm.length) all.push({ c: 'y', t: 'OPERA totals differ', s: mm.slice(0, 4).map((p: any) => 'Room ' + (p.res.room || '-') + ' by AED ' + Math.abs(p.res.totalCostNum - p.rinfo.sumAmount).toFixed(2)).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
+  // The agent layer (Momo, 2026-12-06): every alert carries the suggested next step.
+  const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'] };
+  all.forEach((a) => { const m = ACTS[a.sig.split('|')[0]]; a.act = m ? { label: m[0], to: m[1] } : { label: 'Open', to: a.to }; });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
 function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }
@@ -1636,9 +1639,9 @@ export function AlertsCard() {
   const bump = useAlertBump();
   const shown = smartAlerts();
   if (!shown.length) return null;
-  return <div className="d-card al-card"><h3>Smart alerts <span className="al-n">{shown.length}</span></h3>
+  return <div className="d-card al-card"><h3>Shift agent <span className="al-n">{shown.length}</span></h3><p className="st-m">Watching the OPERA data on this device and suggesting the next step. Nothing leaves the device.</p>
     {shown.map((a) => <div key={a.sig} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView(a.to)} onKeyDown={(e) => { if (e.key === 'Enter') openView(a.to); }}>
-      <i className={'d-dot ' + a.c} /><span className="d-t"><b>{a.t}</b><small>{a.s}</small></span>{a.n !== '' ? <span className="d-n">{a.n}</span> : null}
+      <i className={'d-dot ' + a.c} /><span className="d-t"><b>{a.t}</b><small>{a.s}</small></span>{a.n !== '' ? <span className="d-n">{a.n}</span> : null}<button className="al-act" onClick={(e) => { e.stopPropagation(); openView(a.act ? a.act.to : a.to); }}>{a.act ? a.act.label : 'Open'}</button>
       <button className="al-x" aria-label="Dismiss alert" onClick={(e) => { e.stopPropagation(); alertDismiss(a.sig); bump((n) => n + 1); }}>x</button>
     </div>)}
   </div>;
@@ -1656,7 +1659,7 @@ export function AlertsBanner() {
       <button className="al-x" aria-label="Dismiss this warning" onClick={(e) => { e.stopPropagation(); alertDismiss(top.sig); bump((n) => n + 1); }}>x</button>
     </div>
     {open ? <div className="al-ban-list">{shown.map((a) => <div key={a.sig} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView(a.to)} onKeyDown={(e) => { if (e.key === 'Enter') openView(a.to); }}>
-      <i className={'d-dot ' + a.c} /><span className="d-t"><b>{a.t}</b><small>{a.s}</small></span>{a.n !== '' ? <span className="d-n">{a.n}</span> : null}
+      <i className={'d-dot ' + a.c} /><span className="d-t"><b>{a.t}</b><small>{a.s}</small></span>{a.n !== '' ? <span className="d-n">{a.n}</span> : null}<button className="al-act" onClick={(e) => { e.stopPropagation(); openView(a.act ? a.act.to : a.to); }}>{a.act ? a.act.label : 'Open'}</button>
       <button className="al-x" aria-label="Dismiss alert" onClick={(e) => { e.stopPropagation(); alertDismiss(a.sig); bump((n) => n + 1); }}>x</button>
     </div>)}</div> : null}
   </div>;
