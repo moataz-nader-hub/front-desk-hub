@@ -69,8 +69,8 @@ export function seedDemo() {
       row('9103', '0320', { arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
       row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 })] });
-    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90) });
-    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40) });
+    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90), via: 'click' });
+    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40), via: 'click' });
     send({ type: 'opera-shift', v: 1, event: 'start', at: at(120), shift: { state: 'active', startedAt: at(120) }, counts: { dashboard: { 'occ.rooms': 4, 'occ.persons': 8, 'inHouse.rooms': 4 } } });
   } catch (e) { }
 }

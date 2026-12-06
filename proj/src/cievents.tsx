@@ -27,11 +27,18 @@ export function acceptCheckin(p: any): boolean {
   const at = s(p.at, 30) || new Date().toISOString(); const conf = s(p.confirmation, 20).replace(/\D/g, ''); const confirmed = p.confirmed === true;
   const key = (conf || 'room' + rn(p.roomNumber) || 'x') + '|' + at.slice(0, 10);
   if (/^9\d{3}$/.test(rn(s(p.roomNumber, 8)))) return true;
-  const old = evStore.rows[key]; if (old && old.confirmed && !confirmed) return true;
+  const via = s(p.via, 10) === 'click' ? 'click' : s(p.via, 10) === 'watch' ? 'watch' : '';
+  const old = evStore.rows[key];
+  if (old && old.confirmed && !confirmed) {
+    // A plain re-report never downgrades a confirmed event - but his own
+    // click on an already-confirmed guest still marks the check-in as his.
+    if (via === 'click' && old.via !== 'click') { old.via = 'click'; if (!old.clickAt) old.clickAt = s(p.clickAt, 30) || at; sheetUpsert(conf, p.roomNumber, p.purposeOfStay); persist(); window.dispatchEvent(new Event('hub-page')); }
+    return true;
+  }
   const res = p.reservation && typeof p.reservation === 'object' ? p.reservation : {}; const det: any[] = [];
   Object.keys(res).slice(0, 40).forEach((k) => { const v = res[k]; if (v == null || typeof v === 'object' || SECRET.test(k)) return; const t = s(v, 80); if (t) det.push([s(k, 30), t]); });
-  evStore.rows[key] = { key, confirmed, conf, room: rn(s(p.roomNumber, 8)), at, clickAt: s(p.clickAt, 30), purpose: s(p.purposeOfStay, 40) || null, purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det, got: Date.now() };
-  if (confirmed) sheetUpsert(conf, p.roomNumber, p.purposeOfStay);
+  evStore.rows[key] = { key, confirmed: confirmed || !!(old && old.confirmed), conf: conf || (old ? old.conf : ''), room: rn(s(p.roomNumber, 8)) || (old ? old.room : ''), at, clickAt: s(p.clickAt, 30) || (old ? old.clickAt : ''), via: via === 'click' || (old && old.via === 'click') ? 'click' : via || (old ? old.via : ''), purpose: s(p.purposeOfStay, 40) || (old ? old.purpose : null), purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det: det.length ? det : (old ? old.det : []), got: Date.now() };
+  if (confirmed || (old && old.confirmed)) sheetUpsert(conf, p.roomNumber, p.purposeOfStay);
   persist(); window.dispatchEvent(new Event('hub-page')); return true;
 }
 const purposeFallback = (e: any) => { try { const g: any = e.conf && guestMem.get(e.conf); if (g && g.purposeOfStay) return g.purposeOfStay + ' (from list)'; const rows = ['inhouse', 'arrivals'].flatMap((k) => { const L = lists[k]; return L ? (L.baseRows || L.rows || []).concat(L.ciRows || []) : []; }); const r: any = rows.find((x: any) => (e.conf && String(x.conf || '').replace(/\D/g, '') === e.conf) || (e.room && rn(x.room) === e.room)); return r && r.purposeOfStay ? r.purposeOfStay + ' (from list)' : ''; } catch (x) { return ''; } };
@@ -56,5 +63,5 @@ export function CheckedInToday() {
   </div>;
 }
 // Device sync: room facts only. det (reservation details) never leaves the device.
-export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: 'r' + r.room + '|' + String(r.at || '').slice(0, 10), confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
-export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10); const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x: any) => x.room === rr && String(x.at).slice(0, 10) === dy) : null) as any; if (o) { if (!o.confirmed && r.confirmed) { o.confirmed = true; c++; } return; } evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; if (r.confirmed === true) sheetUpsert(r.conf, r.room, r.purpose); c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
+export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: 'r' + r.room + '|' + String(r.at || '').slice(0, 10), confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, via: r.via || '', purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10); const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x: any) => x.room === rr && String(x.at).slice(0, 10) === dy) : null) as any; if (o) { if (!o.confirmed && r.confirmed) { o.confirmed = true; c++; } if (r.via === 'click' && o.via !== 'click') { o.via = 'click'; if (!o.clickAt) o.clickAt = s(r.clickAt, 30); c++; } return; } evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), via: s(r.via, 10) === 'click' ? 'click' : s(r.via, 10) === 'watch' ? 'watch' : '', purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; if (r.confirmed === true) sheetUpsert(r.conf, r.room, r.purpose); c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
