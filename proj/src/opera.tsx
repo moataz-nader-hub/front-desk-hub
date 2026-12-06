@@ -966,7 +966,7 @@ function reconcile() {
     if (r.ciBy) { cnt[r.ciBy]++; done.push(r); }
     else { pend.push(r); const known = by === 'manual-not' || r.status || r.statusSource || r.checkedIn === false || r.resStatus; if (!known && hPartial) { cnt.unknown++; r.ciUnknown = true; } else r.ciUnknown = false; }
   });
-  A.rows = pend; A.ciRows = done; A.sig = { ...cnt, still: pend.length, ci: done.length };
+  A.rows = pend; A.ciRows = done; A.sig = { ...cnt, still: pend.filter((r: any) => !(r.cancelled === true || r.noShow === true)).length, ci: done.length };
   A.total = A.rawTotal ? Math.max(A.rawTotal - done.length, pend.length) : A.rawTotal;
   A.movedNote = '';
   if (!done.length) return;
