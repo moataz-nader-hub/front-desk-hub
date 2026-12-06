@@ -9,7 +9,7 @@ import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday, evStore } from './cievents';
 import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, canonCounts, cardStatus, StatusPill } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, canonCounts, cardStatus, StatusPill, guestSheetCount } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { homeRows } from './unified';
@@ -272,6 +272,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
     </div>
     <div className="ovm-qa-h"><h3>Quick Actions</h3></div>
     <div className="ovm-tiles">{mTiles.map(([label, d, fn], i) => <button type="button" className="ovm-tile" key={i} onClick={fn}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{label}</span></button>)}</div>
+    <button type="button" className="ov-sheet-cta" onClick={() => openView('sheet')}><span className="ov-sheet-t"><b>Guest sheet</b><small>{guestSheetCount() ? guestSheetCount() + ' guest' + (guestSheetCount() === 1 ? '' : 's') + ' · the rooms you checked in, same columns as your sheet' : 'The rooms you checked in — open a reservation in OPERA and it lands here'}</small></span><span className="ov-sheet-go">Open sheet ›</span></button>
     <div className="ovm-shift">
       <div className="ovm-shift-h"><span className="ovm-active">Active</span><h3>Shift Overview</h3></div>
       <p className="ovm-shift-s">{shiftName} · Front Office</p>
@@ -284,6 +285,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
       <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.src && c.n != null ? <span className="ov-lux-src">{c.src}</span> : null}{c.n != null ? <StatusPill st={c.st} /> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
       {c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
     </div>)}</div>
+    <button type="button" className="ov-sheet-cta" onClick={() => openView('sheet')}><span className="ov-sheet-t"><b>Guest sheet</b><small>{guestSheetCount() ? guestSheetCount() + ' guest' + (guestSheetCount() === 1 ? '' : 's') + ' · the rooms you checked in, same columns as your sheet' : 'The rooms you checked in — open a reservation in OPERA and it lands here'}</small></span><span className="ov-sheet-go">Open sheet ›</span></button>
     <div className="ov-lux-mid">
       <div className="ov-lux-panel"><h3>Room availability</h3>
         {(s.dashAt || s.shAt) ? <p className="ov-lux-sub">OPERA read {new Date(Math.max(s.dashAt || 0, s.shAt || 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}</p> : null}

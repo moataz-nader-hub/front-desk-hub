@@ -9010,3 +9010,43 @@ body[data-look=modern] .d-row {
 .al-act:hover {
   background: rgba(201, 161, 74, .22);
 }
+.ov-sheet-cta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background:
+    linear-gradient(
+      135deg,
+      #1a2c58,
+      #0d1d44);
+  border: 1px solid rgba(214, 168, 74, .55);
+  color: #eef1fa;
+  border-radius: 16px;
+  padding: 15px 18px;
+  margin: 0 0 14px;
+  cursor: pointer;
+  font: inherit;
+}
+.ov-sheet-cta:hover {
+  border-color: #d6a84a;
+}
+.ov-sheet-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ov-sheet-t b {
+  font-size: 16px;
+}
+.ov-sheet-t small {
+  color: #aebadd;
+  font-size: 12.5px;
+}
+.ov-sheet-go {
+  color: #f1d58b;
+  font-weight: 700;
+  white-space: nowrap;
+}
