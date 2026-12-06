@@ -1617,6 +1617,18 @@ export function smartAlerts(): SmartAlert[] {
   }
   const chatOpen = (chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests : []).filter((q: any) => q && q.type !== 'checkout' && !isPM(q.room));
   if (chatOpen.length) all.push({ c: 'r', t: 'Work chat needs action', s: chatOpen.slice(0, 4).map((q: any) => (q.room ? 'Room ' + q.room : '') + (q.type ? ' ' + String(q.type).replace(/_/g, ' ') : '')).filter(Boolean).join(', '), n: chatOpen.length, to: 'chat', sig: 'chat|' + chatOpen.map((q: any) => String(q.room) + q.type).join(',') });
+  // Phase: complete the alerts (2026-12-06) - the operational cases a front-desk shift
+  // actually chases, computed from the reads already on this device.
+  const dep = ((lists.departures ? lists.departures.rows : []) as any[]).filter((x: any) => !isPM(x.room) && !x.cancelled && !x.noShow && !isDeparted(x) && !x.ciBy);
+  const etdM = (x: any) => { const t = hhmm(x.etd); return t === null ? -1 : t; };
+  const depOver = dep.filter((x: any) => { const t = etdM(x); return t >= 0 && t < nowM - 15; });
+  if (depOver.length) all.push({ c: 'r', t: 'Departure overdue', s: rooms(depOver) + ' - ETD passed, still in house', n: depOver.length, to: 'departures', sig: 'depover|' + depOver.map((x: any) => x.room || x.conf).join(',') });
+  const depDue = dep.filter((x: any) => dueRow(x));
+  if (depDue.length) all.push({ c: depDue.some((x: any) => isOver(x)) ? 'r' : 'y', t: 'Departing with a balance', s: rooms(depDue), n: depDue.length, to: 'departures', sig: 'depdue|' + depDue.map((x: any) => x.room || x.conf).join(',') });
+  const etaLate = arr.filter((x: any) => { const t = hm(x); return t >= 0 && t < nowM - 30 && !x.ciBy && !isDeparted(x) && !x.cancelled && !x.noShow; });
+  if (etaLate.length) all.push({ c: 'y', t: 'Arrival overdue', s: rooms(etaLate) + ' - ETA passed, not arrived yet', n: etaLate.length, to: 'arrivals', sig: 'etalate|' + etaLate.map((x: any) => x.room || x.conf).join(',') });
+  const mm = pages.filter((p: any) => p.kind === 'reservation' && p.res && p.rinfo && typeof p.res.totalCostNum === 'number' && typeof p.rinfo.sumAmount === 'number' && Math.abs(p.res.totalCostNum - p.rinfo.sumAmount) > 0.01);
+  if (mm.length) all.push({ c: 'y', t: 'OPERA totals differ', s: mm.slice(0, 4).map((p: any) => 'Room ' + (p.res.room || '-') + ' by AED ' + Math.abs(p.res.totalCostNum - p.rinfo.sumAmount).toFixed(2)).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
 function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }

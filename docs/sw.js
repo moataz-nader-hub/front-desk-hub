@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION on every release so phones fetch the new files.
-const VERSION = '2.1.9';
+const VERSION = '2.2.0';
 const CACHE = 'hub-' + VERSION;
 const SHELL = ['./', 'index.html', 'main.js', 'main.css', 'host.js', 'main.js?v=' + VERSION, 'main.css?v=' + VERSION, 'host.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
