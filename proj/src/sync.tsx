@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Caption, FileButton } from '@instinct/files';
 import { mergeDay, dayOf } from './store';
+import { sanitizeForSync, maskFreeText } from './sanitize';
 
 export const DEFAULT_SYNC_URL = 'https://shoghli-relay.shoghli-relay.workers.dev';
 export const DEFAULT_SYNC_KEY = ''; // set in Settings, never commit
@@ -12,7 +13,7 @@ const KEY = 'shaghly.sync.v1';
 
 // Fields allowed to leave the device. No name/nameRaw/title/key/notes/flags.
 const SAFE = ['room', 'lastRoom', 'arr', 'dep', 'nts', 'roomType', 'rate', 'pay', 'adl', 'chl', 'status', 'mkt', 'src', 'company', 'block', 'conf', 'arrTime', 'depTime', 'type'];
-const scrub = (r) => { const o = {}; SAFE.forEach((k) => { if (r[k] !== undefined && r[k] !== '' && r[k] !== null) o[k] = r[k]; }); return o; };
+const scrub = (r) => { const o = {}; SAFE.forEach((k) => { if (r[k] !== undefined && r[k] !== '' && r[k] !== null) o[k] = r[k]; }); return sanitizeForSync(o); };
 
 export const loadSync = () => { try { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { return { url: DEFAULT_SYNC_URL, key: DEFAULT_SYNC_KEY }; } };
 export const saveSync = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
@@ -28,7 +29,7 @@ const req = async (cfg, path, method, body) => {
 // Only company, role, date, status and a city/link note ever leave the device.
 // The relay enforces the same whitelist server-side before storing anything.
 const JOBS_SAFE = ['company', 'role', 'date', 'status', 'note'];
-export const scrubJob = (o) => { const r = {}; JOBS_SAFE.forEach((k) => { if (typeof o[k] === 'string' && o[k].trim()) r[k] = o[k].slice(0, 300); }); return r; };
+export const scrubJob = (o) => { const r = {}; JOBS_SAFE.forEach((k) => { if (typeof o[k] === 'string' && o[k].trim()) r[k] = o[k].slice(0, 300); }); if (r.note) r.note = maskFreeText(r.note); return sanitizeForSync(r); };
 
 export async function pushJobs(cfg, origin, jobs) {
   const list = (jobs || []).map(scrubJob).filter((j) => j.company);
@@ -44,7 +45,7 @@ export async function pullJobs(cfg, origin) {
   const out = [];
   for (const k of keys) {
     const p = await req(cfg, '/jobs/' + k.slice(5), 'GET');
-    if (p && Array.isArray(p.jobs)) out.push(...p.jobs);
+    if (p && Array.isArray(p.jobs)) out.push(...p.jobs.map((j) => sanitizeForSync(j)));
   }
   return out;
 }
@@ -58,7 +59,7 @@ export const scrubUp = (u) => {
   if (typeof u.room === 'string' && u.room.trim()) r.room = u.room.slice(0, 20);
   if (Number.isInteger(u.type) && u.type >= 0 && u.type <= 4) r.type = u.type;
   if (typeof u.amt === 'number' && isFinite(u.amt) && u.amt >= 0) r.amt = Math.round(u.amt * 100) / 100;
-  return r.date && r.type !== undefined && r.amt !== undefined ? r : null;
+  return r.date && r.type !== undefined && r.amt !== undefined ? sanitizeForSync(r) : null;
 };
 
 export async function pushUps(cfg, origin, ups) {
@@ -75,7 +76,7 @@ export async function pullUps(cfg, origin) {
   const out = [];
   for (const k of keys) {
     const p = await req(cfg, '/upsell/' + k.slice(7), 'GET');
-    if (p && Array.isArray(p.ups)) out.push(...p.ups);
+    if (p && Array.isArray(p.ups)) out.push(...p.ups.map((u) => sanitizeForSync(u)));
   }
   return out;
 }
@@ -87,8 +88,8 @@ export const scrubNote = (n) => {
   if (typeof n.uid === 'string' && n.uid.trim()) r.uid = n.uid.slice(0, 60);
   if (typeof n.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.date)) r.date = n.date;
   if (typeof n.room === 'string' && n.room.trim()) r.room = n.room.slice(0, 20);
-  if (typeof n.text === 'string' && n.text.trim()) r.text = n.text.slice(0, 1200);
-  return r.text && r.date ? r : null;
+  if (typeof n.text === 'string' && n.text.trim()) r.text = maskFreeText(n.text.slice(0, 1200));
+  return r.text && r.date ? sanitizeForSync(r) : null;
 };
 
 export async function pushNotes(cfg, origin, book) {
@@ -105,7 +106,7 @@ export async function pullNotes(cfg, origin) {
   const out = [];
   for (const k of keys) {
     const p = await req(cfg, '/notes/' + k.slice(6), 'GET');
-    if (p && Array.isArray(p.notes)) out.push(...p.notes);
+    if (p && Array.isArray(p.notes)) out.push(...p.notes.map((n) => sanitizeForSync(n)));
   }
   return out;
 }
@@ -131,7 +132,7 @@ export async function pullAll(cfg, origin, st, applyStore) {
   for (const k of keys) {
     const p = await req(cfg, '/day/' + k, 'GET');
     if (!p || !Array.isArray(p.recs)) continue;
-    const res = mergeDay(cur, p.type, p.recs);
+    const res = mergeDay(cur, p.type, p.recs.map((r) => sanitizeForSync(r)));
     cur = res.store; got += p.recs.length; days.push(p.day);
   }
   if (got) applyStore(cur);

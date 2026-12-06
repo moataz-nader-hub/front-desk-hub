@@ -56,12 +56,17 @@ export function replyPrompt(masked: string, tone: string, lang: string): string 
 }
 export function GuestReply() {
   const [issue, setIssue] = useState(''); const [reply, setReply] = useState(''); const [tone, setTone] = useState('Professional'); const [lang, setLang] = useState('English'); const [key, setKey] = useState(gkey.v);
-  const [busy, setBusy] = useState(false); const [note, setNote] = useState(''); const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false); const [note, setNote] = useState(''); const [copied, setCopied] = useState(false); const [cf, setCf] = useState(false);
   const masked = maskIssue(issue); const prompt = issue.trim() ? replyPrompt(masked, tone, lang) : '';
+  // Phase 7 safeguard 3: with a key, "Prepare Reply" only arms an explicit
+  // per-send confirmation; genSend is the only path that calls Gemini.
   const gen = async () => {
     if (!issue.trim() || busy) return; setCopied(false);
     if (!key.trim()) { setReply(templateReply(issue, tone, lang as L)); setNote('Written on this device from a template. Nothing was sent anywhere.'); return; }
-    setBusy(true); const r = await callGemini(key.trim(), prompt); setBusy(false);
+    setCf(true);
+  };
+  const genSend = async () => {
+    setCf(false); setBusy(true); const r = await callGemini(key.trim(), prompt); setBusy(false);
     if (r.text) { setReply(r.text.trim()); setNote('Written with Gemini from the masked text shown below. Review it before sending.'); }
     else { setReply(templateReply(issue, tone, lang as L)); setNote((r.err || 'Gemini failed') + '. Used the on-device template instead.'); }
   };
@@ -70,13 +75,14 @@ export function GuestReply() {
     <h3>Guest Reply Generator</h3>
     <p className="st-m">Prepare a short guest reply. Without a key it uses on-device templates. With a Gemini key it sends only the masked text below.</p>
     <label htmlFor="gr-issue">Guest issue or request</label>
-    <textarea id="gr-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="Example: room was not ready at check-in, guest waited 30 minutes" rows={4} />
+    <textarea id="gr-issue" value={issue} onChange={(e) => { setIssue(e.target.value); setCf(false); }} placeholder="Example: room was not ready at check-in, guest waited 30 minutes" rows={4} />
     <div className="gr-row"><div><label htmlFor="gr-tone">Tone</label><select id="gr-tone" value={tone} onChange={(e) => setTone(e.target.value)}>{TONES.map((x) => <option key={x}>{x}</option>)}</select></div>
       <div><label htmlFor="gr-lang">Language</label><select id="gr-lang" value={lang} onChange={(e) => setLang(e.target.value)}>{LANGS.map((x) => <option key={x}>{x}</option>)}</select></div></div>
     <label htmlFor="gr-key">Gemini key (optional, free, kept in memory only)</label>
     <input id="gr-key" type="password" autoComplete="off" value={key} onChange={(e) => { setKey(e.target.value); gkey.v = e.target.value; }} placeholder="AIza..." />
     <details className="gr-share"><summary>What is shared with Google</summary><p>Only when a key is entered: the text below. Names from loaded lists, emails, phone numbers, long numbers and room numbers are replaced with placeholders first. Google may use free-tier data to improve its products.</p><pre>{prompt || 'Type the issue to preview exactly what will be sent.'}</pre></details>
-    <button type="button" className="gr-go" onClick={gen} disabled={!issue.trim() || busy}>{busy ? '...' : 'Prepare Reply'}</button>
+    {cf ? <div role="alertdialog" aria-label="Confirm sending to Google Gemini"><p className="st-m"><b>Send this text to Google Gemini?</b> The masked text in "What is shared with Google" above will leave this device and go to Google. Names, emails, phone numbers and room numbers are masked first. On the free tier Google may review it and use it to improve its products. Nothing is sent until you tap Send.</p><div className="gr-row"><button type="button" className="gr-go" onClick={genSend}>Send to Google Gemini</button><button type="button" onClick={() => setCf(false)}>Cancel</button></div></div>
+    : <button type="button" className="gr-go" onClick={gen} disabled={!issue.trim() || busy}>{busy ? '...' : 'Prepare Reply'}</button>}
     {reply ? <div className="gr-result"><h4>Prepared response</h4><textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={9} dir="auto" aria-label="Prepared response" /><p className="st-m">{note}</p><button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy Reply'}</button></div> : null}
   </section>;
 }

@@ -2595,6 +2595,16 @@ body {
   color: #eef1f8;
   margin: 0;
 }
+.hubx .hub-src-lab {
+  font:
+    600 11px "Nunito",
+    system-ui,
+    Roboto,
+    sans-serif;
+  color: #a9b2c6;
+  margin-left: 8px;
+  white-space: nowrap;
+}
 .hubx .hub-seeall {
   border: 0;
   background: none;

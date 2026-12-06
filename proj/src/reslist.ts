@@ -29,9 +29,19 @@ export function rowToRec(r, type, todayGuess) {
     type, room: str(r.room, 8), lastRoom: '', nameRaw, company: clean(co), arr, dep,
     roomType: '', adl: num(r.adults), chl: num(r.children), rms: 1,
     nts: r.nights !== undefined && r.nights !== '' ? num(r.nights) : null, mkt: '', src: str(r.source, 20),
-    status: str(r.resType || r.roomStatus, 20), rate: str(r.rateCode || r.rate, 20), block: '',
-    depTime: /^\d\d:\d\d$/.test(str(r.etd, 8)) ? str(r.etd, 8) : '', pay: '', conf: str(r.conf, 20).replace(/\D/g, ''), arrTime: '',
+    // ITEM 1: keep the OPERA status hint (Checked In / Cancelled / Checked Out / Extended)
+    // as the record status, so the report-store copy of a list row agrees with the list
+    // itself instead of showing the room status (INSPECTED etc.) as the guest status.
+    status: str(r.statusHint || r.resType || r.roomStatus, 30), rate: str(r.rateCode || r.rate, 20), block: '',
+    depTime: /^\d\d:\d\d$/.test(str(r.etd, 8)) ? str(r.etd, 8) : str(r.depTime, 8), pay: '', conf: str(r.conf, 20).replace(/\D/g, ''), arrTime: str(r.eta || r.arrTime, 8),
   };
+  // Carry the OPERA row flags onto the record so downstream views (home, Tonight,
+  // handover) can tell a checked-in / cancelled / departed row from a plain one.
+  if (r.checkedIn || r.ciBy) rec.flags.push('Checked in');
+  if (r.cancelled) rec.flags.push('Cancelled');
+  if (r.noShow) rec.flags.push('No-show');
+  if (r.departed) rec.flags.push('Checked out');
+  if (r.extended) rec.flags.push('Extended');
   rec.name = n.display; rec.title = n.title; rec.key = nameKey(nameRaw); rec.kind = kindOf(co);
   rec.flags = [];
   if (!rec.arr || !rec.dep) rec.flags.push('Dates missing');

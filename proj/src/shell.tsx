@@ -152,7 +152,7 @@ function JobsPane({ S, upd, onSync }) {
 }
 
 function NotebookPane({ S, upd, onSync }) {
-  const [d, setD] = useState({ ur: '', ua: '', um: '', ik: S.ik, ir: '', id: '', ia: '', ifu: '', ai: '', out: '', key: '', q: '', br: '', bt: '' });
+  const [d, setD] = useState({ ur: '', ua: '', um: '', ik: S.ik, ir: '', id: '', ia: '', ifu: '', ai: '', out: '', key: '', q: '', br: '', bt: '', cf: false });
   const set = (k) => (v) => setD((o) => ({ ...o, [k]: v }));
   const upsum = (m) => { const l = S.ups.filter((u) => ym(u.date) === m); let t = 0; l.forEach((u) => { t += u.amt; }); return { l, t }; };
   const upText = (m) => { const r = upsum(m); let t = 'Upsell summary ' + m + ': ' + r.l.length + ' upsells, AED ' + money(r.t);
@@ -164,8 +164,13 @@ function NotebookPane({ S, upd, onSync }) {
     if (j && typeof j.output_text === 'string') return j.output_text; ['outputs', 'steps', 'candidates', 'output'].forEach((k) => { if (j && j[k]) w(j[k]); }); return out.length ? out[out.length - 1] : ''; };
   const aiPrompt = () => 'Write a short guest-profile note for a hotel front office, in clear professional English. Use this exact first line: Profile Note - Room ' + (d.ir.trim() || '___') + '\nThen 1 to 3 short sentences: what happened, the action taken, and any follow-up. Use ONLY the facts below, translate from Arabic if needed, do not invent anything. Never write a guest name: say \'the guest\'. Output only the note.\n\nType: ' + IE[d.ik] + '\nWhat happened: ' + aiScrub(d.id) + '\nAction taken: ' + aiScrub(d.ia) + '\nFollow-up: ' + aiScrub(d.ifu);
   const aiErr = (st) => { if (st === 0) return 'No internet or the connection dropped'; if (st === 400 || st === 403) return 'The key was not accepted (' + st + '). Check it at aistudio.google.com/apikey'; if (st === 429) return 'Free limit reached. Try again later'; if (st === 404) return 'Model not available right now (' + st + ')'; return 'Something went wrong (' + st + ')'; };
-  const runAi = () => { if (!d.key.trim()) { setD((o) => ({ ...o, ai: 'Enter the key below first.' })); return; } if (!d.id.trim()) { setD((o) => ({ ...o, ai: 'Write what happened first.' })); return; }
-    setD((o) => ({ ...o, ai: 'busy' }));
+  // Phase 7 safeguard 3: sending a note to Gemini needs an explicit, per-note
+  // confirmation at send time. "Write it with AI" only arms the confirmation
+  // below (with the masked text shown); runAiSend is the only path that sends.
+  const askAi = () => { if (!d.key.trim()) { setD((o) => ({ ...o, ai: 'Enter the key below first.' })); return; } if (!d.id.trim()) { setD((o) => ({ ...o, ai: 'Write what happened first.' })); return; }
+    setD((o) => ({ ...o, cf: true, ai: '' })); };
+  const runAi = () => {
+    setD((o) => ({ ...o, cf: false, ai: 'busy' }));
     const fin = (txt, msg) => setD((o) => ({ ...o, out: txt, ai: msg }));
     const off = (why) => fin(mkNote(), why + '. Made the plain note instead (no AI).');
     const post = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': d.key.trim() }, body }).then((r) => r.text().then((t) => ({ st: r.status, t }))).catch(() => ({ st: 0, t: '' }));
@@ -203,7 +208,11 @@ function NotebookPane({ S, upd, onSync }) {
     <Field id="shg-id" label="What happened" value={d.id} onChange={set('id')} area placeholder="Pillows were missing from the room" />
     <Field id="shg-ia" label="Action taken" value={d.ia} onChange={set('ia')} placeholder="Sent housekeeping, delivered in 10 minutes" />
     <Field id="shg-if" label="Follow-up (optional)" value={d.ifu} onChange={set('ifu')} />
-    <p className="m">"Write it with AI": the text you typed is sent to Google (free Gemini, may be reviewed by people). Names, emails and numbers are masked first. No guest names or personal details, please.</p><div className="acts"><button type="button" className="b" onClick={runAi}>Write it with AI</button><button type="button" className="b g" onClick={() => setD((o) => ({ ...o, out: mkNote(), ai: '' }))}>Plain note (offline)</button></div>
+    <p className="m">"Write it with AI": the text you typed is sent to Google (free Gemini, may be reviewed by people). Names, emails and numbers are masked first. No guest names or personal details, please.</p><div className="acts"><button type="button" className="b" onClick={askAi}>Write it with AI</button><button type="button" className="b g" onClick={() => setD((o) => ({ ...o, out: mkNote(), ai: '', cf: false }))}>Plain note (offline)</button></div>
+    {d.cf ? <div className="job" role="alertdialog" aria-label="Confirm sending this note to Google Gemini"><div className="jh"><strong>Send this note to Google Gemini?</strong></div>
+      <p className="m">This note will leave this device and go to Google (free Gemini). Names, emails and numbers are masked first — exactly what is sent is below. On the free tier Google may review it and use it to improve its products. Nothing is sent until you tap Send.</p>
+      <div dir="auto" style={{ whiteSpace: 'pre-wrap' }}>{'Type: ' + IE[d.ik] + '\nWhat happened: ' + aiScrub(d.id) + '\nAction taken: ' + aiScrub(d.ia) + '\nFollow-up: ' + aiScrub(d.ifu)}</div>
+      <div className="acts"><button type="button" className="b" onClick={runAi}>Send to Google Gemini</button><button type="button" className="b g" onClick={() => setD((o) => ({ ...o, cf: false }))}>Cancel</button></div></div> : null}
     {d.ai === 'busy' ? <p className="m">Writing the note...</p> : d.ai ? <p className="m">{d.ai}</p> : null}
     <h2>AI settings</h2>
     <p className="m">What you type goes to Google (Gemini) to be translated and written. On the free tier Google may use it to improve its products. Write the room number only, no guest names. On the web the key is not saved; you enter it each time you open the page. Get it free at aistudio.google.com/apikey.</p>

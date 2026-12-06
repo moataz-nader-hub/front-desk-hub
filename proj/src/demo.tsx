@@ -19,10 +19,12 @@ export function enterDemo() {
       { id: 'demo|2', day, room: '0405', item: 'Late check-out', amt: 100, how: 'Fixed charge', note: '' }]));
     // Demo reference dataset (hand-checked, Phase 0/1 of the fix plan): the lists seeded in
     // seedDemo below are the dataset, and every aggregate here and in the dashboard payload
-    // must match them — Arrivals list 8 rows = 2 arrived + 5 still to come + 1 cancelled;
-    // Departures list 5 rows = 2 checked out + 2 pending + 1 extended; In-house list 4 rows =
-    // 4 rooms, 6 adults + 2 children = 8 persons; vacant 42 = 30 inspected + 4 clean (Available
-    // 34) + 2 pickup + 6 dirty (Not ready 8).
+    // must match them — Arrivals list 8 rows = 2 arrived + 5 still to come + 1 cancelled
+    // (headline total 7: arrived + still to come, cancelled counted separately);
+    // Departures list 5 rows = 2 checked out + 2 pending + 1 extended (headline total 4:
+    // checked out + pending ONLY, extended is a separate labelled category, never in the
+    // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
+    // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
     localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
     localStorage.setItem(FLAG, '1'); localStorage.removeItem(SEED);
   } catch (e) { }

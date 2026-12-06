@@ -11,6 +11,7 @@ import { noteStore, mergeNotes } from './roomnotes';
 import { creditForSync, mergeCredit } from './credit';
 import { reportsForSync, mergeReports } from './reports';
 import { teach, mergeRules } from './teach';
+import { sanitizeForSync } from './sanitize';
 
 const CK = 'hub.sync2.v1';
 const DEFAULT_URL = 'https://hub-room-sync.shoghli-relay.workers.dev';
@@ -54,7 +55,10 @@ export function buildSnapshot() {
   const toks = nameTokens();
   const notes: any = {}; Object.keys(noteStore.rooms || {}).forEach((k) => { notes[k] = (noteStore.rooms[k] || []).map((x: any) => ({ t: x.t, text: maskText(x.text, toks).slice(0, 160), tags: x.tags || [] })); });
   const co = Array.from(new Set([...(chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms : []), ...remoteCo.rooms])).slice(0, 200);
-  return { v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co, lv: listsForSync(), rq: chatForSync(), dash: dashForSync(), en: enrollForSync(), rules: (teach.rules || []).map((r: any) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() };
+  // Phase 7 safeguard 1: the whole snapshot passes the shared sanitizer as a
+  // final boundary pass, so no guest name or direct guest identifier can
+  // leave the device even if one of the builders above changes shape.
+  return sanitizeForSync({ v: 1, ci: ciForSync(), bill: billForSync(), credit: creditForSync(), notes, co, lv: listsForSync(), rq: chatForSync(), dash: dashForSync(), en: enrollForSync(), rules: (teach.rules || []).map((r: any) => ({ id: r.id, text: maskText(r.text, toks).slice(0, 220), at: r.at })), reports: reportsForSync() });
 }
 const isEmpty = (s: any) => !s.ci.length && !s.bill.length && !(s.credit.rows || []).length && !Object.keys(s.notes).length && !s.co.length && !s.rules.length && !Object.keys(s.reports).length && !Object.keys(s.lv).length && !s.rq && !s.dash && !s.en.length;
 const hash = (o: any) => { const t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };

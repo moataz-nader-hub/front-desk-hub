@@ -2,7 +2,7 @@ import { DemoCard } from './demo';
 import { LookSettings } from './look';
 import { DeviceSync } from './sync2';
 import React, { useEffect, useState } from 'react';
-import { auth, signOut, pushAll, pullAll, syncState, onSync, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
+import { auth, signOut, pushAll, pullAll, syncState, onSync, cloudBlock, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
 import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay, askRevoke } from './opera';
 import { clearReports } from './reports';
@@ -51,10 +51,17 @@ export function SettingsPane() {
   useEffect(() => { if (u) probeAdmin().then(setIsAdm); }, [u && u.uid]);
   const st = syncState.status;
   if (adm) return <AdminPanel back={() => setAdm(false)} me={u && u.uid} />;
-  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync /><DemoCard /><ClearData />
+  return <div className="st-wrap"><p className="hub-ver">Front Desk Hub v{String((window as any).__HUB_VERSION__ || '-')}</p><LookSettings /><DeviceSync />
+    <section className="st-card"><h3>Sync and your data</h3>
+      <p className="st-m">Sync is on. Only room-level facts ever leave this device: room numbers, statuses, dates and counts. Guest names, emails and phone numbers stay on this device and are never sent.</p>
+      <p className="st-m">• Device sync and cloud sync are encrypted with your sync passphrase before anything is sent. If no passphrase is set, nothing is sent — there is no unencrypted fallback.</p>
+      <p className="st-m">• The assistant relay receives the same name-free room facts only: reports, jobs, upsells, and notebook notes with any names masked.</p>
+      <p className="st-m">• AI incident notes are sent to Google Gemini only when you confirm that note at send time, with names masked first.</p>
+    </section><DemoCard /><ClearData />
     <section className="st-card"><h3>Account</h3>
       {u ? <><div className="st-row"><span>Signed in as</span><b>{u.email}</b></div>
         <div className="st-row"><span>Cloud sync</span><b className={'st-pill ' + st}>{st === 'syncing' ? 'Syncing...' : st === 'ok' ? 'Synced' : st === 'error' ? 'Error' : 'Ready'}</b></div>
+        {cloudBlock.msg ? <p className="st-m"><b>{cloudBlock.msg}</b></p> : null}
         <div className="st-btns"><button onClick={syncNow}>Sync now</button><button className="warn" onClick={async () => { await pushAll(); await signOut(); }}>Sign out</button></div></>
         : <><p className="st-m">You are using this device only. Data stays on this phone.</p><div className="st-btns"><button onClick={() => { localStorage.removeItem('hub.guest'); location.reload(); }}>Sign in or create account</button></div></>}
     </section>

@@ -12,6 +12,7 @@ import { GuestReply } from './guestreply';
 import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, canonCounts, cardStatus, StatusPill } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
+import { homeRows } from './unified';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
 import { sampleArrivals, sampleDepartures } from './sample';
@@ -145,7 +146,7 @@ function OvMiniDonut({ segs, size }) {
       return <circle key={i} cx="28" cy="28" r={R} fill="none" stroke={x.color} strokeWidth="9" strokeDasharray={dash + ' ' + (C - dash)} strokeDashoffset={off} transform="rotate(-90 28 28)" />; })}
   </svg>;
 }
-function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
+function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   const [ptab, setPtab] = useState('Purpose');
   const s = overviewStats(); const today = todayIso();
   const evs = Object.values(evStore.rows).filter((r) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now()); }).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
@@ -183,19 +184,29 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const arrTotD = num(s.arrTot) != null ? num(s.arrTot) : (s.arrArrived != null || s.arrExp != null ? (s.arrArrived || 0) + (s.arrExp || 0) : null);
   const arrCardN = arrT.length || arrTotD;
   const depCardN = depT.length || (s.depExp != null || s.depOut != null ? (s.depExp || 0) + (s.depOut || 0) : null);
+  // Headline departures definition everywhere: checked out + pending. Extended
+  // stays are rows in the list (shown, labelled) but never in the headline count,
+  // so the phone hero counts the same total as the cards when a list is the source.
+  const depHeroN = uniD && uniD.fromList ? depT.filter((r) => !r.extended).length : depT.length;
   // Chips pair counts from the same source only. When the done-count can legitimately pass the card total
   // (e.g. today's check-ins include non-today arrivals), it is labelled as a today-wide counter instead.
   const ofN = (done, tot, label) => done == null ? null : (tot != null && done <= tot ? done + ' of ' + tot + ' ' + label : done + ' ' + label + ' today');
   const arrSrcLab = arrT.length ? 'from the Arrivals report' : (arrTotD != null ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
   const depSrcLab = depT.length ? 'from the Departures report' : ((s.depExp != null || s.depOut != null) ? 'OPERA dashboard' + (s.dashAt ? ' ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.dashAt)) : '') : null);
-  // Same-source rule: a total and the "done" count beside it always come from ONE source.
-  // OPERA block (newest, live) > Arrivals/Departures report > OPERA dashboard. Never a report total with a dashboard or cross-day counter.
-  const cc = canonCounts(); const blkA = cc.arrFrom !== 'arrivals list'; const blkD = cc.depFrom !== 'departures list' && cc.depTot != null;
+  // ITEM 1 — one source of truth on the home screen. When an OPERA list exists for
+  // today (uniA/uniD.fromList), the cards show the canonCounts numbers derived from
+  // that list's rows — the same dataset as the OPERA panel — labelled with the
+  // list's source. The report-store card is only a fallback for when no list
+  // exists, and the dashboard aggregates only when neither exists. A card never
+  // mixes a total from one dataset with a done-count from another.
+  const cc = canonCounts(); const blkA = cc.arrFrom !== 'arrivals list' && cc.arrFrom !== 'the Arrivals report'; const blkD = cc.depFrom !== 'departures list' && cc.depFrom !== 'the Departures report' && cc.depTot != null;
   const repArrived = arrT.filter((r) => /arriv|check/i.test(r.status || '') || inH(r)).length;
-  const aCard = blkA ? { t: 'Arrivals still to come', n: cc.arr, src: cc.arrFrom + ' ' + cc.arrLab, b: cc.arrArrived != null ? cc.arrArrived + ' arrived · ' + (cc.arrTotal != null ? cc.arrTotal + ' total' : '') : cc.arrNoRoom != null ? cc.ar + ' with room · ' + cc.arrNoRoom + ' without' : null }
+  const aCard = uniA && uniA.fromList ? { t: 'Arrivals still to come', n: cc.arr, src: uniA.sourceLabel + (cc.arrLab ? ' ' + cc.arrLab : ''), b: cc.arrArrived != null ? cc.arrArrived + ' arrived · ' + (cc.arrTotal != null ? cc.arrTotal + ' total' : '') : cc.arrNoRoom != null ? cc.ar + ' with room · ' + cc.arrNoRoom + ' without' : null }
+    : blkA ? { t: 'Arrivals still to come', n: cc.arr, src: cc.arrFrom + ' ' + cc.arrLab, b: cc.arrArrived != null ? cc.arrArrived + ' arrived · ' + (cc.arrTotal != null ? cc.arrTotal + ' total' : '') : cc.arrNoRoom != null ? cc.ar + ' with room · ' + cc.arrNoRoom + ' without' : null }
     : arrT.length ? { t: 'Arrivals today', n: arrT.length, src: 'from the Arrivals report', b: repArrived ? repArrived + ' of ' + arrT.length + ' checked in' : null }
     : { t: 'Arrivals today', n: arrTotD, src: arrSrcLab, b: s.arrArrived != null && arrTotD != null && s.arrArrived <= arrTotD ? s.arrArrived + ' of ' + arrTotD + ' checked in' : null };
-  const dCard = blkD ? { t: 'Departures today', n: cc.depTot, src: cc.depFrom + ' ' + cc.depLab, b: (cc.depOut != null ? cc.depOut + ' checked out · ' : '') + cc.dep + ' pending' }
+  const dCard = uniD && uniD.fromList ? { t: 'Departures today', n: cc.depTot, src: uniD.sourceLabel + (cc.depLab ? ' ' + cc.depLab : ''), b: (cc.depOut != null ? cc.depOut + ' checked out · ' : '') + cc.dep + ' pending' }
+    : blkD ? { t: 'Departures today', n: cc.depTot, src: cc.depFrom + ' ' + cc.depLab, b: (cc.depOut != null ? cc.depOut + ' checked out · ' : '') + cc.dep + ' pending' }
     : depT.length ? { t: 'Departures today', n: depT.length, src: 'from the Departures report', b: null }
     : { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null && depCardN != null && s.depOut <= depCardN ? s.depOut + ' of ' + depCardN + ' checked out' : null };
   const topCards = [
@@ -211,7 +222,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const HK = 'hub.daycounts.v1'; let hist: any = {}; try { hist = JSON.parse(localStorage.getItem(HK) || '{}') || {}; } catch (e) {}
   const tDay = dubaiDay(Date.now());
   const stA = (k) => (dA.find((x) => x.k === k) || { n: 0 }).n, stD = (k) => (dD.find((x) => x.k === k) || { n: 0 }).n;
-  const todayA = arrT.length || num(s.arrTot) || 0, todayD = depT.length || ((s.depExp != null || s.depOut != null) ? (s.depExp || 0) + (s.depOut || 0) : 0);
+  const todayA = arrT.length || num(s.arrTot) || 0, todayD = depHeroN || ((s.depExp != null || s.depOut != null) ? (s.depExp || 0) + (s.depOut || 0) : 0);
   const cur: any = { ...hist }; [...new Set([...dA.map((x) => x.k), ...dD.map((x) => x.k)])].forEach((k: any) => { if (stA(k) || stD(k)) cur[k] = { a: Math.max(stA(k), (cur[k] || {}).a || 0), d: Math.max(stD(k), (cur[k] || {}).d || 0) }; });
   if (todayA || todayD) cur[tDay] = { a: Math.max(todayA, (cur[tDay] || {}).a || 0), d: Math.max(todayD, (cur[tDay] || {}).d || 0) };
   const dKeys = Array.from({ length: 8 }, (_, i) => { const t = Date.parse(tDay + 'T12:00:00Z') - (7 - i) * 864e5; return new Date(t).toISOString().slice(0, 10); });
@@ -252,8 +263,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
       <div className="ovm-hi"><span className="ovm-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><div><b>{greet}</b><span>Welcome to your dashboard</span></div></div>
       <div className="ovm-ov"><h4>TODAY'S OVERVIEW</h4>
         <div className="ovm-grid">
-          <div><b>{hasD ? depT.length : '-'}</b><span>Departures on report</span></div>
-          <div><b>{hasA ? arrT.length : '-'}</b><span>Arrivals on report</span></div>
+          <div><b>{hasD ? depHeroN : '-'}</b><span>{uniD && uniD.fromList && uniD.source === 'opera' ? 'Departures from OPERA' : 'Departures on report'}</span></div>
+          <div><b>{hasA ? arrT.length : '-'}</b><span>{uniA && uniA.fromList && uniA.source === 'opera' ? 'Arrivals from OPERA' : 'Arrivals on report'}</span></div>
           <div><b>{pend !== null ? pend : '-'}</b><span>Pending tasks</span></div>
           <div><b>{occN !== null ? occN : '-'}</b><span>Occupancy, rooms</span></div>
         </div>
@@ -309,11 +320,15 @@ function Dashboard({ st, go }) {
   const ik = inhouseKeys(); const nr = (v) => String(v || '').replace(/^0+(?=\d)/, '');
   const inH = (r) => { const c = String(r.conf || '').replace(/\D/g, ''); return (c && ik.conf.has(c)) || (!c && r.room && ik.room.has(nr(r.room))); };
   const today = todayIso();
-  const arrT = st.A.filter((r) => r.arr === today);
-  const depT = st.D.filter((r) => r.dep === today);
+  // ITEM 1: home Arrivals/Departures come from the ONE resolver (unified.ts) —
+  // the OPERA lists dataset when a list exists for today, else the report store.
+  const uniA = homeRows('arrivals', st, today);
+  const uniD = homeRows('departures', st, today);
+  const arrT = uniA.rows;
+  const depT = uniD.rows;
   const up = st.A.filter((r) => r.arr > today).sort((a, b) => (a.arr < b.arr ? -1 : 1));
   const checkedIn = Math.max(arrT.filter((r) => /arriv|check/i.test(r.status || '') || inH(r)).length, ik.opCi);
-  const empty = !st.A.length && !st.D.length;
+  const empty = !arrT.length && !depT.length && !up.length && !st.A.length && !st.D.length;
   const row = (r, i, kind) => {
     const time = kind === 'dep' ? r.depTime : r.arrTime;
     const g = (+r.adl || 0) + (+r.chl || 0);
@@ -324,12 +339,12 @@ function Dashboard({ st, go }) {
       <span className={'hub-st-pill k-' + kind}>{kind === 'arr' && inH(r) ? 'Checked in' : r.status || (kind === 'arr' ? 'Arriving' : kind === 'dep' ? 'Departed' : 'Confirmed')}</span>
     </div>;
   };
-  const sec = (title, list, kind, emptyMsg) => <div className="hub-dsec" key={kind}>
-    <div className="hub-dsec-h"><h3>{title} · {list.length} {kind === 'book' ? 'upcoming' : 'today'}</h3>{list.length > 0 && <button type="button" className="hub-seeall" onClick={() => go('Details')}>See all</button>}</div>
+  const sec = (title, list, kind, emptyMsg, srcLabel) => <div className="hub-dsec" key={kind}>
+    <div className="hub-dsec-h"><h3>{title} · {list.length} {kind === 'book' ? 'upcoming' : 'today'}{srcLabel ? <span className="hub-src-lab">{srcLabel}</span> : null}</h3>{list.length > 0 && <button type="button" className="hub-seeall" onClick={() => go('Details')}>See all</button>}</div>
     {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
   </div>;
   return <Group label="Today at a glance">
-    <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} />
+    <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} uniA={uniA} uniD={uniD} />
     <NeedsCard />
     <AlertsCard />
     <ReportsChecklist />
@@ -337,7 +352,7 @@ function Dashboard({ st, go }) {
     <CheckedInToday />
     <WarningsCard />
     {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
-      : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.')}{sec('Departures', depT, 'dep', 'No departures saved for today.')}{sec('Bookings', up, 'book', 'No upcoming bookings saved.')}</>}
+      : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.', uniA.sourceLabel)}{sec('Departures', depT, 'dep', 'No departures saved for today.', uniD.sourceLabel)}{sec('Bookings', up, 'book', 'No upcoming bookings saved.', 'from the Arrivals report')}</>}
     <p className="hub-ver">Front Desk Hub v{String(window.__HUB_VERSION__ || '-')}</p>
   </Group>;
 }
@@ -970,7 +985,7 @@ export function HubApp() {
     if (type === 'A') { setAt(''); setExtra((e) => ({ ...e, A: recs })); } else { setDt(''); setExtra((e) => ({ ...e, D: recs })); }
     if (p.refresh) return; setItems((old) => [{ name: 'OPERA ' + (type === 'A' ? 'arrivals' : 'departures') + ' list', label: recs.length + ' rows' + (p.totalResults && p.totalResults > p.rowsRead ? ' of ' + p.totalResults + ' (scroll OPERA to load the rest)' : '') + ', names stored on this device only' }, ...old].slice(0, 12)); setTab('Details');
   };
-  const gotList = () => { const p = takePendingList(); if (!p) return; if (p.listType === 'unknown') setIncoming(p); else applyList(p, p.listType); };
+  const gotList = () => { let p; let guard = 0; while ((p = takePendingList()) && guard++ < 20) { if (p.listType === 'unknown') setIncoming(p); else applyList(p, p.listType); } };
   useEffect(() => { gotList(); window.addEventListener('hub-reslist', gotList); window.addEventListener('hub-reslist-refresh', gotList); return () => { window.removeEventListener('hub-reslist', gotList); window.removeEventListener('hub-reslist-refresh', gotList); }; }, []);
   const onPasteMany = (text) => {
     const res = loadPasted(text); const out = []; let go = ''; let hasLog = false;

@@ -478,6 +478,7 @@ body{--ds-page:#121826;--ds-raised:#192133;--ds-ink:#eef1f8;--ds-ink-2:#a9b2c6;-
 .hubx .hub-dsec{margin-top:16px}
 .hubx .hub-dsec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
 .hubx .hub-dsec-h h3{font:800 16px/1.3 "Nunito",system-ui,Roboto,sans-serif;color:#eef1f8;margin:0}
+.hubx .hub-src-lab{font:600 11px "Nunito",system-ui,Roboto,sans-serif;color:#a9b2c6;margin-left:8px;white-space:nowrap}
 .hubx .hub-seeall{border:0;background:none;color:#e9eaee;font:700 13px "Nunito",system-ui,Roboto,sans-serif;cursor:pointer;padding:4px}
 .hubx .hub-dempty{font:600 13px/1.5 "Nunito",system-ui,Roboto,sans-serif;color:#7a859c;padding:8px 4px}
 .hubx .hub-lcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px}

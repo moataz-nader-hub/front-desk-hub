@@ -3,6 +3,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut as fbSignOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
 import { getFirestore, collection, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, addDoc, query, orderBy, limit } from 'firebase/firestore';
 import { firebaseConfig } from './firebase-config';
+import { sanitizeForSync } from './sanitize';
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -41,17 +42,45 @@ export const onSync = (f: () => void) => { listeners.add(f); return () => listen
 const emit = () => listeners.forEach((f) => f());
 function schedule() { dirty = true; clearTimeout(timer); timer = setTimeout(() => { pushAll().catch(() => {}); }, 2500); }
 const enc = (k: string) => encodeURIComponent(k).replace(/%/g, '_');
+// Phase 7 safeguard 2: cloud sync is encrypted with the SAME scheme and the
+// SAME passphrase as device sync (sync2): PBKDF2 -> AES-GCM, sealed on this
+// device before anything is sent. There is no plaintext fallback: with no
+// passphrase set, cloud sync refuses to send and says so in the app.
+export const CLOUD_SYNC_REFUSAL = 'Cloud sync is paused: nothing is sent until a sync passphrase is set (Settings, "Sync with my other device"). Sync never sends unencrypted data.';
+export const cloudBlock: { msg: string } = { msg: '' };
+const syncPass = (): string => { try { const o = JSON.parse(localStorage.getItem('hub.sync2.v1') || 'null'); return o && typeof o.pass === 'string' && o.pass.length >= 8 ? o.pass : ''; } catch (e) { return ''; } };
+const b64e = (u: Uint8Array) => { let s = ''; u.forEach((x) => (s += String.fromCharCode(x))); return btoa(s); };
+const b64d = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+let keyCache: { pass: string; aes: any } | null = null;
+async function cloudKey(pass: string) {
+  if (keyCache && keyCache.pass === pass) return keyCache.aes;
+  const te = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('front-desk-hub-sync-v1'), iterations: 120000 }, base, 512));
+  const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  keyCache = { pass, aes }; return aes;
+}
+const ENC_PRE = 'enc1:';
+async function sealVal(aes: any, v: string): Promise<string> { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(v))); const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return ENC_PRE + b64e(all); }
+async function openVal(aes: any, v: string): Promise<string | null> { try { const all = b64d(v.slice(ENC_PRE.length)); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, aes, all.slice(12)); return new TextDecoder().decode(pt); } catch (e) { return null; } }
+// Structured state values also pass the shared guest-data sanitizer (keys
+// only, no text masking) before they are sealed, as a second boundary.
+const scrubState = (v: string): string => { try { return JSON.stringify(sanitizeForSync(JSON.parse(v), { maskText: false })); } catch (e) { return v; } };
 export async function pushAll() {
   if (localStorage.getItem('hub.demo') === '1') return;
   const u = auth.currentUser; if (!u) return;
+  const pass = syncPass();
+  if (!pass) { syncState.status = 'error'; cloudBlock.msg = CLOUD_SYNC_REFUSAL; emit(); return; }
+  cloudBlock.msg = '';
   syncState.status = 'syncing'; emit();
   try {
+    const aes = await cloudKey(pass);
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)!; if (!k.startsWith(P)) continue;
       const key = k.slice(P.length); if (key.startsWith('shg.hub.')) continue; /* reservation data stays on the device */ const t = stamp(key); const v = localStorage.getItem(k) || '';
       if (v.length > 900000) continue;
       if (t && localStorage.getItem('hub.pushed.' + key) === String(t)) continue;
-      await setDoc(doc(db, 'users', u.uid, 'kv', enc(key)), { key, v, t: t || Date.now() });
+      await setDoc(doc(db, 'users', u.uid, 'kv', enc(key)), { key, v: await sealVal(aes, scrubState(v)), t: t || Date.now() });
       localStorage.setItem('hub.pushed.' + key, String(t || Date.now()));
     }
     syncState.status = 'ok'; syncState.at = Date.now();
@@ -65,8 +94,18 @@ export async function pullAll(): Promise<boolean> {
   let changed = false;
   syncState.status = 'syncing'; emit();
   try {
+    const pass = syncPass(); const aes = pass ? await cloudKey(pass) : null;
     const snap = await getDocs(collection(db, 'users', u.uid, 'kv'));
-    snap.forEach((d) => { const x: any = d.data(); if (!x?.key || typeof x.v !== 'string') return; if ((x.t || 0) > stamp(x.key)) { localStorage.setItem(P + x.key, x.v); localStorage.setItem(TS + x.key, String(x.t)); localStorage.setItem('hub.pushed.' + x.key, String(x.t)); changed = true; } });
+    const docs: any[] = []; snap.forEach((d) => docs.push(d.data()));
+    for (const x of docs) {
+      if (!x?.key || typeof x.v !== 'string') continue;
+      let v: string = x.v; let legacy = false;
+      if (v.startsWith(ENC_PRE)) {
+        if (!aes) { cloudBlock.msg = CLOUD_SYNC_REFUSAL; syncState.status = 'error'; continue; }
+        const opened = await openVal(aes, v); if (opened == null) continue; v = opened;
+      } else legacy = true; /* values stored before Phase 7: read once, re-sealed on the push below */
+      if ((x.t || 0) > stamp(x.key)) { localStorage.setItem(P + x.key, v); localStorage.setItem(TS + x.key, String(x.t)); if (legacy) { try { localStorage.removeItem('hub.pushed.' + x.key); } catch (e) {} } else localStorage.setItem('hub.pushed.' + x.key, String(x.t)); changed = true; }
+    }
     await pushAll();
   } catch (e) { syncState.status = 'error'; emit(); }
   return changed;
