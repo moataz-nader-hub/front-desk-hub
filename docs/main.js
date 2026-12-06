@@ -18386,7 +18386,8 @@ Error generating stack: ` + i.message + `
       const ed2 = guestEdit.get(cf) || {};
       const nat = g.nationality || g.countryCode || "";
       const src = ed2.src !== void 0 ? ed2.src : srcOf(g) || (r.company && !/^[A-Z0-9]{2,4}$/.test(r.company) ? r.company : "");
-      const heard = ed2.heard !== void 0 ? ed2.heard : ONLINE_RE.test(src) ? "Online" : "";
+      const wk = r.walkInHint === true || r.xf && r.xf.walkIn === true || g.walkIn === true;
+      const heard = ed2.heard !== void 0 ? ed2.heard : wk ? "Friend" : ONLINE_RE.test(src) ? "Online" : "";
       return { cf, room: g.room || r.room || "", conf: g.confirmation || cf, name: g.guestName || r.name || "", purpose: guestPurpose.get(cf) ?? g.purposeOfStay ?? "", nights: g.nights || (r.nights != null ? String(r.nights) : ""), nat, origin: nat, email: g.email || "", src, heard };
     }).sort((a, b) => String(a.room || "zzzz").localeCompare(String(b.room || "zzzz")));
   }
