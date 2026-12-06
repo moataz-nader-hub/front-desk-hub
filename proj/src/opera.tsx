@@ -120,6 +120,12 @@ function acceptList(p: any): boolean {
 // Generic captured page (tables may hold guest names): memory only, cleared on close or reload.
 let pagePending: any = null;
 const pages: any[] = [];
+// Reservation and Rate Info captures are saved on this device (Momo, 2026-12-06: a room he
+// opens in OPERA must stay in the Hub when he comes back to it). On-device only — these
+// pages are never synced or uploaded, and guest names in them never leave the device.
+const PGK = 'hub.pages.v1';
+function savePages() { try { const keep = pages.filter((x) => x && (x.kind === 'reservation' || x.kind === 'rateinfo')).slice(0, 40); localStorage.setItem(PGK, JSON.stringify(keep)); } catch (e) {} }
+(function loadPages() { try { const a = JSON.parse(localStorage.getItem(PGK) || '[]'); if (Array.isArray(a)) a.forEach((x) => { if (x && x.key && (x.kind === 'reservation' || x.kind === 'rateinfo')) pages.push(x); }); } catch (e) {} })();
 const RK = 'hub.rates.v1';
 function rateStore(): any { try { return JSON.parse(localStorage.getItem(RK) || '{}'); } catch (e) { return {}; } }
 function rateCompare(p: any) {
@@ -158,7 +164,7 @@ function daySnaps(): any { try { const o = JSON.parse(localStorage.getItem(DAYK)
 function daySnapPut(day: string, patch: any) { if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return; try { const o = daySnaps(); o[day] = Object.assign({}, o[day], patch); const ks = Object.keys(o).sort(); while (ks.length > 3) delete o[ks.shift()!]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} }
 export function daySnap(day: string): any { const s = daySnaps()[day]; return s && typeof s === 'object' ? s : null; }
 export function daySnapDays(): string[] { return Object.keys(daySnaps()).sort().reverse(); }
-export function clearDay(day: string) { try { const o = daySnaps(); delete o[day]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} if (day === dubaiDay(Date.now())) { try { localStorage.removeItem(KEY); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} clearNames(); pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function clearDay(day: string) { try { const o = daySnaps(); delete o[day]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} if (day === dubaiDay(Date.now())) { try { localStorage.removeItem(KEY); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} clearNames(); pages.length = 0; savePages(); Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 const dubaiHM = (t: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
 function enrollTimes(): string[] { try { const o = JSON.parse(localStorage.getItem(ENK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x: any) => typeof x === 'string' && /^\d{2}:\d{2}$/.test(x)).slice(0, 300); } catch (e) {} return []; }
 function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollTimes()); times.forEach((x) => { if (/^\d{2}:\d{2}$/.test(x)) set.add(x); }); localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) })); } catch (e) {} }
@@ -246,7 +252,7 @@ const CKEY = 'hub.chat.v1';
 export const chatData: any = { cur: null };
 const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['valet', 'Valet'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
 function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
-export function clearOperaData() { clearNames(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); localStorage.removeItem(DAYK); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function clearOperaData() { clearNames(); pages.length = 0; savePages(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); localStorage.removeItem(DAYK); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearFileRecs() { Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); clearReports(); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
@@ -1061,13 +1067,13 @@ function acceptSpecial(p: any): boolean {
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
     const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
     const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
-    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res);
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); savePages();
     window.dispatchEvent(new Event('hub-page')); return true;
   }
   if (p.pageKind === 'rateinfo' && Array.isArray(p.dailyRates)) {
     const days = p.dailyRates.slice(0, 400).filter((x: any) => x && typeof x === 'object').map((x: any) => ({ date: lstr(x.date, 20), rate: lstr(x.rate, 30), rateNum: n(x.rateNum) }));
     const pg: any = { kind: 'rateinfo', days, title: 'Rate info', key: 'rate|' + lstr(p.confirmation || (p.reservation && p.reservation.confirmation), 30), at: Date.now() };
-    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; savePages();
     window.dispatchEvent(new Event('hub-page')); return true;
   }
   return false;
@@ -1090,7 +1096,7 @@ function acceptPage(p: any, noList?: boolean): boolean {
   const gtitle = gen && gen.segs.length ? gen.segs.slice(-2).join(' › ') : '';
   pagePending = { gen, credit: cr, rates, rateCmp: rates ? rateCompare({ rates, confKey: p.confKey }) : null, v2: !!secs, sections: secs || [], title: gtitle || lstr(p.title, 200), breadcrumb: lstr(p.breadcrumb, 200) || (gen ? gen.bc : ''), url: lstr(p.url, 200), tables, tiles: kv(p.tiles), fields: kv(p.fields), totalResults: Number(p.totalResults) || 0, truncated: !!p.truncated, warnings: (Array.isArray(p.warnings) ? p.warnings : []).slice(0, 20).map((w: any) => lstr(w, 200)), at: Date.now() };
   const key = pagePending.title + '|' + pagePending.breadcrumb; const ix = pages.findIndex((x) => x.key === key); pagePending.key = key;
-  if (ix >= 0) { const old = pages[ix]; pagePending.prevDates = dateMap(old); pages.splice(ix, 1); } pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page';
+  if (ix >= 0) { const old = pages[ix]; pagePending.prevDates = dateMap(old); pages.splice(ix, 1); } pages.unshift(pagePending); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; savePages();
   window.dispatchEvent(new Event('hub-page'));
   return true;
 }
@@ -1381,7 +1387,7 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     {p.links && p.links.length ? <p className="st-m">Sections available in OPERA: {p.links.join(', ')}.</p> : null}
     <div className="d-btnrow">{r.phone ? <button onClick={() => doCopy('Phone', r.phone)}>Copy phone</button> : null}{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
     {msg ? <p className="st-m">{msg}</p> : null}
-    <p className="st-m">Kept in memory on this device only. It disappears when you close or reload this page. Never uploaded, never saved to the cloud or in backups.</p>
+    <p className="st-m">Saved on this device only, so it is still here when you come back. Never uploaded, never synced, never in backups.</p>
   </section>;
 }
 const rateChanges = (days: any[]) => { const out: any[] = []; for (let i = 1; i < days.length; i++) { const a = days[i - 1].rateNum, b = days[i].rateNum; if (typeof a === 'number' && typeof b === 'number' && a !== b) out.push({ date: days[i].date, diff: Math.round((b - a) * 100) / 100 }); } return out; };
@@ -1396,7 +1402,7 @@ function RateView({ p, close }: { p: any; close: () => void }) {
     {diffRes ? <div className="d-alert a">{diffRes} {diffRes === 1 ? 'night differs' : 'nights differ'} from the reservation rate ({nf(rr)}).</div> : null}
     <div className="d-grp"><span>Date</span><span>Rate</span></div>
     {p.days.map((d: any, i: number) => <div className="d-kv" key={i}><span>{d.date}</span><b>{d.rate || '-'}{chBy[d.date] !== undefined ? <i className={'d-chg ' + (chBy[d.date] > 0 ? 'up' : 'dn')}>{chBy[d.date] > 0 ? '▲ +' : '▼ -'}{nf(Math.abs(chBy[d.date]))}</i> : null}</b></div>)}
-    <p className="st-m">Kept in memory on this device only.</p>
+    <p className="st-m">Saved on this device only.</p>
   </section>;
 }
 
@@ -1785,7 +1791,7 @@ export function OperaPanel() {
     if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
     return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">Daily Reports</h1><p className="d-sub">One saved report per day, kept on this device for 3 days. Pick a day to open its report.</p><DayStrip view={viewDay} setView={setViewDay} /><div className="d-card"><h3>Today</h3><p className="st-m">Today's report is still being built — it is live on the Now screen as the day is read. Yesterday and the day before open as saved reports above.</p></div></section>; }
   if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
-  if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
+  if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); savePages(); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); savePages(); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); savePages(); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
   const L = (k: string) => (lists[k] ? lists[k].rows : []) as any[];
   const dep = L('departures'), arr = L('arrivals'), inh = L('inhouse');
