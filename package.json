@@ -8,7 +8,7 @@
   "devDependencies": {
     "esbuild": "^0.25.0"
   },
-  "version": "2.6.6",
+  "version": "2.6.7",
   "dependencies": {
     "firebase": "^11.0.0"
   }
