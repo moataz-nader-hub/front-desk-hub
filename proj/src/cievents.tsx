@@ -41,6 +41,17 @@ export function acceptCheckin(p: any): boolean {
   if (confirmed || (old && old.confirmed)) sheetUpsert(conf, p.roomNumber, p.purposeOfStay);
   persist(); window.dispatchEvent(new Event('hub-page')); return true;
 }
+// Hub-side confirmation (2.6.8): a captured reservation whose own status is
+// checked-in confirms any stored click for the same confirmation - even when
+// the bookmarklet's pending-click state was lost to a page reload between
+// his click and the confirmation read. Also heals the event's room/purpose.
+export function confirmCiByConf(confIn: any, roomIn?: any, purposeIn?: any): boolean {
+  const cf = s(confIn, 20).replace(/\D/g, ''); if (!cf) return false;
+  let changed = false;
+  Object.values(evStore.rows).forEach((e: any) => { if (!e || String(e.conf || '').replace(/\D/g, '') !== cf) return; if (!e.confirmed) { e.confirmed = true; changed = true; } const rm = rn(s(roomIn, 8)); if (rm && !e.room) { e.room = rm; changed = true; } if (purposeIn && !e.purpose) { e.purpose = s(purposeIn, 40); changed = true; } });
+  if (changed) { sheetUpsert(cf, roomIn, purposeIn); persist(); window.dispatchEvent(new Event('hub-page')); }
+  return changed;
+}
 const purposeFallback = (e: any) => { try { const g: any = e.conf && guestMem.get(e.conf); if (g && g.purposeOfStay) return g.purposeOfStay + ' (from list)'; const rows = ['inhouse', 'arrivals'].flatMap((k) => { const L = lists[k]; return L ? (L.baseRows || L.rows || []).concat(L.ciRows || []) : []; }); const r: any = rows.find((x: any) => (e.conf && String(x.conf || '').replace(/\D/g, '') === e.conf) || (e.room && rn(x.room) === e.room)); return r && r.purposeOfStay ? r.purposeOfStay + ' (from list)' : ''; } catch (x) { return ''; } };
 const hm = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 export function CheckedInToday() {

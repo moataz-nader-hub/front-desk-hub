@@ -207,7 +207,7 @@ const ENROLL_ON = false;
 function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
 export function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) { localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); daySnapPut(dubaiDay(Date.now()), { lists: keep }); } else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
-import { acceptCheckin, clearCiEvents, evStore } from './cievents';
+import { acceptCheckin, clearCiEvents, confirmCiByConf, evStore } from './cievents';
 import { clearRoomNotes } from './roomnotes';
 import { clearReports } from './reports';
 import { acceptBilling, clearBilling } from './billing';
@@ -1111,7 +1111,7 @@ function acceptSpecial(p: any): boolean {
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
     const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), guestPay: lstr(ri.totals && ri.totals.guestPay, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
     const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
-    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); savePages();
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); if (/checked.?in|in.?house/i.test(res.status || '')) confirmCiByConf(res.confirmation, res.room, res.purposeOfStay); savePages();
     window.dispatchEvent(new Event('hub-page')); return true;
   }
   if (p.pageKind === 'rateinfo' && Array.isArray(p.dailyRates)) {
