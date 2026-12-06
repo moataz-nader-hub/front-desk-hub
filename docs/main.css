@@ -8942,3 +8942,8 @@ body[data-look=modern] .d-row {
   border-radius: 12px;
   font-weight: 600;
 }
+.d-resdet {
+  margin-top: 12px;
+  border-top: 1px solid rgba(140, 155, 185, .22);
+  padding-top: 8px;
+}

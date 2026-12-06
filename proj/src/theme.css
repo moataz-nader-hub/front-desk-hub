@@ -1012,3 +1012,6 @@ body[data-look="modern"] .d-row{border-color:#e7ecf4!important}
 .d-stats b{letter-spacing:-.01em}
 .d-h1{letter-spacing:-.015em}
 .op-bar .op-btn,.d-act{border-radius:12px;font-weight:600}
+
+/* 2.1.3: reservation details inside a list row — one quiet grouped block. */
+.d-resdet { margin-top: 12px; border-top: 1px solid rgba(140, 155, 185, .22); padding-top: 8px; }
