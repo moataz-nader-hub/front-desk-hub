@@ -1459,6 +1459,11 @@ main.file-card > .hub-foot {
   margin: auto;
   padding: 14px 16px 24px;
 }
+@media (min-width: 1100px) {
+  .shg-sh {
+    max-width: 1080px;
+  }
+}
 .shg-sh h2 {
   font-size: 15px;
   font-weight: 700;
@@ -4205,6 +4210,25 @@ body,
   gap: 14px;
   padding: 12px 0;
   border-bottom: 1px solid #1c1e25;
+  cursor: pointer;
+}
+.d-rowdet {
+  padding: 10px 0 14px;
+  border-bottom: 1px solid #1c1e25;
+}
+.d-rowdet .d-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+.d-rowdet .d-kv span {
+  color: #8b8f9a;
+}
+.d-rowdet .d-kv b {
+  font-weight: 600;
+  text-align: right;
 }
 .d-rn {
   font-size: 26px;

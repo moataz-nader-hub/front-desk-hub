@@ -17,7 +17,13 @@ export function enterDemo() {
     localStorage.setItem('hub.upsell.v1', JSON.stringify([
       { id: 'demo|1', day, room: '0301', item: 'Room upgrade', amt: 150, how: 'Fixed charge', note: '' },
       { id: 'demo|2', day, room: '0405', item: 'Late check-out', amt: 100, how: 'Fixed charge', note: '' }]));
-    localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 350, occRooms: 210, vac: 42, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
+    // Demo reference dataset (hand-checked, Phase 0/1 of the fix plan): the lists seeded in
+    // seedDemo below are the dataset, and every aggregate here and in the dashboard payload
+    // must match them — Arrivals list 8 rows = 2 arrived + 5 still to come + 1 cancelled;
+    // Departures list 5 rows = 2 checked out + 2 pending + 1 extended; In-house list 4 rows =
+    // 4 rooms, 6 adults + 2 children = 8 persons; vacant 42 = 30 inspected + 4 clean (Available
+    // 34) + 2 pickup + 6 dirty (Not ready 8).
+    localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
     localStorage.setItem(FLAG, '1'); localStorage.removeItem(SEED);
   } catch (e) { }
   location.reload();
@@ -40,10 +46,10 @@ export function seedDemo() {
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
     const at = (m: number) => new Date(Date.now() - m * 60000).toISOString();
     send({ type: 'opera-dashboard', v: 1, capturedAt: Date.now(), date: today, day: today,
-      projections: { individuals: { rooms: 150, persons: 240, vip: 2 }, blocks: { rooms: 60, persons: 110, vip: 1 }, occupiedTonight: { rooms: 210, persons: 350, vip: 3 }, percentOccupied: 80, adr: 520, revpar: 416 },
+      projections: { individuals: { rooms: 2, persons: 5, vip: 1 }, blocks: { rooms: 2, persons: 3, vip: 0 }, occupiedTonight: { rooms: 4, persons: 8, vip: 1 }, percentOccupied: 80, adr: 520, revpar: 416 },
       queue: { count: 1, avgWait: '00:05', avgWaitToCheckIn: '00:09' }, vacantByStatus: [30, 4, 2, 6],
-      arrivals: { arrived: 12, expected: 8, total: 20 }, inHouse: { rooms: 210, adults: 330, children: 20 }, vip: { arrivals: 1, departures: 1, total: 3 },
-      departures: { expected: { rooms: 7 }, checkedOut: { rooms: 11 } } });
+      arrivals: { arrived: 2, expected: 5, total: 7 }, inHouse: { rooms: 4, adults: 6, children: 2 }, vip: { arrivals: 1, departures: 1, total: 3 },
+      departures: { expected: { rooms: 2 }, checkedOut: { rooms: 2 } } });
     const row = (conf, room, extra) => ({ conf, name: 'Demo Guest ' + conf, room, ...extra });
     send({ type: 'opera-reslist', v: 1, listType: 'arrivals', todayGuess: today, columns: [], rowsRead: 8, totalResults: 8, rows: [
       row('9001', '0301', { arrTime: '12:00', checkedIn: true, statusHint: 'Checked In', statusSource: 'status', roomStatus: 'INSPECTED' }),
@@ -58,10 +64,10 @@ export function seedDemo() {
       row('9101', '0210', { departed: true, statusHint: 'Checked Out' }), row('9102', '0214', { departed: true, statusHint: 'Checked Out' }),
       row('9103', '0320', {}), row('9104', '0415', { extended: true, statusHint: 'Extended' }), row('9105', '0518', {})] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
-      row('9201', '0301', {}), row('9202', '0405', {}), row('9203', '0620', {}), row('9204', '0725', {})] });
+      row('9201', '0301', { adults: 2, children: 0 }), row('9202', '0405', { adults: 2, children: 0 }), row('9203', '0620', { adults: 1, children: 1 }), row('9204', '0725', { adults: 1, children: 1 })] });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90) });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40) });
-    send({ type: 'opera-shift', v: 1, event: 'start', at: at(120), shift: { state: 'active', startedAt: at(120) }, counts: { dashboard: { 'occ.rooms': 210, 'occ.persons': 350, 'inHouse.rooms': 210 } } });
+    send({ type: 'opera-shift', v: 1, event: 'start', at: at(120), shift: { state: 'active', startedAt: at(120) }, counts: { dashboard: { 'occ.rooms': 4, 'occ.persons': 8, 'inHouse.rooms': 4 } } });
   } catch (e) { }
 }
 export function DemoBanner() {

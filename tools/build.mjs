@@ -24,7 +24,10 @@ for (const [n, c] of Object.entries(site.files)) { if (n === 'index.html') conti
 mkdirSync(path.join(out, 'kit'), { recursive: true });
 for (const f of readdirSync(here).filter((f) => f.endsWith('.woff2'))) copyFileSync(path.join(here, f), path.join(out, 'kit', f));
 copyFileSync(path.join(here, 'host.js'), path.join(out, 'host.js'));
-const VERSION = JSON.parse(readFileSync(path.join(here, '..', 'package.json'), 'utf8')).version + '-' + Date.now().toString(36);
+// Single source of truth for the displayed app version: package.json "version".
+// No build-timestamp suffix: every surface (footer, Settings, auth screen) shows
+// exactly this version, so two different version strings can never appear again.
+const VERSION = JSON.parse(readFileSync(path.join(here, '..', 'package.json'), 'utf8')).version;
 for (const f of readdirSync(path.join(here, 'static'))) {
   let c = readFileSync(path.join(here, 'static', f));
   if (f === 'sw.js') c = c.toString().replace('__VERSION__', VERSION);

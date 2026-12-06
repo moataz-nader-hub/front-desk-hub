@@ -215,7 +215,10 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const cur: any = { ...hist }; [...new Set([...dA.map((x) => x.k), ...dD.map((x) => x.k)])].forEach((k: any) => { if (stA(k) || stD(k)) cur[k] = { a: Math.max(stA(k), (cur[k] || {}).a || 0), d: Math.max(stD(k), (cur[k] || {}).d || 0) }; });
   if (todayA || todayD) cur[tDay] = { a: Math.max(todayA, (cur[tDay] || {}).a || 0), d: Math.max(todayD, (cur[tDay] || {}).d || 0) };
   const dKeys = Array.from({ length: 8 }, (_, i) => { const t = Date.parse(tDay + 'T12:00:00Z') - (7 - i) * 864e5; return new Date(t).toISOString().slice(0, 10); });
-  const dSer = dKeys.map((k) => ({ k, a: (cur[k] || {}).a || 0, d: (cur[k] || {}).d || 0, has: !!cur[k] }));
+  const dSerAll = dKeys.map((k) => ({ k, a: (cur[k] || {}).a || 0, d: (cur[k] || {}).d || 0, has: !!cur[k] }));
+  // Phase 6: the chart only shows days that actually have saved counts — an 8-day axis
+  // with one day of data implied a week of history that does not exist.
+  const dSer = dSerAll.filter((x) => x.has);
   useEffect(() => { try { const keep: any = {}; Object.keys(cur).sort().slice(-8).forEach((k) => { keep[k] = cur[k]; }); localStorage.setItem(HK, JSON.stringify(keep)); } catch (e) {} });
   const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
   const resN = arrT.length ? res : (lists.arrivals && lists.arrivals.rows ? lists.arrivals.rows.filter((r) => r.room && !r.ciBy).length : null);
@@ -237,7 +240,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
   const hasD = depT.length > 0 || st.D.length > 0 || !!lists.departures;
   const mTiles = [
     ['Arrivals', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', () => openView('arrivals')],
-    ['Daily Report', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', () => openView('pages')],
+    ['Daily Report', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', () => openView('reports')],
     ['In-House', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', () => openView('inhouse')],
     ['Departures', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', () => openView('departures')],
     ['Ask assistant', 'M4 6h16v10H9l-5 4z', () => openAsk()],
@@ -277,8 +280,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH }) {
         <div className="ov-avail-grid">{availQ.map((x, i) => <div key={i}><b>{x.n == null ? '-' : x.n}</b><small><i style={{ background: x.color }} />{x.label}</small></div>)}</div>
       </div>
       <div className="ov-lux-panel ov-lux-wide"><h3>Reservation</h3>
-        <p className="ov-lux-sub"><i className="ov-lg" style={{ background: OV_COL.info }} />Arrivals<i className="ov-lg" style={{ background: '#e8c07d' }} />Departures, per day</p>
-        {dSer.some((x) => x.has) ? <div className="ov-daybars">{dSer.map((x, i) => <div className="ov-daybar" key={i}><b>{x.has ? x.a + x.d : ''}</b><div className="ov-daybar-c ov-stack"><span style={{ height: Math.max(Math.round((x.a / dMax) * 100), x.a ? 4 : 0) + '%', background: OV_COL.info }} /><span style={{ height: Math.max(Math.round((x.d / dMax) * 100), x.d ? 4 : 0) + '%', background: '#e8c07d' }} /></div><small>{x.k.slice(5).split('-').reverse().join('/')}</small></div>)}</div> : <p className="ov-lux-sub">no data yet</p>}
+        <p className="ov-lux-sub"><i className="ov-lg" style={{ background: OV_COL.info }} />Arrivals<i className="ov-lg" style={{ background: '#e8c07d' }} />Departures, per day{dSer.length ? ' · ' + dSer.length + (dSer.length === 1 ? ' day of data so far' : ' days of data') : ''}</p>
+        {dSer.length ? <div className="ov-daybars">{dSer.map((x, i) => <div className="ov-daybar" key={i}><b>{x.a + x.d}</b><div className="ov-daybar-c ov-stack"><span style={{ height: Math.max(Math.round((x.a / dMax) * 100), x.a ? 4 : 0) + '%', background: OV_COL.info }} /><span style={{ height: Math.max(Math.round((x.d / dMax) * 100), x.d ? 4 : 0) + '%', background: '#e8c07d' }} /></div><small>{x.k.slice(5).split('-').reverse().join('/')}</small></div>)}</div> : <p className="ov-lux-sub">no data yet</p>}
       </div>
     </div>
     <div className="ov-lux-row">
@@ -339,7 +342,6 @@ function Dashboard({ st, go }) {
   </Group>;
 }
 
-const HUB_VERSION = 69;
 function Banner() {
   const [errs, setErrs] = useState([]);
   const [env, setEnv] = useState('');
@@ -1047,7 +1049,7 @@ export function HubApp() {
     {tab === 'Tonight' && <Group label="Tonight"><Tonight ar={ar} /></Group>}
     {tab === 'Ask AI' && <Group label="Ask AI"><AiChat /></Group>}
     {tab === 'Translate' && <TranslatePanel />}
-    <div className="hub-foot">Runs in your browser. No guest data is uploaded or saved. <span>{`Hub version ${HUB_VERSION}`}</span></div>
+    <div className="hub-foot">Runs in your browser. No guest data is uploaded or saved. <span>{`Hub version ${String((window as any).__HUB_VERSION__ || '-')}`}</span></div>
     <Ticker ar={ar} dr={dr} traces={traces} log={actLog} go={setTab} pasted={pasted} />
   </div></FileCard>;
 }

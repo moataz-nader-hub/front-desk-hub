@@ -280,6 +280,7 @@ main.file-card > .hub-foot { margin-bottom:70px; }
 .shg-bar button[aria-selected=true]{color:var(--pri);background:var(--pri2)}
 /* ---------- Shoghli tabs ---------- */
 .shg-sh{direction:ltr;max-width:640px;margin:auto;padding:14px 16px 24px}
+@media(min-width:1100px){.shg-sh{max-width:1080px}} /* Phase 6: Notes / Shift Handover use the wide screen instead of a narrow centred column */
 .shg-sh h2{font-size:15px;font-weight:700;color:var(--ink2);margin:26px 4px 10px;letter-spacing:.01em}
 .shg-sh .cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .shg-sh .c{min-width:0;background:var(--pri2);border-radius:var(--r);padding:14px 4px 10px;text-align:center}

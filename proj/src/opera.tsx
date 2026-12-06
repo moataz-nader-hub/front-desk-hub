@@ -1,6 +1,6 @@
 // OPERA dashboard receiver. Numbers only, kept on this device (localStorage), no network calls, nothing goes to Firestore.
 import { nav, deskDue } from './desk';
-import { ccStart, ccEnd } from './shiftcc';
+import { ccStart, ccEnd, ccLoad } from './shiftcc';
 import { isDemo, seedDemo, enterDemo } from './demo';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
@@ -166,6 +166,11 @@ const SFK = 'hub.shiftfeed.v1';
 export function sfLoad(): any { try { return JSON.parse(localStorage.getItem(SFK) || 'null'); } catch (e) { } return null; }
 function sfApply(o: any) { try { localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function sfAsk(kind: 'start' | 'end') {
+  // Phase 4: in demo mode a refresh/feed request must never reach the extension or the
+  // relay — nothing real may overwrite or clear the demo dataset. Say so on the feed card
+  // and stop. (In real mode a failed feed only sets the feed state; existing reads are
+  // never cleared by sfAsk, so the old data stays on screen with the failure shown.)
+  if (isDemo()) { sfApply({ state: 'stopped', kind, reason: 'Demo mode: Refresh from OPERA is off in demo, so the demo data stays as it is. Exit demo to refresh from OPERA.' }); return; }
   sfApply({ state: 'requested', kind });
   try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, location.origin); } catch (e) { }
   setTimeout(async () => {
@@ -516,7 +521,7 @@ export function canonCounts() {
   return {
     arr: s.arr, ar: s.ar, arrNoRoom: s.arrNoRoom, arrAt, arrLab: t(arrAt), arrFrom: s.arrKind === 'block' ? 'OPERA read' : s.arrKind === 'dash' ? 'OPERA dashboard' : 'arrivals list', arrArrived: s.arrLive, arrTotal: s.arrTotLive,
     dep: s.dep, depTot: s.depTot, depOut: s.depOut, depAt, depLab: t(depAt), depFrom: s.depKind === 'block' ? 'OPERA read' : s.depKind === 'dash' ? 'OPERA dashboard' : 'departures list',
-    inh: s.inhRes, inhAt, inhLab: t(inhAt), inhFrom: s.inhKind === 'block' ? 'OPERA read' : s.inhKind === 'dash' ? 'OPERA dashboard' : 'in-house list',
+    inh: s.inhRes, inhRooms: s.inhRooms, inhPersons: s.inhPersons, inhAt, inhLab: t(inhAt), inhFrom: s.inhKind === 'block' ? 'OPERA read' : s.inhKind === 'dash' ? 'OPERA dashboard' : 'in-house list',
     latest: Math.max(arrAt, depAt, inhAt), latestLab: t(Math.max(arrAt, depAt, inhAt))
   };
 }
@@ -541,11 +546,30 @@ function shiftData() {
   const kA = pick(ov && typeof ov.arr === 'number' ? ovAt : 0, dArrExp !== undefined ? dashAt : 0, lA);
   const kD = pick(ov && typeof ov.depPend === 'number' ? ovAt : 0, dDepExp !== undefined ? dashAt : 0, lD);
   const kI = pick(ov && typeof ov.inh === 'number' ? ovAt : 0, dInh !== undefined ? dashAt : 0, lI);
-  const ovArr = kA === 'block', ovDep = kD === 'block', ovInh = kI === 'block';
+  // FIX PLAN Phase 1 — one shared computation for headline counts and lists.
+  // Definitions (also in the Data contract):
+  //   Arrivals (reservations)   = arrived (checked in) + still to come; cancelled / no-show rows are
+  //                               shown separately and never counted in either part.
+  //   Departures (reservations) = checked out + pending; extended stays are shown separately and
+  //                               are not pending. Due out = checked out + pending + extended.
+  //   In house                  = reservations on the in-house list; rooms occupied and persons
+  //                               (adults + children) are separate counts with their own units.
+  //   Available rooms           = inspected + clean ONLY. Dirty / pickup / not-ready are separate.
+  // When a list has been read, its rows are the ONE dataset for that kind: the headline count is
+  // derived from the same rows the list view shows, never from a dashboard/assistant aggregate
+  // read at a different time. Aggregates are only used when no list exists for that kind, and
+  // then the list view warns that the count has no list behind it (see OperaPanel / CardDetail).
+  const kA2 = lists.arrivals ? 'list' : kA, kD2 = lists.departures ? 'list' : kD, kI2 = lists.inhouse ? 'list' : kI;
+  const bA = kA2 === 'list' ? rowBreakdown('arrivals') : null;
+  const bD = kD2 === 'list' ? rowBreakdown('departures') : null;
+  const inhRoomsL = kI2 === 'list' ? new Set(inh.map((r: any) => String(r.room || '').replace(/^0+(?=\d)/, '')).filter(Boolean)).size : undefined;
+  const inhPersonsL = kI2 === 'list' ? inh.reduce((a: number, r: any) => a + (Number(r.adults) || 0) + (Number(r.children) || 0), 0) : undefined;
+  const withRoomL = pend.filter((r: any) => r.room && !r.cancelled && !r.noShow).length;
+  const ovArr = kA2 === 'block', ovDep = kD2 === 'block', ovInh = kI2 === 'block';
   const ts = tdDone(); const gs = todoGroups().filter((x) => !x.info); const tot = gs.reduce((a, x) => a + x.items.length, 0); const dn = gs.reduce((a, x) => a + x.items.filter((i) => ts.has(i.key)).length, 0);
   const day = dubaiDay(Date.now()); const ci = Object.values(evStore.rows).filter((r: any) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === day; }).length;
   const real = (() => { const g = gs.find((x) => x.id === 'enroll'); return g ? g.items.filter((i) => i.et === 'real' && !ts.has(i.key)).length : null; })();
-  return { arrKind: kA, depKind: kD, inhKind: kI, arrLive: kA === 'dash' ? dArrArr : undefined, arrTotLive: kA === 'dash' && dArrExp !== undefined ? (dArrArr || 0) + dArrExp : undefined, arr: ovArr ? ov.arr : kA === 'dash' ? dArrExp : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : kA === 'dash' ? dashAt : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : kD === 'dash' ? dDepExp : (lists.departures ? (dep.some(isDeparted) ? dep.filter((r: any) => !isDeparted(r)).length : dep.length) : pk('dep', d.departures && d.departures.total)), depOut: ovDep ? ov.dep : kD === 'dash' ? dDepOut : undefined, depTot: ovDep ? ov.depTot : kD === 'dash' && dDepExp !== undefined ? (dDepOut || 0) + dDepExp : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : kD === 'dash' ? dashAt : 0, inhRes: ovInh ? ov.inh : kI === 'dash' ? dInh : inh.length, inhSrc: ovInh ? ov.at : kI === 'dash' ? dashAt : 0, inhRooms: pk('occRooms', h.rooms), rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
+  return { arrKind: kA2, depKind: kD2, inhKind: kI2, arrLive: bA ? bA.done : kA2 === 'dash' ? dArrArr : undefined, arrTotLive: bA ? bA.done + bA.rem : kA2 === 'dash' && dArrExp !== undefined ? (dArrArr || 0) + dArrExp : undefined, arr: ovArr ? ov.arr : kA2 === 'dash' ? dArrExp : bA ? bA.rem : pend.length, ar: ovArr ? (typeof ov.ar === 'number' ? ov.ar : withRoom.length) : bA ? withRoomL : withRoom.length, arrNoRoom: ovArr && typeof ov.arrNoRoom === 'number' ? ov.arrNoRoom : undefined, arrSrc: ovArr ? ov.at : kA === 'dash' ? dashAt : 0, burn: burn.map((r: any) => String(r.room || r.conf || '')).filter(Boolean), vm: vm.length, late: late.length, ins: st(/^(inspected|ins)/i), cln: st(/^(clean|cl)\b/i), dty: st(/^(dirty|dt|dr)/i), haveSt: withRoom.some((r: any) => r.roomStatus), occRooms: pk('occRooms', occ.rooms), occVip: pk('occVip', occ.vip ?? (d.vip && d.vip.inHouse)), dep: ovDep ? ov.depPend : kD2 === 'dash' ? dDepExp : bD ? bD.rem : (lists.departures ? (dep.some(isDeparted) ? dep.filter((r: any) => !isDeparted(r)).length : dep.length) : pk('dep', d.departures && d.departures.total)), depOut: ovDep ? ov.dep : kD2 === 'dash' ? dDepOut : bD ? bD.done : undefined, depTot: ovDep ? ov.depTot : bD ? bD.total : kD2 === 'dash' && dDepExp !== undefined ? (dDepOut || 0) + dDepExp : undefined, depAt: ov ? ov.depAt : undefined, depSrc: ovDep ? ov.at : kD2 === 'dash' ? dashAt : 0, inhRes: ovInh ? ov.inh : kI2 === 'dash' ? dInh : inh.length, inhSrc: ovInh ? ov.at : kI2 === 'dash' ? dashAt : 0, inhRooms: kI2 === 'list' ? inhRoomsL : pk('occRooms', h.rooms), inhPersons: inhPersonsL, rev: pk('rev', p.roomRevenue), qn: pk('qn', q.count ?? q.total ?? q.waiting ?? q.length), qw: pk('qw', q.avgWait ?? q.averageWait ?? q.avgWaitTime ?? q.currentAvgWait), occPct: p.percentOccupied, todoDone: dn, todoTot: tot, ci, enr: enrollTimes().length, realLeft: real, has: !!(lists.arrivals || lists.departures || lists.inhouse || d.projections) };
 }
 // Aurora-style ops overview data for the Hub home. Counts and amounts only,
 // never names. Adds today's upsells to the shift data.
@@ -561,10 +585,16 @@ export function overviewStats(): any {
   const fresh = ovx && (ovx.at || 0) > (d.receivedAt || 0);
   const vacOv = fresh && typeof ovx.vac === 'number' ? ovx.vac : undefined;
   const ovN = (k: string) => (fresh && typeof ovx[k] === 'number' ? ovx[k] : undefined);
+  // Available rooms = inspected + clean ONLY (Phase 1 definition). Dirty and pickup are
+  // not-ready and are reported separately (vacNotReady); vacAll is every vacant room.
+  const vIns = ovN('vacIns') !== undefined ? ovN('vacIns') : num(vac[0]), vCln = ovN('vacCln') !== undefined ? ovN('vacCln') : num(vac[1]), vPick = ovN('vacPick') !== undefined ? ovN('vacPick') : num(vac[2]), vDty = ovN('vacDty') !== undefined ? ovN('vacDty') : num(vac[3]);
+  const hasVacBreak = vIns !== undefined || vCln !== undefined || vPick !== undefined || vDty !== undefined;
   return { ...s, upN: ups.length, upAmt: known.length ? known.reduce((a: number, x: any) => a + x.amt, 0) : null,
-    persons: num(occ.persons), vipTotal: num(occ.vip) ?? num(d.vip && d.vip.total),
-    vacIns: ovN('vacIns') !== undefined ? ovN('vacIns') : num(vac[0]), vacCln: ovN('vacCln') !== undefined ? ovN('vacCln') : num(vac[1]), vacPick: ovN('vacPick') !== undefined ? ovN('vacPick') : num(vac[2]), vacDty: ovN('vacDty') !== undefined ? ovN('vacDty') : num(vac[3]), shAt: ovx ? ovx.at || 0 : 0,
-    vacTot: vacOv !== undefined ? vacOv : (vac.length ? vac.reduce((a: number, x: number) => a + x, 0) : undefined),
+    persons: typeof s.inhPersons === 'number' ? s.inhPersons : num(occ.persons), vipTotal: num(occ.vip) ?? num(d.vip && d.vip.total),
+    vacIns: vIns, vacCln: vCln, vacPick: vPick, vacDty: vDty, shAt: ovx ? ovx.at || 0 : 0,
+    vacTot: hasVacBreak ? (vIns || 0) + (vCln || 0) : vacOv !== undefined ? vacOv : (vac.length ? vac.reduce((a: number, x: number) => a + x, 0) : undefined),
+    vacNotReady: hasVacBreak ? (vDty || 0) + (vPick || 0) : undefined,
+    vacAll: hasVacBreak ? (vIns || 0) + (vCln || 0) + (vDty || 0) + (vPick || 0) : vacOv !== undefined ? vacOv : (vac.length ? vac.reduce((a: number, x: number) => a + x, 0) : undefined),
     minAvail: num(p.minAvailableRooms), totalRev: num(p.totalRevenue), adr: num(p.adr),
     depOut: num(dp.checkedOut && dp.checkedOut.rooms), depExp: num(dp.expected && dp.expected.rooms),
     arrArrived: num(ar.arrived), arrExp: num(ar.expected), arrTot: num(ar.total),
@@ -717,6 +747,7 @@ function DataContract({ go }: { go: (k: string) => void }) {
     <R t="Arrivals" c="Expected = all arrivals due on the business date. Checked in = arrived status in OPERA. Remaining = expected minus checked in, no-show and cancelled. No-show or cancelled only when OPERA shows that status, never inferred. Walk-ins are counted when they appear in a read." />
     <R t="Departures" c="Due out = departures due on the business date, recalculated from the latest state. Checked out = departed in OPERA. Extended and early departures follow the latest state, nothing is inferred. Remaining = due out minus checked out." />
     <R t="In house" c="Reservations, rooms and guests are separate counts, taken from the CURRENT state. A room move is one reservation with many events and never counts twice. The room number is never the key, the confirmation is." />
+    <R t="Available rooms" c="Available = inspected + clean ONLY. Dirty and pickup rooms are not ready: they are shown separately as Not ready and are never included in the Available total. When a list has been read, every headline count is derived from that list's rows — the same rows the list view shows — never from a dashboard aggregate read at a different time. If a count exists but no list was read, the Hub warns instead of showing an empty list." />
     <R t="Business date" c="Dubai date. A date change resets the day lists. It never closes a shift and never double counts." />
     <R t="Data status on each card" c="Live = read within 45 minutes, same business date. Stale = older, or from a previous date. Partial = only some rows were read, shown with the rows read. Failed = the last feed attempt failed, the last good read is shown. Each card shows source, read time and business date." />
     <R t="Shift" c="Active, Idle (uncertain) or Closed. Closing shows the last known snapshot, not a confirmed end of shift. Who ran the shift is shown as Unattributed unless it is known." />
@@ -753,8 +784,8 @@ function CardDetail({ k, go }: { k: string; go: (k: string) => void }) {
   let title = '', total: any = null, tag = '', rs: any[] = [], st: CardSt | undefined, at = 0, src = '', hk = '', lines: [string, any][] = [], noteRooms = '';
   if (k === 'arrivals') { title = 'Arrivals'; const b = rowBreakdown('arrivals'); total = c.arr; tag = 'still to come'; st = cardStatus('arrivals'); at = c.arrAt; src = c.arrFrom; hk = 'arrivals'; rs = rooms(L('arrivals').filter((x: any) => !x.cancelled && !x.noShow)); if (b) lines = [['Expected today', b.total], ['Checked in', b.done], ['Remaining', b.rem], ['Cancelled', b.cancelled], ['No-show', b.noShow], ['Walk-in', b.walk]]; else if (c.arrTotal != null) lines = [['Expected today', c.arrTotal], ['Arrived', c.arrArrived]]; noteRooms = 'Remaining arrivals with a room'; }
   else if (k === 'departures') { title = 'Departures'; const b = rowBreakdown('departures'); total = c.dep; tag = 'pending'; st = cardStatus('departures'); at = c.depAt; src = c.depFrom; hk = 'departures'; rs = rooms(L('departures').filter((x: any) => !isDeparted(x) && !x.extended)); if (b) lines = [['Due out', b.total], ['Checked out', b.done], ['Remaining', b.rem], ['Extended', b.ext], ['Early', b.early]]; else if (c.depTot != null) lines = [['Due out', c.depTot], ['Checked out', c.depOut]]; noteRooms = 'Rooms still to depart'; }
-  else if (k === 'inhouse') { title = 'In house'; total = c.inh; tag = 'reservations'; st = cardStatus('inhouse'); at = c.inhAt; src = c.inhFrom; hk = 'inhouse'; rs = rooms(L('inhouse')); lines = [['Persons', o.persons]]; noteRooms = 'Occupied rooms from the in-house list'; }
-  else if (k === 'vacant') { title = 'Available rooms'; total = o.vacTot; tag = 'available'; at = o.dashAt || o.shAt || 0; src = o.shAt && o.shAt >= (o.dashAt || 0) ? 'OPERA read' : 'OPERA dashboard'; hk = 'rooms'; lines = [['Inspected', o.vacIns], ['Clean', o.vacCln], ['Dirty', o.vacDty], ['Pickup', o.vacPick]]; }
+  else if (k === 'inhouse') { title = 'In house'; total = c.inh; tag = 'reservations'; st = cardStatus('inhouse'); at = c.inhAt; src = c.inhFrom; hk = 'inhouse'; rs = rooms(L('inhouse')); lines = [['Reservations', c.inh], ['Rooms occupied', c.inhRooms], ['Persons', o.persons]]; noteRooms = 'Occupied rooms from the in-house list'; }
+  else if (k === 'vacant') { title = 'Available rooms'; total = o.vacTot; tag = 'available (inspected + clean only)'; at = o.dashAt || o.shAt || 0; src = o.shAt && o.shAt >= (o.dashAt || 0) ? 'OPERA read' : 'OPERA dashboard'; hk = 'rooms'; lines = [['Inspected', o.vacIns], ['Clean', o.vacCln], ['Not ready (dirty + pickup)', o.vacNotReady], ['Dirty', o.vacDty], ['Pickup', o.vacPick], ['Vacant incl. not ready', o.vacAll]]; }
   else { title = 'Room revenue'; total = o.rev; tag = 'AED'; at = o.dashAt || o.shAt || 0; src = o.shAt && o.shAt >= (o.dashAt || 0) ? 'OPERA read' : 'OPERA dashboard'; lines = [['Persons in house', o.persons]]; }
   const ch = hk ? hist(hk) : null; const hm = (t: number) => (t ? dubaiHM(t) : '-');
   const num = (v: any) => (typeof v === 'number' && isFinite(v) ? nf(v) : 'Not read yet');
@@ -767,9 +798,9 @@ function CardDetail({ k, go }: { k: string; go: (k: string) => void }) {
       <p className="d-sub">Business date {dubaiDay(at || Date.now())}</p>
       <p className="d-sub">{ch ? <>Change since the last read: <b>{ch.d > 0 ? '+' + ch.d : String(ch.d)}</b> ({hm(ch.from)} to {hm(ch.to)})</> : 'No earlier read to compare yet.'}</p>
       <div className="d-bk">{lines.filter((x) => x[1] !== undefined && x[1] !== null && !(x[1] === 0 && /Cancelled|No-show|Walk-in|Extended|Early/.test(x[0]))).map((x) => <span key={x[0]}><b>{x[1]}</b> {x[0]}</span>)}</div>
-      <div className="st-btns"><button className="d-ko" onClick={() => { sfAsk('start'); }}>Refresh from OPERA</button><button className="d-ko" onClick={() => go('contract')}>How this is counted</button></div>
+      <div className="st-btns"><button className="d-ko" onClick={() => { sfAsk('start'); }}>Refresh from OPERA</button><button className="d-ko" onClick={() => go('contract')}>How this is counted</button>{['arrivals', 'departures', 'inhouse'].includes(hk) ? <button className="d-ko" onClick={() => go(hk)}>Open the full {title.toLowerCase()} list</button> : null}</div>
     </div>
-    {hk && hk !== 'rooms' ? <div className="d-card"><h3>{noteRooms || 'Rooms'} · {rs.length}</h3>{rs.length ? <div className="d-chips2">{rs.map((r) => <button key={r} className="d-rchip" onClick={() => go('room360:' + r)}>{r}</button>)}</div> : <p className="st-m">No rooms to list from the current read.</p>}<p className="st-m">Room numbers only. 9xxx PM rooms are excluded.</p></div> : null}
+    {hk && hk !== 'rooms' ? <div className="d-card"><h3>{noteRooms || 'Rooms'} · {rs.length}</h3>{rs.length ? <div className="d-chips2">{rs.map((r) => <button key={r} className="d-rchip" onClick={() => go('room360:' + r)}>{r}</button>)}</div> : typeof total === 'number' && total > 0 ? <p className="op-warn">Warning: the headline count is {total} but the current read produced no room list behind it. The count and the list do not match yet — open the list in OPERA and send it before relying on this number.</p> : <p className="st-m">No rooms to list from the current read.</p>}<p className="st-m">Room numbers only. 9xxx PM rooms are excluded.</p></div> : null}
   </section>;
 }
 
@@ -1085,9 +1116,12 @@ export function ShiftStateChip() {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const s = shiftStateLoad(); const hm = (t: number) => (t ? dubaiHM(t) : '');
-  const sameDay = s && dubaiDay(s.startedAt || s.at) >= dubaiDay(Date.now() - 86400000);
+  // Phase 5: while a local shift is running, its single stored start (cc.cur.start) is the
+  // start every surface shows — the chip and the Shift pane timer read the same value.
+  const cc = ccLoad(); const startAt = cc.cur && !cc.cur.end ? cc.cur.start : (s ? s.startedAt : 0);
+  const sameDay = s && dubaiDay(startAt || s.at) >= dubaiDay(Date.now() - 86400000);
   const lab = !s || !sameDay ? 'No shift detected' : s.state === 'active' ? 'Shift active' : s.state === 'paused' ? 'Shift idle, uncertain' : 'Shift closed';
-  const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 last known snapshot ' + hm(s.endedAt || s.at) : 'Started ' + hm(s.startedAt) + ' \u00b7 last event ' + hm(s.at);
+  const sub = !s || !sameDay ? 'Waiting for the extension' : s.state === 'closed' ? 'Started ' + hm(s.startedAt) + ' \u00b7 last known snapshot ' + hm(s.endedAt || s.at) : 'Started ' + hm(startAt) + ' \u00b7 last event ' + hm(s.at);
   return <div className={'d-shst ' + (s && sameDay ? s.state : 'none')} role="status"><i /><b>{lab}</b><span>{sub} {'\u00b7'} Dubai time{s && sameDay ? ' \u00b7 Unattributed' : ''}</span><button type="button" className="d-shlink" onClick={() => openView('contract')}>Data contract</button>{isDemo() ? null : <button type="button" className="d-shlink" style={{ marginLeft: 12 }} onClick={enterDemo}>Try demo</button>}</div>;
 }
 
@@ -1380,11 +1414,19 @@ const extLine = (lt: string) => { const e = listExt[lt]; if (!e) return ''; cons
 const fillCounts = (lt: string) => { const L = lists[lt]; if (!L) return ''; const rs: any[] = L.baseRows || L.rows || []; const c = (f: (r: any) => any) => rs.filter((r) => f(r)).length; return 'Filled from list columns (counts of ' + rs.length + ' rows): email ' + c((r) => r.email) + ', purposeOfStay ' + c((r) => r.purposeOfStay) + ', payment ' + c((r) => r.payment) + ', nat ' + c((r) => r.nat) + ', country ' + c((r) => r.country) + ', vip ' + c((r) => r.vip) + ', market ' + c((r) => r.market) + ', notes ' + c((r) => r.specialRequests || r.specials) + ', membership ' + c((r) => r.membership); };
 const diagText = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const L = lists[lt]; return ['Front Desk Hub extension diagnostics (no guest data)', 'List: ' + lt, 'Extension: ' + (e.v || '?'), 'Rows: ' + (L ? L.rows.length : e.total) + (L && L.total ? ' of ' + L.total : ''), extLine(lt), extMore(lt), e.ht ? 'Header texts: ' + e.ht.join(' | ') : '', e.bd ? 'Badge diagnostics: ' + e.bd : '', e.cs ? 'Cell shapes: ' + e.cs : '', e.nm ? 'Name-miss diagnostics: ' + e.nm : '', e.sd ? 'Scroll diagnostics: ' + e.sd : '', e.lf ? 'List footer: ' + e.lf : '', e.cl ? 'Extension click log: ' + (e.cl.on ? 'on' : 'off') + ', sent ' + e.cl.count + ', seen ' + e.cl.seen + ', labelled ' + e.cl.labelled + ', unlabelled ' + e.cl.unlabelled : '', fillCounts(lt), clickStore.on !== undefined ? 'Click log: ' + (clickStore.on ? 'on' : 'off') + ', ' + (clickStore.count || 0) + ' logged (labels stay on this device, not in this report)' : '', lt === 'arrivals' && L && L.sig ? 'Check-in split: ' + ciFoot(L) : ''].filter(Boolean).join('\n'); };
 const extMore = (lt: string) => { const e = listExt[lt]; if (!e) return ''; const p: string[] = []; if (e.fill) { const tot = e.fill.rows !== undefined ? e.fill.rows : e.total; ['balance', 'rate', 'eta', 'etd', 'arrival', 'departure'].forEach((k) => { if (e.fill[k] !== undefined) p.push(FLBL[k] + ' ' + e.fill[k] + '/' + tot); }); } if (e.pj) p.push('room join: ' + Object.entries(e.pj).map(([k, v]) => k + ' ' + v).join(', ')); if (e.hs) p.push('side scroll: ' + e.hs); return p.join(' · '); };
-function ListRow({ x, tog }: { x: any; tog?: { label: string; on: () => void } }) {
+function ListRow({ x, tog, openRoom }: { x: any; tog?: { label: string; on: () => void }; openRoom?: (x: any) => void }) {
   const due = dueRow(x);
-  return <div className="d-row"><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
+  // Phase 3: every row opens a detail panel (room, status, expected times, purpose, VIP).
+  const [open, setOpen] = useState(false);
+  const f = flagsOf(x);
+  const status = x.ciBy ? 'Checked in' : isDeparted(x) ? 'Checked out' : x.extended ? 'Extended stay' : x.cancelled ? 'Cancelled' : x.noShow ? 'No-show' : x.status || x.statusHint || '-';
+  const kv = (a: string, b: any) => (b === undefined || b === null || b === '' ? null : <div className="d-kv" key={a}><span>{a}</span><b>{String(b)}</b></div>);
+  const guests = (Number(x.adults) || 0) + (Number(x.children) || 0) ? (Number(x.adults) || 0) + ' adults' + ((Number(x.children) || 0) ? ', ' + x.children + ' children' : '') : '';
+  return <><div className="d-row" role="button" tabIndex={0} aria-expanded={open} title="Tap for details" onClick={() => setOpen(!open)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(!open); }}><div className={'d-rn' + (due ? ' due' : '')}>{x.room || '-'}</div>
     <div className="d-nm"><b>{x.name || '-'}</b><small>{x.company || 'No company'}{x.etd ? ' · ETD ' + x.etd : ''}{x.eta ? ' · ETA ' + x.eta : ''}{x.roomType ? ' · Type ' + x.roomType : ''}{x.queue ? ' · Queue ' + x.queue : ''}{x.resType ? ' · ' + x.resType : ''}{x.roomStatus ? ' · Room ' + x.roomStatus : ''}{x.locked ? ' · Room locked' : ''}{x.rateIcon ? ' · Rate changed' : ''}</small>{x.contact ? <small>{[x.contact.nationality, x.contact.phone, x.contact.email].filter(Boolean).join(' · ')}</small> : null}{x.fromArrivals ? <small className="d-src">Checked in from Arrivals</small> : null}{x.fs && x.fs.length ? <small className="d-src">{x.fs[0] === 'all' ? 'From file only' : 'Filled in: ' + x.fs.slice(0, 2).join(', ') + (x.fs.length > 2 ? ' +' + (x.fs.length - 2) : '')}</small> : null}{chips(x)}</div>
-    <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div>{tog ? <button type="button" className="op-x d-tog" onClick={tog.on}>{tog.label}</button> : null}{x.ciBy ? <span className="d-badge">Arrived</span> : null}{isDeparted(x) ? <span className="d-badge">Departed</span> : null}{x.ciBy && x.ciBy !== 'manual' ? <small className="d-src">Checked in: {x.ciBy === 'ext' ? 'extension status' : x.ciBy === 'inhouse' ? 'on In house list' : 'opened reservation'}</small> : x.ciBy === 'manual' ? <small className="d-src">Checked in: marked by you</small> : null}{x.ciUnknown ? <small className="d-src">No check-in signal</small> : null}</div>;
+    <div className="d-am"><b>{x.balance || '0.00'}</b>{isOver(x) ? <span className="d-badge">Over limit{x.creditLimit ? ' ' + x.creditLimit : ''}</span> : <small>{x.rate || ''}</small>}</div>{tog ? <button type="button" className="op-x d-tog" onClick={(e) => { e.stopPropagation(); tog.on(); }}>{tog.label}</button> : null}{x.ciBy ? <span className="d-badge">Arrived</span> : null}{isDeparted(x) ? <span className="d-badge">Departed</span> : null}{x.ciBy && x.ciBy !== 'manual' ? <small className="d-src">Checked in: {x.ciBy === 'ext' ? 'extension status' : x.ciBy === 'inhouse' ? 'on In house list' : 'opened reservation'}</small> : x.ciBy === 'manual' ? <small className="d-src">Checked in: marked by you</small> : null}{x.ciUnknown ? <small className="d-src">No check-in signal</small> : null}</div>
+  {open ? <div className="d-rowdet">{kv('Room', x.room || 'Not assigned yet')}{kv('Status', status)}{kv('ETA', x.eta || x.arrTime)}{kv('ETD', x.etd)}{kv('Arrival', x.arrival)}{kv('Departure', x.departure)}{kv('Nights', x.nights)}{kv('Guests', guests)}{kv('Purpose of stay', x.purposeOfStay)}{kv('VIP', f.vip ? (x.vip || 'VIP') : '')}{kv('Room status', x.roomStatus)}{kv('Room type', x.roomType)}{kv('Rate', x.rate)}{kv('Rate code', x.rateCode)}{kv('Balance', x.balance)}{kv('Source', x.source || x.agent)}{kv('Company', x.company)}{kv('Special requests', x.specials || x.specialRequests)}
+    {x.room && openRoom ? <div className="st-btns"><button type="button" className="d-ko" onClick={() => openRoom(x)}>Open Room 360 for {x.room}</button></div> : null}</div> : null}</>;
 }
 function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close: () => void; flt: string; setFlt: (f: string) => void; go: (k: string) => void }) {
   const fullArr = lt === 'arrivals' && Array.isArray(l.baseRows) && l.baseRows.length > l.rows.length;
@@ -1418,9 +1460,9 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
     {l.total && l.total > r.length ? <p className="op-warn">{r.length} of {l.total} rows loaded. Scroll OPERA to load the rest and send again.</p> : null}
     <div className="d-filters">{[['all', 'All', r.length], ['due', 'Balance due', nDue], ['hour', 'Next hour', nHour], ...(fullArr || depSig ? [['left', 'Remaining', r.length - nArrived], [depSig ? 'arrived' : 'arrived', depSig ? 'Departed' : 'Arrived', nArrived]] : []), ...(nFlag ? [['flag', 'Requests', nFlag]] : [])].map(([k, n, c]: any) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n}{k !== 'all' ? ' ' + c : ''}</button>)}<button className={tbl ? 'on' : ''} onClick={() => setTbl(!tbl)}>Table</button></div>
     {tbl ? <div><TableView t={tb} i={0} title="Reservations" />{cols && cols.some((c: any) => c.more) ? <button className="op-more" onClick={() => setMore(!more)}>{more ? 'Fewer columns' : 'More columns'}</button> : null}</div> : <div>
-      {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
-      {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
-      {!shownRows.length ? <p className="st-m">Nothing matches this filter.</p> : null}      {lt === 'arrivals' && l.ciRows ? <details className="hub-more"><summary>Checked in already {l.ciRows.length}</summary>{l.ciRows.length ? l.ciRows.map((x: any, i: number) => <ListRow key={'c' + i} x={x} tog={{ label: 'Mark not checked in', on: () => setManual(x, false) }} />) : <p className="st-m">None yet.</p>}</details> : null}</div>}
+      {due.length ? <div><div className="d-grp"><span>Balance due</span><span>{due.length}</span></div>{due.map((x, i) => <ListRow key={'d' + i} x={x} openRoom={(y) => go('room360:' + String(y.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4))} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
+      {rest.length ? <div><div className="d-grp"><span>{due.length ? 'Everyone else' : 'All'}</span><span>{rest.length}</span></div>{rest.map((x, i) => <ListRow key={'r' + i} x={x} openRoom={(y) => go('room360:' + String(y.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4))} tog={lt === 'arrivals' ? { label: 'Mark checked in', on: () => setManual(x, true) } : undefined} />)}</div> : null}
+      {!shownRows.length ? <p className="st-m">Nothing matches this filter.</p> : null}      {lt === 'arrivals' && l.ciRows ? <details className="hub-more"><summary>Checked in already {l.ciRows.length}</summary>{l.ciRows.length ? l.ciRows.map((x: any, i: number) => <ListRow key={'c' + i} x={x} openRoom={(y) => go('room360:' + String(y.room || '').replace(/\D/g, '').padStart(4, '0').slice(-4))} tog={{ label: 'Mark not checked in', on: () => setManual(x, false) }} />) : <p className="st-m">None yet.</p>}</details> : null}</div>}
     <p className="st-m">Names are stored on this device only (not in the cloud, not in backups). They are deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); close(); }}>Clear saved names</button></p>
     <button className="op-x" onClick={close}>Close this list</button></section>;
 }
@@ -1635,7 +1677,10 @@ function ReadyBoard({ go, openRoom }: { go: (k: string) => void; openRoom: (r: s
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); }; }, []);
   const L = lists.arrivals;
-  if (!L) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">Room readiness</h1><p className="st-m">No arrivals list yet. Open the Arrivals list in OPERA and send it.</p></section>;
+  if (!L) { const o: any = overviewStats(); const hasVac = o && (o.vacIns != null || o.vacCln != null || o.vacDty != null || o.vacPick != null);
+    // Phase 4: no arrivals list, but the OPERA dashboard read still has real room-status
+    // data — show it (labelled) instead of only changing the heading to a banner.
+    return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">Room readiness</h1>{hasVac ? <><p className="op-warn">The Arrivals list has not been read yet, so readiness per arrival is not available. The room status below is from the OPERA dashboard read — send the Arrivals list for the per-arrival board.</p><div className="d-card"><h3>Vacant rooms by status</h3>{[['Inspected', o.vacIns], ['Clean', o.vacCln], ['Dirty', o.vacDty], ['Pickup', o.vacPick], ['Available (inspected + clean)', o.vacTot], ['Not ready (dirty + pickup)', o.vacNotReady]].filter((x: any) => x[1] != null).map((x: any) => <div className="d-kv" key={x[0]}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div></> : <p className="st-m">No arrivals list yet. Open the Arrivals list in OPERA and send it.</p>}</section>; }
   const arr = (L.rows as any[]).filter((x) => !isPM(x.room));
   const mins = (x: any) => { const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String(x.arrTime || x.eta || '')); return m ? (+m[1]) * 60 + (+m[2]) : 9999; };
   const stU = (x: any) => String(x.roomStatus || '').toUpperCase();
@@ -1694,7 +1739,11 @@ export function OperaPanel() {
   }, []);
   const go = (k: string, f = 'all') => { if (k === 'cases') { nav(2, 3); return; } if (k === 'tasks') { nav(1, undefined, 'g-task'); return; } setSel(k); setFlt(f); window.scrollTo({ top: 0 }); };
   const closeList = (lt: string) => () => { delete lists[lt]; reconcile(); persistNames(); setSel('now'); bump((n) => n + 1); };
-  if (['arrivals', 'departures', 'inhouse'].includes(sel)) return lists[sel] ? <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} /> : <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p></section>;
+  if (['arrivals', 'departures', 'inhouse'].includes(sel)) { if (lists[sel]) return <ListView lt={sel} l={lists[sel]} close={closeList(sel)} flt={flt} setFlt={setFlt} go={go} />;
+    // No list read yet. The "No list yet" banner is only honest when there is also no count:
+    // if a headline count exists (dashboard / OPERA read), say so loudly instead of implying zero.
+    const cc = canonCounts(); const head = sel === 'arrivals' ? Math.max(cc.arr || 0, cc.arrTotal || 0) : sel === 'departures' ? Math.max(cc.dep || 0, cc.depTot || 0) : (cc.inh || 0);
+    return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">{LTITLE[sel]}</h1>{head > 0 ? <><p className="op-warn">Counts mismatch: OPERA reports {head} for today, but no {LTITLE[sel].toLowerCase()} list has been read yet, so there is no list to show. Open the {LTITLE[sel]} list in OPERA and send it — until then, treat the count as unverified.</p><div className="st-btns"><button className="d-ko" onClick={() => go('d:' + sel)}>See the count and its source</button></div></> : <p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p>}</section>; }
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'todo') return <TodoView go={go} />;
   if (sel === 'ask') return <AskView go={go} />;
@@ -1707,6 +1756,9 @@ export function OperaPanel() {
   if (sel.startsWith('room360:')) { return <Room360View go={go} room0={sel.slice(8)} />; }
   if (sel === 'sheet') return <GuestSheet go={go} />;
   if (sel === 'dash') return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><DashCard /></section>;
+  if (sel === 'reports') { // Phase 4: Daily Reports is a real view (saved per-day snapshots), not a dead sidebar item.
+    if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
+    return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">Daily Reports</h1><p className="d-sub">One saved report per day, kept on this device for 3 days. Pick a day to open its report.</p><DayStrip view={viewDay} setView={setViewDay} /><div className="d-card"><h3>Today</h3><p className="st-m">Today's report is still being built — it is live on the Now screen as the day is read. Yesterday and the day before open as saved reports above.</p></div></section>; }
   if (viewDay !== dubaiDay(Date.now())) return <DayView day={viewDay} back={() => setViewDay(dubaiDay(Date.now()))} />;
   if (sel === 'pages') { const pg = pages[Math.min(pi, pages.length - 1)]; return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>{pg ? <div>{pages.length > 1 ? <div className="d-filters">{pages.map((x, i) => <button key={x.key} className={i === pi ? 'on' : ''} onClick={() => setPi(i)}>{(x.title || 'Page').slice(0, 22)}</button>)}</div> : null}{pg.kind === 'reservation' ? <ResView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : pg.kind === 'rateinfo' ? <RateView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }}  /> : <PageView p={pg} close={() => { pages.splice(pi, 1); setPi(0); bump((n) => n + 1); if (!pages.length) setSel('now'); }} />}</div> : <p className="st-m">No captured pages yet. Open any OPERA report or page and send it.</p>}</section>; }
   // ---- Now screen: what needs you first
