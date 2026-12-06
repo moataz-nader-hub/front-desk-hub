@@ -1660,8 +1660,15 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
   const rk = rn0(norm);
   const find = (lt: string) => { const L = lists[lt]; return L && ok ? ((L.rows || []) as any[]).find((r) => rn0(r.room) === rk) : null; };
   const a = find('arrivals'), d = find('departures'), h = find('inhouse');
-  const row = a || d || h;
-  const where = a ? 'Arriving' + (a.arrTime || a.eta ? ' · ETA ' + (a.arrTime || a.eta) : '') : d ? 'Departing' + (d.etd ? ' · ETD ' + d.etd : '') : h ? 'In house' : '';
+  // Merge every list row for this room (departures freshest, then arrivals, then in-house):
+  // one tidy picture instead of whichever single list happened to be read last.
+  const merged: any = {};
+  [h, a, d].forEach((r) => { if (!r) return; Object.keys(r).forEach((k) => { const v = r[k]; if (v !== undefined && v !== null && v !== '') merged[k] = v; }); });
+  const row = (a || d || h) ? merged : null;
+  const where = a ? 'Arriving' + (merged.arrTime || merged.eta ? ' · ETA ' + (merged.arrTime || merged.eta) : '') : d ? 'Departing' + (merged.etd ? ' · ETD ' + merged.etd : '') : h ? 'In house' : '';
+  // The captured OPERA reservation for this room, if he opened it (saved on this device).
+  const pg = ok ? (pages.find((p: any) => p.kind === 'reservation' && p.res && rn0(p.res.room) === rk) || (merged.conf ? pages.find((p: any) => p.kind === 'reservation' && p.res && String(p.res.confirmation) === String(merged.conf)) : null)) : null;
+  const res = pg ? pg.res : null;
   const f = row ? flagsOf(row) : null;
   const chatR = ok && chatData.cur && Array.isArray(chatData.cur.requests) ? chatData.cur.requests.filter((q: any) => rn0(q.room) === rk) : [];
   const chatOut = ok && chatData.cur && Array.isArray(chatData.cur.checkoutRooms) ? chatData.cur.checkoutRooms.some((q: any) => rn0(q) === rk) : false;
@@ -1670,37 +1677,59 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
   const emt = ok ? (emtLoad().map || {})[norm] : undefined;
   const rv = ok ? rvLoad() : null;
   const rvHas = (arr: any) => Array.isArray(arr) && arr.some((r: any) => rn0(r) === rk);
-  const R = ({ t, c, children }: any) => <div className="d-card"><h3>{t}</h3>{children}</div>;
+  const R = ({ t, children }: any) => <div className="d-card"><h3>{t}</h3>{children}</div>;
   const row2 = (t: string, v: any) => (v === undefined || v === null || v === '' || v === false ? null : <div className="d-ko" key={t}><span>{t}</span><b className="g">{String(v)}</b></div>);
+  const guests = (ad: any, ch: any) => { const A = Number(ad) || 0, C = Number(ch) || 0; return A || C ? [A ? A + (A === 1 ? ' adult' : ' adults') : '', C ? C + (C === 1 ? ' child' : ' children') : ''].filter(Boolean).join(' · ') : ''; };
+  const stayRows = [
+    row2('Room', norm), row2('Status', where), row2('Room status', (res && res.roomStatus) || merged.roomStatus || undefined),
+    row2('Arrival', (res && (res.arrivalDate || res.arrival)) || merged.arrival || undefined), row2('Departure', (res && (res.departureDate || res.departure)) || merged.departure || undefined),
+    row2('Nights', (res && res.nights) || merged.nights || undefined), row2('Guests', guests(res ? res.adults : merged.adults, res ? res.children : merged.children)),
+    row2('Room type', (res && (res.roomTypeToCharge || res.roomType)) || merged.roomType || undefined),
+    row2('VIP', merged.vip && !/^(0|no|none|-)$/i.test(String(merged.vip)) ? String(merged.vip) : (res && res.vip) || undefined),
+    f && (f.early || f.late || f.noShow || f.burn || f.req) ? row2('Flags', [f.early && 'early check-in', f.late && 'late check-out', f.noShow && 'no-show', f.burn && 'burn points', f.req && 'special request'].filter(Boolean).join(', ')) : null,
+  ].filter(Boolean);
+  const moneyRows = [
+    row2('Rate', res && res.rate ? res.rate + (res.rateCode ? ' · ' + res.rateCode : '') : merged.rate || undefined),
+    row2('Total cost of stay', res ? res.totalCost : undefined),
+    row2('Balance', res && res.balance ? res.balance : merged.balance !== undefined && merged.balance !== '' ? merged.balance + (merged.creditLimit ? ' / limit ' + merged.creditLimit : '') : undefined),
+    row2('Credit limit', res ? res.creditLimit : undefined), row2('Deposit payments', res ? res.depositPayments : undefined),
+    row && dueRow(row) ? row2('Balance due', 'Yes') : null, row && isOver(row) ? row2('Over credit limit', 'Yes') : null,
+  ].filter(Boolean);
+  const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && typeof pg.rinfo.sumAmount === 'number' && Math.abs(res.totalCostNum - pg.rinfo.sumAmount) > 0.01 ? Math.abs(res.totalCostNum - pg.rinfo.sumAmount) : 0;
+  const resRows = res ? [
+    row2('Guest', res.guestName), row2('Confirmation', res.confirmation),
+    row2('Source', [res.source, res.sourceCode].filter(Boolean).join(' · ') || merged.source || undefined), row2('Company', res.company), row2('Travel agent', res.travelAgent || merged.agent || undefined),
+    row2('Membership', [res.membership, res.membershipType, res.membershipNumber].filter(Boolean).join(' · ')), row2('Payment', res.payment), row2('Purpose of stay', res.purposeOfStay),
+    row2('Special requests', res.specialRequests),
+  ].filter(Boolean) : [];
+  const todayRows = [
+    emt ? row2('Enrollment', emt === 'enrolled' ? 'Enrolled' : emt === 'real' ? 'Real member' : emt === 'relay' ? 'Relay member' : 'Not enrolled') : null,
+    rvHas(rv && rv.reg) ? row2('Registration form', 'Not filled') : null,
+    rvHas(rv && rv.pass) ? row2('Passport / nationality', 'Not updated') : null,
+    rvHas(rv && rv.bcc) ? row2('VCC', 'Not charged') : null,
+    rvHas(rv && rv.agoda) ? row2('Agoda fee', 'Missing') : null,
+  ].filter(Boolean);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">Room 360</h1>
-    <p className="d-sub">Everything the Hub knows about one room. Room numbers and counts only, no guest names. On this device only.</p>
+    <p className="d-sub">Everything the Hub knows about one room, in one tidy place. On this device only.</p>
     <div className="st-btns"><input className="op-in" style={{ maxWidth: 140 }} inputMode="numeric" placeholder="Room number" value={room} onChange={(e) => setRoom(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} /></div>
     {ok && isPM(norm) ? <p className="op-warn">9xxx rooms are not real rooms.</p> : null}
     {ok && !isPM(norm) ? <p className="st-m">Room {norm}</p> : null}
-    {ok && !isPM(norm) && !row && !chatR.length && !ups.length && !sug.length && !emt ? <p className="op-warn">Nothing read for room {norm} yet. Send the OPERA lists or the work chat, or ask the assistant.</p> : null}
-    {ok && row ? <R t="Stay" c="">
-      {row2('Room', norm)}{row2('Status', where)}{row2('Room status', row.roomStatus || undefined)}{row2('VIP', row.vip && !/^(0|no|none|-)$/i.test(String(row.vip)) ? String(row.vip) : undefined)}{row2('Membership', row.membership || undefined)}{row2('Nights', row.nights || undefined)}{row2('Rate', row.rate || undefined)}{row2('Source', row.source || row.agent || row.company || undefined)}{row2('Balance', row.balance !== undefined && row.balance !== '' ? row.balance + (row.creditLimit ? ' / limit ' + row.creditLimit : '') : undefined)}{row2('Balance due', dueRow(row) ? 'Yes' : undefined)}{row2('Over credit limit', isOver(row) ? 'Yes' : undefined)}
-      {f && (f.early || f.late || f.noShow || f.burn || f.req) ? row2('Flags', [f.early && 'early check-in', f.late && 'late check-out', f.noShow && 'no-show', f.burn && 'burn points', f.req && 'special request'].filter(Boolean).join(', ')) : null}
-    </R> : null}
-    {ok && (chatR.length || chatOut) ? <R t="Work chat" c="">
+    {ok && !isPM(norm) && !row && !pg && !chatR.length && !ups.length && !sug.length && !emt ? <p className="op-warn">Nothing read for room {norm} yet. Send the OPERA lists or the work chat, or ask the assistant.</p> : null}
+    {ok && stayRows.length ? <R t="Stay">{stayRows}</R> : null}
+    {ok && moneyRows.length ? <R t="Money">{moneyRows}{mismatch ? <p className="op-warn">OPERA's overview total differs from its Rate Info total by AED {mismatch.toFixed(2)} — check this reservation in OPERA.</p> : null}</R> : null}
+    {ok && res ? <R t="Reservation">{resRows}<div className="st-btns"><button type="button" className="d-ko" onClick={() => window.dispatchEvent(new CustomEvent('hub-open-res', { detail: pg.key }))}>Open full reservation details</button></div></R> : null}
+    {ok && (chatR.length || chatOut) ? <R t="Work chat">
       {chatR.map((q: any, i: number) => <div className="d-ko" key={i}><span>{String(q.type || 'request').replace(/_/g, ' ')}</span><b className="g">{[q.date, q.time].filter(Boolean).join(' ')}</b></div>)}
       {chatOut ? row2('Check-out mentioned in chat', 'Yes') : null}
     </R> : null}
-    {ok && (ups.length || sug.length) ? <R t="Upsell" c="">
+    {ok && (ups.length || sug.length) ? <R t="Upsell">
       {ups.map((x) => <div className="d-ko" key={x.id}><span>{x.day} · {x.item}</span><b className="g">{x.amt === null ? 'amount not verified' : 'AED ' + x.amt}</b></div>)}
       {sug.map((x) => <div className="d-ko" key={x.id}><span>{x.date} · {(SG_KIND[x.kind] || x.kind) + (x.item ? ': ' + x.item : '')}</span><b className="g">{x.mine ? 'you' : x.user || ''}</b></div>)}
     </R> : null}
-    {ok && (emt || rv) ? <R t="Today" c="">
-      {emt ? row2('Enrollment', emt === 'enrolled' ? 'Enrolled' : emt === 'real' ? 'Real member' : emt === 'relay' ? 'Relay member' : 'Not enrolled') : null}
-      {rvHas(rv && rv.reg) ? row2('Registration form', 'Not filled') : null}
-      {rvHas(rv && rv.pass) ? row2('Passport / nationality', 'Not updated') : null}
-      {rvHas(rv && rv.bcc) ? row2('VCC', 'Not charged') : null}
-      {rvHas(rv && rv.agoda) ? row2('Agoda fee', 'Missing') : null}
-    </R> : null}
+    {ok && todayRows.length ? <R t="Today">{todayRows}</R> : null}
   </section>;
 }
-// ---- Room readiness board: arrivals without a room and rooms not ready, by ETA. ----
 function ReadyBoard({ go, openRoom }: { go: (k: string) => void; openRoom: (r: string) => void }) {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); window.addEventListener(EVT, f); return () => { window.removeEventListener('hub-page', f); window.removeEventListener(EVT, f); }; }, []);
