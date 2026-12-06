@@ -1038,7 +1038,7 @@ function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!
 const SHEET_H = ['Day', 'Date', 'Room', 'Confirmation No.', 'Name', 'Purpose of Stay', 'Night of Stay', 'Nationality', 'Origin of Travel', 'Email', 'Booking Source', 'How you hear about us'];
 const dubaiToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const dayName = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()] || ''; };
-const ddmmyyyy = (iso: string) => { const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; };
+const ddmmyyyy = (iso: string) => { const [y, m, d] = iso.split('-'); const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return d + '-' + (MON[Number(m) - 1] || m) + '-' + String(y).slice(2); };
 const PURPOSES = ['Leisure', 'Business'];
 const ONLINE_RE = /booking\.com|expedia|agoda|trip\.com|tripadvisor|hotels\.com|airbnb|kayak|trivago|hotelbeds|webbeds|despegar|ctrip|makemytrip|\bota\b|online|website|brand\.com|all\.accor|accor\.com|gds|amadeus|sabre|galileo/i;
 const srcOf = (g: any) => { const c = [g.travelAgent, g.company, g.source].map((x: any) => String(x || '').trim()).filter((x: string) => x && !/^[A-Z0-9]{2,4}$/.test(x) || (x && /\s|\./.test(x))); return c[0] || ''; };
