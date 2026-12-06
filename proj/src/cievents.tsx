@@ -50,15 +50,19 @@ export function CheckedInToday() {
   const A = lists.arrivals; const fb: any[] = ((A && A.ciRows) || []).filter((x: any) => !ev.some((e) => (e.conf && String(x.conf || '').replace(/\D/g, '') === e.conf) || (e.room && rn(x.room) === e.room)));
   if (!ev.length && !fb.length) return null;
   const ok = ev.filter((e) => e.confirmed).length;
+  // A click captured on the OPERA search page may carry no room (the page has
+  // no overview to read). Resolve it by confirmation from the lists or the
+  // on-device guest memory before declaring 'No room read'.
+  const roomOfEv = (e: any) => { if (/^\d{3,4}$/.test(String(e.room || ''))) return String(e.room); const cf = String(e.conf || '').replace(/\D/g, ''); if (!cf) return ''; const g: any = guestMem.get(cf); if (g && /^\d{3,4}$/.test(String(g.room || ''))) return String(g.room); for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L: any = lists[lt]; const rows = L ? [...(L.baseRows || []), ...(L.rows || []), ...(L.ciRows || [])] : []; const r = rows.find((x: any) => String(x.conf || '').replace(/\D/g, '') === cf && /^\d{3,4}$/.test(String(x.room || ''))); if (r) return String(r.room); } return ''; };
   return <div className="hub-warn" role="region" aria-label="Checked in today">
     <div className="hub-warn-h"><b>{ev.length ? 'Your check-ins today' : 'In house arrivals today (anyone)'}</b><span>{ev.length || fb.length}</span></div>
     <p className="st-m">{ev.length ? ok + ' confirmed on screen' + (ev.length - ok ? '; ' + (ev.length - ok) + ' clicked but not confirmed — please verify. ' : '. ') : ''}{fb.length ? 'In house arrivals today, checked in by anyone (not only you): ' + fb.length + '. ' : ''}Names and details stay on this device for 3 days.</p>
     {ev.map((e) => <div className={'hub-warn-r ' + (e.confirmed ? 'w-full' : 'w-short')} key={e.key}><div>
-      <b>{e.room ? 'Room ' + e.room : 'No room read'} · {e.confirmed ? 'checked in' : 'clicked, not confirmed — verify'}</b>
+      <b>{roomOfEv(e) ? 'Room ' + rn(roomOfEv(e)) : 'No room read'} · {e.confirmed ? 'checked in' : 'clicked, not confirmed — verify'}</b>
       <small>{[e.conf && 'conf ' + e.conf, hm(e.clickAt || e.at), 'purpose: ' + (e.purpose || purposeFallback(e) || 'not read')].filter(Boolean).join(' · ')}</small>
       {open && e.det.length ? <small>{e.det.map((d) => d[0] + ': ' + d[1]).join(' · ')}</small> : null}</div></div>)}
     {fb.slice(0, open ? 100 : 5).map((x: any, i: number) => <div className="hub-warn-r w-company" key={'f' + i}><div><b>{x.room ? 'Room ' + rn(x.room) : 'No room'} · in house, any staff</b><small>{[x.name, x.conf && 'conf ' + x.conf, 'from In House list, not necessarily yours'].filter(Boolean).join(' · ')}</small></div></div>)}
-    {ev.length ? <div className="st-btns"><button type="button" className="d-ko" onClick={async () => { const rs = [...new Set(ev.map((e: any) => e.room).filter((r: any) => /^\d{3,4}$/.test(String(r)) && !/^9\d{3}$/.test(String(r).padStart(4, '0'))))].map((r: any) => String(r).padStart(4, '0')).sort(); if (!rs.length) return; const m = await askPost('My check-ins today, rooms only (' + rs.length + '): ' + rs.join(' ')); try { alert(m || 'Sent.'); } catch (e) { } }}>Send my check-in rooms to the assistant</button></div> : null}
+    {ev.length ? <div className="st-btns"><button type="button" className="d-ko" onClick={async () => { const rs = [...new Set(ev.map((e: any) => roomOfEv(e)).filter((r: any) => /^\d{3,4}$/.test(String(r)) && !/^9\d{3}$/.test(String(r).padStart(4, '0'))))].map((r: any) => String(r).padStart(4, '0')).sort(); if (!rs.length) { try { alert('No room numbers were read for these clicks yet. Open one of the reservations in OPERA so the feed can read its room, then try again.'); } catch (e) { } return; } const m = await askPost('My check-ins today, rooms only (' + rs.length + '): ' + rs.join(' ')); try { alert(m || 'Sent.'); } catch (e) { } }}>Send my check-in rooms to the assistant</button></div> : null}
     {ev.some((e) => e.det.length) || fb.length > 5 ? <button type="button" className="op-x" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show details'}</button> : null}
   </div>;
 }

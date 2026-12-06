@@ -72,7 +72,7 @@ export const takePendingList = () => (pendingLists.length ? pendingLists.shift()
 const sstr = (v: any, n = 80) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 function acceptList(p: any): boolean {
   if (!p || p.type !== 'opera-reslist' || !Array.isArray(p.rows)) return false;
-  const lt = ['arrivals', 'departures', 'inhouse'].includes(p.listType) ? p.listType : 'unknown';
+  const lt = ['arrivals', 'departures', 'inhouse', 'search'].includes(p.listType) ? p.listType : 'unknown';
   const cols = (Array.isArray(p.columns) ? p.columns : []).slice(0, 40).map((c: any) => {
     const o = typeof c === 'string' ? { key: c } : (c || {}); const raw = lstr(o.key || o.field || o.id || o.name || o.label, 40);
     const key = (HMAP[raw.toLowerCase()] || raw) as string; const label = lstr(o.label || o.title || o.name || raw, 40);
@@ -90,6 +90,11 @@ function acceptList(p: any): boolean {
   // balance landed in Rate and the rate landed in ETD. ETD is a time or empty, never money.
   const moneyish = (s: any) => /AED|\d+\.\d{2}/.test(String(s || ''));
   rows.forEach((r: any) => { if (moneyish(r.etd) && moneyish(r.rate) && !moneyish(r.balance)) { r.balance = r.rate; const bn = parseFloat(String(r.balance).replace(/[^\d.]/g, '')); r.balanceNum = isNaN(bn) ? undefined : bn; r.rate = r.etd; r.etd = ''; } });
+  // Row hygiene (2026-12-07): OPERA grid toolbar echoes ('Show All', 'Display
+  // Color', 'Primary Type'...) were read as guest rows with those strings as
+  // confirmation numbers. A real row always has a 6-12 digit confirmation or
+  // a 3-4 digit room; a row with neither is UI text, not a guest.
+  rows = rows.filter((r: any) => /^\d{6,12}$/.test(digits(r.conf)) || /^\d{3,4}$/.test(String(r.room || '')));
   if (lt !== 'unknown') rows.forEach((r: any) => { const cf = digits(r.conf); if (!cf) return; const nat = r.nat || r.country; if (!(r.email || r.purposeOfStay || nat || r.phone)) return; const g: any = guestMem.get(cf) || { confirmation: cf }; if (!g.email && r.email) g.email = r.email; if (!g.nationality && nat) g.nationality = nat; if (!g.phone && r.phone) g.phone = r.phone; if (!g.purposeOfStay && r.purposeOfStay) g.purposeOfStay = r.purposeOfStay; if (!g.guestName && r.name) g.guestName = r.name; if (!g.room && r.room) g.room = r.room; guestMem.set(cf, g); if (guestMem.size > 600) guestMem.delete(guestMem.keys().next().value as string); });
   const prevL = lists[lt]; const blank = (r: any) => !(r.name || r.room || r.balance || r.rate);
   if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
@@ -1038,7 +1043,7 @@ const PURPOSES = ['Leisure', 'Business'];
 const ONLINE_RE = /booking\.com|expedia|agoda|trip\.com|tripadvisor|hotels\.com|airbnb|kayak|trivago|hotelbeds|webbeds|despegar|ctrip|makemytrip|\bota\b|online|website|brand\.com|all\.accor|accor\.com|gds|amadeus|sabre|galileo/i;
 const srcOf = (g: any) => { const c = [g.travelAgent, g.company, g.source].map((x: any) => String(x || '').trim()).filter((x: string) => x && !/^[A-Z0-9]{2,4}$/.test(x) || (x && /\s|\./.test(x))); return c[0] || ''; };
 function sheetRows() {
-  const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
+  const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
   // Momo's sheet rule (2026-12-07, final form below): the sheet holds HIS
   // check-ins only. Opened reservations (guestMem) build the enrichment
   // profiles here; which sources may CREATE a row is decided further down.
@@ -1054,7 +1059,7 @@ function sheetRows() {
   // the arrivals list and opened reservations only fill a row he created.
   let shiftStart = 0;
   try { const cc = ccLoad(); const ss = shiftStateLoad(); const st = cc.cur && !cc.cur.end ? cc.cur.start : (ss ? ss.startedAt : 0); if (st && Date.now() - st < 24 * 3600000 && st <= Date.now()) shiftStart = st; } catch (err) {}
-  try { Object.values(evStore.rows).forEach((e: any) => { if (e.via !== 'click') return; const t = Date.parse(String(e.clickAt || e.at || '')); if (isNaN(t)) return; if (shiftStart && t < shiftStart) return; const cf = digits(e.conf); addRow(cf || roomKey(e.room), { room: e.room || '', conf: cf, purpose: e.purpose || '' }); }); } catch (err) {}
+  try { Object.values(evStore.rows).forEach((e: any) => { if (e.via !== 'click') return; const t = Date.parse(String(e.clickAt || e.at || '')); if (isNaN(t)) return; if (shiftStart && t < shiftStart) return; const cf = digits(e.conf); const lr: any = cf && !e.room ? find(cf) : null; addRow(cf || roomKey(e.room), { room: e.room || (lr && lr.room) || '', conf: cf, purpose: e.purpose || '' }); }); } catch (err) {}
   try { Object.values(evStore.rows).forEach((e: any) => { if (e.via === 'click' || !e.confirmed) return; const cf = digits(e.conf); addRow(cf || roomKey(e.room), { room: e.room || '', conf: cf, purpose: e.purpose || '' }, false); }); } catch (err) {}
   try { const A: any = lists.arrivals; ((A && A.ciRows) || []).forEach((x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); addRow(cf || roomKey(x.room), { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || '', email: x.email || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }, false); }); } catch (err) {}
   prof.forEach((p: any, cf: string) => { addRow(cf, p, false); });
@@ -1081,16 +1086,16 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
   </section>;
 }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
-const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
+const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', 'credit limit': 'creditLimit', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
 function pageAsList(p: any): any {
   const ts = Array.isArray(p.tables) ? p.tables : [];
   for (const t of ts) {
     const hs = (Array.isArray(t && t.headers) ? t.headers : []).map((h: any) => HMAP[lstr(h, 60).trim().toLowerCase()] || '');
     if (!hs.includes('conf') || !hs.includes('name') || !hs.includes('room')) continue;
     const lead = Number(t.leadingExtraCols) || 0;
-    const rows = (Array.isArray(t.rows) ? t.rows : []).slice(0, 600).map((r: any) => { const o: any = {}; (Array.isArray(r) ? r : []).slice(lead).forEach((c: any, i: number) => { const k = hs[i]; if (k) o[k] = lstr(c, 120); }); return o; }).filter((o: any) => o.conf);
+    const rows = (Array.isArray(t.rows) ? t.rows : []).slice(0, 600).map((r: any) => { const o: any = {}; (Array.isArray(r) ? r : []).slice(lead).forEach((c: any, i: number) => { const k = hs[i]; if (k) o[k] = lstr(c, 120); }); return o; }).filter((o: any) => /^\d{6,12}$/.test(digits(o.conf)) || /^\d{3,4}$/.test(String(o.room || '')));
     const ctx = (lstr(p.title) + ' ' + lstr(p.breadcrumb) + ' ' + lstr(p.url)).toLowerCase();
-    const lt = /departure/.test(ctx) ? 'departures' : /arrival/.test(ctx) ? 'arrivals' : /in[- ]?house/.test(ctx) ? 'inhouse' : 'unknown';
+    const lt = /departure/.test(ctx) ? 'departures' : /arrival/.test(ctx) ? 'arrivals' : /in[- ]?house/.test(ctx) ? 'inhouse' : /manage reservation/.test(ctx) ? 'search' : 'unknown';
     return { type: 'opera-reslist', v: 1, listType: lt, rows: rows.map((o: any) => ({ ...o, adults: Number(o.adults) || 0, children: Number(o.children) || 0 })), rowsRead: rows.length, totalResults: Number(p.totalResults) || 0 };
   }
   return null;
@@ -1104,7 +1109,7 @@ function acceptSpecial(p: any): boolean {
     const ri = p.rateInfo && typeof p.rateInfo === 'object' ? p.rateInfo : null;
     const parent = lstr(p.parent, 60) || lstr(r.parent, 60);
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
-    const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
+    const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), guestPay: lstr(ri.totals && ri.totals.guestPay, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
     const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
     const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); savePages();
     window.dispatchEvent(new Event('hub-page')); return true;
@@ -1348,6 +1353,13 @@ function ByDate({ pairs, prev }: { pairs: any[]; prev: any }) {
   })}</tbody></table></div></div>;
 }
 const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Momo's money standard (2026-12-07): a room's money is right when the
+// reservation BALANCE equals the Rate Info total (Guest Pay Total when OPERA
+// prints one, else its stated total, else the sum of the daily amounts),
+// minus any deposit already paid. The overview total alone is not the judge.
+const aedNum = (v: any): number | null => { if (typeof v === 'number' && isFinite(v)) return v; if (typeof v === 'string') { const n = parseFloat(v.replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; } return null; };
+const payTotalOf = (rinfo: any): number | null => { if (!rinfo) return null; const g = aedNum(rinfo.guestPay); if (g !== null) return g; const t = aedNum(rinfo.totalCost); if (t !== null) return t; return typeof rinfo.sumAmount === 'number' ? rinfo.sumAmount : null; };
+const balDiffOf = (res: any, rinfo: any): number => { const t = payTotalOf(rinfo); if (t === null || !res) return 0; const b = typeof res.balanceNum === 'number' ? res.balanceNum : aedNum(res.balance); if (b === null) return 0; const dep = typeof res.depositPaymentsNum === 'number' ? res.depositPaymentsNum : (aedNum(res.depositPayments) || 0); const d = Math.abs(Math.abs(b) - (t - dep)); return d > 0.01 ? d : 0; };
 const dlt = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
 export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
   if (!r) return null;
@@ -1416,7 +1428,8 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     <p className="d-sub">{r.confirmation ? 'Confirmation ' + r.confirmation : ''}{p.parent ? ' · From ' + p.parent : ''}</p>
     {over ? <div className="d-alert r">Balance {r.balance} is over the credit limit {r.creditLimit}.</div> : null}
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
-    {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > 0.01 ? <div className="d-alert a">OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)}. Check the reservation in OPERA before check-in.</div> : null; })()}
+    {(() => { const bd = balDiffOf(r, p.rinfo); return bd ? <div className="d-alert a">By your standard, this room's money does not add up: the balance ({r.balance}) differs from the Rate Info total by AED{bd.toFixed(2)}. Check the reservation in OPERA.</div> : null; })()}
+    {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > 0.01 ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
     {(r.balance || r.creditLimit || r.totalCost || r.depositPayments) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}{r.totalCost ? <div className="d-kv"><span>Total cost of stay</span><b>{r.totalCost}</b></div> : null}{r.depositPayments ? <div className="d-kv"><span>Deposit payments</span><b>{r.depositPayments}</b></div> : null}</div> : null}
@@ -1462,7 +1475,7 @@ function PageView({ p, close }: { p: any; close: () => void }) {
 const pnum = (s: any) => { const n = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; };
 const isOver = (x: any) => { if (x.overLimit === true) return true; const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); const c = typeof x.creditLimitNum === 'number' ? x.creditLimitNum : pnum(x.creditLimit); return b !== null && c !== null && c > 0 && b > c; };
 const LH = ['Room', 'Balance', 'Credit Limit', 'Rate', 'ETD', 'Company', 'Name', 'Confirmation', 'Adults', 'Children', 'Travel Agent', 'Nights', 'Source', 'Rate Code', 'Reservation Type', 'Arrival', 'Departure', 'Property'];
-const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house' };
+const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house', search: 'Reservation search' };
 const hhmm = (s: any) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i); if (!m) return null; let h = +m[1]; const mi = +m[2]; if (m[3]) { const pm = /pm/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return h * 60 + mi; };
 const dueRow = (x: any) => { const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); return (b !== null && b > 0) || isOver(x); };
 const hourRow = (x: any) => { const t = hhmm(x.etd); if (t === null) return false; const n = new Date(); const now = n.getHours() * 60 + n.getMinutes(); return t >= now && t <= now + 60; };
@@ -1662,8 +1675,9 @@ export function smartAlerts(): SmartAlert[] {
   if (depDue.length) all.push({ c: depDue.some((x: any) => isOver(x)) ? 'r' : 'y', t: 'Departing with a balance', s: rooms(depDue), n: depDue.length, to: 'departures', sig: 'depdue|' + depDue.map((x: any) => x.room || x.conf).join(',') });
   const etaLate = arr.filter((x: any) => { const t = hm(x); return t >= 0 && t < nowM - 30 && !x.ciBy && !isDeparted(x) && !x.cancelled && !x.noShow; });
   if (etaLate.length) all.push({ c: 'y', t: 'Arrival overdue', s: rooms(etaLate) + ' - ETA passed, not arrived yet', n: etaLate.length, to: 'arrivals', sig: 'etalate|' + etaLate.map((x: any) => x.room || x.conf).join(',') });
-  const mm = pages.filter((p: any) => p.kind === 'reservation' && p.res && p.rinfo && typeof p.res.totalCostNum === 'number' && typeof p.rinfo.sumAmount === 'number' && Math.abs(p.res.totalCostNum - p.rinfo.sumAmount) > 0.01);
-  if (mm.length) all.push({ c: 'y', t: 'OPERA totals differ', s: mm.slice(0, 4).map((p: any) => 'Room ' + (p.res.room || '-') + ' by AED ' + Math.abs(p.res.totalCostNum - p.rinfo.sumAmount).toFixed(2)).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
+  const roomOf = (p: any) => { if (p.res.room) return p.res.room; const cf = digits(p.res.confirmation); if (cf) { for (const lt of ['arrivals', 'inhouse', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r && r.room) return r.room; } } return ''; };
+  const mm = pages.filter((p: any) => p.kind === 'reservation' && p.res && p.rinfo && balDiffOf(p.res, p.rinfo) > 0.01);
+  if (mm.length) all.push({ c: 'y', t: 'Room money check', s: mm.slice(0, 4).map((p: any) => { const rm = roomOf(p); return (rm ? 'Room ' + rm : 'Reservation ' + String(p.res.confirmation || '').slice(-4)) + ': balance off the Rate Info total by AED ' + balDiffOf(p.res, p.rinfo).toFixed(2); }).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
   // The agent layer (Momo, 2026-12-06): every alert carries the suggested next step.
   const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'] };
   all.forEach((a) => { const m = ACTS[a.sig.split('|')[0]]; a.act = m ? { label: m[0], to: m[1] } : { label: 'Open', to: a.to }; });
@@ -1749,6 +1763,7 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
     row && dueRow(row) ? row2('Balance due', 'Yes') : null, row && isOver(row) ? row2('Over credit limit', 'Yes') : null,
   ].filter(Boolean);
   const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && typeof pg.rinfo.sumAmount === 'number' && Math.abs(res.totalCostNum - pg.rinfo.sumAmount) > 0.01 ? Math.abs(res.totalCostNum - pg.rinfo.sumAmount) : 0;
+  const balMis = pg && pg.rinfo && res ? balDiffOf(typeof res.balanceNum === 'number' || res.balance ? res : { ...res, balance: merged.balance }, pg.rinfo) : 0;
   const resRows = res ? [
     row2('Guest', res.guestName), row2('Confirmation', res.confirmation),
     row2('Source', [res.source, res.sourceCode].filter(Boolean).join(' · ') || merged.source || undefined), row2('Company', res.company), row2('Travel agent', res.travelAgent || merged.agent || undefined),
@@ -1770,7 +1785,7 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
     {ok && !isPM(norm) ? <p className="st-m">Room {norm}</p> : null}
     {ok && !isPM(norm) && !row && !pg && !chatR.length && !ups.length && !sug.length && !emt ? <p className="op-warn">Nothing read for room {norm} yet. Send the OPERA lists or the work chat, or ask the assistant.</p> : null}
     {ok && stayRows.length ? <R t="Stay">{stayRows}</R> : null}
-    {ok && moneyRows.length ? <R t="Money">{moneyRows}{mismatch ? <p className="op-warn">OPERA's overview total differs from its Rate Info total by AED {mismatch.toFixed(2)} — check this reservation in OPERA.</p> : null}</R> : null}
+    {ok && moneyRows.length ? <R t="Money">{moneyRows}{balMis ? <p className="op-warn">By your standard this room's money needs a check: the balance differs from the Rate Info total by AED {balMis.toFixed(2)}.</p> : null}{mismatch ? <p className="op-warn">Note: OPERA's overview total differs from its Rate Info total by AED {mismatch.toFixed(2)} — the balance is the judge, not the overview.</p> : null}</R> : null}
     {ok && res ? <R t="Reservation">{resRows}<div className="st-btns"><button type="button" className="d-ko" onClick={() => window.dispatchEvent(new CustomEvent('hub-open-res', { detail: pg.key }))}>Open full reservation details</button></div></R> : null}
     {ok && (chatR.length || chatOut) ? <R t="Work chat">
       {chatR.map((q: any, i: number) => <div className="d-ko" key={i}><span>{String(q.type || 'request').replace(/_/g, ' ')}</span><b className="g">{[q.date, q.time].filter(Boolean).join(' ')}</b></div>)}
