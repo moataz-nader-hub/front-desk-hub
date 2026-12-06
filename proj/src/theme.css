@@ -983,3 +983,32 @@ html body[data-look="modern"]:has(.hubx) .shg-wrap .hubx{background:#0d0e11!impo
 html body[data-look="modern"] .shg-bar,html body[data-look="modern"] nav.shg-bar{background:#111317!important;border-color:#26282f!important}
 html body[data-look="modern"] .al-ban{background:#16181d!important;border:1px solid #26282f!important}
 html{background:#0d0e11!important}
+
+/* ——— 2.1.0 space & comfort pass ———
+   Momo's brief (2026-12-06): keep the existing design, but organised, calmer,
+   roomier and easier. Same colours and identity; more air between things,
+   bigger tap targets, softer cards, clearer group headings. */
+.shg-wrap{--r:20px;line-height:1.55}
+.d-row{padding-top:16px;padding-bottom:16px;font-size:14.5px}
+.d-card{border-radius:20px;padding:18px 20px;margin:0 0 16px}
+.op-card{border-radius:20px;padding:18px}
+.d-sec{padding-bottom:26px}
+.d-grp{margin-top:22px;letter-spacing:.08em}
+.hubx .hub-stats{gap:14px}
+.hubx .hub-stats b{font-size:27px}
+.hubx .hub-stats div{padding:16px 14px;border-radius:16px}
+.d-filters button,.d-tabs button{min-height:38px;padding:7px 14px;border-radius:11px}
+.st-btns button{min-height:42px;padding:9px 16px;border-radius:12px}
+body[data-look="modern"]{--sh:0 1px 2px rgba(20,36,58,.05),0 10px 24px -14px rgba(20,36,58,.18)}
+body[data-look="modern"] .d-card{border-color:#e4e9f2}
+body[data-look="modern"] .d-row{border-color:#e7ecf4!important}
+
+/* ——— 2.1.0 buttons & dashboard polish (Momo, 2026-12-06) ——— */
+.shg-wrap button{transition:background .15s ease,color .15s ease,box-shadow .15s ease,transform .05s ease}
+.shg-wrap button:active{transform:translateY(1px)}
+.d-tabs button,.d-filters button{font-weight:600;box-shadow:0 1px 2px rgba(10,23,48,.06)}
+.hub-seg button{border-radius:12px;font-weight:600}
+.d-stats{gap:14px}
+.d-stats b{letter-spacing:-.01em}
+.d-h1{letter-spacing:-.015em}
+.op-bar .op-btn,.d-act{border-radius:12px;font-weight:600}
