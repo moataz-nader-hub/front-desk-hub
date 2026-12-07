@@ -8,6 +8,7 @@ import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { auth, signOut, pushAll, pullAll, syncState, onSync, cloudBlock, probeAdmin, adminProfiles, adminLogs, adminSet, adminRemove, ROLES } from './fb';
 import { loadSync, saveSync } from './sync';
 import { OperaSettings, clearOperaData, clearFileRecs, clearDay, daySnapDays, dubaiDay, askRevoke } from './opera';
+import { GuestMemoryViewer } from './gmemview';
 import { clearReports } from './reports';
 
 const VERSION = String((window as any).__HUB_VERSION__ || '');
@@ -67,7 +68,7 @@ export function SettingsPane() {
       <p className="st-m">• Device sync and cloud sync are encrypted with your sync passphrase before anything is sent. If no passphrase is set, nothing is sent — there is no unencrypted fallback.</p>
       <p className="st-m">• The assistant relay receives the same name-free room facts only: reports, jobs, upsells, and notebook notes with any names masked.</p>
       <p className="st-m">• AI incident notes are sent to Google Gemini only when you confirm that note at send time, with names masked first.</p>
-    </section><DemoCard /><ClearData />
+    </section><GuestMemoryViewer /><DemoCard /><ClearData />
     <section className="st-card"><h3>Account</h3>
       {u ? <><div className="st-row"><span>Signed in as</span><b>{u.email}</b></div>
         <div className="st-row"><span>Cloud sync</span><b className={'st-pill ' + st}>{st === 'syncing' ? 'Syncing...' : st === 'ok' ? 'Synced' : st === 'error' ? 'Error' : 'Ready'}</b></div>

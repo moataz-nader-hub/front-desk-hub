@@ -26,6 +26,8 @@ export function enterDemo() {
     // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
     // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
     localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
+    // One demo wake-up call later today, so the Wake-up page is not empty in demo.
+    try { const wt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() + 2 * 3600000)); localStorage.setItem('hub.wakeup.v1', JSON.stringify({ day, calls: [{ id: 'demo1', room: '0301', time: wt, note: 'Demo wake-up call', called: false, nag: 0 }] })); } catch (e) { }
     localStorage.setItem(FLAG, '1'); localStorage.removeItem(SEED);
   } catch (e) { }
   location.reload();
@@ -66,7 +68,7 @@ export function seedDemo() {
       row('9008', '', { arrTime: '21:00', flags: { walkIn: true } })] });
     send({ type: 'opera-reslist', v: 1, listType: 'departures', todayGuess: today, columns: [], rowsRead: 5, totalResults: 5, rows: [
       row('9101', '0210', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9102', '0214', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }),
-      row('9103', '0320', { arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
+      row('9103', '0512', { name: 'Demo Guest 9003', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
       row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 })] });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90), via: 'click' });

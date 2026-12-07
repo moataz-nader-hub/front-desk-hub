@@ -7,6 +7,7 @@ import { BOOKMARKLET } from './opera-bookmarklet';
 import { maskFreeText } from './sanitize';
 import { buildXlsx, downloadBlob } from './xlsxwrite';
 import { normDate } from './reslist';
+import { gmemRemember, gmemFor, GMEM_KEY } from './gmem';
 
 const OPERA_ORIGIN = 'https://accorce2.oraclehospitality.eu-frankfurt-1.ocs.oraclecloud.com';
 // WhatsApp Web may only send opera-chat payloads (room + request + time,
@@ -306,7 +307,7 @@ const CKEY = 'hub.chat.v1';
 export const chatData: any = { cur: null };
 const TAGS: [string, string][] = [['request', 'Requests'], ['luggage', 'Luggage'], ['valet', 'Valet'], ['checkout', 'Checkouts'], ['timing', 'Timing'], ['room_change', 'Room changes'], ['maintenance', 'Maintenance'], ['handover', 'Handover'], ['guest_issue', 'Guest issues'], ['housekeeping', 'Housekeeping'], ['key_access', 'Key and access'], ['cancellation', 'Cancellations']];
 function persistChat() { try { if (chatData.cur) localStorage.setItem(CKEY, JSON.stringify({ saved: Date.now(), chat: chatData.cur })); else localStorage.removeItem(CKEY); } catch (e) {} }
-export function clearOperaData() { clearNames(); pages.length = 0; savePages(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); localStorage.removeItem(DAYK); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+export function clearOperaData() { clearNames(); pages.length = 0; savePages(); try { localStorage.removeItem(KEY); localStorage.removeItem(TKEY); localStorage.removeItem(TDK); localStorage.removeItem('hub.daycounts.v1'); localStorage.removeItem(DAYK); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); localStorage.removeItem(GMEM_KEY); } catch (e) {} pages.length = 0; Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearFileRecs() { Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); clearReports(); window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 export function clearChat() { chatData.cur = null; try { localStorage.removeItem(CKEY); } catch (e) {} window.dispatchEvent(new Event('hub-page')); }
 (function loadChat() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (!o) return; if (Date.now() - o.saved > 3 * 86400000) { localStorage.removeItem(CKEY); return; } chatData.cur = o.chat; } catch (e) {} })();
@@ -1039,12 +1040,146 @@ function TodoView({ go }: { go: (k: string) => void }) {
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Upsell sheet ({upToday().length} today)</button></div>
+    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('extensions')}>Extensions today ({extensionMatches().length})</button></div>
+    <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('wakeup')}>Wake-up calls ({wakeupCount()}){wakeupDue().length ? ' · ' + wakeupDue().length + ' due now' : ''}</button></div>
     <EnrollButton />
     {ENROLL_ON && (() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted when you press Enroll and save in OPERA (or when a replayed enrollment lands). Times only, no names.</p></div>; })()}
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
 
+
+// ---- Extensions finder (HotelOps gap programme, Batch 1) ----
+// Cross today's departures with today's arrivals: guests leaving today who
+// hold a new booking. Matching follows the scored ladder of the colleague
+// tool's arr-dep-xref, assigned greedily one-to-one (best score first, each
+// departure and each arrival used at most once):
+//   100 same full name + same room -> Sure
+//    85 same full name, arrival has no room yet -> Sure
+//    80 same full name, different room -> Sure, unless another guest
+//       shares that name (ambiguous) -> Check
+//    60 partial name match + same room -> Check
+//    40 partial name match only -> Check
+// "Partial" = one name's token set is a subset of the other's. All matching
+// is computed on this device from the on-device lists; names never leave
+// the device, and the checked-tick store keys by room + confirmation only.
+const EXTK = 'hub.ext.done.v1';
+function extDone(): Set<string> { try { const o = JSON.parse(localStorage.getItem(EXTK) || 'null'); if (o && o.day === todayKey() && Array.isArray(o.k)) return new Set(o.k.slice(0, 300).map(String)); } catch (e) {} return new Set(); }
+function extSave(s: Set<string>) { try { localStorage.setItem(EXTK, JSON.stringify({ day: todayKey(), k: Array.from(s).slice(-300) })); } catch (e) {} }
+const fullName = (v: any) => String(v || '').toLowerCase().replace(/[^a-z\u00c0-\u024f\u0600-\u06ff0-9]+/g, ' ').split(' ').filter((w) => w.length > 1 && !/^(mr|mrs|ms|miss|dr)$/.test(w)).join(' ');
+const nameToksOf = (v: any) => new Set(fullName(v).split(' ').filter(Boolean));
+const toksSubset = (p: Set<string>, q: Set<string>) => p.size > 0 && [...p].every((w) => q.has(w));
+export type ExtMatch = { key: string; score: number; level: 'Sure' | 'Check'; reason: string; name: string; oldRoom: string; oldConf: string; newRoom: string; newConf: string; dep: string; nights: any; done: boolean };
+export function extensionMatches(): ExtMatch[] {
+  const today = dubaiDay(Date.now());
+  const DL: any = lists.departures, AL: any = lists.arrivals;
+  if (!DL || !AL || dubaiDay(DL.at || 0) !== today || dubaiDay(AL.at || 0) !== today) return [];
+  const wrap = (r: any) => ({ r, n: fullName(r && r.name), t: nameToksOf(r && r.name) });
+  const deps = (DL.rows || []).filter((r: any) => r && !r.cancelled && !r.noShow && !r.extended && !isPM(r.room)).map(wrap);
+  const arrs = (AL.rows || []).filter((r: any) => r && !r.cancelled && !r.noShow && !isPM(r.room)).map(wrap);
+  // A full name carried by more rows than the pair itself is shared by
+  // several guests, so a moved-room match on it is ambiguous.
+  const nameCount = new Map<string, number>();
+  [...deps, ...arrs].forEach((w) => { if (w.n) nameCount.set(w.n, (nameCount.get(w.n) || 0) + 1); });
+  type Cand = { d: any; a: any; score: number; level: 'Sure' | 'Check'; reason: string };
+  const cands: Cand[] = [];
+  deps.forEach((dw) => { arrs.forEach((aw) => {
+    const d = dw.r, a = aw.r;
+    const dc = digits(d.conf), ac = digits(a.conf);
+    if (dc && ac && dc === ac) return; // the same reservation, not a rebooking
+    const sameName = !!dw.n && dw.n === aw.n;
+    const partName = !sameName && dw.n !== '' && aw.n !== '' && (toksSubset(dw.t, aw.t) || toksSubset(aw.t, dw.t));
+    const sameRoom = !!d.room && !!a.room && rn0(d.room) === rn0(a.room);
+    let score = 0, level: 'Sure' | 'Check' = 'Check', reason = '';
+    if (sameName && sameRoom) { score = 100; level = 'Sure'; reason = 'Same name, same room'; }
+    else if (sameName && !a.room) { score = 85; level = 'Sure'; reason = 'Same name, no room assigned yet'; }
+    else if (sameName) { score = 80; level = 'Sure'; reason = 'Same name, moved rooms'; if ((nameCount.get(dw.n) || 0) > 2) { level = 'Check'; reason = 'Same name, moved rooms — the name is shared, check'; } }
+    else if (partName && sameRoom) { score = 60; reason = 'Part name match, same room'; }
+    else if (partName) { score = 40; reason = 'Part name match'; }
+    if (score) cands.push({ d, a, score, level, reason });
+  }); });
+  // Greedy one-to-one assignment: best scores first, each side used once.
+  cands.sort((x, y) => y.score - x.score);
+  const usedD = new Set<any>(), usedA = new Set<any>(); const done = extDone(); const out: ExtMatch[] = [];
+  cands.forEach((c) => { if (usedD.has(c.d) || usedA.has(c.a)) return; usedD.add(c.d); usedA.add(c.a);
+    const key = rn0(c.a.room) + '|' + digits(c.a.conf);
+    out.push({ key, score: c.score, level: c.level, reason: c.reason, name: c.a.name || c.d.name || '', oldRoom: String(c.d.room || ''), oldConf: digits(c.d.conf), newRoom: String(c.a.room || ''), newConf: digits(c.a.conf), dep: c.a.departure || '', nights: c.a.nights, done: done.has(key) });
+  });
+  return out.sort((x, y) => y.score - x.score || String(x.newRoom).localeCompare(String(y.newRoom)));
+}
+export function ExtensionsCard() {
+  useAlertBump();
+  const ms = extensionMatches();
+  if (!ms.length) return null;
+  const open = ms.filter((m) => !m.done).length;
+  return <div className="d-card al-card"><h3>Extensions today <span className="al-n">{ms.length}</span></h3><p className="st-m">Guests leaving today who hold a new booking, matched on this device from today's lists. Nothing leaves the device.</p>
+    {ms.slice(0, 4).map((m) => <div key={m.key} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('extensions')} onKeyDown={(e) => { if (e.key === 'Enter') openView('extensions'); }}>
+      <i className={'d-dot ' + (m.level === 'Sure' ? 'b' : 'y')} /><span className="d-t"><b>{m.name || 'Guest'} · {m.oldRoom ? 'out of ' + m.oldRoom : 'leaving today'}{m.newRoom ? ' → room ' + m.newRoom : ''}</b><small>{m.level} · {m.reason}{m.done ? ' · checked' : ''}</small></span>
+    </div>)}
+    <button className="d-link" onClick={() => openView('extensions')}>{open ? 'Open extensions (' + open + ' to check) ›' : 'Open extensions ›'}</button>
+  </div>;
+}
+function ExtensionsView({ go }: { go: (k: string) => void }) {
+  const [, bump] = useState(0); const ms = extensionMatches();
+  const tick = (key: string) => { const s = extDone(); if (s.has(key)) s.delete(key); else s.add(key); extSave(s); bump((n) => n + 1); };
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Extensions today · {ms.length}</h1>
+    <p className="d-sub">Guests leaving today who booked again, matched from today's Departures and Arrivals lists on this device. Sure = the name lines up (same room, or the new booking has no room yet); Check = only part matches — look in OPERA. Tick each one once you have checked it; ticks stay on this device and reset tomorrow.</p>
+    {!ms.length ? <p className="st-m">No extensions found in today's lists. Send today's Departures and Arrivals lists from OPERA and matches appear here.</p> : ms.map((m) => <div key={m.key} className="d-card" style={m.done ? { opacity: 0.62 } : undefined}>
+      <h3>{m.name || 'Guest'} <span className="d-badge">{m.level}</span></h3>
+      <p className="st-m">{m.reason} · match score {m.score}</p>
+      <div className="d-kv"><span>Leaving</span><b>Room {m.oldRoom || '-'}{m.oldConf ? ' · conf ' + m.oldConf : ''}</b></div>
+      <div className="d-kv"><span>New booking</span><b>{m.newRoom ? 'Room ' + m.newRoom : 'No room yet'}{m.newConf ? ' · conf ' + m.newConf : ''}{m.dep ? ' · departs ' + m.dep : ''}{m.nights ? ' · ' + m.nights + ' night' + (String(m.nights) === '1' ? '' : 's') : ''}</b></div>
+      <label className="d-todo"><input type="checkbox" checked={m.done} onChange={() => tick(m.key)} /><b>Mark as checked</b></label>
+    </div>)}
+  </section>;
+}
+
+// ---- Wake-up calls (HotelOps gap programme, Batch 1) ----
+// Today's wake-up calls, kept on this device only; yesterday's never carry
+// over. A due call surfaces in the Shift agent and as a banner here, and
+// re-nags every 5 minutes until it is marked Called. Alerts fire while
+// the Hub tab is open — the page copy says so, plainly.
+const WAKK = 'hub.wakeup.v1';
+export type WCall = { id: string; room: string; time: string; note: string; called: boolean; nag: number };
+function wakLoad(): WCall[] { try { const o = JSON.parse(localStorage.getItem(WAKK) || 'null'); if (o && o.day === todayKey() && Array.isArray(o.calls)) return o.calls.filter((c: any) => c && /^\d{2}:\d{2}$/.test(String(c.time || ''))).slice(0, 60).map((c: any) => ({ id: String(c.id || ''), room: String(c.room || '').slice(0, 8), time: String(c.time), note: String(c.note || '').slice(0, 120), called: !!c.called, nag: Number(c.nag) || 0 })); } catch (e) {} return []; }
+function wakSave(calls: WCall[]) { try { localStorage.setItem(WAKK, JSON.stringify({ day: todayKey(), calls: calls.slice(0, 60) })); } catch (e) {} }
+const minsOf = (t: string) => { const m = /^(\d{2}):(\d{2})$/.exec(t); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+const nowMinsDubai = () => { const p = dubaiHM(Date.now()).split(':'); return (+p[0]) * 60 + (+p[1]); };
+export function wakeupDue(): WCall[] { const n = nowMinsDubai(); return wakLoad().filter((c) => !c.called && minsOf(c.time) >= 0 && minsOf(c.time) <= n); }
+export function wakeupCount(): number { return wakLoad().length; }
+function WakeupView({ go }: { go: (k: string) => void }) {
+  const [, bump] = useState(0);
+  const [room, setRoom] = useState(''); const [time, setTime] = useState(''); const [note, setNote] = useState('');
+  const calls = wakLoad().slice().sort((a, b) => a.time.localeCompare(b.time));
+  const due = wakeupDue();
+  // Re-nag: while a call is due, refresh its nag stamp every 5 minutes and
+  // re-render, so the Shift agent alert and this banner surface again
+  // until Called is tapped.
+  useEffect(() => { const t = setInterval(() => { const cs = wakLoad(); let changed = false; cs.forEach((c) => { if (!c.called && minsOf(c.time) >= 0 && minsOf(c.time) <= nowMinsDubai() && Date.now() - (c.nag || 0) >= 5 * 60000) { c.nag = Date.now(); changed = true; } }); if (changed) { wakSave(cs); window.dispatchEvent(new Event('hub-page')); } bump((n) => n + 1); }, 30000); return () => clearInterval(t); }, []);
+  const add = () => { const r = room.replace(/\D/g, '').slice(0, 5); if (!r || !/^\d{2}:\d{2}$/.test(time)) return; const cs = wakLoad(); cs.push({ id: 'w' + Date.now().toString(36) + Math.floor(Math.random() * 999), room: r, time, note: note.trim().slice(0, 120), called: false, nag: 0 }); wakSave(cs); setRoom(''); setNote(''); bump((n) => n + 1); window.dispatchEvent(new Event('hub-page')); };
+  const markCalled = (id: string) => { const cs = wakLoad(); const c = cs.find((x) => x.id === id); if (c) { c.called = true; wakSave(cs); } bump((n) => n + 1); window.dispatchEvent(new Event('hub-page')); };
+  const del = (id: string) => { wakSave(wakLoad().filter((x) => x.id !== id)); bump((n) => n + 1); };
+  const stateOf = (c: WCall) => c.called ? 'Called' : minsOf(c.time) <= nowMinsDubai() ? 'Due now' : 'Upcoming';
+  return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
+    <h1 className="d-h1">Wake-up calls · {calls.length}</h1>
+    <p className="d-sub">Today's wake-up calls, kept on this device only — yesterday's do not carry over. When a call is due it appears here and in the Shift agent, and repeats every 5 minutes until you tap Called. Alerts ring while this Hub tab is open.</p>
+    {due.length ? <p className="op-warn" role="alert">Wake-up call due: {due.map((c) => 'Room ' + c.room + ' at ' + c.time).join(', ')}. Ring the room, then tap Called.</p> : null}
+    <div className="d-card"><h3>Add a call</h3>
+      <div className="d-filters">
+        <input className="d-room-in" inputMode="numeric" pattern="[0-9]*" placeholder="Room" aria-label="Room" value={room} onChange={(e) => setRoom(e.target.value.replace(/\D/g, '').slice(0, 5))} />
+        <input className="d-room-in" type="time" aria-label="Wake-up time" value={time} onChange={(e) => setTime(e.target.value)} />
+        <input className="d-room-in" placeholder="Note (optional)" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value.slice(0, 120))} />
+        <button className="d-ko" onClick={add} disabled={!room || !time}>Add call</button>
+      </div>
+    </div>
+    {!calls.length ? <p className="st-m">No wake-up calls logged for today.</p> : calls.map((c) => <div key={c.id} className="d-card" style={c.called ? { opacity: 0.62 } : undefined}>
+      <div className="d-fh"><b>{c.time} · Room {c.room}</b><span className="d-badge">{stateOf(c)}</span></div>
+      {c.note ? <p className="st-m">{c.note}</p> : null}
+      <div className="st-btns">{!c.called ? <button className="pri" onClick={() => markCalled(c.id)}>Called</button> : null}<button className="op-x" onClick={() => del(c.id)}>Remove</button></div>
+    </div>)}
+  </section>;
+}
 
 // ---- Phone/desktop sync of list facts (no names). Rows carry room, numbers and flags only.
 export function listsForSync() {
@@ -1146,7 +1281,11 @@ export const nightsOf = (res: any, g?: any) => {
   if (A && D && D > A) { const n = Math.round((D - A) / 86400000); if (n >= 1 && n <= 60) return String(n); }
   return '';
 };
-function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'status', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'originOfTravel', 'country', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'etd', 'rate', 'membership', 'membershipType', 'membershipLevel', 'vip'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); const kn = nightsOf(res); if (kn) keepF.nights = kn; guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page')); }
+function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'status', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'originOfTravel', 'country', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'etd', 'rate', 'membership', 'membershipType', 'membershipLevel', 'vip'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); const kn = nightsOf(res); if (kn) keepF.nights = kn; guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page'));
+  // Guest Memory (Batch 1): a reservation he opened teaches the on-device
+  // memory this guest's nationality / origin / email / purpose, so the
+  // sheet can pre-fill them next time. On-device only (see gmem.ts).
+  try { if (res.guestName) gmemRemember(res.guestName, { nat: res.nationality || '', origin: res.originOfTravel || res.country || '', email: res.email || '', purpose: res.purposeOfStay || '' }); } catch (e) {} }
 
 // Guest sheet: one row per guest whose reservation was read. Copy as tab-separated text to paste into Excel or Sheets.
 const SHEET_H = ['Day', 'Date', 'Room', 'Confirmation No.', 'Name', 'Purpose of Stay', 'Night of Stay', 'Nationality', 'Origin of Travel', 'Email', 'Booking Source', 'How you hear about us'];
@@ -1156,6 +1295,20 @@ const ddmmyyyy = (iso: string) => { const [y, m, d] = iso.split('-'); const MON 
 const PURPOSES = ['Leisure', 'Business'];
 const ONLINE_RE = /booking\.com|expedia|agoda|trip\.com|tripadvisor|hotels\.com|airbnb|kayak|trivago|hotelbeds|webbeds|despegar|ctrip|makemytrip|\bota\b|online|website|brand\.com|all\.accor|accor\.com|gds|amadeus|sabre|galileo/i;
 const srcOf = (g: any) => { const c = [g.travelAgent, g.company, g.source].map((x: any) => String(x || '').trim()).filter((x: string) => x && !/^[A-Z0-9]{2,4}$/.test(x) || (x && /\s|\./.test(x))); return c[0] || ''; };
+// Guest Memory pre-fill (Batch 1): when a sheet row's field is still empty
+// and the on-device Guest Memory knows this guest, fill it and note which
+// fields came from memory (row.mem) so the sheet can mark them. His own
+// entries (guestPurpose / guestEdit) are applied before this runs and win.
+function memFill(row: any) {
+  if (!row || !row.name) return;
+  try { const gm = gmemFor(row.name); if (!gm) return; const filled: string[] = [];
+    if (!row.nat && gm.nat) { row.nat = gm.nat; filled.push('nat'); }
+    if (!row.origin && gm.origin) { row.origin = gm.origin; filled.push('origin'); }
+    if (!row.email && gm.email) { row.email = gm.email; filled.push('email'); }
+    if (!row.purpose && gm.purpose) { row.purpose = gm.purpose; filled.push('purpose'); }
+    if (filled.length) row.mem = filled;
+  } catch (e) {}
+}
 function sheetRows() {
   const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
   // Momo's sheet rule (2026-12-07, final form below): the sheet holds HIS
@@ -1178,7 +1331,7 @@ function sheetRows() {
   try { const A: any = lists.arrivals; ((A && A.ciRows) || []).forEach((x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); addRow(cf || roomKey(x.room), { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || '', email: x.email || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }, false); }); } catch (err) {}
   prof.forEach((p: any, cf: string) => { addRow(cf, p, false); });
   // His own entries in the sheet win over everything read from OPERA.
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 
 }
@@ -1205,7 +1358,7 @@ function purposeExportRows() {
   const take = (x: any) => { if (!x || x.cancelled === true || x.noShow === true || isPM(x.room)) return; addRow(digits(x.conf) || roomKey(x.room), fromListRow(x)); };
   try { const A: any = lists.arrivals; if (A && dubaiDay(A.at || 0) === today) { const seen = new Set<any>(); const cand: any[] = []; ((A.ciRows || []) as any[]).concat((A.baseRows || A.rows || []) as any[]).forEach((x: any) => { if (x && !seen.has(x)) { seen.add(x); cand.push(x); } }); cand.forEach((x: any) => { const isCi = (A.ciRows || []).includes(x) || x.checkedIn === true || !!x.ciBy || CI_RE.test(String(x.status || '')) || CI_RE.test(String(x.resStatus || '')); if (!isCi) return; const arr = normDate(x.arrival); if (arr && arr !== today) return; take(x); }); } } catch (err) {}
   try { const H: any = lists.inhouse; if (H && dubaiDay(H.at || 0) === today) { (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; if (normDate(x.arrival) !== today) return; take(x); }); } } catch (err) {}
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 }
 // A row "has gaps" when a data column the reservation/feed should supply is
@@ -1228,10 +1381,10 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
     <div className="st-btns"><button className="pri" onClick={copy} disabled={!rows.length}>Copy sheet</button></div>
     <label className="st-m">Date for these rows <input type="date" className="d-room-in" style={{ width: 'auto' }} value={day} onChange={(e) => setDay(e.target.value)} /></label> <span className="st-m">{dn} {dd}</span>
     {msg ? <p className="st-m" role="status">{msg}</p> : null}
-    {!rows.length ? <p className="st-m">No check-ins by you yet this shift. Press Check In on a reservation in OPERA with the feed on, and the room lands here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.cf}><td>{dn}</td><td>{dd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}</td><td><input list="purp-list" className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} placeholder="Leisure or Business" aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); bump((n) => n + 1); }} /></td><td>{r.nights}</td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.nat} placeholder="Nationality" aria-label={'Nationality ' + lab(r)} onChange={(e) => setEd(r.cf, 'nat', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.origin} placeholder="Origin of travel" aria-label={'Origin of Travel ' + lab(r)} onChange={(e) => setEd(r.cf, 'origin', e.target.value)} /></td><td>{r.email}</td><td><input className="d-room-in" style={{ minWidth: 130 }} value={r.src} placeholder="Booking.com, company..." aria-label={'Booking Source ' + lab(r)} onChange={(e) => setEd(r.cf, 'src', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.heard} placeholder="Online or blank" aria-label={'How you heard about us ' + lab(r)} onChange={(e) => setEd(r.cf, 'heard', e.target.value)} /></td></tr>)}</tbody></table><datalist id="purp-list">{PURPOSES.map((x) => <option key={x} value={x} />)}</datalist></div>}
+    {!rows.length ? <p className="st-m">No check-ins by you yet this shift. Press Check In on a reservation in OPERA with the feed on, and the room lands here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.cf}><td>{dn}</td><td>{dd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}{r.mem ? <> <span className="d-badge" title="Filled from guest memory on this device">memory</span></> : null}</td><td><input list="purp-list" className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} placeholder="Leisure or Business" aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); gmemRemember(r.name, { purpose: e.target.value.slice(0, 80) }); bump((n) => n + 1); }} /></td><td>{r.nights}</td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.nat} placeholder="Nationality" aria-label={'Nationality ' + lab(r)} onChange={(e) => { setEd(r.cf, 'nat', e.target.value); gmemRemember(r.name, { nat: e.target.value }); }} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.origin} placeholder="Origin of travel" aria-label={'Origin of Travel ' + lab(r)} onChange={(e) => { setEd(r.cf, 'origin', e.target.value); gmemRemember(r.name, { origin: e.target.value }); }} /></td><td>{r.email}</td><td><input className="d-room-in" style={{ minWidth: 130 }} value={r.src} placeholder="Booking.com, company..." aria-label={'Booking Source ' + lab(r)} onChange={(e) => setEd(r.cf, 'src', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.heard} placeholder="Online or blank" aria-label={'How you heard about us ' + lab(r)} onChange={(e) => setEd(r.cf, 'heard', e.target.value)} /></td></tr>)}</tbody></table><datalist id="purp-list">{PURPOSES.map((x) => <option key={x} value={x} />)}</datalist></div>}
     <div className="d-card"><h3>Purpose of Stay — all check-ins today</h3>
     <p className="st-m">Every guest who checked in today ({expDn} {expDd}), whoever checked them in — not only yours. {expRows.length} rows, {expGaps} with gaps. Pick the Purpose of Stay for each row (filled in only when OPERA already showed one). The file is made on this device when you press download — nothing is sent through the relay or stored on the hosted page.</p>
-    {!expRows.length ? <p className="st-m">No check-ins read yet today. Open the Arrivals list in OPERA with the feed on and they land here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{expRows.map((r) => <tr key={r.cf}><td>{expDn}</td><td>{expDd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}</td><td><select className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); bump((n) => n + 1); }}><option value="">Choose…</option>{r.purpose && !PURPOSES.includes(r.purpose) ? <option value={r.purpose}>{r.purpose}</option> : null}{PURPOSES.map((x) => <option key={x} value={x}>{x}</option>)}</select></td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.src}</td><td>{r.heard}</td></tr>)}</tbody></table></div>}
+    {!expRows.length ? <p className="st-m">No check-ins read yet today. Open the Arrivals list in OPERA with the feed on and they land here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{expRows.map((r) => <tr key={r.cf}><td>{expDn}</td><td>{expDd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}{r.mem ? <> <span className="d-badge" title="Filled from guest memory on this device">memory</span></> : null}</td><td><select className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); gmemRemember(r.name, { purpose: e.target.value.slice(0, 80) }); bump((n) => n + 1); }}><option value="">Choose…</option>{r.purpose && !PURPOSES.includes(r.purpose) ? <option value={r.purpose}>{r.purpose}</option> : null}{PURPOSES.map((x) => <option key={x} value={x}>{x}</option>)}</select></td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.src}</td><td>{r.heard}</td></tr>)}</tbody></table></div>}
     <div className="st-btns"><button className="pri" onClick={downloadAll} disabled={!expRows.length}>Download Purpose of Stay (.xlsx)</button></div>
     {dlMsg ? <p className="st-m" role="status">{dlMsg}</p> : null}</div>
     <p className="st-m">Saved on this device only (not in the cloud, not in backups). Deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); go('now'); }}>Clear saved names</button></p>
@@ -1911,8 +2064,12 @@ export function smartAlerts(): SmartAlert[] {
   // report being opened or run on this device earns a reminder.
   const imm = immigLoad();
   if (!imm || Date.now() - (imm.at || 0) > 24 * 3600000) all.push({ c: 'y', t: 'Immigration report', s: imm ? 'Last seen ' + ago(imm.at) + ' on this device - not in the last 24 hours' : 'Not opened on this device yet - run it in OPERA when your shift does it', n: '', to: 'pages', sig: 'immig|' + dubaiDay(Date.now()) });
+  // Wake-up calls (Batch 1): a due, uncalled call keeps surfacing here
+  // until it is marked Called on the Wake-up page.
+  const wdue = wakeupDue();
+  if (wdue.length) all.push({ c: 'r', t: 'Wake-up call due', s: wdue.slice(0, 4).map((c: any) => 'Room ' + c.room + ' at ' + c.time).join(', '), n: wdue.length, to: 'wakeup', sig: 'wake|' + wdue.map((c: any) => c.id).join(',') });
   // The agent layer (Momo, 2026-12-06): every alert carries the suggested next step.
-  const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'], ciunc: ['Open the reservation', 'pages'], cinoroom: ['Open the reservation', 'pages'], immig: ['See the captured pages', 'pages'] };
+  const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'], ciunc: ['Open the reservation', 'pages'], cinoroom: ['Open the reservation', 'pages'], immig: ['See the captured pages', 'pages'], wake: ['Open wake-up calls', 'wakeup'] };
   all.forEach((a) => { const m = ACTS[a.sig.split('|')[0]]; a.act = m ? { label: m[0], to: m[1] } : { label: 'Open', to: a.to }; });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
@@ -2156,6 +2313,8 @@ export function OperaPanel() {
     return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><h1 className="d-h1">{LTITLE[sel]}</h1>{head > 0 ? <><p className="op-warn">Counts mismatch: OPERA reports {head} for today, but no {LTITLE[sel].toLowerCase()} list has been read yet, so there is no list to show. Open the {LTITLE[sel]} list in OPERA and send it — until then, treat the count as unverified.</p><div className="st-btns"><button className="d-ko" onClick={() => go('d:' + sel)}>See the count and its source</button></div></> : <p className="st-m">No {LTITLE[sel].toLowerCase()} list yet. Open that list in OPERA and send it.</p>}</section>; }
   if (sel === 'chat') return <ChatView go={go} />;
   if (sel === 'todo') return <TodoView go={go} />;
+  if (sel === 'extensions') return <ExtensionsView go={go} />;
+  if (sel === 'wakeup') return <WakeupView go={go} />;
   if (sel === 'ask') return <AskView go={go} />;
   if (sel === 'upsell') return <UpsellView go={go} />;
   if (sel === 'room360') return <Room360View go={go} room0={room360} />;
@@ -2212,7 +2371,7 @@ export function OperaPanel() {
     ['Guest Relations', 'Cases · Follow-up · Replies', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)],
   ];
   const QL: [string, string, () => void][] = [
-    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Room 360', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3', () => go('room360')], ['Room readiness', 'M3 5h18v14H3zM3 10h18M9 10v9', () => go('ready')], ['Work chat', 'M4 6h16v10H9l-5 4z', () => go('chat')], ['Ask assistant', 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
+    ['To do', 'M5 12l4 4 10-10', () => go('todo')], ['Wake-up calls', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', () => go('wakeup')], ['Room 360', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3', () => go('room360')], ['Room readiness', 'M3 5h18v14H3zM3 10h18M9 10v9', () => go('ready')], ['Work chat', 'M4 6h16v10H9l-5 4z', () => go('chat')], ['Ask assistant', 'M8 10h.01M12 10h.01M16 10h.01M21 12a8 8 0 1 1-3.5-6.6L21 4l-.6 3.5A8 8 0 0 1 21 12z', () => go('ask')], ['Arrivals', 'M3 12h14M12 6l6 6-6 6', () => go('arrivals')], ['Departures', 'M21 12H7M12 6l-6 6 6 6', () => go('departures')],
     ['Checklists', 'M5 12l4 4 10-10', () => nav(1, undefined, 'g-ci')], ['Guest cases', 'M4 6h16v10H9l-5 4z', () => nav(2, 3)], ['Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2', () => nav(4)],
   ];
   const tr = trendAll();
