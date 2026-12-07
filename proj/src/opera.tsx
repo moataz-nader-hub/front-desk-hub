@@ -1064,7 +1064,7 @@ function sheetRows() {
   try { const A: any = lists.arrivals; ((A && A.ciRows) || []).forEach((x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); addRow(cf || roomKey(x.room), { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || '', email: x.email || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }, false); }); } catch (err) {}
   prof.forEach((p: any, cf: string) => { addRow(cf, p, false); });
   // His own entries in the sheet win over everything read from OPERA.
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } if (!row.origin && row.nat) row.origin = row.nat; });
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 
 }
@@ -1086,6 +1086,14 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
   </section>;
 }
 const lstr = (v: any, n = 200) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
+// Guest-name token matching (titles ignored, word order ignored): two names
+// match when every word of one appears in the other.
+const nameToks = (x: string) => new Set(x.toLowerCase().replace(/[^a-z\u00c0-\u024f\u0600-\u06ff]+/g, ' ').split(' ').filter((w) => w.length > 1 && !/^(mr|mrs|ms|miss|dr)$/.test(w)));
+const namesMatch = (a: string, b: string) => { const x = nameToks(a), y = nameToks(b); if (!x.size || !y.size) return false; const sub = (p: Set<string>, q: Set<string>) => [...p].every((w) => q.has(w)); return sub(x, y) || sub(y, x); };
+// Nationality/country captured from Guest Profile pages (feed v5.9), kept on
+// this device only, keyed by the guest's name as OPERA prints it.
+const PROFK = 'hub.profiles.v1';
+const profileNatFor = (name: string): any => { try { if (!name) return null; const store = JSON.parse(localStorage.getItem(PROFK) || '{}'); for (const k of Object.keys(store)) { if (namesMatch(k, name)) return store[k]; } } catch (e) {} return null; };
 const HMAP: any = { 'confirmation number': 'conf', confirmation: 'conf', name: 'name', 'guest name': 'name', room: 'room', adults: 'adults', children: 'children', balance: 'balance', 'credit limit': 'creditLimit', rate: 'rate', etd: 'etd', 'travel agent': 'agent', nights: 'nights', source: 'source', 'rate code': 'rateCode', 'reservation type': 'resType', company: 'company', arrival: 'arrival', departure: 'departure', property: 'property' };
 function pageAsList(p: any): any {
   const ts = Array.isArray(p.tables) ? p.tables : [];
@@ -1141,6 +1149,17 @@ function acceptPage(p: any, noList?: boolean): boolean {
     const isParams = /report parameters/i.test(lstr(p.title, 200));
     const rowCount = (Array.isArray(p.tables) ? p.tables : []).reduce((a: number, t: any) => a + (Array.isArray(t && t.rows) ? t.rows.length : 0), 0);
     try { localStorage.setItem(IMMIGK, JSON.stringify({ at: Date.now(), kind: isParams ? 'params' : 'report', rows: isParams ? 0 : rowCount })); } catch (e) {}
+  }
+  // Guest Profile capture (feed v5.9): nationality and country of residence
+  // live on the profile page, never on the reservation page. File them under
+  // the guest's name on this device and enrich any stored reservation whose
+  // name matches, so the guest sheet can fill Nationality / Origin of Travel.
+  if (p.profile && (p.profile.nationality || p.profile.country)) {
+    const nm = lstr(p.profile.name, 120);
+    if (nm) {
+      try { const store = JSON.parse(localStorage.getItem(PROFK) || '{}'); store[nm.toLowerCase()] = { nat: lstr(p.profile.nationality, 60), country: lstr(p.profile.country, 60), at: Date.now() }; localStorage.setItem(PROFK, JSON.stringify(store)); } catch (e) {}
+      guestMem.forEach((g: any) => { if (g.guestName && namesMatch(nm, String(g.guestName))) { if (p.profile.nationality && !g.nationality) g.nationality = lstr(p.profile.nationality, 60); if (p.profile.country && !g.country) g.country = lstr(p.profile.country, 60); } });
+    }
   }
   const asList = noList || isImmig ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
