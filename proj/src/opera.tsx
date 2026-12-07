@@ -72,7 +72,22 @@ export const takePendingList = () => (pendingLists.length ? pendingLists.shift()
 const sstr = (v: any, n = 80) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 function acceptList(p: any): boolean {
   if (!p || p.type !== 'opera-reslist' || !Array.isArray(p.rows)) return false;
-  const lt = ['arrivals', 'departures', 'inhouse', 'search'].includes(p.listType) ? p.listType : 'unknown';
+  let lt = ['arrivals', 'departures', 'inhouse', 'search'].includes(p.listType) ? p.listType : 'unknown';
+  if (lt === 'unknown' && Array.isArray(p.rows) && p.rows.length > 2) {
+    // Rescue (2026-12-07): OPERA writes its breadcrumb without a slash
+    // ('DashboardArrivals'), so the feed sometimes cannot name the list
+    // and the read used to land as an 'Unrecognised page' - his arrivals
+    // reads were being lost this way, which is why the VIP card never
+    // filled. The rows know the answer: one shared arrival date means
+    // Arrivals, one shared departure date means Departures, and a grid
+    // with balances/credit limits but no dates at all is In-House.
+    const tally = (k: string) => { const m = new Map<string, number>(); p.rows.forEach((r: any) => { const v = String((r && r[k]) || '').trim(); if (v) m.set(v, (m.get(v) || 0) + 1); }); return m; };
+    const top = (m: Map<string, number>) => Math.max(0, ...Array.from(m.values()));
+    const am = tally('arrival'), dm = tally('departure');
+    if (am.size === 1 && top(am) >= p.rows.length / 2) lt = 'arrivals';
+    else if (dm.size === 1 && top(dm) >= p.rows.length / 2) lt = 'departures';
+    else if (am.size === 0 && dm.size === 0 && p.rows.filter((r: any) => r && (r.balance || r.creditLimit)).length >= p.rows.length / 2) lt = 'inhouse';
+  }
   const cols = (Array.isArray(p.columns) ? p.columns : []).slice(0, 40).map((c: any) => {
     const o = typeof c === 'string' ? { key: c } : (c || {}); const raw = lstr(o.key || o.field || o.id || o.name || o.label, 40);
     const key = (HMAP[raw.toLowerCase()] || raw) as string; const label = lstr(o.label || o.title || o.name || raw, 40);
