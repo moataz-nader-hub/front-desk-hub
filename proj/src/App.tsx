@@ -57,7 +57,7 @@ const TAB_INFO = {
   'TD problems': ['TD problems', 'Only the rooms with a problem, and what the problem is.'],
   'Names': ['Name check', 'Portal name against OPERA name for each room.'],
   'Fees': ['Fee check', 'Portal fee against OPERA fee for each room.'],
-  'Room check': ['Guest count check', 'Guests in OPERA against guests in VICAS for each room.'],
+  'Room check': ['Compare: OPERA vs VICAS', 'Drop the OPERA in-house PDF and the VICAS guest count file. Mismatches room by room.'],
   'Credit': ['Credit limit', 'OPERA Credit Limit report: rooms over their limit, No Post, split bills and payment pointers. Read on this device; no card digits kept.'],
   'Rate check': ['Rate check', 'In-house rates against the rate code: variance, virtual cards, do-not-charge, requests and missing emails. Can show only your own check-ins.'],
   'Payments': ['Payment check', 'In-house balance against what each room should have paid, for the guests in your check-in log.'],
@@ -566,7 +566,7 @@ function Problems({ td, tdAll, rooms, half, zero, hidden, mode, longStay }) {
   </Group>;
 }
 
-function RoomCheck({ fileRes, ro, setRo, rv, setRv }) {
+function RoomCheck({ fileRes, ro, setRo, rv, setRv, onFiles, busy, operaN, vicasN }) {
   const [f, setF] = useState('Mismatches');
   const res = useMemo(() => fileRes || ((ro.trim() || rv.trim()) ? parseRoomText(ro, rv) : null), [fileRes, ro, rv]);
   const bad = res ? res.rows.filter((r) => r.status !== 'OK') : [];
@@ -574,7 +574,9 @@ function RoomCheck({ fileRes, ro, setRo, rv, setRv }) {
   const shown = res ? (f === 'Mismatches' ? bad : res.rows) : [];
   const n = (s) => (res ? res.rows.filter((r) => r.status === s).length : 0);
   return <Group label="Guest count check">
-    <Paragraph>OPERA adults plus children for each room, against the number of VICAS rows for that room. Drop the workbook with ROOM_LIST, OPERA_RAW and VICAS_RAW above, or paste the two lists below.</Paragraph>
+    <Paragraph>Compare the two in-house files room by room: OPERA "Guests INH - By Room" (PDF) against the VICAS "In-House Guest Count" (Excel) — OPERA adults plus children for each room, against the number of VICAS rows for that room. Both files are read in this page only; nothing is uploaded or stored.</Paragraph>
+    <Drop onFiles={onFiles} busy={busy} loaded />
+    <Caption>{operaN ? `OPERA in-house loaded: ${operaN} rooms. ` : 'OPERA in-house: not loaded yet. '}{vicasN ? `VICAS loaded: ${vicasN} guests.` : 'VICAS: not loaded yet.'}</Caption>
     <div className="hub-grid two">
       <div><button type="button" className="hub-btn" onClick={() => { const r = (lists.inhouse && lists.inhouse.rows) || []; if (r.length) setRo(r.map((x) => [x.room, x.adults, x.children].join(' ')).join('\n')); }} disabled={!(lists.inhouse && lists.inhouse.rows.length)}>Fill from the OPERA in-house list{lists.inhouse ? ' (' + lists.inhouse.rows.length + ')' : ''}</button><label className="hub-label" htmlFor="hub-ro">OPERA: room, adults, children (one room per line)</label><textarea id="hub-ro" className="hub-box hub-note" spellCheck={false} value={ro} onChange={(e) => setRo(e.target.value)} placeholder={'301 3 0\n302 1 0'} /></div>
       <div><label className="hub-label" htmlFor="hub-rv">VICAS: one room per person (one per line)</label><textarea id="hub-rv" className="hub-box hub-note" spellCheck={false} value={rv} onChange={(e) => setRv(e.target.value)} placeholder={'301\n301\n301\n302'} /></div>
@@ -970,10 +972,10 @@ export function HubApp() {
         else if (r.type === 'td') { setTd(r.res); return 'Problems'; }
         else if (r.type === 'portal') { setPortalIn(r.res); setTd(null); return 'Problems'; }
         else if (r.type === 'journal') { setJournalIn(r.res); return 'Problems'; }
-        else if (r.type === 'vicas') { setVicasIn(r.res); setRoomFile(null); return 'Problems'; }
+        else if (r.type === 'vicas') { setVicasIn(r.res); setRoomFile(null); return 'Room check'; }
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
-        else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); try { mergeFile('inhouse', r.res.recs || [], 'In House PDF'); } catch (e) {} return 'Problems'; }
+        else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); try { mergeFile('inhouse', r.res.recs || [], 'In House PDF'); } catch (e) {} return 'Room check'; }
         else if (r.type === 'roomchat') { saveRoomNotes(r.res); return ''; }
         else if (r.type === 'credit') { setCreditIn(r.res); saveCredit(r.res); return 'Credit'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
@@ -1044,7 +1046,7 @@ export function HubApp() {
     {tab === 'TD problems' && <TdReport td={tdView} />}
     {tab === 'Names' && <Names td={td} />}
     {tab === 'Fees' && <Fees td={tdView} zero={zero} />}
-    {tab === 'Room check' && <RoomCheck fileRes={roomsRes} ro={ro} setRo={setRo} rv={rv} setRv={setRv} />}
+    {tab === 'Room check' && <RoomCheck fileRes={roomsRes} ro={ro} setRo={setRo} rv={rv} setRv={setRv} onFiles={onFiles} busy={busy} operaN={operaIn ? operaIn.rows.length : 0} vicasN={vicasIn ? vicasIn.rooms.length : 0} />}
     {tab === 'Credit' && <CreditView cr={creditIn} />}
     {tab === 'Rate check' && <RateCheck rc={rateIn} log={actLog} checkin={checkin} />}
     {tab === 'Payments' && <Payments inh={payIn} log={actLog} />}
