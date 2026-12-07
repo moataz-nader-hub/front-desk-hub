@@ -5,8 +5,13 @@ import { isDemo, seedDemo, enterDemo } from './demo';
 import React, { useEffect, useState } from 'react';
 import { BOOKMARKLET } from './opera-bookmarklet';
 import { maskFreeText } from './sanitize';
+import { buildXlsx, downloadBlob } from './xlsxwrite';
+import { normDate } from './reslist';
 
 const OPERA_ORIGIN = 'https://accorce2.oraclehospitality.eu-frankfurt-1.ocs.oraclecloud.com';
+// WhatsApp Web may only send opera-chat payloads (room + request + time,
+// no names) — see the allowlist in startOperaReceiver.
+const WA_ORIGIN = 'https://web.whatsapp.com';
 const KEY = 'hub.opera.v1';
 const EVT = 'hub-opera';
 
@@ -222,7 +227,28 @@ const ERK = 'hub.enrollrun.v1';
 function erLoad(): any { try { return JSON.parse(localStorage.getItem(ERK) || 'null'); } catch (e) { } return null; }
 function erApply(o: any) { try { localStorage.setItem(ERK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 // Enrollment detail stays hidden until he asks: one button, counts only.
-const ENROLL_ON = false;
+// ENROLL_ON (Momo, 7 Dec 2026 10:24, Fix Plan handover): enrollment
+// replay is live again through the OPERA feed bookmarklet (v6.2), which
+// replays one enrollment he recorded himself. The Hub sends the run and
+// record commands to the OPERA tab that opened it (window.opener); the
+// feed answers with opera-enroll status payloads.
+const ENROLL_ON = true;
+// Enrollment run/recording status from the feed bookmarklet (v6.2).
+// Run states (requested/running/finished/stopped/no-bridge) replace the
+// stored run; recording states (recording/recorded/none) only update the
+// rec field, so a recording note never wipes a run result.
+function acceptEnrollStatus(p: any): boolean {
+  try {
+    if (!p || p.type !== 'opera-enroll' || typeof p.state !== 'string') return false;
+    const cur = erLoad() || {};
+    if (p.state === 'recording' || p.state === 'recorded' || p.state === 'none' || p.state === 'rec-cleared') {
+      erApply({ ...cur, rec: { state: p.state === 'rec-cleared' ? 'none' : p.state, steps: typeof p.steps === 'number' ? p.steps : 0 } });
+    } else {
+      erApply({ ...cur, state: p.state, done: p.done, of: p.of, enrolled: p.enrolled, failed: p.failed, skipped: p.skipped, reason: typeof p.reason === 'string' ? p.reason.slice(0, 300) : undefined });
+    }
+    return true;
+  } catch (e) { return false; }
+}
 function takeClicks(p: any) { try { const e = p && p.ext; if (e && e.clickLog && typeof e.clickLog === 'object') { clickStore.on = !!e.clickLog.on; clickStore.count = typeof e.clickLog.count === 'number' ? e.clickLog.count : clickStore.count; } if (p && Array.isArray(p.clicks)) { clickStore.items = p.clicks.slice(-100).filter((c: any) => c && typeof c === 'object').map((c: any) => ({ label: sstr(c.label, 80), page: sstr(c.page, 80), at: typeof c.at === 'number' ? c.at : sstr(c.at, 30) })); if (typeof clickStore.count !== 'number') clickStore.count = clickStore.items.length; noteEnrolls(clickStore.items); } else return; persistNames(); } catch (x) {} }
 export function persistNames() { try { const keep: any = {}; Object.keys(lists).forEach((k) => { keep[k] = lists[k]; }); if (Object.keys(keep).length || guestMem.size || guestPurpose.size || guestEdit.size || guestManual.size || clickStore.items.length) { localStorage.setItem(NKEY, JSON.stringify({ saved: Date.now(), clk: clickStore.items, lists: keep, guests: Array.from(guestMem.entries()), purp: Array.from(guestPurpose.entries()), edit: Array.from(guestEdit.entries()), man: Array.from(guestManual.entries()) })); daySnapPut(dubaiDay(Date.now()), { lists: keep }); } else localStorage.removeItem(NKEY); } catch (e) {} }
 import { store as creditStore } from './credit';
@@ -330,7 +356,7 @@ function deriveChat(c: any) {
 }
 function ChatView({ go }: { go: (k: string) => void }) {
   const c = chatData.cur; const [q, setQ] = useState(''); const [room, setRoom] = useState(''); const [tag, setTag] = useState(''); const [lim, setLim] = useState<any>({});
-  if (!c) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No chat read yet. Open the WhatsApp Web chat and use the extension.</p></section>;
+  if (!c) return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button><p className="st-m">No chat read yet. Open the WhatsApp Web chat and click the WhatsApp bookmark (or use the extension).</p></section>;
   const D = deriveChat(c); const lab = (t: string) => (TAGS.find((x) => x[0] === t) || [t, t.replace(/_/g, ' ').replace(/^./, (m) => m.toUpperCase())])[1];
   const rooms: any = {}; D.msgs.forEach((m: any) => m.rooms.forEach((r: string) => { rooms[r] = (rooms[r] || 0) + 1; }));
   const ql = q.trim().toLowerCase();
@@ -342,7 +368,7 @@ function ChatView({ go }: { go: (k: string) => void }) {
   const noneN = D.msgs.filter((m: any) => !m.tags.length).length;
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
     <h1 className="d-h1">{c.title || 'WhatsApp chat'}</h1>
-    <p className="d-sub">{c.messages.length} messages{c.total > c.messages.length ? ' of ' + c.total : ''}{c.readAt ? ' · read ' + c.readAt.replace('T', ' ').slice(0, 16) : ''}{c.ext ? ' · extension ' + c.ext : ''}</p>
+    <p className="d-sub">{c.messages.length} messages{c.total > c.messages.length ? ' of ' + c.total : ''}{c.readAt ? ' · read ' + c.readAt.replace('T', ' ').slice(0, 16) : ''}{c.ext ? (String(c.ext).indexOf('bm-wa-') === 0 ? ' · WhatsApp bookmarklet' : ' · extension ' + c.ext) : ''}</p>
     {c.total > c.messages.length ? <p className="op-warn">{c.messages.length} of {c.total} messages loaded. Scroll the chat up in WhatsApp Web and send again.</p> : null}
     <input className="d-room-in" type="search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" />
     {(() => { const cats: [string, string, string][] = [['action', 'Action required', 'Needs something from you'], ['praise', 'Praise or target', 'For information, no action unless noted'], ['fyi', 'FYI', 'For information']]; const cn = (k: string) => D.msgs.filter((m: any) => m.kind === k).length; return <div className="d-card"><h3>Summary · {D.msgs.length} messages{D.dup ? ', ' + D.dup + ' repeat' + (D.dup === 1 ? '' : 's') + ' merged' : ''}</h3><p className="st-m">Action required {cn('action')}, praise or target {cn('praise')}, FYI {cn('fyi')}. Sorted by the wording of each message, so check anything important.</p>{cats.map(([k, t]) => { const arr = D.msgs.filter((m: any) => m.kind === k); if (!arr.length) return null; const n = lim['s' + k] || 8; return <div key={k}><div className="d-reqc">{t} · {arr.length}</div>{arr.slice(-n).reverse().map((m: any, i: number) => <div key={i} className="d-req"><div><small>{[m.date, m.time].filter(Boolean).join(' ')}{m.n > 1 ? ' · sent ' + m.n + ' times' : ''}{m.rooms.length ? ' · room ' + m.rooms.join(', ') : ''}</small><p style={{ margin: '2px 0', color: '#13203a', fontWeight: 600 }}>{m.summary}</p>{m.action && k !== 'fyi' ? <p className="st-m" style={{ margin: 0, color: '#3a4560' }}><b>{k === 'action' ? 'Needs: ' : 'Also: '}</b>{m.action}</p> : null}</div></div>)}{arr.length > n ? <button className="op-more" onClick={() => setLim({ ...lim, ['s' + k]: n + 20 })}>Show more</button> : null}</div>; })}</div>; })()}
@@ -910,16 +936,43 @@ function EnrollButton() {
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const rooms = enrollRoomsList(); const st = erLoad();
   if (!rooms.length && !(st && (st.state === 'running' || st.state === 'requested'))) return null;
-  const run = (rs: string[]) => { erApply({ state: 'requested', of: rs.length }); try { window.postMessage({ source: 'front-desk-hub', type: 'hub-enroll-run', rooms: rs }, location.origin); } catch (e) { } setTimeout(() => { const o = erLoad(); if (o && o.state === 'requested') erApply({ ...o, state: 'no-bridge' }); }, 4000); };
+  // v6.2: the run goes to the OPERA feed bookmarklet (window.opener — the
+  // OPERA tab that opened this Hub tab) and, for the old extension, to
+  // this page itself. Demo mode never sends anything. If nothing answers
+  // within 4s the state is honestly 'no-bridge' — never a fake 'done'.
+  // No relay fallback: enroll-by-assistant is not approved.
+  const tellFeed = (type: string) => {
+    const msg = { source: 'front-desk-hub', type };
+    try { window.postMessage(msg, location.origin); } catch (e) { }
+    try { if (window.opener && window.opener !== window) window.opener.postMessage(msg, OPERA_ORIGIN); } catch (e) { }
+  };
+  const run = (rs: string[]) => {
+    if (isDemo()) { erApply({ state: 'stopped', of: rs.length, reason: 'Demo mode: enrollment is off in demo, so the demo data stays as it is. Exit demo to enroll.' }); return; }
+    erApply({ state: 'requested', of: rs.length });
+    const msg = { source: 'front-desk-hub', type: 'hub-enroll-run', rooms: rs };
+    try { window.postMessage(msg, location.origin); } catch (e) { }
+    try { if (window.opener && window.opener !== window) window.opener.postMessage(msg, OPERA_ORIGIN); } catch (e) { }
+    setTimeout(() => { const o = erLoad(); if (o && o.state === 'requested') erApply({ ...o, state: 'no-bridge' }); }, 4000);
+  };
+  const rec = st && st.rec ? st.rec : null;
+  const recOn = rec && rec.state === 'recording';
+  const recDone = rec && rec.state === 'recorded';
   return <div className="d-card"><h3>Enrollment</h3>
     {rooms.length ? <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.1 }}>{rooms.length} room{rooms.length === 1 ? '' : 's'} need enrollment</div> : null}
-    <p className="st-m">{rooms.length ? 'Rooms: ' + rooms.join(', ') + '. ' : ''}One tap enrolls these rooms through the extension. Counts only come back here. No guest names are used.</p>
-    {st && st.state === 'running' ? <p className="st-m">Enrolling: {st.done || 0} of {st.of || rooms.length}</p> : null}
-    {st && st.state === 'requested' ? <p className="st-m">Asking the extension…</p> : null}
-    {st && st.state === 'no-bridge' ? <p className="op-warn">The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.</p> : null}
+    <p className="st-m">{rooms.length ? 'Rooms: ' + rooms.join(', ') + '. ' : ''}One tap enrolls these rooms through the OPERA feed: it replays one enrollment you recorded yourself, room by room. Counts only come back here. No guest names are used.</p>
+    {recOn ? <p className="st-m"><b>Recording:</b> do one enrollment in OPERA now, then press Stop &amp; save.</p> : null}
+    {recDone ? <p className="st-m">Recorded enrollment: {rec.steps || 0} steps. It is replayed as-is — record again if the OPERA screens change.</p> : null}
+    {!recOn && !recDone ? <p className="st-m">No enrollment recorded yet. Record one first, then Do enrollment replays it for every room above.</p> : null}
+    {st && st.state === 'running' ? <p className="st-m">Enrolling: {st.done || 0} of {st.of || rooms.length}{typeof st.enrolled === 'number' ? ' · ' + st.enrolled + ' enrolled' : ''}{st.failed ? ' · ' + st.failed + ' failed' : ''}{st.skipped ? ' · ' + st.skipped + ' skipped' : ''}</p> : null}
+    {st && st.state === 'requested' ? <p className="st-m">Asking the OPERA feed…</p> : null}
+    {st && st.state === 'no-bridge' ? <p className="op-warn">Neither the OPERA feed nor the extension answered. Keep one OPERA tab open with the Hub feed running (click the Hub Feed bookmark there), then try again.</p> : null}
     {st && st.state === 'finished' ? <p className="st-m"><b>{st.enrolled || 0} enrolled</b>{st.failed ? ', ' + st.failed + ' failed' : ''}{st.skipped ? ', ' + st.skipped + ' skipped' : ''}.</p> : null}
     {st && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
-    {rooms.length ? <div className="st-btns"><button onClick={() => run(rooms)} disabled={!!st && (st.state === 'running' || st.state === 'requested')}>Do enrollment</button></div> : null}
+    {rooms.length ? <div className="st-btns"><button onClick={() => run(rooms)} disabled={!!st && (st.state === 'running' || st.state === 'requested') || !!recOn}>Do enrollment</button></div> : null}
+    <div className="st-btns">
+      {recOn ? <button className="d-ko" onClick={() => tellFeed('hub-enroll-rec-off')}>Stop &amp; save recording</button> : <button className="d-ko" onClick={() => tellFeed('hub-enroll-rec-on')} disabled={!!st && st.state === 'running'}>Record one enrollment</button>}
+      {recDone ? <button className="d-ko" onClick={() => tellFeed('hub-enroll-rec-clear')}>Clear recording</button> : null}
+    </div>
   </div>;
 }
 function FeedCard({ kind }: { kind: string }) {
@@ -987,7 +1040,7 @@ function TodoView({ go }: { go: (k: string) => void }) {
     <h1 className="d-h1">To do</h1><p className="d-sub">Built from what the Hub has read. Room numbers only. Ticks stay on this device and reset tomorrow.</p>
     <div className="d-card"><button className="d-ko" style={{ width: '100%', justifyContent: 'center' }} onClick={() => go('upsell')}>Upsell sheet ({upToday().length} today)</button></div>
     <EnrollButton />
-    {ENROLL_ON && (() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted from the extension click log when you press Enroll and save in OPERA. Times only, no names.</p></div>; })()}
+    {ENROLL_ON && (() => { const et = enrollTimes(); return <div className="d-card"><h3>Done today: {et.length} enrollment{et.length === 1 ? '' : 's'}</h3><p className="st-m">{et.length ? et.join(', ') + '. ' : ''}Counted when you press Enroll and save in OPERA (or when a replayed enrollment lands). Times only, no names.</p></div>; })()}
     {!gs.length ? <p className="st-m">Nothing yet. Send In House, Arrivals, Departures or the work chats from the extension and tasks appear here.</p> : gs.map((x) => { const n = x.items.filter((i) => !done.has(i.key)).length; return <div key={x.id} className="d-card"><h3>{x.title} · {x.info ? x.items.length : n}</h3><p className="st-m">{x.hint}</p>{x.items.map((i) => <label key={i.key} className="d-todo"><input type="checkbox" checked={done.has(i.key)} onChange={() => tick(i.key)} /><b>{i.room ? 'Room ' + i.room : 'No room'}</b>{i.note ? <small>{i.note}</small> : null}</label>)}</div>; })}
   </section>;
 }
@@ -1129,11 +1182,44 @@ function sheetRows() {
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 
 }
+// Purpose of Stay export (approved by Momo 2026-12-07): ALL guests who
+// actually checked in on the current Dubai business day, whoever checked
+// them in — wider than the Guest sheet above, whose rows are only his own
+// check-ins (that rule is unchanged). Rows come from the on-device lists:
+// checked-in rows of today's Arrivals list, plus In house rows whose stay
+// began today. Enrichment mirrors sheetRows(): opened-reservation profiles
+// (guestMem) first, then the list row itself; his own Purpose/edits win.
+// A field OPERA never showed stays blank — nothing is guessed. The file is
+// built only when he presses the download button, in the browser, on this
+// device; nothing is sent through the relay or stored anywhere.
+function purposeExportRows() {
+  const today = dubaiToday();
+  const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
+  const prof = new Map<string, any>();
+  guestMem.forEach((g: any, cf: string) => { const r = find(cf) || {}; const nat = g.nationality || g.countryCode || ''; const src = srcOf(g) || (r.company && !/^[A-Z0-9]{2,4}$/.test(r.company) ? r.company : ''); const wk = r.walkInHint === true || (r.xf && r.xf.walkIn === true) || g.walkIn === true; const heard = wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : ''; prof.set(cf, { cf, room: g.room || r.room || '', conf: g.confirmation || cf, name: g.guestName || r.name || '', purpose: g.purposeOfStay || '', nights: nightsOf(r, g), nat, origin: g.originOfTravel || g.country || nat, email: g.email || '', src, heard, status: g.status || '' }); });
+  const out: any[] = []; const byKey = new Map<string, any>();
+  const roomKey = (v: any) => { const d = digits(v); return d ? 'r' + d.padStart(4, '0').slice(-4) : ''; };
+  const fillFrom = (row: any, vals: any) => { ['room', 'name', 'purpose', 'nights', 'nat', 'origin', 'email', 'src', 'heard'].forEach((k) => { if (!row[k] && vals[k]) row[k] = vals[k]; }); if (!row.conf && vals.conf) row.conf = vals.conf; };
+  const addRow = (key: string, vals: any) => { if (!key) return; const ex = byKey.get(key); if (ex) { fillFrom(ex, vals); const p = prof.get(key); if (p) fillFrom(ex, p); return; } const row: any = { cf: key, room: '', conf: '', name: '', purpose: '', nights: '', nat: '', origin: '', email: '', src: '', heard: '' }; const p = prof.get(key); if (p) fillFrom(row, p); fillFrom(row, vals); if (!row.origin && row.nat) row.origin = row.nat; byKey.set(key, row); out.push(row); };
+  const fromListRow = (x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); return { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || (x.contact && x.contact.nationality) || '', origin: x.originOfTravel || x.country || '', email: x.email || (x.contact && x.contact.email) || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }; };
+  const take = (x: any) => { if (!x || x.cancelled === true || x.noShow === true || isPM(x.room)) return; addRow(digits(x.conf) || roomKey(x.room), fromListRow(x)); };
+  try { const A: any = lists.arrivals; if (A && dubaiDay(A.at || 0) === today) { const seen = new Set<any>(); const cand: any[] = []; ((A.ciRows || []) as any[]).concat((A.baseRows || A.rows || []) as any[]).forEach((x: any) => { if (x && !seen.has(x)) { seen.add(x); cand.push(x); } }); cand.forEach((x: any) => { const isCi = (A.ciRows || []).includes(x) || x.checkedIn === true || !!x.ciBy || CI_RE.test(String(x.status || '')) || CI_RE.test(String(x.resStatus || '')); if (!isCi) return; const arr = normDate(x.arrival); if (arr && arr !== today) return; take(x); }); } } catch (err) {}
+  try { const H: any = lists.inhouse; if (H && dubaiDay(H.at || 0) === today) { (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; if (normDate(x.arrival) !== today) return; take(x); }); } } catch (err) {}
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat) row.origin = row.nat; });
+  return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
+}
+// A row "has gaps" when a data column the reservation/feed should supply is
+// blank: Purpose, Night of Stay, Nationality, Origin of Travel, Email or
+// Booking Source (plus Room / Confirmation No. / Name). "How you hear about
+// us" is excluded: blank there is the intended state for offline sources.
+const purposeExportGaps = (rows: any[]) => rows.filter((r) => !r.room || !r.conf || !r.name || !r.purpose || !r.nights || !r.nat || !r.origin || !r.email || !r.src).length;
 const tsvCell = (v: any) => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim();
 function GuestSheet({ go }: { go: (k: string) => void }) {
-  const [, bump] = useState(0); const [msg, setMsg] = useState(''); const [day, setDay] = useState(dubaiToday()); const rows = sheetRows(); const okDay = /^\d{4}-\d{2}-\d{2}$/.test(day); const dn = okDay ? dayName(day) : ''; const dd = okDay ? ddmmyyyy(day) : '';
+  const [, bump] = useState(0); const [msg, setMsg] = useState(''); const [dlMsg, setDlMsg] = useState(''); const [day, setDay] = useState(dubaiToday()); const rows = sheetRows(); const okDay = /^\d{4}-\d{2}-\d{2}$/.test(day); const dn = okDay ? dayName(day) : ''; const dd = okDay ? ddmmyyyy(day) : '';
   const text = () => [SHEET_H, ...rows.map((r) => [dn, dd, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard])].map((l) => l.map(tsvCell).join('\t')).join('\n');
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setMsg('Copied ' + rows.length + ' guest' + (rows.length === 1 ? '' : 's') + ' with the headers. In Excel, click the first empty Day cell of your day tab and use Paste Special, Values.'); } catch (e) { setMsg('Copy was blocked by the browser. Try again after tapping the page.'); } setTimeout(() => setMsg(''), 6000); };
+  const expDay = dubaiToday(); const expDn = dayName(expDay); const expDd = ddmmyyyy(expDay); const expRows = purposeExportRows(); const expGaps = purposeExportGaps(expRows);
+  const downloadAll = () => { const rowsNow = purposeExportRows(); if (!rowsNow.length) return; const data = [SHEET_H, ...rowsNow.map((r) => [expDn, expDd, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard].map(tsvCell))]; const tp = expDay.split('-'); downloadBlob(buildXlsx([{ name: tp[2] + '.' + tp[1] + '.' + tp[0], rows: data, widths: [11, 11, 7, 16, 28, 14, 8, 18, 16, 30, 18, 20], boldRows: new Set([0]) }]), 'Purpose-of-Stay-' + expDay + '.xlsx'); const g = purposeExportGaps(rowsNow); setDlMsg('Downloaded ' + rowsNow.length + ' rows, ' + g + ' with gaps: Purpose-of-Stay-' + expDay + '.xlsx'); setTimeout(() => setDlMsg(''), 8000); };
   const setEd = (cf: string, k: string, v: string) => { guestEdit.set(cf, { ...(guestEdit.get(cf) || {}), [k]: v.slice(0, 80) }); persistNames(); bump((n) => n + 1); };
   const lab = (r: any) => 'for ' + (r.name || r.room || r.conf);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
@@ -1143,6 +1229,11 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
     <label className="st-m">Date for these rows <input type="date" className="d-room-in" style={{ width: 'auto' }} value={day} onChange={(e) => setDay(e.target.value)} /></label> <span className="st-m">{dn} {dd}</span>
     {msg ? <p className="st-m" role="status">{msg}</p> : null}
     {!rows.length ? <p className="st-m">No check-ins by you yet this shift. Press Check In on a reservation in OPERA with the feed on, and the room lands here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.cf}><td>{dn}</td><td>{dd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}</td><td><input list="purp-list" className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} placeholder="Leisure or Business" aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); bump((n) => n + 1); }} /></td><td>{r.nights}</td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.nat} placeholder="Nationality" aria-label={'Nationality ' + lab(r)} onChange={(e) => setEd(r.cf, 'nat', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.origin} placeholder="Origin of travel" aria-label={'Origin of Travel ' + lab(r)} onChange={(e) => setEd(r.cf, 'origin', e.target.value)} /></td><td>{r.email}</td><td><input className="d-room-in" style={{ minWidth: 130 }} value={r.src} placeholder="Booking.com, company..." aria-label={'Booking Source ' + lab(r)} onChange={(e) => setEd(r.cf, 'src', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.heard} placeholder="Online or blank" aria-label={'How you heard about us ' + lab(r)} onChange={(e) => setEd(r.cf, 'heard', e.target.value)} /></td></tr>)}</tbody></table><datalist id="purp-list">{PURPOSES.map((x) => <option key={x} value={x} />)}</datalist></div>}
+    <div className="d-card"><h3>Purpose of Stay — all check-ins today</h3>
+    <p className="st-m">Every guest who checked in today ({expDn} {expDd}), whoever checked them in — not only yours. {expRows.length} rows, {expGaps} with gaps. Pick the Purpose of Stay for each row (filled in only when OPERA already showed one). The file is made on this device when you press download — nothing is sent through the relay or stored on the hosted page.</p>
+    {!expRows.length ? <p className="st-m">No check-ins read yet today. Open the Arrivals list in OPERA with the feed on and they land here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{expRows.map((r) => <tr key={r.cf}><td>{expDn}</td><td>{expDd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}</td><td><select className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); bump((n) => n + 1); }}><option value="">Choose…</option>{r.purpose && !PURPOSES.includes(r.purpose) ? <option value={r.purpose}>{r.purpose}</option> : null}{PURPOSES.map((x) => <option key={x} value={x}>{x}</option>)}</select></td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.src}</td><td>{r.heard}</td></tr>)}</tbody></table></div>}
+    <div className="st-btns"><button className="pri" onClick={downloadAll} disabled={!expRows.length}>Download Purpose of Stay (.xlsx)</button></div>
+    {dlMsg ? <p className="st-m" role="status">{dlMsg}</p> : null}</div>
     <p className="st-m">Saved on this device only (not in the cloud, not in backups). Deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); go('now'); }}>Clear saved names</button></p>
   </section>;
 }
@@ -1296,7 +1387,8 @@ export function startOperaReceiver() {
   const handle = (d: any, origin: string, source: any, t0: number) => {
     if (!d || typeof d !== 'object') return;
     // Bookmarklet: only from the OPERA origin. Chrome extension: runs inside this page, same origin only.
-    const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin);
+    // WhatsApp bookmarklet: only opera-chat payloads, only from web.whatsapp.com.
+    const ok = (d.source === 'opera-bm' && origin === OPERA_ORIGIN) || (d.source === 'opera-ext' && origin === location.origin) || (d.source === 'opera-bm' && origin === WA_ORIGIN && d.payload && d.payload.type === 'opera-chat');
     if (ok && !d.payload && (d.bridge || d.shift || d.enroll)) {
       if (d.bridge) sfApply({ state: 'bridge', v: String(d.bridge) });
       else if (d.shift && typeof d.shift === 'object') sfApply(d.shift);
@@ -1312,7 +1404,7 @@ export function startOperaReceiver() {
       const ackMsg = mid ? { ack: true, mid } : { ack: true };
       if (idm) { try { const seen: string[] = JSON.parse(sessionStorage.getItem('hub.idm') || '[]'); if (seen.includes(idm)) { try { source.postMessage(ackMsg, origin); } catch (x) {} return; } seen.push(idm); sessionStorage.setItem('hub.idm', JSON.stringify(seen.slice(-300))); } catch (x) {} }
       takeClicks(d.payload); takeEnroll(d.payload);
-      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? (d.payload && d.payload.event === 'enroll' ? acceptEnrollEv(d.payload) : acceptCheckin(d.payload)) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : ty === 'opera-shift' ? acceptShiftEv(d.payload) : false;
+      const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-enroll' ? acceptEnrollStatus(d.payload) : ty === 'opera-event' ? (d.payload && d.payload.event === 'enroll' ? acceptEnrollEv(d.payload) : acceptCheckin(d.payload)) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : ty === 'opera-shift' ? acceptShiftEv(d.payload) : false;
       if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage(ackMsg, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };
