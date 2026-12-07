@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { sheetRows, sheetTsv, SHEET_COLS, ONLINE_WORDS, ORIGIN_SAME_AS_NATIONALITY } from './sheetrows';
+import { sheetRows, sheetTsv, SHEET_COLS, ONLINE_WORDS, ORIGIN_SAME_AS_NATIONALITY, originFromNat } from './sheetrows';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Closing, CopyButton, FileButton, FileCard, Group, Header, Paragraph, Bullets, Caption, useLocalState } from '@instinct/files';
 import { parseReport, sharedNames, show } from './parse';
@@ -703,7 +703,7 @@ function SheetTab({ ar, hist, mem, imm, log }) {
       const e = known.get(guestKey(r.cells[4]));
       if (e) { const got = []; [[5, 'purpose', 'Purpose'], [7, 'nat', 'Nationality']].forEach(([i, f, l]) => { if (!cells[i] && e[f]) { cells[i] = e[f]; got.push(l); } }); if (got.length) { notes.push(`Returning guest (last seen ${e.last}): ${got.join(', ')} suggested from your guest memory. Check before using.`); sug = true; } }
     }
-    if (ORIGIN_SAME_AS_NATIONALITY && cells[7] && !cells[8]) cells[8] = cells[7];
+    if (ORIGIN_SAME_AS_NATIONALITY && cells[7] && !cells[8]) cells[8] = originFromNat(cells[7]);
     return { cells, notes, sug, noNat: noNat && !cells[7] };
   }), [ar, known, fill, imm]);
   const noNatRooms = rows.filter((r) => r.noNat).map((r) => r.cells[2] || r.cells[4]);
@@ -721,7 +721,7 @@ function SheetTab({ ar, hist, mem, imm, log }) {
     {!lm && <Caption>No check-ins read yet today. The sheet fills with your check-ins as they are read from OPERA. Only guests who actually checked in appear here.</Caption>}
     {lm && <Caption>{`Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm.by.size} matched to the Arrivals report (${['confirmation number', 'room and date', 'name'].map((h) => [...lm.by.values()].filter((x) => x.how === h).length + ' by ' + h).join(', ')}).${mine ? ' Showing only your check-ins.' : ''}`}</Caption>}
     {lm && lm.unmatched.length > 0 && <Callout title={`${lm.unmatched.length} of your check-ins are not in the Arrivals report`} tone="warning">{lm.unmatched.map((g) => `room ${String(g.room).padStart(4, '0')} (conf ${g.conf || '?'}, checked in ${g.date})`).join('; ')}. {lm.by.size === 0 ? 'None matched: the Arrivals report is probably for a different day than the log. ' : ''}They are left out of the rows below. Temporary rooms or guests who arrived on another day will show here.</Callout>}
-    <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel is left empty: it is the guest's country of residence, a separate OPERA chip from Nationality, and is never copied from Nationality. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>
+    <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel shows the Nationality's country name (an American guest's Origin is United States, an Egyptian's is Egypt) whenever Nationality is known — that is Momo's sheet rule; a real Origin from the Immigration report or your guest memory still wins where one exists. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>
     <div className="hub-actions"><CopyButton text={text} label="Copy rows for Excel" variant="primary" compact />
       <label className="hub-check"><input type="checkbox" checked={head} onChange={(e) => setHead(e.target.checked)} />Include the header row</label>
       <label className="hub-check"><input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />Fill returning guests from earlier check-in logs</label></div>

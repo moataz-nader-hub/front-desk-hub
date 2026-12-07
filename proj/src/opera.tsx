@@ -8,6 +8,7 @@ import { maskFreeText } from './sanitize';
 import { buildXlsx, downloadBlob } from './xlsxwrite';
 import { normDate } from './reslist';
 import { gmemRemember, gmemFor, GMEM_KEY } from './gmem';
+import { originFromNat } from './sheetrows';
 
 const OPERA_ORIGIN = 'https://accorce2.oraclehospitality.eu-frankfurt-1.ocs.oraclecloud.com';
 // WhatsApp Web may only send opera-chat payloads (room + request + time,
@@ -115,7 +116,13 @@ function acceptList(p: any): boolean {
   // Color', 'Primary Type'...) were read as guest rows with those strings as
   // confirmation numbers. A real row always has a 6-12 digit confirmation or
   // a 3-4 digit room; a row with neither is UI text, not a guest.
-  rows = rows.filter((r: any) => /^\d{6,12}$/.test(digits(r.conf)) || /^\d{3,4}$/.test(String(r.room || '')));
+  // 2.10.1: a shorter numeric confirmation (4-5 digits) also keeps the row
+  // when it carries a guest name — the demo seed's confirmations are 4-digit
+  // and its room-less arrivals (9006, 9008) were silently dropped here, which
+  // shrank the stored demo list to 6 of 8 rows while its total still said 8.
+  // Chrome echoes still fail every branch: their confirmations are label
+  // words (no digits) and their names are blanked by the LABELWORD sanitiser.
+  rows = rows.filter((r: any) => /^\d{6,12}$/.test(digits(r.conf)) || /^\d{3,4}$/.test(String(r.room || '')) || (/^\d{4,5}$/.test(digits(r.conf)) && !!r.name));
   if (lt !== 'unknown') rows.forEach((r: any) => { const cf = digits(r.conf); if (!cf) return; const nat = r.nat || r.country; if (!(r.email || r.purposeOfStay || nat || r.phone)) return; const g: any = guestMem.get(cf) || { confirmation: cf }; if (!g.email && r.email) g.email = r.email; if (!g.nationality && nat) g.nationality = nat; if (!g.phone && r.phone) g.phone = r.phone; if (!g.purposeOfStay && r.purposeOfStay) g.purposeOfStay = r.purposeOfStay; if (!g.guestName && r.name) g.guestName = r.name; if (!g.room && r.room) g.room = r.room; guestMem.set(cf, g); if (guestMem.size > 600) guestMem.delete(guestMem.keys().next().value as string); });
   const prevL = lists[lt]; const blank = (r: any) => !(r.name || r.room || r.balance || r.rate);
   if (prevL && lt !== 'unknown') { const pm = new Map(prevL.rows.map((r: any) => [r.conf, r])); rows.forEach((r: any, i: number) => { const old: any = pm.get(r.conf); if (old && blank(r) && !blank(old)) rows[i] = old; }); }
@@ -263,7 +270,26 @@ if (typeof window !== 'undefined') (window as any).__hubClear = clearNames;
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean, read?: any) { const had = !!lists[lt]; lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean, read?: any) { const had = !!lists[lt];
+  // Partial-read guard (2.10.1): an incomplete read must never shrink the
+  // stored list for the same Dubai day. acceptList() already unions the rows
+  // a partial direct read missed, but the relay/sync path (mergeListFacts)
+  // pushed its rows straight here, so a partial relay list could replace a
+  // fuller local one. Union the missing rows back in (confirmation key, room
+  // as fallback — the same keys acceptList carries by); the read's own
+  // n/m/complete stay stored on the list, so the PARTIAL flag remains
+  // visible. A complete read still replaces the list outright.
+  const prevL: any = lists[lt];
+  if (prevL && read && (read.complete === false || (Number(read.m) > 0 && Number(read.n) < Number(read.m))) && dubaiDay(prevL.at || 0) === dubaiDay(Date.now())) {
+    const base: any[] = prevL.baseRows || prevL.rows || [];
+    if (base.length > rows.length) {
+      const ukey = (r: any) => digits(r.conf) ? 'c' + digits(r.conf) : (r.room ? 'r' + String(r.room).replace(/^0+(?=\d)/, '') : '');
+      const have = new Set(rows.map((r: any) => ukey(r)).filter(Boolean));
+      const carried = base.filter((r: any) => { const k = ukey(r); return k && !have.has(k); });
+      if (carried.length) rows = rows.concat(carried).slice(0, 1200);
+    }
+  }
+  lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const LABELWORD = /^(status|name|room|rooms?\s*no\.?|balance|confirmation|arrival|departure|rate|guest|date|type|code|amount)$/i;
@@ -839,10 +865,15 @@ export function cardStatus(k: 'arrivals' | 'departures' | 'inhouse'): CardSt {
   const l: any = lists[k]; const day = dubaiDay(at || Date.now());
   if (!at) return { s: 'None', at: 0, src: '', day, note: 'No read yet' };
   const sf = sfLoad(); const failed = !!sf && (sf.state === 'stopped' || sf.state === 'no-bridge') && (sf.at || 0) > at;
-  const partial = !!l && l.rawTotal > 0 && Array.isArray(l.rows) && l.rows.length < l.rawTotal && /list/.test(src);
+  // Partial means rows READ vs the read's total: compare baseRows (every row
+  // the read delivered), not rows — for arrivals, rows is only the still-to-
+  // come subset after reconcile() moves checked-in guests out, so a complete
+  // read was flagged "N of M rows read" as soon as anyone checked in (2.10.1).
+  const readRows: any[] = (l && (l.baseRows || l.rows)) || [];
+  const partial = !!l && l.rawTotal > 0 && Array.isArray(readRows) && readRows.length < l.rawTotal && /list/.test(src);
   const stale = Date.now() - at > 45 * 60000 || day !== dubaiDay(Date.now());
   const s = failed ? 'Failed' : partial ? 'Partial' : stale ? 'Stale' : 'Live';
-  const note = s === 'Failed' ? 'The last feed attempt failed; showing the last good read' : s === 'Partial' ? l.rows.length + ' of ' + l.rawTotal + ' rows read' : s === 'Stale' ? (day !== dubaiDay(Date.now()) ? 'From a previous business date' : 'Older than 45 minutes') : 'Recalculated from the latest read';
+  const note = s === 'Failed' ? 'The last feed attempt failed; showing the last good read' : s === 'Partial' ? readRows.length + ' of ' + l.rawTotal + ' rows read' : s === 'Stale' ? (day !== dubaiDay(Date.now()) ? 'From a previous business date' : 'Older than 45 minutes') : 'Recalculated from the latest read';
   return { s, at, src, day, note };
 }
 export function StatusPill({ st }: { st: CardSt | undefined }) {
@@ -1331,11 +1362,12 @@ function sheetRows() {
   try { const A: any = lists.arrivals; ((A && A.ciRows) || []).forEach((x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); addRow(cf || roomKey(x.room), { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || '', email: x.email || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }, false); }); } catch (err) {}
   prof.forEach((p: any, cf: string) => { addRow(cf, p, false); });
   // His own entries in the sheet win over everything read from OPERA.
-  // Origin of Travel is NEVER copied from Nationality (Momo's verified rule,
-  // 2026-12-07): the two are separate OPERA chips and can differ. Origin
-  // stays blank unless a real origin exists (reservation chips, a captured
-  // profile's country of residence, guest memory, or his own edit).
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } });
+  // Origin of Travel in the sheet = the Nationality's country name (Momo's
+  // ruling, 2026-12-07 21:03), applied LAST and only where no real Origin
+  // exists: his own Origin edit (ed.origin — even a deliberate clear) and a
+  // stored Guest Memory origin (memFill) both win, and the reservation's
+  // captured residence is never overwritten — this fills the sheet cell only.
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 
 }
@@ -1362,7 +1394,9 @@ function purposeExportRows() {
   const take = (x: any) => { if (!x || x.cancelled === true || x.noShow === true || isPM(x.room)) return; addRow(digits(x.conf) || roomKey(x.room), fromListRow(x)); };
   try { const A: any = lists.arrivals; if (A && dubaiDay(A.at || 0) === today) { const seen = new Set<any>(); const cand: any[] = []; ((A.ciRows || []) as any[]).concat((A.baseRows || A.rows || []) as any[]).forEach((x: any) => { if (x && !seen.has(x)) { seen.add(x); cand.push(x); } }); cand.forEach((x: any) => { const isCi = (A.ciRows || []).includes(x) || x.checkedIn === true || !!x.ciBy || CI_RE.test(String(x.status || '')) || CI_RE.test(String(x.resStatus || '')); if (!isCi) return; const arr = normDate(x.arrival); if (arr && arr !== today) return; take(x); }); } } catch (err) {}
   try { const H: any = lists.inhouse; if (H && dubaiDay(H.at || 0) === today) { (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; if (normDate(x.arrival) !== today) return; take(x); }); } } catch (err) {}
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } });
+  // Same sheet rule as sheetRows(): Origin = the Nationality's country name
+  // when no real Origin exists; his Origin edit and Guest Memory win.
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 }
 // A row "has gaps" when a data column the reservation/feed should supply is
