@@ -276,7 +276,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
     <div className="ovm-shift">
       <div className="ovm-shift-h"><span className="ovm-active">Active</span><h3>Shift Overview</h3></div>
       <p className="ovm-shift-s">{shiftName} · Front Office</p>
-      <p className="ovm-shift-n">{[s.ci ? s.ci + ' check-ins today' : '', s.upN ? s.upN + ' upsell' + (s.upN > 1 ? 's' : '') : '', pend ? pend + ' task' + (pend > 1 ? 's' : '') + ' open' : ''].filter(Boolean).join(' · ') || 'No shift activity yet today'}</p>
+      <p className="ovm-shift-n">{[s.ci ? s.ci + ' check-ins today' : '', s.enr ? s.enr + ' enrollment' + (s.enr > 1 ? 's' : '') : '', s.upN ? s.upN + ' upsell' + (s.upN > 1 ? 's' : '') : '', pend ? pend + ' task' + (pend > 1 ? 's' : '') + ' open' : ''].filter(Boolean).join(' · ') || 'No shift activity yet today'}</p>
       <button type="button" className="ovm-shift-go" onClick={() => openView('todo')}>Shift handover and pending tasks<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg></button>
     </div>
   </div></div>;
