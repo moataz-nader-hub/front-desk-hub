@@ -1122,10 +1122,22 @@ function acceptSpecial(p: any): boolean {
   }
   return false;
 }
+const IMMIGK = 'hub.immig.v1';
+const immigLoad = () => { try { return JSON.parse(localStorage.getItem(IMMIGK) || 'null'); } catch (e) { return null; } };
 function acceptPage(p: any, noList?: boolean): boolean {
   if (!p || p.type !== 'opera-page') return false;
   if (acceptSpecial(p)) return true;
-  const asList = noList ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
+  // Immigration Report (Momo, 2026-12-07): stamp every capture of its pages
+  // on this device - the parameters page means he opened it, the report page
+  // carries the guest rows - so the Shift Agent can remind him when a full
+  // day passes without it. The rows stay in Pages on this device only.
+  const isImmig = /immigration/i.test(lstr(p.title, 200) + ' ' + lstr(p.breadcrumb, 200));
+  if (isImmig) {
+    const isParams = /report parameters/i.test(lstr(p.title, 200));
+    const rowCount = (Array.isArray(p.tables) ? p.tables : []).reduce((a: number, t: any) => a + (Array.isArray(t && t.rows) ? t.rows.length : 0), 0);
+    try { localStorage.setItem(IMMIGK, JSON.stringify({ at: Date.now(), kind: isParams ? 'params' : 'report', rows: isParams ? 0 : rowCount })); } catch (e) {}
+  }
+  const asList = noList || isImmig ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
     leadingExtraCols: Number(t && t.leadingExtraCols) || 0, section: lstr(t && t.section, 120),
@@ -1686,8 +1698,12 @@ export function smartAlerts(): SmartAlert[] {
   if (unconf.length) all.push({ c: 'y', t: 'Check-in not confirmed', s: unconf.slice(0, 4).map((e: any) => { const rm = evRoom(e); return (rm ? 'Room ' + rm : 'Reservation ' + String(e.conf || '').slice(-4)) + ' - clicked, not confirmed yet'; }).join(', '), n: unconf.length, to: 'pages', sig: 'ciunc|' + unconf.map((e: any) => e.conf).join(',') });
   const noroomCi = myClicks.filter((e: any) => !evRoom(e));
   if (noroomCi.length) all.push({ c: 'y', t: 'Check-in room not read', s: noroomCi.slice(0, 4).map((e: any) => 'Reservation ' + String(e.conf || '').slice(-4) + ' - open it in OPERA so the feed reads its room').join(', '), n: noroomCi.length, to: 'pages', sig: 'cinoroom|' + noroomCi.map((e: any) => e.conf).join(',') });
+  // Immigration Report duty (Momo, 2026-12-07): a full day without the
+  // report being opened or run on this device earns a reminder.
+  const imm = immigLoad();
+  if (!imm || Date.now() - (imm.at || 0) > 24 * 3600000) all.push({ c: 'y', t: 'Immigration report', s: imm ? 'Last seen ' + ago(imm.at) + ' on this device - not in the last 24 hours' : 'Not opened on this device yet - run it in OPERA when your shift does it', n: '', to: 'pages', sig: 'immig|' + dubaiDay(Date.now()) });
   // The agent layer (Momo, 2026-12-06): every alert carries the suggested next step.
-  const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'], ciunc: ['Open the reservation', 'pages'], cinoroom: ['Open the reservation', 'pages'] };
+  const ACTS: any = { noroom: ['Open room readiness', 'ready'], vip: ['Open room readiness', 'ready'], vipnr: ['Open room readiness', 'ready'], soon: ['Open room readiness', 'ready'], tasks: ['Review tasks and follow-ups', 'tasks'], stale: ['Open the dashboard', 'dash'], viptd: ['Open the dashboard', 'dash'], chat: ['Open work chat', 'chat'], depover: ['Open departures', 'departures'], depdue: ['Open departures', 'departures'], etalate: ['Open arrivals', 'arrivals'], totmm: ['Open the reservation', 'pages'], ciunc: ['Open the reservation', 'pages'], cinoroom: ['Open the reservation', 'pages'], immig: ['See the captured pages', 'pages'] };
   all.forEach((a) => { const m = ACTS[a.sig.split('|')[0]]; a.act = m ? { label: m[0], to: m[1] } : { label: 'Open', to: a.to }; });
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
