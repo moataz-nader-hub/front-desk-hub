@@ -1400,7 +1400,22 @@ const payTotalOf = (rinfo: any): number | null => { if (!rinfo) return null; con
 // a whole charge (tens of AED), never a few fils. (Live case 2026-12-07: the
 // alert fired on AED 0.02 - pure rounding noise.)
 const moneyTol = (res: any): number => { const n = parseInt(String((res && res.nights) || ''), 10); return Math.max(0.05, 0.01 * (isNaN(n) ? 1 : n)); };
-const balDiffOf = (res: any, rinfo: any): number => { const t = payTotalOf(rinfo); if (t === null || !res) return 0; const b = typeof res.balanceNum === 'number' ? res.balanceNum : aedNum(res.balance); if (b === null) return 0; const dep = typeof res.depositPaymentsNum === 'number' ? res.depositPaymentsNum : (aedNum(res.depositPayments) || 0); const d = Math.abs(Math.abs(b) - (t - dep)); return d > moneyTol(res) ? d : 0; };
+// Mid-stay money (Momo, 2026-12-07): OPERA posts each night's charge at
+// that night's audit, so a room 5 nights into a 7-night stay holds only the
+// 5 posted nights in its balance - the other 2 nights are still to come and
+// must NOT count as a difference. Split the Rate Info total by its daily
+// rows: nights dated before today (Dubai) are posted, the rest are to come.
+const staySplit = (rinfo: any): any => {
+  const t = payTotalOf(rinfo); if (t === null) return null;
+  const rows = rinfo && Array.isArray(rinfo.rows) ? rinfo.rows : [];
+  const today = dubaiDay(Date.now());
+  let posted = 0, all = 0, postedN = 0, totalN = 0;
+  rows.forEach((rw: any) => { const a = aedNum(rw && rw.amount); if (a === null) return; all += a; totalN++; const dm = String((rw && rw.date) || '').match(/(\d{2})-(\d{2})-(\d{4})/); if (dm && (dm[3] + '-' + dm[2] + '-' + dm[1]) < today) { posted += a; postedN++; } });
+  if (!totalN || all <= 0) return { total: t, postedShare: t, postedN: 0, totalN: 0, remaining: 0, remainingN: 0 };
+  const postedShare = t * (posted / all);
+  return { total: t, postedShare, postedN, totalN, remaining: t - postedShare, remainingN: totalN - postedN };
+};
+const balDiffOf = (res: any, rinfo: any): number => { const sp = staySplit(rinfo); if (!sp || !res) return 0; const b = typeof res.balanceNum === 'number' ? res.balanceNum : aedNum(res.balance); if (b === null) return 0; const dep = typeof res.depositPaymentsNum === 'number' ? res.depositPaymentsNum : (aedNum(res.depositPayments) || 0); const d = Math.abs(Math.abs(b) - Math.abs(sp.postedShare - dep)); return d > moneyTol(res) ? d : 0; };
 const dlt = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
 export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
   if (!r) return null;
@@ -1469,7 +1484,8 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     <p className="d-sub">{r.confirmation ? 'Confirmation ' + r.confirmation : ''}{p.parent ? ' · From ' + p.parent : ''}</p>
     {over ? <div className="d-alert r">Balance {r.balance} is over the credit limit {r.creditLimit}.</div> : null}
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
-    {(() => { const bd = balDiffOf(r, p.rinfo); return bd ? <div className="d-alert a">By your standard, this room's money does not add up: the balance ({r.balance}) differs from the Rate Info total by AED{bd.toFixed(2)}. Check the reservation in OPERA.</div> : null; })()}
+    {(() => { const bd = balDiffOf(r, p.rinfo); return bd ? <div className="d-alert a">By your standard, this room's money does not add up: the balance ({r.balance}) differs from what should be posted by now (the Rate Info total for the nights already posted, minus deposits) by AED{bd.toFixed(2)}. Check the reservation in OPERA.</div> : null; })()}
+    {(() => { const sp = p.rinfo ? staySplit(p.rinfo) : null; return sp && sp.remainingN > 0 ? <p className="op-warn">Still to come: {sp.remainingN} of {sp.totalN} nights (about AED{sp.remaining.toFixed(2)} of the Rate Info total) are not posted yet — the balance is only expected to hold the {sp.postedN} posted night{sp.postedN === 1 ? '' : 's'}.</p> : null; })()}
     {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > moneyTol(r) ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
@@ -1718,7 +1734,7 @@ export function smartAlerts(): SmartAlert[] {
   if (etaLate.length) all.push({ c: 'y', t: 'Arrival overdue', s: rooms(etaLate) + ' - ETA passed, not arrived yet', n: etaLate.length, to: 'arrivals', sig: 'etalate|' + etaLate.map((x: any) => x.room || x.conf).join(',') });
   const roomOf = (p: any) => { if (p.res.room) return p.res.room; const cf = digits(p.res.confirmation); if (cf) { for (const lt of ['arrivals', 'inhouse', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r && r.room) return r.room; } } return ''; };
   const mm = pages.filter((p: any) => p.kind === 'reservation' && p.res && p.rinfo && balDiffOf(p.res, p.rinfo) > 0.01);
-  if (mm.length) all.push({ c: 'y', t: 'Room money check', s: mm.slice(0, 4).map((p: any) => { const rm = roomOf(p); return (rm ? 'Room ' + rm : 'Reservation ' + String(p.res.confirmation || '').slice(-4)) + ': balance off the Rate Info total by AED ' + balDiffOf(p.res, p.rinfo).toFixed(2); }).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
+  if (mm.length) all.push({ c: 'y', t: 'Room money check', s: mm.slice(0, 4).map((p: any) => { const rm = roomOf(p); return (rm ? 'Room ' + rm : 'Reservation ' + String(p.res.confirmation || '').slice(-4)) + ': balance off what should be posted by now by AED ' + balDiffOf(p.res, p.rinfo).toFixed(2); }).join(', '), n: mm.length, to: 'pages', sig: 'totmm|' + mm.map((p: any) => p.res.confirmation).join(',') });
   // Taught by the 2026-12-07 routine: his own Check In clicks must land -
   // confirmed on screen, and with a room read. Watch both, by his standard.
   const evRoom = (e: any) => { if (/^\d{3,4}$/.test(String(e.room || ''))) return String(e.room); const cf = digits(e.conf); if (!cf) return ''; for (const lt of ['arrivals', 'inhouse', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r && r.room) return r.room; } const g: any = guestMem.get(cf); return g && g.room ? String(g.room) : ''; };
