@@ -2,10 +2,32 @@
 // Demo mode: fake numbers and rooms only. The real data on this device is set aside, the Hub is filled with sample data,
 // nothing is saved to the cloud or sent anywhere while it is on, and "Exit demo" puts the real data back.
 import React from 'react';
-const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded';
-const KEEP = [BAK, FLAG, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
+const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV = 'hub.demo.seedv';
+// Demo seed version: bump this whenever the demo dataset below changes. A profile whose
+// stored demo data carries an older version gets it wiped and reseeded on the next load
+// (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
+export const DEMO_SEED_V = '2.9.1';
+const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));
+// The demo values written directly to stores (the lists/dashboard go through the receive
+// path in seedDemo instead). Called by enterDemo and by the seed-version reseed in seedDemo.
+function seedDirect(day: string) {
+  localStorage.setItem('hub.upsell.v1', JSON.stringify([
+    { id: 'demo|1', day, room: '0301', item: 'Room upgrade', amt: 150, how: 'Fixed charge', note: '' },
+    { id: 'demo|2', day, room: '0405', item: 'Late check-out', amt: 100, how: 'Fixed charge', note: '' }]));
+  // Demo reference dataset (hand-checked, Phase 0/1 of the fix plan): the lists seeded in
+  // seedDemo below are the dataset, and every aggregate here and in the dashboard payload
+  // must match them — Arrivals list 8 rows = 2 arrived + 5 still to come + 1 cancelled
+  // (headline total 7: arrived + still to come, cancelled counted separately);
+  // Departures list 5 rows = 2 checked out + 2 pending + 1 extended (headline total 4:
+  // checked out + pending ONLY, extended is a separate labelled category, never in the
+  // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
+  // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
+  localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
+  // One demo wake-up call later today, so the Wake-up page is not empty in demo.
+  try { const wt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() + 2 * 3600000)); localStorage.setItem('hub.wakeup.v1', JSON.stringify({ day, calls: [{ id: 'demo1', room: '0301', time: wt, note: 'Demo wake-up call', called: false, nag: 0 }] })); } catch (e) { }
+}
 export function enterDemo() {
   try {
     if (isDemo()) return;
@@ -14,21 +36,8 @@ export function enterDemo() {
     localStorage.setItem(BAK, JSON.stringify(bak));
     rm.forEach((k) => localStorage.removeItem(k));
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
-    localStorage.setItem('hub.upsell.v1', JSON.stringify([
-      { id: 'demo|1', day, room: '0301', item: 'Room upgrade', amt: 150, how: 'Fixed charge', note: '' },
-      { id: 'demo|2', day, room: '0405', item: 'Late check-out', amt: 100, how: 'Fixed charge', note: '' }]));
-    // Demo reference dataset (hand-checked, Phase 0/1 of the fix plan): the lists seeded in
-    // seedDemo below are the dataset, and every aggregate here and in the dashboard payload
-    // must match them — Arrivals list 8 rows = 2 arrived + 5 still to come + 1 cancelled
-    // (headline total 7: arrived + still to come, cancelled counted separately);
-    // Departures list 5 rows = 2 checked out + 2 pending + 1 extended (headline total 4:
-    // checked out + pending ONLY, extended is a separate labelled category, never in the
-    // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
-    // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
-    localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
-    // One demo wake-up call later today, so the Wake-up page is not empty in demo.
-    try { const wt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() + 2 * 3600000)); localStorage.setItem('hub.wakeup.v1', JSON.stringify({ day, calls: [{ id: 'demo1', room: '0301', time: wt, note: 'Demo wake-up call', called: false, nag: 0 }] })); } catch (e) { }
-    localStorage.setItem(FLAG, '1'); localStorage.removeItem(SEED);
+    seedDirect(day);
+    localStorage.setItem(FLAG, '1'); localStorage.removeItem(SEED); localStorage.removeItem(SEEDV);
   } catch (e) { }
   location.reload();
 }
@@ -45,7 +54,24 @@ export function exitDemo() {
 // Seed through the same receive path the extension uses. Marked __demo so real payloads are ignored while demo is on.
 export function seedDemo() {
   try {
-    if (!isDemo() || localStorage.getItem(SEED)) return; localStorage.setItem(SEED, '1');
+    if (!isDemo()) return;
+    if (localStorage.getItem(SEED)) {
+      if (localStorage.getItem(SEEDV) === DEMO_SEED_V) return;
+      // This profile's demo data was written by an older seed and persisted (lists,
+      // day snapshots, wake-up calls): the SEED flag alone would keep the stale dataset
+      // forever. Wipe the demo dataset — the same keys enterDemo sets aside, with the
+      // real data untouched in the demo backup — rebuild the direct stores, stamp the
+      // new seed version and reload so every in-memory store rehydrates from the fresh
+      // dataset; the receive-path seeding below then runs on the next load.
+      const rm: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (mine(k) && !KEEP.includes(k)) rm.push(k); }
+      rm.forEach((k) => localStorage.removeItem(k));
+      seedDirect(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date()));
+      localStorage.setItem(SEEDV, DEMO_SEED_V); localStorage.removeItem(SEED);
+      location.reload();
+      return;
+    }
+    localStorage.setItem(SEEDV, DEMO_SEED_V); localStorage.setItem(SEED, '1');
     const send = (payload: any) => window.postMessage({ source: 'opera-ext', payload: { ...payload, __demo: true } }, location.origin);
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
     const at = (m: number) => new Date(Date.now() - m * 60000).toISOString();
