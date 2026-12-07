@@ -891,13 +891,18 @@ function CardDetail({ k, go }: { k: string; go: (k: string) => void }) {
 
 function ActionsRow({ go }: { go: (k: string) => void }) {
   const [enr, setEnr] = useState(false);
+  // 2.7.0: ending the shift is a two-step confirm — the first tap only arms
+  // the button for ~5s (or until another action in this row), the second ends.
+  const [armEnd, setArmEnd] = useState(false);
+  useEffect(() => { if (!armEnd) return; const t = setTimeout(() => setArmEnd(false), 5000); return () => clearTimeout(t); }, [armEnd]);
   const n = (() => { try { return enrollRoomsList().length; } catch (e) { return 0; } })();
+  const endShift = () => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); };
   return <div className="d-actwrap"><ShiftStateChip /><div className="d-actions">
-    <button className="d-actb t-teal" onClick={() => { sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button>
-    <button className="d-actb t-navy" onClick={() => { sfAsk('end'); ccEnd(deskDue().cases.length + deskDue().late.length, []); go('shiftE'); }}>END OF THE SHIFT</button>
-    <button className="d-actb t-gold" onClick={() => go('upsell')}>UPSELL SHEET</button>
-    <button className="d-actb t-plum" aria-expanded={enr} onClick={() => setEnr(!enr)}>ENROLL NOW{n ? ' (' + n + ')' : ''}</button>
-    <button className="d-actb t-slate" onClick={() => { window.dispatchEvent(new CustomEvent('hub-tab', { detail: 'Sheet' })); }}>PURPOSE OF STAY</button>
+    <button className="d-actb t-teal" onClick={() => { setArmEnd(false); sfAsk('start'); ccStart(); go('shiftS'); }}>START OF THE SHIFT</button>
+    <button className={'d-actb t-navy' + (armEnd ? ' armed' : '')} aria-pressed={armEnd} onClick={() => { if (!armEnd) { setArmEnd(true); return; } setArmEnd(false); endShift(); }}>{armEnd ? 'END SHIFT? TAP AGAIN TO CONFIRM' : 'END OF THE SHIFT'}</button>
+    <button className="d-actb t-gold" onClick={() => { setArmEnd(false); go('upsell'); }}>UPSELL SHEET</button>
+    <button className="d-actb t-plum" aria-expanded={enr} onClick={() => { setArmEnd(false); setEnr(!enr); }}>ENROLL NOW{n ? ' (' + n + ')' : ''}</button>
+    <button className="d-actb t-slate" onClick={() => { setArmEnd(false); window.dispatchEvent(new CustomEvent('hub-tab', { detail: 'Sheet' })); }}>PURPOSE OF STAY</button>
   </div>{enr ? <EnrollButton /> : null}</div>;
 }
 function EnrollButton() {

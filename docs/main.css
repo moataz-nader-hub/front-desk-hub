@@ -118,7 +118,7 @@ body {
 }
 .hub-tag {
   display: inline-block;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 20px;
   padding: 0 8px;
   border-radius: 10px;
@@ -139,7 +139,7 @@ body {
   display: none;
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
 }
 .hub-table th {
@@ -316,7 +316,7 @@ details.hub-more summary {
   border-radius: 10px;
   background: var(--ds-teal);
   color: #eef1f8;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 20px;
   text-align: center;
 }
@@ -855,7 +855,7 @@ select {
 }
 .hub-edit {
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
 }
 .hub-edit th {
   text-align: left;
@@ -870,7 +870,7 @@ select {
 }
 .hub-edit input {
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   box-sizing: border-box;
   padding: 6px;
   border: 1px solid var(--ds-hairline);
@@ -1022,7 +1022,7 @@ main.file-card {
   font-weight: 500;
 }
 .hub-g span {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .hub-g:hover {
@@ -1211,7 +1211,7 @@ main.file-card {
   padding: 0 14px;
   background: #e9eaee;
   color: #1b1405;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .8px;
   white-space: nowrap;
 }
@@ -1220,35 +1220,14 @@ main.file-card {
   flex: 1;
   display: flex;
   align-items: center;
+  min-width: 0;
 }
-.hub-ticker-run {
-  display: flex;
+.hub-ticker-line {
   white-space: nowrap;
-  animation: hubtick 90s linear infinite;
-}
-.hub-ticker:hover .hub-ticker-run {
-  animation-play-state: paused;
-}
-.hub-ticker-run span {
-  padding: 0 24px;
-  border-right: 1px solid #2a3347;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 13px;
-}
-@keyframes hubtick {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hub-ticker-run {
-    animation: none;
-  }
-  .hub-ticker-track {
-    overflow-x: auto;
-  }
+  padding: 0 14px;
 }
 .hub-foot {
   margin: 28px 0 10px;
@@ -1270,7 +1249,7 @@ main.file-card {
     min-height: 54px;
   }
   .hub-g span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hub-head h1 {
     font-size: 20px;
@@ -1498,7 +1477,7 @@ main.file-card > .hub-foot {
 .shg-sh .c small {
   display: block;
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .shg-sh .c b {
@@ -1570,7 +1549,7 @@ main.file-card > .hub-foot {
 .shg-sh .tag {
   color: var(--pri);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--pri2);
   border-radius: 8px;
   padding: 1px 8px;
@@ -1811,7 +1790,7 @@ html body .shg-hub main.file-card {
   font-size: 19px !important;
 }
 .shg-hub .hub-g span {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 .shg-hub .hub-g[aria-current=page] {
   background: var(--pri2) !important;
@@ -1865,7 +1844,7 @@ html body .shg-hub main.file-card {
 }
 .shg-hub .fk-label {
   color: var(--ink3);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -2093,7 +2072,7 @@ html body .shg-hub main.file-card {
 }
 .hubx .fk-caption {
   color: var(--ink3);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .hubx .fk-callout {
@@ -2125,7 +2104,7 @@ html body .shg-hub main.file-card {
   background: var(--fill);
   border-radius: 999px;
   padding: 1px 10px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink2);
 }
@@ -2288,7 +2267,7 @@ html body .shg-hub main.file-card {
   background: var(--pri2);
   color: var(--pri);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 999px;
   padding: 2px 10px;
   margin: 0;
@@ -2481,7 +2460,7 @@ html body .shg-hub main.file-card {
 .hubx .hub-pre {
   background: var(--fill);
   border-radius: 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .hubx .hub-chip b {
   border-radius: 999px;
@@ -2563,7 +2542,7 @@ body {
 .hubx .hub-stats small {
   display: block;
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     Roboto,
     sans-serif;
@@ -2597,7 +2576,7 @@ body {
 }
 .hubx .hub-src-lab {
   font:
-    600 11px "Nunito",
+    600 12px "Nunito",
     system-ui,
     Roboto,
     sans-serif;
@@ -2678,7 +2657,7 @@ body {
 }
 .hubx .hub-ltx span {
   font:
-    600 12px/1.4 "Nunito",
+    600 13px/1.4 "Nunito",
     system-ui,
     Roboto,
     sans-serif;
@@ -2688,7 +2667,7 @@ body {
   border-radius: 999px;
   padding: 3px 10px;
   font:
-    700 11.5px "Nunito",
+    700 12.5px "Nunito",
     system-ui,
     Roboto,
     sans-serif;
@@ -2750,7 +2729,7 @@ body {
   line-height: 1.3;
 }
 .hubx .hub-drop:not(.is-compact) .hub-meta {
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 .hubx .hub-drop-ico {
@@ -2981,7 +2960,7 @@ body {
   .hub-chip {
     gap: 8px;
     padding: 9px;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 17px;
   }
   .hub-chip b {
@@ -3350,7 +3329,7 @@ body {
   background: none;
   color: var(--ink3);
   font:
-    600 10.5px Inter,
+    600 12px Inter,
     system-ui,
     sans-serif;
   border-radius: 14px;
@@ -3629,7 +3608,7 @@ body {
 .st-m {
   margin: 8px 0;
   color: #7a859c;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.45;
 }
 .st-btns {
@@ -3762,7 +3741,7 @@ body {
 }
 .op-badge {
   font:
-    700 11px Inter,
+    700 12px Inter,
     system-ui,
     sans-serif;
   padding: 4px 10px;
@@ -3791,7 +3770,7 @@ body {
 .op-t small {
   display: block;
   color: #a9b2c6;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .op-t b {
   font-size: 20px;
@@ -3811,7 +3790,7 @@ body {
 }
 .op-card h4 {
   margin: 12px 0 4px;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: #a9b2c6;
@@ -3894,7 +3873,7 @@ body {
   width: max-content;
   min-width: 100%;
   font:
-    12.5px Inter,
+    13.5px Inter,
     system-ui,
     sans-serif;
 }
@@ -3966,7 +3945,7 @@ body {
 }
 .op-pair small {
   color: #a9b2c6;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .op-pair span {
   font-weight: 400;
@@ -3989,7 +3968,7 @@ body {
   border: 1px solid rgba(255, 255, 255, .07);
   border-radius: 12px;
   padding: 8px 10px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: #a9b2c6;
 }
 .op-strip b {
@@ -4007,7 +3986,7 @@ body {
   margin: 10px 0;
 }
 .cs .c small {
-  font-size: 10.5px !important;
+  font-size: 12px !important;
   letter-spacing: 0 !important;
   white-space: nowrap;
   overflow: hidden;
@@ -4061,7 +4040,7 @@ body,
   justify-content: space-between;
   color: #8b8f9a;
   font:
-    600 11px Inter,
+    600 12px Inter,
     system-ui,
     sans-serif;
   letter-spacing: .08em;
@@ -4115,7 +4094,7 @@ body,
 }
 .d-t small {
   color: #8b8f9a;
-  font-size: 12.5px;
+  font-size: 13.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4146,7 +4125,7 @@ body,
 .d-stats small {
   display: block;
   color: #8b8f9a;
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 4px;
 }
 .d-stats b {
@@ -4266,7 +4245,7 @@ body,
 .d-nm small,
 .d-am small {
   color: #8b8f9a;
-  font-size: 12.5px;
+  font-size: 13.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4286,7 +4265,7 @@ body,
   color: #ff5d5d;
   border-radius: 999px;
   font:
-    700 11px Inter,
+    700 12px Inter,
     system-ui,
     sans-serif;
   padding: 3px 8px;
@@ -4365,7 +4344,7 @@ body,
 .shg-wrap .shg-top small {
   color: #c9b57f;
   letter-spacing: .22em;
-  font-size: 10px;
+  font-size: 12px;
 }
 .shg-wrap .shg-bar {
   background: rgba(10, 23, 48, .96);
@@ -4429,7 +4408,7 @@ body,
   color: #f6e3b0;
 }
 .d-role small {
-  font-size: 11px;
+  font-size: 12px;
   color: #9aa7c4;
   line-height: 1.3;
 }
@@ -4487,7 +4466,7 @@ body,
   border-radius: 14px;
   color: #f3efe4;
   font:
-    600 10.5px Inter,
+    600 12px Inter,
     system-ui,
     sans-serif;
   padding: 10px 2px;
@@ -4804,7 +4783,7 @@ body,
   font-family: inherit;
 }
 .d-kpi small {
-  font-size: 12px;
+  font-size: 13px;
   color: #c9d3ec;
 }
 .d-kpi b {
@@ -4814,7 +4793,7 @@ body,
 }
 .d-kpi em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #9aa7c4;
 }
 .d-spark {
@@ -4842,7 +4821,7 @@ body,
   flex: 1;
 }
 .d-ko b {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 .d-ko b.g {
@@ -4954,7 +4933,7 @@ body,
 }
 .d-ext {
   margin: 2px 0 8px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #8b8f9a;
 }
 .d-chips i.via {
@@ -5028,7 +5007,7 @@ body,
 }
 .d-chg {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12.5px;
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 999px;
@@ -5150,7 +5129,7 @@ body,
   margin: 4px 0 0;
 }
 .d-res table {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .d-res th,
 .d-res td {
@@ -5159,7 +5138,7 @@ body,
 }
 .d-src {
   color: #c9a14a !important;
-  font-size: 11.5px !important;
+  font-size: 12.5px !important;
 }
 .d-chat {
   padding: 8px 0;
@@ -5180,7 +5159,7 @@ body,
   gap: 6px;
 }
 .d-tg {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #c9a14a;
   border: 1px solid #c9a14a55;
   border-radius: 10px;
@@ -5199,7 +5178,7 @@ body,
 }
 .d-reqc {
   font:
-    700 11.5px Inter,
+    700 12.5px Inter,
     system-ui,
     sans-serif;
   letter-spacing: .04em;
@@ -6267,7 +6246,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-lux-cl small {
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6283,7 +6262,7 @@ body[data-covered] .sai-ask {
 .hubx .ov-lux-badge {
   display: inline-block;
   font:
-    700 10px/1 "Nunito",
+    700 12px/1 "Nunito",
     system-ui,
     sans-serif;
   padding: 4px 7px;
@@ -6358,7 +6337,7 @@ body[data-covered] .sai-ask {
 .hubx .ov-lux-sub {
   margin: 0 0 8px;
   font:
-    600 11.5px/1.4 "Nunito",
+    600 12.5px/1.4 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6388,7 +6367,7 @@ body[data-covered] .sai-ask {
   display: flex;
   align-items: center;
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6427,7 +6406,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-daybar b {
   font:
-    800 12px/1 "Nunito",
+    800 13px/1 "Nunito",
     system-ui,
     sans-serif;
   color: #f4f6fc;
@@ -6448,7 +6427,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-daybar small {
   font:
-    600 10px/1.2 "Nunito",
+    600 12px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6496,7 +6475,7 @@ body[data-covered] .sai-ask {
   top: -6px;
   right: -10px;
   font:
-    800 9.5px/1 "Nunito",
+    800 11px/1 "Nunito",
     system-ui,
     sans-serif;
   font-style: normal;
@@ -6507,7 +6486,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-tile-tx {
   font:
-    700 10.5px/1.2 "Nunito",
+    700 12px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #c3cbe2;
@@ -6522,14 +6501,14 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-req b {
   font:
-    700 12.5px/1.3 "Nunito",
+    700 13.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #f4f6fc;
 }
 .hubx .ov-req span {
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6541,7 +6520,7 @@ body[data-covered] .sai-ask {
   border: 0;
   padding: 0;
   font:
-    700 12px/1 "Nunito",
+    700 13px/1 "Nunito",
     system-ui,
     sans-serif;
   color: #2dd4bf;
@@ -6562,7 +6541,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ov-legend li {
   font:
-    600 12px/1.3 "Nunito",
+    600 13px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #c3cbe2;
@@ -6685,7 +6664,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ovm-hi span {
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #9fb0d0 !important;
@@ -6701,7 +6680,7 @@ body[data-covered] .sai-ask {
   margin: 0 0 10px;
   text-align: center;
   font:
-    800 11px/1 "Nunito",
+    800 12px/1 "Nunito",
     system-ui,
     sans-serif;
   letter-spacing: .12em;
@@ -6725,7 +6704,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ovm-grid span {
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #9fb0d0 !important;
@@ -6775,7 +6754,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ovm-tile span {
   font:
-    700 12px/1.2 "Nunito",
+    700 13px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #2b3547 !important;
@@ -6805,7 +6784,7 @@ body[data-covered] .sai-ask {
 }
 .hubx .ovm-active {
   font:
-    800 10.5px/1 "Nunito",
+    800 12px/1 "Nunito",
     system-ui,
     sans-serif;
   color: #15803d !important;
@@ -6816,7 +6795,7 @@ body[data-covered] .sai-ask {
 .hubx .ovm-shift-s {
   margin: 8px 0 0;
   font:
-    600 12px/1.4 "Nunito",
+    600 13px/1.4 "Nunito",
     system-ui,
     sans-serif;
   color: #667791 !important;
@@ -6825,7 +6804,7 @@ body[data-covered] .sai-ask {
 .hubx .ovm-shift-n {
   margin: 4px 0 0;
   font:
-    700 12.5px/1.4 "Nunito",
+    700 13.5px/1.4 "Nunito",
     system-ui,
     sans-serif;
   color: #2b3547 !important;
@@ -6842,7 +6821,7 @@ body[data-covered] .sai-ask {
   border-top: 1px solid #eee8db;
   background: none;
   font:
-    700 12.5px/1.3 "Nunito",
+    700 13.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #2b3547 !important;
@@ -6900,7 +6879,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   display: flex;
   align-items: center;
   font:
-    600 11.5px/1.3 "Nunito",
+    600 12.5px/1.3 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6955,7 +6934,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 }
 .hubx .ov-svc3 small {
   font:
-    600 10.5px/1.2 "Nunito",
+    600 12px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -6982,7 +6961,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 }
 .hubx .ov-donut-c small {
   font:
-    600 9.5px/1.2 "Nunito",
+    600 11px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -7017,7 +6996,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 }
 .shg-prof small {
   font:
-    600 10.5px/1.2 "Nunito",
+    600 12px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -7043,7 +7022,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
 }
 .shg-n {
   font:
-    800 10px/1 "Nunito",
+    800 12px/1 "Nunito",
     system-ui,
     sans-serif;
   font-style: normal;
@@ -7105,7 +7084,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   display: inline-block;
   margin-top: 7px;
   font:
-    700 11.5px/1.2 "Nunito",
+    700 12.5px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #6b7686;
@@ -7177,7 +7156,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   margin: 10px 0 4px;
   text-align: center;
   font:
-    700 11.5px/1.2 "Nunito",
+    700 12.5px/1.2 "Nunito",
     system-ui,
     sans-serif;
   color: #8b98b8;
@@ -7508,7 +7487,7 @@ body[data-look=modern] .hubx .hub-st-pill.k-book {
   border-radius: 6px;
   color: #8b98b8;
   font:
-    700 12px/1 "Nunito",
+    700 13px/1 "Nunito",
     system-ui,
     sans-serif;
   padding: 8px 6px;
@@ -8269,7 +8248,7 @@ body[data-look=modern] .d-chips i.via {
   border-radius: 999px;
   background: #ef6a62;
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   font-style: normal;
   margin-left: 6px;
@@ -8313,13 +8292,13 @@ body[data-look=modern] .d-chips i.via {
   }
 }
 .pbar-t {
-  font-size: 12px;
+  font-size: 13px;
   opacity: .75;
   margin-top: 3px;
 }
 .ov-lux-src {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   opacity: .65;
   margin-top: 2px;
 }
@@ -8333,7 +8312,7 @@ body[data-look=modern] .d-chips i.via {
   min-height: 38px;
   padding: 0 16px;
   border-radius: 11px;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .05em;
   white-space: nowrap;
 }
@@ -8364,7 +8343,7 @@ body[data-look=modern] .d-chips i.via {
   border-radius: 12px;
   background: rgba(255, 255, 255, .04);
   color: #e9e4d6;
-  font-size: 12px;
+  font-size: 13px;
 }
 .d-shst i {
   width: 9px;
@@ -8392,7 +8371,7 @@ body[data-look=modern] .d-chips i.via {
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -8420,7 +8399,7 @@ body[data-look=modern] .d-chips i.via {
   background: none;
   border: 0;
   color: #c9a24b;
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -8440,7 +8419,7 @@ body[data-look=modern] .d-chips i.via {
 .d-bk small {
   flex-basis: 100%;
   opacity: .6;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ov-tap {
   cursor: pointer;
@@ -8606,7 +8585,7 @@ html body[data-look=modern] .ov-lux-cl small,
 html body[data-look=modern] .ov-lux-panel h3,
 html body[data-look=modern] .d-card h3,
 html body[data-look=modern] .hub-panel h3 {
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .14em;
   text-transform: uppercase;
   font-weight: 700;
@@ -8616,7 +8595,7 @@ html body[data-look=modern]:has(.ov-lux) .ov-lux-cl small,
 html body[data-look=modern]:has(.ov-lux) .ov-lux-panel h3,
 html body[data-look=modern]:has(.ov-lux) .d-card h3,
 html body[data-look=modern]:has(.ov-lux) .hub-panel h3 {
-  font-size: 11px !important;
+  font-size: 12px !important;
   letter-spacing: .14em;
   text-transform: uppercase;
   font-weight: 700;
@@ -9000,7 +8979,7 @@ body[data-look=modern] .d-row {
   background: rgba(201, 161, 74, .12);
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   border-radius: 999px;
   padding: 5px 11px;
@@ -9043,7 +9022,7 @@ body[data-look=modern] .d-row {
 }
 .ov-sheet-t small {
   color: #aebadd;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .ov-sheet-go {
   color: #f1d58b;
@@ -9195,4 +9174,18 @@ body,
 .shg-hub:has(.d-light) > .d-sec {
   order: 2 !important;
   margin-top: 16px !important;
+}
+.d-actb.armed,
+.shg-sh .b.armed {
+  background: #b3261e !important;
+  border-color: #b3261e !important;
+  color: #fff !important;
+}
+.hubx .ov-lux-srcline {
+  margin: 8px 2px 0;
+  font:
+    600 12.5px/1.4 "Nunito",
+    system-ui,
+    sans-serif;
+  color: #8b98b8;
 }

@@ -79,8 +79,12 @@ function ShiftPane({ S, upd }) {
   const carriedN = openNotes.length + dd.cases.length + dd.late.length;
   const togCc = (key, i) => { const s = ccLoad(); const a = s[key]; s[key] = a.includes(i) ? a.filter((x) => x !== i) : [...a, i]; ccSave(s); };
   const running = !!(cc.cur && !cc.cur.end);
-  const doStart = () => { sfAsk('start'); ccStart(); };
-  const doEnd = () => { sfAsk('end'); ccEnd(openNotes.length, [...dd.late.map((t) => t.text), ...dd.cases.map((c) => 'Room ' + (c.room || '-'))]); };
+  // 2.7.0: ending the shift is a two-step confirm — the first tap only arms
+  // the button for ~5s (or until another action), the second tap ends.
+  const [armEnd, setArmEnd] = useState(false);
+  useEffect(() => { if (!armEnd) return; const t = setTimeout(() => setArmEnd(false), 5000); return () => clearTimeout(t); }, [armEnd]);
+  const doStart = () => { setArmEnd(false); sfAsk('start'); ccStart(); };
+  const doEnd = () => { if (!armEnd) { setArmEnd(true); return; } setArmEnd(false); sfAsk('end'); ccEnd(openNotes.length, [...dd.late.map((t) => t.text), ...dd.cases.map((c) => 'Room ' + (c.room || '-'))]); };
   const chkList = (titles, key) => titles.map((t, i) => { const on = cc[key].includes(i); return <div className="row" key={t}><button type="button" className={'chk' + (on ? ' on' : '')} onClick={() => togCc(key, i)}><span className="box">{on ? '✓' : ''}</span><span className="t">{t}</span></button></div>; });
   return <>
     <h2>Shift control center</h2>
@@ -90,7 +94,7 @@ function ShiftPane({ S, upd }) {
       <div className="c"><small>Carried over</small><b>{running || cc.cur ? carriedN : 0}</b></div>
     </div>
     <Field id="shg-lb" label="Who is on this shift (stays on this device only)" value={cc.label} onChange={(v) => { const s = ccLoad(); s.label = v.slice(0, 40); ccSave(s); }} placeholder="Name or initials" />
-    <div className="acts"><button type="button" className="b" disabled={running} onClick={doStart}>Start the shift</button><button type="button" className="b g" disabled={!running} onClick={doEnd}>End the shift</button></div>
+    <div className="acts"><button type="button" className="b" disabled={running} onClick={doStart}>Start the shift</button><button type="button" className={'b g' + (armEnd ? ' armed' : '')} disabled={!running} aria-pressed={armEnd} onClick={doEnd}>{armEnd ? 'End shift? Tap again to confirm' : 'End the shift'}</button></div>
     {carriedN && running ? <p className="m">Carried into this shift: {openNotes.length} open handover note(s), {dd.cases.length} follow-up(s), {dd.late.length} overdue task(s). Closing a task also removes it from the smart alerts.</p> : null}
     <h3>Start of the shift</h3>
     {chkList(START_TASKS, 'checksS')}

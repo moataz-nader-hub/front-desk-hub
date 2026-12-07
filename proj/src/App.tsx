@@ -13,6 +13,7 @@ import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { homeRows } from './unified';
+import { isDemo } from './demo';
 import { SyncPanel, DEFAULT_SYNC_URL, DEFAULT_SYNC_KEY } from './sync';
 import { Shell } from './shell';
 import { sampleArrivals, sampleDepartures } from './sample';
@@ -149,6 +150,12 @@ function OvMiniDonut({ segs, size }) {
 function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   const [ptab, setPtab] = useState('Purpose');
   const s = overviewStats(); const today = todayIso();
+  // 2.7.0 honest empty states: hasData is true only when something was actually
+  // read or loaded today (an OPERA dashboard read, an OPERA list, or report
+  // rows). With no data at all the KPI tiles show an em dash, never a fake 0;
+  // a measured zero with data loaded still shows 0. Demo always has data.
+  const demo = isDemo();
+  const hasData = demo || !!s.has || (s.dashAt || 0) > 0 || (s.shAt || 0) > 0 || arrT.length > 0 || depT.length > 0;
   const evs = Object.values(evStore.rows).filter((r) => { const t = Date.parse(String(r.at || '')); return !isNaN(t) && dubaiDay(t) === dubaiDay(Date.now()); }).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
   const conf = evs.filter((e) => e.confirmed).length;
   const known = (v) => v !== undefined && v !== null && v !== '';
@@ -179,6 +186,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   // data shows an honest empty state instead of disappearing.
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
   const occCard = num(s.occRooms) !== null ? num(s.occRooms) : (ik.n || num(s.inhRooms));
+  const occCardD = hasData ? occCard : null;
   const availReady = s.vacTot != null ? (s.vacIns || 0) + (s.vacCln || 0) : null;
   const notReady = s.vacTot != null ? (s.vacDty || 0) + (s.vacPick || 0) : (s.haveSt ? s.dty : null);
   const arrTotD = num(s.arrTot) != null ? num(s.arrTot) : (s.arrArrived != null || s.arrExp != null ? (s.arrArrived || 0) + (s.arrExp || 0) : null);
@@ -211,10 +219,14 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
     : { t: 'Departures today', n: depCardN, src: depSrcLab, b: s.depOut != null && depCardN != null && s.depOut <= depCardN ? s.depOut + ' of ' + depCardN + ' checked out' : null };
   const topCards = [
     { ...aCard, k: 'arrivals', st: cardStatus('arrivals'), chart: arrH.length > 1 ? <OvMiniBars points={arrH} color={OV_COL.warn} /> : null },
-    { k: 'vacant', t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCard || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
+    { k: 'vacant', t: 'Available rooms', n: s.vacTot != null ? s.vacTot : num(s.minAvail), b: s.vacIns != null ? s.vacIns + ' inspected' + (s.vacCln ? ' · ' + s.vacCln + ' clean' : '') : null, chart: s.vacTot != null ? <OvMiniDonut segs={[{ label: 'Available', n: availReady || 0, color: OV_COL.ok }, { label: 'Occupied', n: occCardD || 0, color: OV_COL.warn }, { label: 'Not ready', n: notReady || 0, color: OV_COL.bad }]} /> : null },
     { k: 'revenue', t: 'Room revenue', n: num(s.rev), money: true, b: s.persons ? s.persons + ' persons in house' : (s.totalRev ? 'total AED ' + s.totalRev.toLocaleString('en-US') : null), chart: null },
     { ...dCard, k: 'departures', st: cardStatus('departures'), chart: depH.length > 1 ? <OvMiniLine points={depH} color={OV_COL.teal} /> : null },
   ];
+  // 2.7.0: one source line under the KPI tiles — the freshest OPERA read the
+  // board already tracks (dashboard, assistant read or list), Dubai time.
+  const freshAt = Math.max(s.dashAt || 0, s.shAt || 0, cc.latest || 0);
+  const srcLine = demo ? 'Demo data' : freshAt ? 'Source: OPERA feed · updated ' + new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(freshAt)) : hasData ? 'Source: reports loaded on this device' : 'No OPERA data yet';
   // Reservation chart: arrivals vs departures per stored day (stacked).
   const dA = dayCounts.map((x) => ({ k: x.d, n: x.n }));
   const dD = daysOf(st, 'D').map((d) => ({ k: d, n: st.D.filter((r) => r.dep === d).length }));
@@ -234,7 +246,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   const dMax = Math.max(1, ...dSer.map((x) => x.a + x.d));
   const resN = arrT.length ? res : (lists.arrivals && lists.arrivals.rows ? lists.arrivals.rows.filter((r) => r.room && !r.ciBy).length : null);
   const availQ = [
-    { label: 'Occupied', n: occCard, color: OV_COL.warn },
+    { label: 'Occupied', n: occCardD, color: OV_COL.warn },
     { label: 'Reserved', n: resN, color: '#e8c07d' },
     { label: 'Available', n: availReady, color: OV_COL.ok },
     { label: 'Not ready', n: notReady, color: OV_COL.bad },
@@ -246,7 +258,7 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const shiftName = hr >= 6 && hr < 14 ? 'Morning shift' : hr >= 14 && hr < 22 ? 'Evening shift' : 'Night shift';
   const pend = s.todoTot ? s.todoTot - s.todoDone : null;
-  const occN = ik.n || (known(s.inhRooms) ? +s.inhRooms : null);
+  const occN = hasData ? (ik.n || (known(s.inhRooms) ? +s.inhRooms : null)) : null;
   const hasA = arrT.length > 0 || st.A.length > 0 || !!lists.arrivals;
   const hasD = depT.length > 0 || st.D.length > 0 || !!lists.departures;
   const mTiles = [
@@ -263,10 +275,10 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
       <div className="ovm-hi"><span className="ovm-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><div><b>{greet}</b><span>Welcome to your dashboard</span></div></div>
       <div className="ovm-ov"><h4>TODAY'S OVERVIEW</h4>
         <div className="ovm-grid">
-          <div><b>{hasD ? depHeroN : '-'}</b><span>{uniD && uniD.fromList && uniD.source === 'opera' ? 'Departures from OPERA' : 'Departures on report'}</span></div>
-          <div><b>{hasA ? arrT.length : '-'}</b><span>{uniA && uniA.fromList && uniA.source === 'opera' ? 'Arrivals from OPERA' : 'Arrivals on report'}</span></div>
-          <div><b>{pend !== null ? pend : '-'}</b><span>Pending tasks</span></div>
-          <div><b>{occN !== null ? occN : '-'}</b><span>Occupancy, rooms</span></div>
+          <div><b>{hasD ? depHeroN : '—'}</b><span>{uniD && uniD.fromList && uniD.source === 'opera' ? 'Departures from OPERA' : 'Departures on report'}</span></div>
+          <div><b>{hasA ? arrT.length : '—'}</b><span>{uniA && uniA.fromList && uniA.source === 'opera' ? 'Arrivals from OPERA' : 'Arrivals on report'}</span></div>
+          <div><b>{pend !== null ? pend : '—'}</b><span>Pending tasks</span></div>
+          <div><b>{occN !== null ? occN : '—'}</b><span>Occupancy, rooms</span></div>
         </div>
       </div>
     </div>
@@ -282,15 +294,16 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   </div></div>;
   return <>{mobile}<div className="ov-only-pc"><div className="ov-lux">
     <div className="ov-lux-cards">{topCards.map((c, i) => <div className="ov-lux-card ov-tap" key={i} role="button" tabIndex={0} aria-label={c.t} onClick={() => openView("d:" + c.k)} onKeyDown={(e) => { if (e.key === "Enter") openView("d:" + c.k); }}>
-      <div className="ov-lux-cl"><small>{c.t}</small><b>{c.n == null ? '-' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{c.src && c.n != null ? <span className="ov-lux-src">{c.src}</span> : null}{c.n != null ? <StatusPill st={c.st} /> : null}{c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
-      {c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
+      <div className="ov-lux-cl"><small>{c.t}</small><b>{!hasData || c.n == null ? '—' : c.money ? 'AED ' + c.n.toLocaleString('en-US') : c.n}</b>{hasData && c.b && c.n != null ? <span className="ov-lux-badge t-ok">{c.b}</span> : null}{hasData && c.src && c.n != null ? <span className="ov-lux-src">{c.src}</span> : null}{hasData && c.n != null ? <StatusPill st={c.st} /> : null}{!hasData ? <span className="ov-lux-sub">No OPERA data yet</span> : c.n == null ? <span className="ov-lux-sub">no data yet</span> : null}</div>
+      {hasData && c.n != null && c.chart ? <div className="ov-lux-cr">{c.chart}</div> : null}
     </div>)}</div>
+    <p className="ov-lux-srcline">{srcLine}</p>
     <button type="button" className="ov-sheet-cta" onClick={() => openView('sheet')}><span className="ov-sheet-t"><b>Guest sheet</b><small>{guestSheetCount() ? guestSheetCount() + ' guest' + (guestSheetCount() === 1 ? '' : 's') + ' · the rooms you checked in, same columns as your sheet' : 'The rooms you checked in — open a reservation in OPERA and it lands here'}</small></span><span className="ov-sheet-go">Open sheet ›</span></button>
     <div className="ov-lux-mid">
       <div className="ov-lux-panel"><h3>Room availability</h3>
         {(s.dashAt || s.shAt) ? <p className="ov-lux-sub">OPERA read {new Date(Math.max(s.dashAt || 0, s.shAt || 0)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}</p> : null}
         <div className="ov-avail">{availQTot ? availQ.map((x, i) => x.n ? <span key={i} style={{ width: Math.max((x.n / availQTot) * 100, 4) + '%', background: x.color }} /> : null) : <span style={{ width: '100%', background: '#262f52' }} />}</div>
-        <div className="ov-avail-grid">{availQ.map((x, i) => <div key={i}><b>{x.n == null ? '-' : x.n}</b><small><i style={{ background: x.color }} />{x.label}</small></div>)}</div>
+        <div className="ov-avail-grid">{availQ.map((x, i) => <div key={i}><b>{x.n == null ? '—' : x.n}</b><small><i style={{ background: x.color }} />{x.label}</small></div>)}</div>
       </div>
       <div className="ov-lux-panel ov-lux-wide"><h3>Reservation</h3>
         <p className="ov-lux-sub"><i className="ov-lg" style={{ background: OV_COL.info }} />Arrivals<i className="ov-lg" style={{ background: '#e8c07d' }} />Departures, per day{dSer.length ? ' · ' + dSer.length + (dSer.length === 1 ? ' day of data so far' : ' days of data') : ''}</p>
@@ -874,7 +887,9 @@ const confOf = (t, ar, dr, log) => { const iso = (d) => `20${d.slice(6, 8)}-${d.
   const l1 = log && log.rows.find((g) => g.room === t.room && g.conf); if (l1) return l1.conf;
   const d1 = dr.recs.find((r) => r.room && k(r.room) === t.room && r.arr === iso(t.arr) && r.conf); return d1 ? d1.conf : ''; };
 
-// Handover news ticker, fixed at the bottom: open traces (room, conf, what is required) and the counts. No guest names.
+// Handover bar, fixed at the bottom: ONE static line (2.7.0, no scrolling) —
+// open traces (room, conf, what is required) and the counts, truncated with an
+// ellipsis when long. No guest names. Tap opens the Shift handover page.
 function Ticker({ ar, dr, traces, log, go, pasted }) {
   const open = traces ? traces.rows.filter((t) => !/^resolved/i.test(t.status)) : [];
   const items = [...open.map((t) => `Room ${String(t.room).padStart(4, '0')} · ${t.text}`)];
@@ -883,8 +898,7 @@ function Ticker({ ar, dr, traces, log, go, pasted }) {
   if (cc.latest) items.push(`OPERA ${cc.latestLab}: ${cc.arr} still to arrive · ${cc.dep} departures pending${cc.depTot != null ? ' of ' + cc.depTot : ''} · ${cc.inh} in house`);
   if (ar.recs.length || dr.recs.length) items.push(`Arrivals report ${ar.recs.length} · Departures report ${dr.recs.length} · ${ar.recs.filter((r) => !r.room).length} arrivals without a room (from the dropped reports)`);
   if (!items.length) items.push('Handover: drop the Traces, Arrivals and Departures reports to see the open items here.');
-  const run = items.map((t, i) => <span key={i}>{t}</span>);
-  return <div className="hub-ticker" role="button" tabIndex={0} aria-label="Handover ticker, open the Shift handover page" onClick={() => go('Handover')} onKeyDown={(e) => { if (e.key === 'Enter') go('Handover'); }}><b>HANDOVER</b><div className="hub-ticker-track"><div className="hub-ticker-run">{run}{run}</div></div></div>;
+  return <div className="hub-ticker" role="button" tabIndex={0} aria-label="Handover bar, open the Shift handover page" onClick={() => go('Handover')} onKeyDown={(e) => { if (e.key === 'Enter') go('Handover'); }}><b>HANDOVER</b><div className="hub-ticker-track"><span className="hub-ticker-line">{items.join('  ·  ')}</span></div></div>;
 }
 
 function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
