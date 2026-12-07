@@ -1704,9 +1704,9 @@ export function smartAlerts(): SmartAlert[] {
   // confirmed on screen, and with a room read. Watch both, by his standard.
   const evRoom = (e: any) => { if (/^\d{3,4}$/.test(String(e.room || ''))) return String(e.room); const cf = digits(e.conf); if (!cf) return ''; for (const lt of ['arrivals', 'inhouse', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r && r.room) return r.room; } const g: any = guestMem.get(cf); return g && g.room ? String(g.room) : ''; };
   const myClicks = Object.values(evStore.rows).filter((e: any) => e && e.via === 'click' && Date.now() - (Date.parse(e.clickAt || e.at) || 0) < 20 * 3600000);
-  const unconf = myClicks.filter((e: any) => !e.confirmed && Date.now() - (Date.parse(e.clickAt || e.at) || 0) > 15 * 60000);
+  const unconf = myClicks.filter((e: any) => e.conf && !e.confirmed && Date.now() - (Date.parse(e.clickAt || e.at) || 0) > 15 * 60000);
   if (unconf.length) all.push({ c: 'y', t: 'Check-in not confirmed', s: unconf.slice(0, 4).map((e: any) => { const rm = evRoom(e); return (rm ? 'Room ' + rm : 'Reservation ' + String(e.conf || '').slice(-4)) + ' - clicked, not confirmed yet'; }).join(', '), n: unconf.length, to: 'pages', sig: 'ciunc|' + unconf.map((e: any) => e.conf).join(',') });
-  const noroomCi = myClicks.filter((e: any) => !evRoom(e));
+  const noroomCi = myClicks.filter((e: any) => e.conf && !evRoom(e));
   if (noroomCi.length) all.push({ c: 'y', t: 'Check-in room not read', s: noroomCi.slice(0, 4).map((e: any) => 'Reservation ' + String(e.conf || '').slice(-4) + ' - open it in OPERA so the feed reads its room').join(', '), n: noroomCi.length, to: 'pages', sig: 'cinoroom|' + noroomCi.map((e: any) => e.conf).join(',') });
   // Immigration Report duty (Momo, 2026-12-07): a full day without the
   // report being opened or run on this device earns a reminder.

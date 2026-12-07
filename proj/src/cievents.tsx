@@ -25,7 +25,11 @@ export function sheetUpsert(conf: any, room: any, purpose: any) {
 export function acceptCheckin(p: any): boolean {
   if (!p || p.type !== 'opera-event' || p.event !== 'check_in') return false;
   const at = s(p.at, 30) || new Date().toISOString(); const conf = s(p.confirmation, 20).replace(/\D/g, ''); const confirmed = p.confirmed === true;
-  const key = (conf || 'room' + rn(p.roomNumber) || 'x') + '|' + at.slice(0, 10);
+  // v5.8 bare clicks carry neither confirmation nor room (the walk-in
+  // create-and-check-in screens). Key each one by its own click time so two
+  // bare clicks on one day never merge into a single event.
+  const roomN0 = rn(s(p.roomNumber, 8));
+  const key = conf ? conf + '|' + at.slice(0, 10) : roomN0 ? 'room' + roomN0 + '|' + at.slice(0, 10) : 'bare|' + (s(p.clickAt, 30) || at);
   if (/^9\d{3}$/.test(rn(s(p.roomNumber, 8)))) return true;
   const via = s(p.via, 10) === 'click' ? 'click' : s(p.via, 10) === 'watch' ? 'watch' : '';
   const old = evStore.rows[key];
@@ -37,7 +41,7 @@ export function acceptCheckin(p: any): boolean {
   }
   const res = p.reservation && typeof p.reservation === 'object' ? p.reservation : {}; const det: any[] = [];
   Object.keys(res).slice(0, 40).forEach((k) => { const v = res[k]; if (v == null || typeof v === 'object' || SECRET.test(k)) return; const t = s(v, 80); if (t) det.push([s(k, 30), t]); });
-  evStore.rows[key] = { key, confirmed: confirmed || !!(old && old.confirmed), conf: conf || (old ? old.conf : ''), room: rn(s(p.roomNumber, 8)) || (old ? old.room : ''), at, clickAt: s(p.clickAt, 30) || (old ? old.clickAt : ''), via: via === 'click' || (old && old.via === 'click') ? 'click' : via || (old ? old.via : ''), purpose: s(p.purposeOfStay, 40) || (old ? old.purpose : null), purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det: det.length ? det : (old ? old.det : []), got: Date.now() };
+  evStore.rows[key] = { key, confirmed: confirmed || !!(old && old.confirmed), conf: conf || (old ? old.conf : ''), room: rn(s(p.roomNumber, 8)) || (old ? old.room : ''), bare: !conf && !roomN0 ? true : !!(old && old.bare), at, clickAt: s(p.clickAt, 30) || (old ? old.clickAt : ''), via: via === 'click' || (old && old.via === 'click') ? 'click' : via || (old ? old.via : ''), purpose: s(p.purposeOfStay, 40) || (old ? old.purpose : null), purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det: det.length ? det : (old ? old.det : []), got: Date.now() };
   if (confirmed || (old && old.confirmed)) sheetUpsert(conf, p.roomNumber, p.purposeOfStay);
   persist(); window.dispatchEvent(new Event('hub-page')); return true;
 }
@@ -47,8 +51,24 @@ export function acceptCheckin(p: any): boolean {
 // his click and the confirmation read. Also heals the event's room/purpose.
 export function confirmCiByConf(confIn: any, roomIn?: any, purposeIn?: any): boolean {
   const cf = s(confIn, 20).replace(/\D/g, ''); if (!cf) return false;
-  let changed = false;
-  Object.values(evStore.rows).forEach((e: any) => { if (!e || String(e.conf || '').replace(/\D/g, '') !== cf) return; if (!e.confirmed) { e.confirmed = true; changed = true; } const rm = rn(s(roomIn, 8)); if (rm && !e.room) { e.room = rm; changed = true; } if (purposeIn && !e.purpose) { e.purpose = s(purposeIn, 40); changed = true; } });
+  let changed = false; let hasClick = false;
+  Object.values(evStore.rows).forEach((e: any) => { if (!e || String(e.conf || '').replace(/\D/g, '') !== cf) return; if (e.via === 'click') hasClick = true; if (!e.confirmed) { e.confirmed = true; changed = true; } const rm = rn(s(roomIn, 8)); if (rm && !e.room) { e.room = rm; changed = true; } if (purposeIn && !e.purpose) { e.purpose = s(purposeIn, 40); changed = true; } });
+  // Bare-click adoption (2.6.12): a walk-in click the feed could not read
+  // (no confirmation on the create/check-in screens) waits in the store with
+  // no conf. When a checked-in reservation is captured and no click event
+  // carries its confirmation, the OLDEST bare click from the last hour is
+  // that check-in: give it the confirmation and room and confirm it, so the
+  // guest lands in his sheet like any other click of his.
+  if (!hasClick) {
+    const now = Date.now();
+    const cand = Object.values(evStore.rows).filter((e: any) => e && e.bare && !e.conf && e.via === 'click').map((e: any) => ({ e, t: Date.parse(e.clickAt || e.at || '') })).filter((x: any) => !isNaN(x.t) && now - x.t >= 0 && now - x.t < 60 * 60000).sort((a: any, b: any) => a.t - b.t)[0];
+    if (cand) {
+      const b: any = cand.e; delete evStore.rows[b.key];
+      const nk = cf + '|' + String(b.at || '').slice(0, 10); const ex: any = evStore.rows[nk];
+      evStore.rows[nk] = { ...(ex || {}), ...b, key: nk, conf: cf, room: rn(s(roomIn, 8)) || b.room || (ex ? ex.room : ''), purpose: b.purpose || (purposeIn ? s(purposeIn, 40) : (ex ? ex.purpose : null)), confirmed: true, bare: false };
+      changed = true;
+    }
+  }
   if (changed) { sheetUpsert(cf, roomIn, purposeIn); persist(); window.dispatchEvent(new Event('hub-page')); }
   return changed;
 }
