@@ -123,7 +123,7 @@ const dInitials = (nm) => { const w = String(nm || '').trim().split(/\s+/).filte
 // (plain counts, no percentages, no names). A card or chart without real
 // data is left out, never faked.
 const OV_COL = { ok: '#3ddc97', warn: '#f2994a', bad: '#ef6a62', info: '#8b7cf6', teal: '#2dd4bf', mut: '#5b6785' };
-const hourBucket = (list, get) => { const m = new Map(); list.forEach((r) => { const d = new Date(get(r)); if (isNaN(+d)) return; const h = d.getHours(); m.set(h, (m.get(h) || 0) + 1); }); return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) })); };
+const hourBucket = (list, get) => { const m = new Map(); list.forEach((r) => { const d = new Date(get(r)); if (isNaN(+d)) return; const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', hour12: false }).format(d)) % 24; m.set(h, (m.get(h) || 0) + 1); }); return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) })); };
 // OPERA times come as '01:30' or '0305'; bucket them by hour.
 const timeHour = (v) => { const m = String(v || '').trim().match(/^(\d{1,2}):?(\d{2})\b/); return m ? +m[1] % 24 : null; };
 const hourBucketT = (list, get) => { const m = new Map(); list.forEach((r) => { const h = timeHour(get(r)); if (h === null) return; m.set(h, (m.get(h) || 0) + 1); }); return [...m.keys()].sort((a, b) => a - b).map((h) => ({ h, n: m.get(h) })); };

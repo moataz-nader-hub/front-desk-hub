@@ -190,6 +190,7 @@ export function daySnap(day: string): any { const s = daySnaps()[day]; return s 
 export function daySnapDays(): string[] { return Object.keys(daySnaps()).sort().reverse(); }
 export function clearDay(day: string) { try { const o = daySnaps(); delete o[day]; localStorage.setItem(DAYK, JSON.stringify(o)); } catch (e) {} if (day === dubaiDay(Date.now())) { try { localStorage.removeItem(KEY); localStorage.removeItem(SOK); localStorage.removeItem(SNK); localStorage.removeItem(ALERTK); } catch (e) {} clearNames(); pages.length = 0; savePages(); Object.keys(fileRecs).forEach((k) => delete fileRecs[k]); } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
 const dubaiHM = (t: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+export const dubaiMinutes = (t: number) => { const p = dubaiHM(t).split(':'); return (Number(p[0]) % 24) * 60 + Number(p[1]); };
 function enrollTimes(): string[] { try { const o = JSON.parse(localStorage.getItem(ENK) || 'null'); if (o && o.day === dubaiDay(Date.now()) && Array.isArray(o.t)) return o.t.filter((x: any) => typeof x === 'string' && /^\d{2}:\d{2}$/.test(x)).slice(0, 300); } catch (e) {} return []; }
 function addEnrolls(times: string[]) { try { const set = new Set<string>(enrollTimes()); times.forEach((x) => { if (/^\d{2}:\d{2}$/.test(x)) set.add(x); }); localStorage.setItem(ENK, JSON.stringify({ day: dubaiDay(Date.now()), t: Array.from(set).sort().slice(-300) })); } catch (e) {} }
 // Enroll events from the bookmarklet (v5.15): he pressed Save inside
@@ -455,9 +456,9 @@ function lp2(m: any) {
   const id = m.k + ':' + m.g; const G = lpParts[id] || (lpParts[id] = {}); G[m.i] = m;
   if (Object.keys(G).length < m.n) return;
   const rows: any[] = []; for (let i = 0; i < m.n; i++) { if (!G[i]) return; G[i].r.forEach((x: any) => rows.push(x)); }
-  const yr = (mm: string) => (Number(mm) < 6 && Number(dubaiDay(Date.now()).slice(5, 7)) > 6 ? '2027' : dubaiDay(Date.now()).slice(0, 4));
+  const yr = (dd: string, mm: string) => { const tp = dubaiDay(Date.now()).split('-').map(Number); const t0 = Date.UTC(tp[0], tp[1] - 1, tp[2]); let best = tp[0], bd = Infinity; [tp[0] - 1, tp[0], tp[0] + 1].forEach((y) => { const dist = Math.abs(Date.UTC(y, Number(mm) - 1, Number(dd)) - t0); if (dist < bd) { bd = dist; best = y; } }); return String(best); };
   const stDef = m.k === 'arrivals' ? 'Due In' : m.k === 'departures' ? 'Due Out' : 'In House';
-  const out = rows.filter((x: any) => Array.isArray(x)).map((x: any) => { const dd = String(x[2] || '').match(/^(\d\d)-(\d\d)$/); return { r: String(x[0] == null ? '' : x[0]).slice(0, 8), c: String(x[1] || '').replace(/\D/g, '').slice(0, 20), dp: dd ? dd[1] + '/' + dd[2] + '/' + yr(dd[2]) : '', v: x[3] ? 'VIP ' + String(x[3]).replace(/[^\w ]/g, '').slice(0, 6) : '', rtp: String(x[4] || '').slice(0, 12), a: Number(x[5]) || 0, h: Number(x[6]) || 0, n: x[7] == null ? '' : String(x[7]).slice(0, 4), st: String(x[8] || stDef).slice(0, 30), ar: m.k === 'arrivals' ? String(m.ar || '').slice(0, 20) : '', ci: 0 }; });
+  const out = rows.filter((x: any) => Array.isArray(x)).map((x: any) => { const dd = String(x[2] || '').match(/^(\d\d)-(\d\d)$/); return { r: String(x[0] == null ? '' : x[0]).slice(0, 8), c: String(x[1] || '').replace(/\D/g, '').slice(0, 20), dp: dd ? dd[1] + '/' + dd[2] + '/' + yr(dd[1], dd[2]) : '', v: x[3] ? 'VIP ' + String(x[3]).replace(/[^\w ]/g, '').slice(0, 6) : '', rtp: String(x[4] || '').slice(0, 12), a: Number(x[5]) || 0, h: Number(x[6]) || 0, n: x[7] == null ? '' : String(x[7]).slice(0, 4), st: String(x[8] || stDef).slice(0, 30), ar: m.k === 'arrivals' ? String(m.ar || '').slice(0, 20) : '', ci: 0 }; });
   if (out.length) mergeListFacts({ [m.k]: { at: Number(m.g) || Date.now(), total: Number(m.t) || out.length, rows: out } }, null, null, null);
 }
 async function askPoll() { if (isDemo()) return; let cur = askLoad(); if (!cur.code && !cur.dev) { await ensureKey(); cur = askLoad(); } const key = askKey(cur); if (!key || askBusy) return; askBusy = true; try { const r = await fetch(ASK_URL + '?a=replies&code=' + encodeURIComponent(key)); const j = await r.json(); if (j && Array.isArray(j.replies)) { j.replies.forEach((x: any) => { const t = String(x.t); if (t.startsWith('#emailtypes ')) { try { emtApply(JSON.parse(t.slice(12))); } catch (e) { } } else if (t.startsWith('#review ')) { try { rvApply(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#shift ')) { try { shApply(JSON.parse(t.slice(7))); } catch (e) { } } else if (t.startsWith('#lists2 ')) { try { lp2(JSON.parse(t.slice(8))); } catch (e) { } } else if (t.startsWith('#lists ')) { try { const L = JSON.parse(t.slice(7)); ['arrivals', 'departures', 'inhouse'].forEach((k) => { if (L && L[k] && typeof L[k] === 'object' && !L[k].at) L[k].at = Number(x.i) || Date.now(); }); mergeListFacts(L, null, null, null); } catch (e) { } } else if (t.startsWith('#upsells ')) { try { upsApply(JSON.parse(t.slice(9))); } catch (e) { } } else if (t.startsWith('#ack ')) { const mid = t.slice(5).trim().split(/\s+/)[0]; const n = askLoad(); n.m = n.m.map((y: any) => (y.id === mid ? { ...y, ack: 1 } : y)); askSave(n); } else if (t.startsWith('#done ')) { const rest = t.slice(6); const sp = rest.search(/\s/); const mid = sp < 0 ? rest.trim() : rest.slice(0, sp).trim(); const body = sp < 0 ? '' : rest.slice(sp + 1); const n = askLoad(); let hit = false; n.m = n.m.map((y: any) => { if (y.id === mid) { hit = true; return { ...y, ack: 1, done: 1, result: body.slice(0, 2000) || undefined }; } return y; }); if (body && !hit) n.m.push({ from: 'a', t: body.slice(0, 2000), at: x.i }); askSave(n); } }); const fresh = j.replies.filter((x: any) => x.i > Math.max(cur.since || 0, cur.seen || 0) && !String(x.t).startsWith('#emailtypes ') && !String(x.t).startsWith('#review ') && !String(x.t).startsWith('#upsells ') && !String(x.t).startsWith('#shift ') && !String(x.t).startsWith('#ack ') && !String(x.t).startsWith('#done ')); if (fresh.length) { const n = askLoad(); fresh.forEach((x: any) => { const t = String(x.t); if (false) { } else n.m.push({ from: 'a', t: t.slice(0, 2000), at: x.i }); }); n.seen = Math.max(...fresh.map((x: any) => x.i)); askSave(n); } } } catch (e) { } askBusy = false; }
@@ -922,6 +923,7 @@ function FeedCard({ kind }: { kind: string }) {
   const st = sfLoad(); const mine = st && (!st.kind || st.kind === kind || st.state === 'finished' || st.state === 'stopped');
   const shAt = shOv() ? shOv().at : 0;
   const relayDone = mine && st.state === 'sent-relay' && shAt > st.at;
+  const noReply = !!(mine && st.state === 'sent-relay' && !relayDone && Date.now() - (st.at || 0) > 240000);
   useEffect(() => {
     if (!mine || !st || st.state !== 'sent-relay' || relayDone) return;
     let n = 0;
@@ -936,17 +938,18 @@ function FeedCard({ kind }: { kind: string }) {
     const el = (Date.now() - st.at) / 1000;
     if (st.state === 'requested' || st.state === 'starting') return { ind: true, txt: 'Asking the extension…' };
     if (st.state === 'running') return { pct: st.of ? Math.max(8, Math.min(95, Math.round(100 * (st.step || 0) / st.of))) : 50, txt: 'Reading OPERA: ' + (st.name || '') + (st.step ? ' (' + st.step + ' of ' + st.of + ')' : '') };
-    if (st.state === 'sent-relay') { if (el < 15) return { pct: 8 + el, txt: 'Sent to the assistant' }; if (el < 120) return { pct: 22 + (el - 15) * 0.55, txt: 'Assistant is reading OPERA' }; return { pct: Math.min(93, 80 + (el - 120) * 0.1), txt: 'Building the summary' }; }
+    if (st.state === 'sent-relay') { if (noReply) return { pct: 100, amber: true, txt: 'No reply yet — waited ' + Math.max(1, Math.round(el / 60)) + ' min' }; if (el < 15) return { pct: 8 + el, txt: 'Sent to the assistant' }; if (el < 120) return { pct: 22 + (el - 15) * 0.55, txt: 'Assistant is reading OPERA' }; return { pct: Math.min(93, 80 + (el - 120) * 0.1), txt: 'Building the summary' }; }
     return null;
   })();
   return <div className="d-card"><h3>Feed the Hub from OPERA</h3>
-    {bar ? <div><div className="pbar"><i className={bar.ind ? 'indet' : ''} style={bar.ind ? undefined : { width: bar.pct + '%' }}></i></div><div className="pbar-t">{bar.txt}</div></div> : null}
+    {bar ? <div><div className="pbar"><i className={bar.ind ? 'indet' : ''} style={bar.ind ? undefined : { width: bar.pct + '%', ...(bar.amber ? { background: '#f0a23b' } : {}) }}></i></div><div className="pbar-t">{bar.txt}</div></div> : null}
     {mine && st.state === 'finished' ? <p className="st-m">Updated {new Date(st.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}{st.done && st.done.length ? ' · ' + st.done.join(', ') : ''}. Cards that got nothing keep their "no data yet" state.</p> : null}
     {mine && st.state === 'stopped' ? <p className="op-warn">{st.reason || 'Stopped.'}</p> : null}
     {mine && st.state === 'no-bridge' ? <p className="op-warn">{st.msg ? st.msg + ' (No extension on this device either.)' : 'The extension did not answer. Update it from the zip on the Hub home (chrome://extensions, reload), and keep one OPERA tab open and logged in.'}</p> : null}
-    {mine && st.state === 'sent-relay' && !relayDone ? <p className="st-m">Fetching from OPERA in the cloud - about 2-3 minutes. Works anywhere; nothing needs to run at work. This card updates when it lands.</p> : null}
+    {mine && st.state === 'sent-relay' && !relayDone && !noReply ? <p className="st-m">Fetching from OPERA in the cloud - about 2-3 minutes. Works anywhere; nothing needs to run at work. This card updates when it lands.</p> : null}
+    {noReply ? <p className="op-warn">No reply yet — the assistant may be offline. The bookmarklet feed still works on its own. (Waited {Math.max(1, Math.round((Date.now() - st.at) / 60000))} min so far.)</p> : null}
     {relayDone ? <p className="st-m"><b>OPERA read at {new Date(shAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' })}</b> - cards updated. The full reply is in Ask assistant.</p> : null}
-    {!mine || st.state === 'finished' || st.state === 'stopped' || st.state === 'no-bridge' || st.state === 'bridge' || relayDone ? <div className="st-btns"><button className="d-ko" onClick={() => sfAsk(kind === 'start' ? 'start' : 'end')}>Feed the Hub from OPERA</button></div> : null}
+    {!mine || st.state === 'finished' || st.state === 'stopped' || st.state === 'no-bridge' || st.state === 'bridge' || relayDone || noReply ? <div className="st-btns"><button className="d-ko" onClick={() => sfAsk(kind === 'start' ? 'start' : 'end')}>Feed the Hub from OPERA</button></div> : null}
     <p className="st-m">On a work computer with the extension: reads in about 30 seconds (one OPERA tab open and logged in, no dialogs). Otherwise it fetches through the cloud in about 2-3 minutes.</p>
   </div>;
 }
@@ -1300,10 +1303,12 @@ export function startOperaReceiver() {
       const ty = d.payload.type;
       // Idempotency: a payload carrying an idm already seen is acked again and not processed twice.
       const idm = typeof d.payload.idm === 'string' && /^[A-Za-z0-9_-]{8,64}$/i.test(d.payload.idm) ? d.payload.idm : '';
-      if (idm) { try { const seen: string[] = JSON.parse(sessionStorage.getItem('hub.idm') || '[]'); if (seen.includes(idm)) { try { source.postMessage({ ack: true }, origin); } catch (x) {} return; } seen.push(idm); sessionStorage.setItem('hub.idm', JSON.stringify(seen.slice(-300))); } catch (x) {} }
+      const mid = typeof d.payload.mid === 'string' ? d.payload.mid.slice(0, 64) : '';
+      const ackMsg = mid ? { ack: true, mid } : { ack: true };
+      if (idm) { try { const seen: string[] = JSON.parse(sessionStorage.getItem('hub.idm') || '[]'); if (seen.includes(idm)) { try { source.postMessage(ackMsg, origin); } catch (x) {} return; } seen.push(idm); sessionStorage.setItem('hub.idm', JSON.stringify(seen.slice(-300))); } catch (x) {} }
       takeClicks(d.payload); takeEnroll(d.payload);
       const good = ty === 'opera-dashboard' ? accept(d.payload) : ty === 'opera-reslist' ? acceptList(d.payload) : ty === 'opera-page' ? acceptPage(d.payload) : ty === 'opera-chat' ? acceptChat(d.payload) : ty === 'opera-event' ? (d.payload && d.payload.event === 'enroll' ? acceptEnrollEv(d.payload) : acceptCheckin(d.payload)) : ty === 'opera-billing' ? acceptBilling(d.payload) : ty === 'opera-upsell' ? acceptUpsell(d.payload) : ty === 'opera-shift' ? acceptShiftEv(d.payload) : false;
-      if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage({ ack: true }, origin); } catch (x) {} }
+      if (good) { (window as any).__opGot = true; requestAnimationFrame(() => requestAnimationFrame(() => { const ms = Math.round(performance.now() - t0); (window as any).__opTiming = { type: ty, ms }; try { console.debug('[hub] ' + ty + ' received to painted: ' + ms + ' ms'); } catch (x) {} })); try { source.postMessage(ackMsg, origin); } catch (x) {} }
     } else if (origin === OPERA_ORIGIN && d.type === 'text') accept(d);
   };
   window.addEventListener('message', (e: MessageEvent) => handle(e.data, e.origin, e.source, performance.now()));
@@ -1593,7 +1598,7 @@ const LH = ['Room', 'Balance', 'Credit Limit', 'Rate', 'ETD', 'Company', 'Name',
 const LTITLE: any = { arrivals: 'Arrivals', departures: 'Departures', inhouse: 'In house', search: 'Reservation search' };
 const hhmm = (s: any) => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i); if (!m) return null; let h = +m[1]; const mi = +m[2]; if (m[3]) { const pm = /pm/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return h * 60 + mi; };
 const dueRow = (x: any) => { const b = typeof x.balanceNum === 'number' ? x.balanceNum : pnum(x.balance); return (b !== null && b > 0) || isOver(x); };
-const hourRow = (x: any) => { const t = hhmm(x.etd); if (t === null) return false; const n = new Date(); const now = n.getHours() * 60 + n.getMinutes(); return t >= now && t <= now + 60; };
+const hourRow = (x: any) => { const t = hhmm(x.etd); if (t === null) return false; const now = dubaiMinutes(Date.now()); return t >= now && t <= now + 60; };
 // VIP by code (Momo, 2026-12-07): membership/VIP codes A2 to A6 are VIP;
 // A1 is a basic member, not a VIP. The code may ride the VIP field, the
 // membership type or the membership level, depending on the OPERA view.
