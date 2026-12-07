@@ -1122,6 +1122,11 @@ function acceptSpecial(p: any): boolean {
   }
   return false;
 }
+// OPERA grid chrome (toolbar text the generic reader captures as rows:
+// 'View Options', 'Show All', 'Manage Columns...', 'Reorder Columns...',
+// 'Detached Table', 'CancelSelect'). Never data - drop those rows from any
+// captured table so pages like Manage Reports read clean.
+const chromeRow = (cells: any[]): boolean => { const j = (cells || []).join(' '); if (/reorder columns|manage columns/i.test(j)) return true; const t = j.trim(); if (/^(detached table|cancelselect|show all|view options|columns)$/i.test(t)) return true; if (/view optionscolumns|show allreport/i.test(j.replace(/\s+/g, ''))) return true; return false; };
 const IMMIGK = 'hub.immig.v1';
 const immigLoad = () => { try { return JSON.parse(localStorage.getItem(IMMIGK) || 'null'); } catch (e) { return null; } };
 function acceptPage(p: any, noList?: boolean): boolean {
@@ -1141,7 +1146,7 @@ function acceptPage(p: any, noList?: boolean): boolean {
   const tables = (Array.isArray(p.tables) ? p.tables : []).slice(0, 8).map((t: any) => ({
     headers: (Array.isArray(t && t.headers) ? t.headers : []).slice(0, 60).map((h: any) => lstr(h, 80)),
     leadingExtraCols: Number(t && t.leadingExtraCols) || 0, section: lstr(t && t.section, 120),
-    rows: (Array.isArray(t && t.rows) ? t.rows : []).slice(0, 500).map((r: any) => (Array.isArray(r) ? r : []).slice(0, 60).map((c: any) => lstr(c))),
+    rows: (Array.isArray(t && t.rows) ? t.rows : []).slice(0, 500).map((r: any) => (Array.isArray(r) ? r : []).slice(0, 60).map((c: any) => lstr(c))).filter((r: any) => !chromeRow(r)),
   }));
   const kv = (a: any) => (Array.isArray(a) ? a : []).slice(0, 200).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300) }));
   const secs = Array.isArray(p.sections) ? p.sections.slice(0, 40).map((s: any) => ({ title: lstr(s && s.title, 120), pairs: (Array.isArray(s && s.pairs) ? s.pairs : []).slice(0, 300).map((x: any) => ({ label: lstr(x && x.label, 120), value: lstr(x && x.value, 300), type: lstr(x && x.type, 10), dateColumn: !!(x && x.dateColumn), repeat: !!(x && x.repeat) })) })) : null;
@@ -1371,7 +1376,12 @@ const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US',
 // minus any deposit already paid. The overview total alone is not the judge.
 const aedNum = (v: any): number | null => { if (typeof v === 'number' && isFinite(v)) return v; if (typeof v === 'string') { const n = parseFloat(v.replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; } return null; };
 const payTotalOf = (rinfo: any): number | null => { if (!rinfo) return null; const g = aedNum(rinfo.guestPay); if (g !== null) return g; const t = aedNum(rinfo.totalCost); if (t !== null) return t; return typeof rinfo.sumAmount === 'number' ? rinfo.sumAmount : null; };
-const balDiffOf = (res: any, rinfo: any): number => { const t = payTotalOf(rinfo); if (t === null || !res) return 0; const b = typeof res.balanceNum === 'number' ? res.balanceNum : aedNum(res.balance); if (b === null) return 0; const dep = typeof res.depositPaymentsNum === 'number' ? res.depositPaymentsNum : (aedNum(res.depositPayments) || 0); const d = Math.abs(Math.abs(b) - (t - dep)); return d > 0.01 ? d : 0; };
+// OPERA rounds each night's charges; over a stay the fils drift a little.
+// Tolerance: at least AED 0.05, plus a fil per night - a real money error is
+// a whole charge (tens of AED), never a few fils. (Live case 2026-12-07: the
+// alert fired on AED 0.02 - pure rounding noise.)
+const moneyTol = (res: any): number => { const n = parseInt(String((res && res.nights) || ''), 10); return Math.max(0.05, 0.01 * (isNaN(n) ? 1 : n)); };
+const balDiffOf = (res: any, rinfo: any): number => { const t = payTotalOf(rinfo); if (t === null || !res) return 0; const b = typeof res.balanceNum === 'number' ? res.balanceNum : aedNum(res.balance); if (b === null) return 0; const dep = typeof res.depositPaymentsNum === 'number' ? res.depositPaymentsNum : (aedNum(res.depositPayments) || 0); const d = Math.abs(Math.abs(b) - (t - dep)); return d > moneyTol(res) ? d : 0; };
 const dlt = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
 export function RatesCard({ r, cmp }: { r: any; cmp?: any }) {
   if (!r) return null;
@@ -1441,7 +1451,7 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     {over ? <div className="d-alert r">Balance {r.balance} is over the credit limit {r.creditLimit}.</div> : null}
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
     {(() => { const bd = balDiffOf(r, p.rinfo); return bd ? <div className="d-alert a">By your standard, this room's money does not add up: the balance ({r.balance}) differs from the Rate Info total by AED{bd.toFixed(2)}. Check the reservation in OPERA.</div> : null; })()}
-    {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > 0.01 ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
+    {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > moneyTol(r) ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
     {(r.balance || r.creditLimit || r.totalCost || r.depositPayments) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}{r.totalCost ? <div className="d-kv"><span>Total cost of stay</span><b>{r.totalCost}</b></div> : null}{r.depositPayments ? <div className="d-kv"><span>Deposit payments</span><b>{r.depositPayments}</b></div> : null}</div> : null}
@@ -1786,7 +1796,7 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
     row2('Credit limit', res ? res.creditLimit : undefined), row2('Deposit payments', res ? res.depositPayments : undefined),
     row && dueRow(row) ? row2('Balance due', 'Yes') : null, row && isOver(row) ? row2('Over credit limit', 'Yes') : null,
   ].filter(Boolean);
-  const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && typeof pg.rinfo.sumAmount === 'number' && Math.abs(res.totalCostNum - pg.rinfo.sumAmount) > 0.01 ? Math.abs(res.totalCostNum - pg.rinfo.sumAmount) : 0;
+  const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && typeof pg.rinfo.sumAmount === 'number' && Math.abs(res.totalCostNum - pg.rinfo.sumAmount) > moneyTol(res) ? Math.abs(res.totalCostNum - pg.rinfo.sumAmount) : 0;
   const balMis = pg && pg.rinfo && res ? balDiffOf(typeof res.balanceNum === 'number' || res.balance ? res : { ...res, balance: merged.balance }, pg.rinfo) : 0;
   const resRows = res ? [
     row2('Guest', res.guestName), row2('Confirmation', res.confirmation),
