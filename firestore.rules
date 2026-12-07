@@ -38,6 +38,92 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'email', 'action', 'ts']);
       allow read, delete: if isAdmin();
     }
+    // ---- Team workspaces (Hub 3.0.0) -------------------------------------
+    // One workspace per hotel. Members are listed under hotels/<id>/members;
+    // the Owner is the account that created the workspace and can never be
+    // demoted or removed. Day boards (wake-up calls, ticks, notes) are
+    // member-writable except for Read-only members. The activity log is
+    // append-only. Device-open entries are visible to their owner and to
+    // Owner/Manager.
+    function isMember(hotelId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/hotels/$(hotelId)/members/$(request.auth.uid));
+    }
+    function roleOf(hotelId) {
+      return get(/databases/$(database)/documents/hotels/$(hotelId)/members/$(request.auth.uid)).data.get('role', '');
+    }
+    function isOwner(hotelId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('ownerUid', '') == request.auth.uid;
+    }
+    match /joincodes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+    match /hotels/{hotelId} {
+      allow read: if isMember(hotelId);
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'joinCode', 'ownerUid', 'createdAt']);
+      allow update: if isOwner(hotelId);
+      allow delete: if isOwner(hotelId);
+      match /members/{uid} {
+        allow read: if isMember(hotelId);
+        // Join: your own doc, role Agent, and the join code must match the hotel's.
+        // Bootstrap: the hotel's owner creates their own doc with role Owner.
+        allow create: if request.auth != null && request.auth.uid == uid
+          && ((request.resource.data.get('role', '') == 'Agent'
+              && request.resource.data.get('joinCode', '') == get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('joinCode', ''))
+            || (request.resource.data.get('role', '') == 'Owner' && isOwner(hotelId)));
+        // Role changes: the Owner manages everyone but their own record;
+        // a Manager manages Agent / Read-only members only. Anyone may update
+        // their own name.
+        allow update: if (request.auth != null && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']))
+          || (isOwner(hotelId) && uid != get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('ownerUid', ''))
+          || (roleOf(hotelId) == 'Manager'
+            && resource.data.get('role', '') in ['Agent', 'Read-only']
+            && request.resource.data.get('role', '') in ['Agent', 'Read-only']);
+        allow delete: if (request.auth != null && request.auth.uid == uid
+            && uid != get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('ownerUid', ''))
+          || (isOwner(hotelId) && uid != get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('ownerUid', ''))
+          || (roleOf(hotelId) == 'Manager' && resource.data.get('role', '') in ['Agent', 'Read-only']);
+      }
+      match /presence/{uid} {
+        allow read: if isMember(hotelId);
+        allow write: if request.auth != null && request.auth.uid == uid && isMember(hotelId);
+      }
+      match /days/{day} {
+        allow read: if isMember(hotelId);
+        allow write: if isMember(hotelId) && roleOf(hotelId) != 'Read-only';
+        match /wakeup/{id} {
+          allow read: if isMember(hotelId);
+          allow write: if isMember(hotelId) && roleOf(hotelId) != 'Read-only';
+        }
+        match /ticks/{id} {
+          allow read: if isMember(hotelId);
+          allow write: if isMember(hotelId) && roleOf(hotelId) != 'Read-only';
+        }
+        match /notes/{id} {
+          allow read: if isMember(hotelId);
+          allow create: if isMember(hotelId) && roleOf(hotelId) != 'Read-only';
+          allow update, delete: if false;
+        }
+      }
+      match /activity/{id} {
+        allow read: if isMember(hotelId);
+        allow create: if isMember(hotelId) && roleOf(hotelId) != 'Read-only';
+        allow update, delete: if false;
+      }
+      match /opens/{id} {
+        allow read: if isMember(hotelId)
+          && (resource.data.get('uid', '') == request.auth.uid || roleOf(hotelId) in ['Owner', 'Manager']);
+        allow create: if isMember(hotelId) && request.resource.data.get('uid', '') == request.auth.uid;
+        allow update: if isMember(hotelId) && resource.data.get('uid', '') == request.auth.uid;
+        allow delete: if false;
+      }
+    }
     match /{document=**} {
       allow read, write: if false;
     }

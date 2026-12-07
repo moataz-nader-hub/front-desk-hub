@@ -3,7 +3,9 @@
 // ported from the phone app. Everything saves on this device only, through
 // useLocalState (per signed-in viewer and File). No guest names are stored.
 import { SettingsPane } from './settings';
-import { DemoBanner } from './demo';
+import { DemoBanner, isDemo } from './demo';
+import { TeamGate } from './teamview';
+import { useTeamMode, setTeamMode, useTeam, wsId } from './team';
 import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk, lists, ShiftStateChip } from './opera';
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
@@ -343,6 +345,26 @@ function useNotesPull(upd, Sref) {
 import { ShoghliAI, scrub as aiScrub } from './shoghliai';
 import { LookHotspot, ExitHotspot } from './look';
 import './sync2';
+// Hub 3.0.0: the Personal / Team workspace switch. Team mode swaps the whole
+// Hub tab for the team workspace (teamview.tsx); personal data is untouched.
+function TeamSwitcher() {
+  const mode = useTeamMode();
+  const t = useTeam();
+  const teamName = isDemo() ? 'Demo Team' : (t.hotel ? t.hotel.name : 'Team');
+  const toTeam = () => {
+    setTeamMode('team');
+    if (!isDemo() && !wsId()) window.dispatchEvent(new CustomEvent('hub-nav', { detail: { tab: 4, anchor: 'g-team' } }));
+  };
+  return <div className="tm-switch" role="group" aria-label="Workspace">
+    <button type="button" className={mode === 'personal' ? 'on' : ''} aria-pressed={mode === 'personal'} onClick={() => setTeamMode('personal')}>Personal</button>
+    <button type="button" className={mode === 'team' ? 'on' : ''} aria-pressed={mode === 'team'} onClick={toTeam}>{teamName}</button>
+  </div>;
+}
+function HubTab({ children }) {
+  const mode = useTeamMode();
+  if (mode === 'team') return <div className="shg-hub" dir="ltr">{(isDemo() || wsId()) ? <TeamGate /> : <section className="d-sec"><div className="d-card"><h3>No team workspace yet</h3><p className="st-m">Create your hotel's workspace, or join one with its code, in Settings → Team workspace.</p><div className="st-btns"><button className="pri" onClick={() => window.dispatchEvent(new CustomEvent('hub-nav', { detail: { tab: 4, anchor: 'g-team' } }))}>Open Settings → Team</button><button onClick={() => setTeamMode('personal')}>Back to personal</button></div></div></section>}</div>;
+  return <div className="shg-hub" dir="ltr">{children}</div>;
+}
 function UpdateBanner() {
   const [up, setUp] = useState(!!(window as any).__hubUpdate);
   useEffect(() => { const f = () => setUp(true); window.addEventListener('hub-update', f); return () => window.removeEventListener('hub-update', f); }, []);
@@ -381,7 +403,7 @@ export function Shell() {
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     <DemoBanner />
     <UpdateBanner />
-    {S.tab === 0 ? <div className="shg-hub" dir="ltr"><AlertsBanner /><OperaPanel /><HubApp /></div> : null}
+    {S.tab === 0 ? <><TeamSwitcher /><HubTab><AlertsBanner /><OperaPanel /><HubApp /></HubTab></> : null}
     {S.tab === 1 ? pane(<ShiftPane S={S} upd={upd} />) : null}
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}

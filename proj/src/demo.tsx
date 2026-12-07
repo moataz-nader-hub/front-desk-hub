@@ -6,7 +6,7 @@ const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV =
 // Demo seed version: bump this whenever the demo dataset below changes. A profile whose
 // stored demo data carries an older version gets it wiped and reseeded on the next load
 // (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
-export const DEMO_SEED_V = '2.9.1';
+export const DEMO_SEED_V = '3.0.0';
 const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));

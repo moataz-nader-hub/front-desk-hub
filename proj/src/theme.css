@@ -1089,3 +1089,17 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1
    rules above and in style.css. */
 .d-actb.armed,.shg-sh .b.armed{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
 .hubx .ov-lux-srcline{margin:8px 2px 0;font:600 12.5px/1.4 "Nunito",system-ui,sans-serif;color:#8b98b8}
+
+/* ===== 3.0.0 Team workspace (switch, presence, lock, paste box) ===== */
+.tm-switch{display:flex;gap:6px;background:#121826;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px;margin:10px 2px 12px;max-width:520px}
+.tm-switch button{flex:1;border:0;background:transparent;color:#a9b2c6;font:700 13.5px/1 "Nunito",system-ui,sans-serif;padding:10px 8px;border-radius:999px;cursor:pointer;min-height:40px}
+.tm-switch button.on{background:#d6a84a;color:#0a1730}
+.tm-pres{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tm-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(127,140,170,.14);border:1px solid rgba(127,140,170,.4);border-radius:999px;padding:5px 10px;font-size:12.5px}
+.tm-chip small{opacity:.65}
+.tm-chip i{width:8px;height:8px;border-radius:50%;background:#5b6a8c;display:inline-block;flex:none}
+.tm-chip i.tm-on{background:#39d98a}
+.tm-chip.off{opacity:.55}
+.tm-ta{width:100%;min-height:64px;border-radius:10px;border:1px solid rgba(127,140,170,.5);background:transparent;color:inherit;padding:9px 10px;font:inherit;margin:6px 0;box-sizing:border-box}
+.tm-lock{max-width:520px;margin:24px auto}
+.st-pill{font-weight:700}
