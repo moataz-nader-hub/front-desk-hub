@@ -202,7 +202,7 @@ function noteEnrolls(items: any[]) { try { const today = dubaiDay(Date.now()); c
 const SFK = 'hub.shiftfeed.v1';
 export function sfLoad(): any { try { return JSON.parse(localStorage.getItem(SFK) || 'null'); } catch (e) { } return null; }
 function sfApply(o: any) { try { localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
-export function sfAsk(kind: 'start' | 'end') {
+export function sfAsk(kind: 'start' | 'end' | 'refresh') {
   // Phase 4: in demo mode a refresh/feed request must never reach the extension or the
   // relay — nothing real may overwrite or clear the demo dataset. Say so on the feed card
   // and stop. (In real mode a failed feed only sets the feed state; existing reads are
@@ -212,7 +212,7 @@ export function sfAsk(kind: 'start' | 'end') {
   try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, location.origin); } catch (e) { }
   setTimeout(async () => {
     const o = sfLoad(); if (!o || o.state !== 'requested') return;
-    const e = await relayCmd(kind === 'start' ? 'shift.start' : 'shift.end', kind === 'start' ? 'Shift start: read OPERA' : 'Shift end: read OPERA');
+    const e = await relayCmd(kind === 'start' ? 'shift.start' : kind === 'end' ? 'shift.end' : 'shift.refresh', kind === 'start' ? 'Shift start: read OPERA' : kind === 'end' ? 'Shift end: read OPERA' : 'Refresh: read OPERA');
     if (e) sfApply({ state: 'no-bridge', kind, msg: e });
     else sfApply({ state: 'sent-relay', kind });
   }, 4000);
@@ -882,7 +882,7 @@ function CardDetail({ k, go }: { k: string; go: (k: string) => void }) {
       <p className="d-sub">Business date {dubaiDay(at || Date.now())}</p>
       <p className="d-sub">{ch ? <>Change since the last read: <b>{ch.d > 0 ? '+' + ch.d : String(ch.d)}</b> ({hm(ch.from)} to {hm(ch.to)})</> : 'No earlier read to compare yet.'}</p>
       <div className="d-bk">{lines.filter((x) => x[1] !== undefined && x[1] !== null && !(x[1] === 0 && /Cancelled|No-show|Walk-in|Extended|Early/.test(x[0]))).map((x) => <span key={x[0]}><b>{x[1]}</b> {x[0]}</span>)}</div>
-      <div className="st-btns"><button className="d-ko" onClick={() => { sfAsk('start'); }}>Refresh from OPERA</button><button className="d-ko" onClick={() => go('contract')}>How this is counted</button>{['arrivals', 'departures', 'inhouse'].includes(hk) ? <button className="d-ko" onClick={() => go(hk)}>Open the full {title.toLowerCase()} list</button> : null}</div>
+      <div className="st-btns"><button className="d-ko" onClick={() => { sfAsk('refresh'); }}>Refresh from OPERA</button><button className="d-ko" onClick={() => go('contract')}>How this is counted</button>{['arrivals', 'departures', 'inhouse'].includes(hk) ? <button className="d-ko" onClick={() => go(hk)}>Open the full {title.toLowerCase()} list</button> : null}</div>
     </div>
     {hk && hk !== 'rooms' ? <div className="d-card"><h3>{noteRooms || 'Rooms'} · {rs.length}</h3>{rs.length ? <div className="d-chips2">{rs.map((r) => <button key={r} className="d-rchip" onClick={() => go('room360:' + r)}>{r}</button>)}</div> : typeof total === 'number' && total > 0 ? <p className="op-warn">Warning: the headline count is {total} but the current read produced no room list behind it. The count and the list do not match yet — open the list in OPERA and send it before relying on this number.</p> : <p className="st-m">No rooms to list from the current read.</p>}<p className="st-m">Room numbers only. 9xxx PM rooms are excluded.</p></div> : null}
   </section>;
@@ -1642,7 +1642,7 @@ function ListView({ lt, l, close, flt, setFlt, go }: { lt: string; l: any; close
   const tb = shown ? { headers: shown.map((c: any) => c.label), leadingExtraCols: 0, rows: shownRows.map((x: any) => shown.map((c: any) => (x[c.key] === undefined || x[c.key] === null ? '' : String(x[c.key]) + (c.key === 'balance' && isOver(x) ? ' · Over limit' : '')))) } : { headers: [...(hasCL ? LH : LH.filter((h) => h !== 'Credit Limit')), ...xc.map((c: any) => c.label)], leadingExtraCols: 0, rows: shownRows.map((x: any) => [x.room, isOver(x) ? x.balance + ' · Over limit' : x.balance, ...(hasCL ? [x.creditLimit] : []), x.rate, x.etd, x.company, x.name, x.conf, String(x.adults), String(x.children), x.agent, String(x.nights ?? ''), x.source, x.rateCode, x.resType, x.arrival, x.departure, x.property, ...xc.map((c: any) => x[c.key] || '')]) };
   const sum = (k: string) => r.reduce((a, x) => a + (Number(x[k]) || 0), 0);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
-    <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{lists[k] ? ' ' + (k === 'arrivals' && lists[k].baseRows && lists[k].baseRows.length > lists[k].rows.length ? lists[k].rows.length + '/' + lists[k].baseRows.length : lists[k].rows.length) : ''}</button>)}</div>
+    <div className="d-tabs">{['arrivals', 'departures', 'inhouse'].map((k) => { const bb = k !== 'inhouse' ? rowBreakdown(k) : null; const badge = !lists[k] ? '' : bb && bb.total ? ' ' + bb.rem + '/' + (bb.done + bb.rem) : ' ' + lists[k].rows.length; return <button key={k} className={k === lt ? 'on' : ''} onClick={() => go(k)}>{LTITLE[k]}{badge}</button>; })}</div>
     <h1 className="d-h1">{LTITLE[lt]} · {depSig ? (r.length - nArrived - nGone) + ' still to depart of ' + (r.length - nGone) : fullArr ? (r.length - nArrived - nGone) + ' still to come of ' + (r.length - nGone) : r.length}</h1>
     <BreakdownLine lt={lt} />
     {fullArr ? <p className="d-sub">Full list for the day: {nArrived} arrived (marked below), {r.length - nArrived - nGone} remaining. The count drops as guests check in.</p> : null}
