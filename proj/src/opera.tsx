@@ -1768,6 +1768,9 @@ const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US',
 // reservation BALANCE equals the Rate Info total (Guest Pay Total when OPERA
 // prints one, else its stated total, else the sum of the daily amounts),
 // minus any deposit already paid. The overview total alone is not the judge.
+// v3.1.3: every surface that prints "the Rate Info total" uses payTotalOf —
+// the raw row sum (sumAmount) once read 600.60 on a 1-night stay because
+// the feed had counted the night twice; it is now only the last fallback.
 const aedNum = (v: any): number | null => { if (typeof v === 'number' && isFinite(v)) return v; if (typeof v === 'string') { const n = parseFloat(v.replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; } return null; };
 const payTotalOf = (rinfo: any): number | null => { if (!rinfo) return null; const g = aedNum(rinfo.guestPay); if (g !== null) return g; const t = aedNum(rinfo.totalCost); if (t !== null) return t; return typeof rinfo.sumAmount === 'number' ? rinfo.sumAmount : null; };
 // OPERA rounds each night's charges; over a stay the fils drift a little.
@@ -1861,7 +1864,7 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     {ch.length ? <div className="d-alert a">Rate changes between days: {ch.length}. See Rate info.</div> : null}
     {(() => { const bd = balDiffOf(r, p.rinfo); return bd ? <div className="d-alert a">By your standard, this room's money does not add up: the balance ({r.balance}) differs from what should be posted by now (the Rate Info total for the nights already posted, minus deposits) by AED{bd.toFixed(2)}. Check the reservation in OPERA.</div> : null; })()}
     {(() => { const sp = p.rinfo ? staySplit(p.rinfo) : null; return sp && sp.remainingN > 0 ? <p className="op-warn">Still to come: {sp.remainingN} of {sp.totalN} nights (about AED{sp.remaining.toFixed(2)} of the Rate Info total) are not posted yet — the balance is only expected to hold the {sp.postedN} posted night{sp.postedN === 1 ? '' : 's'}.</p> : null; })()}
-    {(() => { const s = p.rinfo && typeof p.rinfo.sumAmount === 'number' ? p.rinfo.sumAmount : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > moneyTol(r) ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
+    {(() => { const s = p.rinfo ? payTotalOf(p.rinfo) : null; const t = typeof r.totalCostNum === 'number' ? r.totalCostNum : null; return s !== null && t !== null && Math.abs(s - t) > moneyTol(r) ? <p className="op-warn">Note: OPERA's overview total ({r.totalCost}) differs from the Rate Info total (AED{s.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) by AED{Math.abs(t - s).toFixed(2)} — the balance is the judge, not the overview.</p> : null; })()}
     <div className="d-grp"><span>Guest and stay</span></div>
     {rows.map(([k, v]) => <div className="d-kv" key={k}><span>{k}</span><b>{v}</b></div>)}
     {(r.balance || r.creditLimit || r.totalCost || r.depositPayments) ? <div><div className="d-grp"><span>Money</span></div>{r.balance ? <div className="d-kv"><span>Balance</span><b>{r.balance}</b></div> : null}{r.creditLimit ? <div className="d-kv"><span>Credit limit</span><b>{r.creditLimit}</b></div> : null}{r.totalCost ? <div className="d-kv"><span>Total cost of stay</span><b>{r.totalCost}</b></div> : null}{r.depositPayments ? <div className="d-kv"><span>Deposit payments</span><b>{r.depositPayments}</b></div> : null}</div> : null}
@@ -2262,7 +2265,7 @@ function Room360View({ go, room0 }: { go: (k: string) => void; room0?: string })
     row2('Credit limit', res ? res.creditLimit : undefined), row2('Deposit payments', res ? res.depositPayments : undefined),
     row && dueRow(row) ? row2('Balance due', 'Yes') : null, row && isOver(row) ? row2('Over credit limit', 'Yes') : null,
   ].filter(Boolean);
-  const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && typeof pg.rinfo.sumAmount === 'number' && Math.abs(res.totalCostNum - pg.rinfo.sumAmount) > moneyTol(res) ? Math.abs(res.totalCostNum - pg.rinfo.sumAmount) : 0;
+  const mismatch = pg && pg.rinfo && res && typeof res.totalCostNum === 'number' && payTotalOf(pg.rinfo) !== null && Math.abs(res.totalCostNum - (payTotalOf(pg.rinfo) as number)) > moneyTol(res) ? Math.abs(res.totalCostNum - (payTotalOf(pg.rinfo) as number)) : 0;
   const balMis = pg && pg.rinfo && res ? balDiffOf(typeof res.balanceNum === 'number' || res.balance ? res : { ...res, balance: merged.balance }, pg.rinfo) : 0;
   const resRows = res ? [
     row2('Guest', res.guestName), row2('Confirmation', res.confirmation),
