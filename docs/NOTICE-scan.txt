@@ -1,0 +1,1 @@
+OPERA Scan tab: verification and review checks are modeled on https://github.com/ahmed0088/Depature-Tool (MIT License). Original copyright notice and permission notice apply to any copied portions. This implementation is original code and handles no OPERA password.

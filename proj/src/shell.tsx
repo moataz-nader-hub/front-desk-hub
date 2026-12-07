@@ -10,6 +10,7 @@ import { OperaPanel, openView, overviewStats, AlertsBadge, AlertsBanner, sfAsk, 
 import React, { useEffect, useRef, useState } from 'react';
 import { Caption, CopyButton, FileButton, FileCard, useLocalState as useLocalStateSafe } from '@instinct/files';
 import { HubApp } from './App';
+import { ScanPane } from './scan';
 import { DeskGuides, ComplaintCases, deskDue } from './desk';
 import { ccLoad, ccSave, ccStart, ccEnd } from './shiftcc';
 import { loadSync, pushJobs, pullJobs, scrubJob, pushUps, pullUps, scrubUp, pushNotes, pullNotes, scrubNote } from './sync';
@@ -25,14 +26,14 @@ const UT = ['Room upgrade', 'Late check-out', 'Breakfast', 'Early check-in', 'Ot
 const IT = ['Complaint', 'Maintenance', 'Request', 'Billing', 'Other'], IE = ['complaint', 'maintenance issue', 'request', 'billing query', 'issue'];
 const SUBS = ['Upsell log', 'Incident notes', 'Shift notebook', 'Guest cases'];
 const GM = 'gemini-3.5-flash-lite';
-const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs', 'Settings'];
-const ICONS = ['M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', 'M4 8h16v11H4zM9 8V5h6v3', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z'];
-const LABELS = ['Dashboard', 'Shift Handover', 'Notes & Follow-ups', 'Jobs', 'Settings'];
+const TABS = ['Hub', 'Shift', 'Notebook', 'Jobs', 'Settings', 'OPERA Scan'];
+const ICONS = ['M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8h6M9 12h6', 'M4 8h16v11H4zM9 8V5h6v3', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L9 3 6 4l.5 2L5 7.5 3 7l-1 3 2 1v2l-2 1 1 3 2-.5L6.5 18l-.5 2 3 1 1-2h2l1 2 3-1-.5-2L17.5 17l2 .5 1-3-2-1z', 'M9 12l2 2 4-4M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z'];
+const LABELS = ['Dashboard', 'Shift Handover', 'Notes & Follow-ups', 'Jobs', 'Settings', 'OPERA Scan'];
 const XNAV: [string, string, string, number][] = [['reports', 'Daily Reports', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8', 2], ['arrivals', 'Arrivals', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', 3], ['departures', 'Departures', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', 4], ['inhouse', 'In-House Guests', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', 5]];
-const NAVORD = [1, 14, 22, 31, 32];
+const NAVORD = [1, 14, 22, 31, 32, 15];
 const XORD: any = { reports: 21, pages: 21, arrivals: 11, departures: 12, inhouse: 13 };
 const GRP: [string, number][] = [['01 · Overview', 0], ['02 · Operations', 10], ['03 · Reports', 20], ['04 · System', 30]];
-const SUBT = ['Drop reports, see what matters', 'Counters, checklist, handover', 'Upsell, incidents, notes', 'Your applications in one place', 'Account, sync and app options'];
+const SUBT = ['Drop reports, see what matters', 'Counters, checklist, handover', 'Upsell, incidents, notes', 'Your applications in one place', 'Account, sync and app options', 'Check every OPERA read before it counts'];
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -408,6 +409,7 @@ export function Shell() {
     {S.tab === 2 ? pane(<NotebookPane S={S} upd={upd} onSync={() => { upsPush(); notesPush(); }} />) : null}
     {S.tab === 3 ? pane(<JobsPane S={S} upd={upd} onSync={jobsPush} />) : null}
     {S.tab === 4 ? <div dir="ltr"><SettingsPane /></div> : null}
+    {S.tab === 5 ? pane(<ScanPane />) : null}
     <LookHotspot />
     <ExitHotspot />
     <ShoghliAI S={S} cfg={{ kinds: KINDS, upsell: UT, tasks: TASKS, tabs: TABS }} api={{

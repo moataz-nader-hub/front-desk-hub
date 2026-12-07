@@ -75,6 +75,9 @@ function accept(data: any): boolean {
 // Hub app has mounted its listener (the demo seed sends all three at receiver start),
 // and a single slot silently dropped every list but the last one received.
 const pendingLists: any[] = [];
+// OPERA Scan review hook (scan.tsx): may hold a read for review instead of queueing it. Memory only.
+export const scanHook: { fn: null | ((item: any) => boolean) } = { fn: null };
+export function enqueueApproved(item: any) { pendingLists.push({ ...item, __approved: true }); window.dispatchEvent(new Event(item.refresh ? 'hub-reslist-refresh' : 'hub-reslist')); }
 export const takePendingList = () => (pendingLists.length ? pendingLists.shift() : null);
 const sstr = (v: any, n = 80) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '');
 function acceptList(p: any): boolean {
@@ -149,7 +152,9 @@ function acceptList(p: any): boolean {
   const refresh = !!lists[lt];
   const readN = Math.max(0, (Number(p.rowsRead) || rows.length) - pmOut), readM = Math.max(0, (Number(p.totalResults) || 0) - pmOut);
   const read = { n: readN, m: readM, complete: p.merged && typeof p.merged === 'object' && p.merged.complete !== undefined ? p.merged.complete === true : (readM ? readN >= readM : true) };
-  pendingLists.push({ refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read });
+  const item = { refresh, rates: lrates, listType: lt, todayGuess: sstr(p.todayGuess, 20), rows, rowsRead: readN, totalResults: readM, read };
+  if (scanHook.fn && scanHook.fn(item)) return true;
+  pendingLists.push(item);
   window.dispatchEvent(new Event(refresh ? 'hub-reslist-refresh' : 'hub-reslist'));
   return true;
 }
