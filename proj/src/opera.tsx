@@ -1815,44 +1815,40 @@ export function smartAlerts(): SmartAlert[] {
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
 function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }
-// VIP today (Momo, 2026-12-07: "no place for VIP details") - a dedicated
-// card in Today at a glance listing VIP arrivals and in-house VIPs with
-// their level (the A2-A6 code, or OPERA's own VIP label), room, name and
-// status. Sources: the OPERA lists on this device plus the relay's VIP
-// room lists. Names stay on the device, as everywhere in the Hub.
+// VIP arrivals (Momo, 2026-12-07: "no place for VIP details", then
+// "I WANT ONLY VIP ARRIVAL") - a dedicated card in Today at a glance
+// listing today's VIP arrivals ONLY, with their level (the A2-A6 code,
+// or OPERA's own VIP label), room, name and status. Sources: the OPERA
+// arrivals list on this device, reservations he opened, and the relay's
+// VIP arrival rooms. Names stay on the device, as everywhere in the Hub.
 export function VipToday() {
   useAlertBump();
   const lvl = (r: any) => vipCodeOf(r) || String((r && r.vip) || '').trim();
   const arr = ((lists.arrivals && lists.arrivals.rows) || []).filter((r: any) => flagsOf(r).vip);
-  const inh = ((lists.inhouse && lists.inhouse.rows) || []).filter((r: any) => flagsOf(r).vip);
   const ov: any = shOv() || {};
   const key = (x: any) => String((x && x.room) || '').replace(/\D/g, '');
-  const seenA = new Set(arr.map(key)); const seenI = new Set(inh.map(key));
-  const seenC = new Set([...arr, ...inh].map((r: any) => digits(r.conf || r.confirmation || '')));
+  const seenA = new Set(arr.map(key));
+  const seenC = new Set(arr.map((r: any) => digits(r.conf || r.confirmation || '')));
   // Second source: reservations he opened one by one (guestMem keeps the
-  // membership fields since 2.6.20). A VIP he opened must show even when
-  // the list read has not landed yet.
+  // membership fields since 2.6.20). A VIP arrival he opened must show
+  // even when the list read has not landed yet. Arrivals ONLY (Momo,
+  // 2026-12-07: 'I WANT ONLY VIP ARRIVAL') - in-house VIPs are not shown.
   const isoOf = (s: any) => { const m = String(s || '').match(/(\d{2})-(\d{2})-(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   const today = dubaiDay(Date.now());
-  const memA: any[] = []; const memI: any[] = [];
-  guestMem.forEach((g: any, cf: string) => { if (!g || !flagsOf(g).vip) return; if (seenC.has(cf) || seenA.has(key(g)) || seenI.has(key(g))) return; if (/checked.?in|in.?house/i.test(g.status || '')) { memI.push(g); seenI.add(key(g)); } else if (isoOf(g.arrival) === today) { memA.push(g); seenA.add(key(g)); } });
+  const memA: any[] = [];
+  guestMem.forEach((g: any, cf: string) => { if (!g || !flagsOf(g).vip) return; if (seenC.has(cf) || seenA.has(key(g))) return; if (/checked.?in|in.?house/i.test(g.status || '')) return; if (isoOf(g.arrival) === today) { memA.push(g); seenA.add(key(g)); } });
   const relA = (Array.isArray(ov.vipArr) ? ov.vipArr : []).filter((x: any) => key(x) && !seenA.has(key(x)));
-  const relI = (Array.isArray(ov.vipInh) ? ov.vipInh : []).filter((x: any) => key(x) && !seenI.has(key(x)));
-  const detA = arr.length + memA.length + relA.length;
-  const detI = inh.length + memI.length + relI.length;
-  const total = detA + detI;
-  // OPERA's own dashboard counts VIPs even before any list detail is read
-  // (his 2026-12-07 video: dashboard said 1 VIP arrival, the card said 0).
+  const total = arr.length + memA.length + relA.length;
+  // OPERA's own dashboard counts VIP arrivals even before any list
+  // detail is read (his 2026-12-07 video: dashboard said 1, card said 0).
   const dsh: any = loadDash() || {};
   const dvArr = dsh.vip && typeof dsh.vip.arrivals === 'number' ? dsh.vip.arrivals : 0;
-  const dvInh = dsh.projections && dsh.projections.occupiedTonight && typeof dsh.projections.occupiedTonight.vip === 'number' ? dsh.projections.occupiedTonight.vip : 0;
-  const badge = total > 0 ? total : dvArr + dvInh;
-  const dashNote = dvArr > detA || dvInh > detI ? 'OPERA\u2019s dashboard counts ' + dvArr + ' VIP arrival' + (dvArr === 1 ? '' : 's') + ' and ' + dvInh + ' VIP room' + (dvInh === 1 ? '' : 's') + ' in house today' + (total ? ' - more than the list detail read so far shows' : '') + '. The rooms and names appear here once the Arrivals / In-House list is read with the feed on.' : '';
+  const badge = total > 0 ? total : dvArr;
+  const dashNote = dvArr > total ? 'OPERA\u2019s dashboard counts ' + dvArr + ' VIP arrival' + (dvArr === 1 ? '' : 's') + ' today' + (total ? ' - more than the list detail read so far shows' : '') + '. The rooms and names appear here once the Arrivals list is read with the feed on.' : '';
   const line = (r: any, bits: any[]) => bits.filter(Boolean).join(' · ');
-  return <div className="d-card al-card"><h3>VIP today <span className="al-n">{badge}</span></h3><p className="st-m">VIP means a membership code from A2 to A6. From the OPERA data on this device - nothing leaves the device.</p>
-    {total === 0 && !dashNote ? <p className="st-m">No VIP arrivals or in-house VIPs in the current OPERA data.</p> : null}
+  return <div className="d-card al-card"><h3>VIP arrivals <span className="al-n">{badge}</span></h3><p className="st-m">VIP means a membership code from A2 to A6. From the OPERA data on this device - nothing leaves the device.</p>
+    {total === 0 && !dashNote ? <p className="st-m">No VIP arrivals in the current OPERA data.</p> : null}
     {dashNote ? <p className="op-warn">{dashNote}</p> : null}
-    {arr.length || relA.length || memA.length ? <div className="d-grp"><span>Arriving</span></div> : null}
     {arr.map((r: any, i: number) => <div key={'va' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('arrivals')} onKeyDown={(e) => { if (e.key === 'Enter') openView('arrivals'); }}>
       <i className="d-dot y" /><span className="d-t"><b>Room {r.room || '-'} · {lvl(r) || 'VIP'}</b><small>{line(r, [r.name, r.ciBy ? 'arrived' : 'still to come', r.eta ? 'ETA ' + r.eta : '', r.roomStatus || ''])}</small></span>
     </div>)}
@@ -1861,16 +1857,6 @@ export function VipToday() {
     </div>)}
     {memA.map((g: any, i: number) => <div key={'vm' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('arrivals')} onKeyDown={(e) => { if (e.key === 'Enter') openView('arrivals'); }}>
       <i className="d-dot y" /><span className="d-t"><b>Room {g.room || '-'} · {lvl(g) || 'VIP'}</b><small>{line(g, [g.guestName, 'still to come', 'from an opened reservation'])}</small></span>
-    </div>)}
-    {inh.length || relI.length || memI.length ? <div className="d-grp"><span>In house</span></div> : null}
-    {inh.map((r: any, i: number) => <div key={'vi' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('inhouse')} onKeyDown={(e) => { if (e.key === 'Enter') openView('inhouse'); }}>
-      <i className="d-dot y" /><span className="d-t"><b>Room {r.room || '-'} · {lvl(r) || 'VIP'}</b><small>{line(r, [r.name, r.departure ? 'departs ' + r.departure : '', r.nights ? r.nights + ' nights' : ''])}</small></span>
-    </div>)}
-    {relI.map((x: any, i: number) => <div key={'vh' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('inhouse')} onKeyDown={(e) => { if (e.key === 'Enter') openView('inhouse'); }}>
-      <i className="d-dot y" /><span className="d-t"><b>Room {x.room} · {x.lvl || 'VIP'}</b><small>in house</small></span>
-    </div>)}
-    {memI.map((g: any, i: number) => <div key={'vn' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('inhouse')} onKeyDown={(e) => { if (e.key === 'Enter') openView('inhouse'); }}>
-      <i className="d-dot y" /><span className="d-t"><b>Room {g.room || '-'} · {lvl(g) || 'VIP'}</b><small>{line(g, [g.guestName, g.departure ? 'departs ' + g.departure : '', 'from an opened reservation'])}</small></span>
     </div>)}
   </div>;
 }
