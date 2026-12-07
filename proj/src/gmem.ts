@@ -42,11 +42,20 @@ export function gmemRemember(name: any, fields: { nat?: string; origin?: string;
   const nm = cap(name, 120); if (!nm || !fields) return;
   const key = gmemNorm(nm); if (!key) return;
   const map = gmemLoad();
-  const ex = map[key] || { name: nm, nat: '', origin: '', email: '', purpose: '', seen: 0, last: 0 };
+  // The same guest appears in two word orders — the lists print
+  // "Surname, First", the reservation page prints "First Surname".
+  // Update the existing entry when the name tokens match (the rule
+  // gmemFor reads with), instead of starting a shadow entry under the
+  // other order: a correction typed on one spelling must replace the
+  // value the other spelling reads back. (Hub 3.1.2.)
+  let exKey = key;
+  let ex = map[key];
+  if (!ex) { for (const k of Object.keys(map)) { if (toksMatch(map[k].name, nm)) { ex = map[k]; exKey = k; break; } } }
+  ex = ex || { name: nm, nat: '', origin: '', email: '', purpose: '', seen: 0, last: 0 };
   ex.name = nm;
   (['nat', 'origin', 'email', 'purpose'] as const).forEach((k) => { const v = cap(fields[k]); if (v) ex[k] = v; });
   ex.seen = (ex.seen || 0) + 1; ex.last = Date.now();
-  map[key] = ex; gmemSave(map);
+  map[exKey] = ex; gmemSave(map);
 }
 // The remembered profile for a name: exact normalised match first, then
 // the token-subset rule the sheet already uses for profile captures.

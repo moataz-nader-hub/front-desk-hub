@@ -316,7 +316,10 @@ export const TEAM_RULES = `    // ---- Team workspaces (Hub 3.0.0) -------------
         && get(/databases/$(database)/documents/hotels/$(hotelId)).data.get('ownerUid', '') == request.auth.uid;
     }
     match /joincodes/{code} {
-      allow read: if request.auth != null;
+      // Get only: a code opens for someone who already knows it.
+      // Listing is blocked, so signed-in users cannot enumerate join codes.
+      allow get: if request.auth != null;
+      allow list: if false;
       allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
       allow update: if false;
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;

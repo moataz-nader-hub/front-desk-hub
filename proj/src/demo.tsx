@@ -6,7 +6,7 @@ const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV =
 // Demo seed version: bump this whenever the demo dataset below changes. A profile whose
 // stored demo data carries an older version gets it wiped and reseeded on the next load
 // (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
-export const DEMO_SEED_V = '3.0.0';
+export const DEMO_SEED_V = '3.1.2';
 const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));
@@ -99,6 +99,14 @@ export function seedDemo() {
       row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 })] });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90), via: 'click' });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40), via: 'click' });
+    // Hub 3.1.2 precedence fixture: Demo Guest 9001's reservation capture
+    // says Nationality India (no Origin captured), while the on-device
+    // Guest Memory seeded just below remembers a stale Egyptian. The
+    // sheet must show the CAPTURED nationality (India) with Origin
+    // derived from it (India) — never the memory value — and the capture
+    // re-teaches Guest Memory, so Settings shows India there too.
+    send({ type: 'opera-page', v: 1, pageKind: 'reservation', reservation: { confirmation: '9001', guestName: 'Demo Guest 9001', room: '0301', status: 'Checked In', nationality: 'India', countryCode: 'IN', email: 'demo9001@example.com', arrival: fmtD(dNow), departure: fmtD(dP2), nights: '2' } });
+    try { localStorage.setItem('hub.gmem.v1', JSON.stringify({ 'demo guest 9001': { name: 'Demo Guest 9001', nat: 'Egyptian', origin: '', email: '', purpose: '', seen: 1, last: Date.now() } })); } catch (e) { }
     send({ type: 'opera-shift', v: 1, event: 'start', at: at(120), shift: { state: 'active', startedAt: at(120) }, counts: { dashboard: { 'occ.rooms': 4, 'occ.persons': 8, 'inHouse.rooms': 4 } } });
   } catch (e) { }
 }

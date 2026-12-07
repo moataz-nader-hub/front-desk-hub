@@ -1317,7 +1317,7 @@ export const nightsOf = (res: any, g?: any) => {
   if (A && D && D > A) { const n = Math.round((D - A) / 86400000); if (n >= 1 && n <= 60) return String(n); }
   return '';
 };
-function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'status', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'originOfTravel', 'country', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'etd', 'rate', 'membership', 'membershipType', 'membershipLevel', 'vip'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); const kn = nightsOf(res); if (kn) keepF.nights = kn; guestMem.set(cf, keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page'));
+function keepGuest(res: any) { const cf = digits(res && res.confirmation); if (!cf) return; const keepF: any = {}; ['confirmation', 'status', 'purposeOfStay', 'travelAgent', 'email', 'nationality', 'countryCode', 'originOfTravel', 'country', 'phone', 'guestName', 'room', 'company', 'roomType', 'source', 'arrival', 'departure', 'etd', 'rate', 'membership', 'membershipType', 'membershipLevel', 'vip'].forEach((k) => { if (res[k]) keepF[k] = String(res[k]).slice(0, 120); }); const kn = nightsOf(res); if (kn) keepF.nights = kn; const prevG = guestMem.get(cf); guestMem.set(cf, prevG ? { ...prevG, ...keepF } : keepF); if (guestMem.size > 300) guestMem.delete(guestMem.keys().next().value as string); applyGuests(); persistNames(); window.dispatchEvent(new Event('hub-page'));
   // Guest Memory (Batch 1): a reservation he opened teaches the on-device
   // memory this guest's nationality / origin / email / purpose, so the
   // sheet can pre-fill them next time. On-device only (see gmem.ts).
@@ -1345,6 +1345,25 @@ function memFill(row: any) {
     if (filled.length) row.mem = filled;
   } catch (e) {}
 }
+// Captured-from-OPERA profile values (Guest Profile page, feed v5.9,
+// stored by name in PROFK): ranked ABOVE Guest Memory in the sheet.
+// A memory value is a guess carried from an earlier stay; the profile
+// is what OPERA says about this guest now. Precedence in the sheet and
+// the Purpose export (Momo's live case, 2026-12-08 — memory said one
+// nationality, the reservation's own profile said another):
+//   his manual edit > captured from OPERA > Guest Memory > empty.
+// Reservation captures proper (guestMem profiles) are applied even
+// earlier, while the row is built, and likewise beat memory. Because
+// rows are rebuilt from the stores on every render, a capture that
+// lands after a memory pre-fill simply wins on the next build, and the
+// 'memory' badge then no longer claims that field.
+function capFill(row: any) {
+  if (!row || !row.name) return;
+  try { const hit = profileNatFor(row.name); if (!hit) return;
+    if (!row.nat && hit.nat) row.nat = hit.nat;
+    if (!row.origin && hit.country) row.origin = hit.country;
+  } catch (e) {}
+}
 function sheetRows() {
   const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
   // Momo's sheet rule (2026-12-07, final form below): the sheet holds HIS
@@ -1367,12 +1386,15 @@ function sheetRows() {
   try { const A: any = lists.arrivals; ((A && A.ciRows) || []).forEach((x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); addRow(cf || roomKey(x.room), { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || '', email: x.email || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }, false); }); } catch (err) {}
   prof.forEach((p: any, cf: string) => { addRow(cf, p, false); });
   // His own entries in the sheet win over everything read from OPERA.
+  // Field precedence (2026-12-08): his edit > captured from OPERA
+  // (reservation profile while the row is built, then capFill's Guest
+  // Profile capture) > Guest Memory (memFill) > the Origin derivation.
   // Origin of Travel in the sheet = the Nationality's country name (Momo's
   // ruling, 2026-12-07 21:03), applied LAST and only where no real Origin
   // exists: his own Origin edit (ed.origin — even a deliberate clear) and a
   // stored Guest Memory origin (memFill) both win, and the reservation's
   // captured residence is never overwritten — this fills the sheet cell only.
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } capFill(row); memFill(row); if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 
 }
@@ -1401,7 +1423,7 @@ function purposeExportRows() {
   try { const H: any = lists.inhouse; if (H && dubaiDay(H.at || 0) === today) { (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; if (normDate(x.arrival) !== today) return; take(x); }); } } catch (err) {}
   // Same sheet rule as sheetRows(): Origin = the Nationality's country name
   // when no real Origin exists; his Origin edit and Guest Memory win.
-  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } memFill(row); if (!row.nat && row.name) { const hit = profileNatFor(row.name); if (hit) { if (hit.nat) row.nat = hit.nat; if (!row.origin && hit.country) row.origin = hit.country; } } if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
+  out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } capFill(row); memFill(row); if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
   return out.sort((a, b) => String(a.room || 'zzzz').localeCompare(String(b.room || 'zzzz')));
 }
 // A row "has gaps" when a data column the reservation/feed should supply is
@@ -1508,7 +1530,7 @@ function acceptPage(p: any, noList?: boolean): boolean {
     const nm = lstr(p.profile.name, 120);
     if (nm) {
       try { const store = JSON.parse(localStorage.getItem(PROFK) || '{}'); store[nm.toLowerCase()] = { nat: lstr(p.profile.nationality, 60), country: lstr(p.profile.country, 60), at: Date.now() }; localStorage.setItem(PROFK, JSON.stringify(store)); } catch (e) {}
-      guestMem.forEach((g: any) => { if (g.guestName && namesMatch(nm, String(g.guestName))) { if (p.profile.nationality && !g.nationality) g.nationality = lstr(p.profile.nationality, 60); if (p.profile.country && !g.country) g.country = lstr(p.profile.country, 60); } });
+      guestMem.forEach((g: any) => { if (g.guestName && namesMatch(nm, String(g.guestName))) { if (p.profile.nationality) g.nationality = lstr(p.profile.nationality, 60); if (p.profile.country) g.country = lstr(p.profile.country, 60); } }); persistNames();
     }
   }
   const asList = noList || isImmig ? null : pageAsList(p); if (asList && asList.rows.length) return acceptList(asList);
