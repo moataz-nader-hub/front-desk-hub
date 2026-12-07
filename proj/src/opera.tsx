@@ -659,6 +659,33 @@ function upLoad(): Upsell[] { try { const a = JSON.parse(localStorage.getItem(UP
 function upSave(a: Upsell[]) { try { localStorage.setItem(UPK, JSON.stringify(a.slice(0, 500))); } catch (e) { } }
 function upToday() { const d = dubaiDay(Date.now()); return upLoad().filter((x) => x.day === d); }
 function upLine(): string { const a = upToday(); if (!a.length) return '- Upsells: 0'; const tot = a.reduce((n, x) => n + (+(x.amt as any) || 0), 0); const unv = a.filter((x) => x.amt === null).length; const by = UP_HOW.map((h) => [h, a.filter((x) => x.how.split(' + ').includes(h)).length]).filter((x) => x[1] as number > 0).map((x) => x[1] + ' ' + String(x[0]).toLowerCase()).join(', '); return '- Upsells: ' + a.length + ' sold, AED ' + tot + ' (' + by + ')' + (unv ? ', ' + unv + ' amounts not verified' : ''); }
+// Fixed Charges upsells (Momo, 2026-12-07): when the feed reads a
+// reservation with the Fixed Charges popup open, upsell charges (desc
+// matches upsell/upgrade/supplement) are filed into the Upsell Sheet with
+// their REAL amount - a daily charge totals amount x days in its range.
+// Room, item and amount only; no guest names, as everywhere on the sheet.
+function fileFixedUpsells(res: any, fcs: any[]) {
+  try {
+    const room = String((res && res.room) || '').replace(/\D/g, '').padStart(4, '0').slice(-4);
+    if (!/^\d{4}$/.test(room) || isPM(room)) return;
+    const conf = String((res && res.confirmation) || '');
+    let ups = upLoad(); let changed = false;
+    (fcs || []).forEach((fc: any) => {
+      const desc = String((fc && fc.desc) || 'Fixed charge');
+      if (!/upsell|upsel|upse|upgrade|supplement/i.test(desc)) return;
+      const per = aedNum(fc.amount); if (per === null) return;
+      const iso = (s: any) => { const m = String(s || '').match(/(\d{2})-(\d{2})-(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+      const b = iso(fc.begin); const e = iso(fc.end) || b; if (!b) return;
+      let days = 1; if (e > b) { const ms = Date.parse(e) - Date.parse(b); if (ms > 0) days = Math.min(60, Math.round(ms / 864e5) + 1); }
+      const total = Math.round(per * days * 100) / 100;
+      const id = 'fc|' + (conf || room) + '|' + desc.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) + '|' + b;
+      const row: Upsell = { id, day: b, room, item: desc.slice(0, 60), amt: total, how: 'Fixed charge', note: ('from OPERA Fixed Charges via the feed: AED ' + per.toFixed(2) + (days > 1 ? ' x ' + days + ' days' : ' / day') + ', ' + b + (e !== b ? ' to ' + e : '')).slice(0, 120) };
+      const ix = ups.findIndex((x) => x.id === id);
+      if (ix >= 0) { if (ups[ix].amt !== row.amt || ups[ix].item !== row.item) { ups[ix] = row; changed = true; } } else { ups.unshift(row); changed = true; }
+    });
+    if (changed) { upSave(ups); window.dispatchEvent(new Event('hub-page')); }
+  } catch (e) { }
+}
 // Upsell suggestions read from the OPERA Changes Log by the extension. Room number, staff user codes, no guest data. On this device only.
 const USK = 'hub.upsugg.v1';
 type Sugg = { id: string; room: string; kind: string; user: string; mine: boolean; date: string; time: string; item: string; nf: string; nt: string; st: string; at: number };
@@ -1119,7 +1146,9 @@ function acceptSpecial(p: any): boolean {
     const links = (Array.isArray(p.links) ? p.links : []).slice(0, 30).map((x: any) => lstr(x, 40)).filter(Boolean);
     const rinfo = ri ? { rows: (Array.isArray(ri.rows) ? ri.rows : []).slice(0, 400).map((x: any) => ({ date: lstr(x && x.date, 20), rateCode: lstr(x && x.rateCode, 30), package: lstr(x && x.package, 60), subTotal: lstr(x && x.subTotal, 30), amount: lstr(x && x.amount, 30) })), sumAmount: n(ri.sumAmount), totalCost: lstr(ri.totals && ri.totals.totalCost, 30), guestPay: lstr(ri.totals && ri.totals.guestPay, 30), sumOk: ri.sumMatchesTotal === false ? false : ri.sumMatchesTotal === true ? true : null } : null;
     const pg: any = { parent, links, rinfo, kind: 'reservation', res, title: 'Reservation' + (res.room ? ' ' + res.room : ''), key: 'res|' + (res.confirmation || res.room || 'x'), at: Date.now() };
-    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); if (/checked.?in|in.?house/i.test(res.status || '')) confirmCiByConf(res.confirmation, res.room, res.purposeOfStay); savePages();
+    const ix = pages.findIndex((x) => x.key === pg.key); if (ix >= 0) pages.splice(ix, 1); pages.unshift(pg); pages.length = Math.min(pages.length, 12); if (ix < 0) lastKind = 'page'; keepGuest(res); if (/checked.?in|in.?house/i.test(res.status || '')) confirmCiByConf(res.confirmation, res.room, res.purposeOfStay);
+    { const fcs = Array.isArray(p.fixedCharges) ? p.fixedCharges.slice(0, 12).map((x: any) => ({ desc: lstr(x && x.desc, 60), amount: lstr(x && x.amount, 30), freq: lstr(x && x.freq, 20), begin: lstr(x && x.begin, 12), end: lstr(x && x.end, 12) })).filter((x: any) => x.amount) : []; if (fcs.length) { pg.fcharges = fcs; fileFixedUpsells(res, fcs); } }
+    savePages();
     window.dispatchEvent(new Event('hub-page')); return true;
   }
   if (p.pageKind === 'rateinfo' && Array.isArray(p.dailyRates)) {
@@ -1493,6 +1522,9 @@ function ResView({ p, close }: { p: any; close: () => void }) {
     {p.rinfo && p.rinfo.rows.length ? <div><div className="d-grp"><span>Daily rates (Rate info)</span></div>
       {p.rinfo.sumOk === false ? <div className="d-alert a">The daily amounts add up to {p.rinfo.sumAmount !== undefined ? p.rinfo.sumAmount.toFixed(2) : '?'}, not the total cost {p.rinfo.totalCost || ''}. Check the rate popup in OPERA.</div> : null}
       <div className="op-scroll"><table><thead><tr><th>Date</th><th>Rate code</th><th>Package</th><th>Sub total</th><th>Amount</th></tr></thead><tbody>{p.rinfo.rows.map((x: any, i: number) => <tr key={i}><td>{x.date}</td><td>{x.rateCode}</td><td>{x.package}</td><td>{x.subTotal}</td><td>{x.amount}</td></tr>)}</tbody></table></div></div> : null}
+    {p.fcharges && p.fcharges.length ? <div><div className="d-grp"><span>Fixed charges</span></div>
+      <div className="op-scroll"><table><thead><tr><th>Charge</th><th>Amount</th><th>Frequency</th><th>From</th><th>To</th></tr></thead><tbody>{p.fcharges.map((x: any, i: number) => <tr key={i}><td>{x.desc}</td><td>{x.amount}</td><td>{x.freq}</td><td>{x.begin}</td><td>{x.end}</td></tr>)}</tbody></table></div>
+      <p className="st-m">Upsell charges are filed into the Upsell Sheet automatically with these amounts.</p></div> : null}
     {p.links && p.links.length ? <p className="st-m">Sections available in OPERA: {p.links.join(', ')}.</p> : null}
     <div className="d-btnrow">{r.phone ? <button onClick={() => doCopy('Phone', r.phone)}>Copy phone</button> : null}{r.email ? <button onClick={() => doCopy('Email', r.email)}>Copy email</button> : null}{r.nationality ? <button onClick={() => doCopy('Nationality', r.nationality)}>Copy nationality</button> : null}</div>
     {msg ? <p className="st-m">{msg}</p> : null}
