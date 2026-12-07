@@ -2,8 +2,12 @@
 // Turns Arrivals records into rows in the column order of the monthly Purpose of Stay sheet.
 // Only what the Arrivals report shows is filled. Nothing is guessed or repaired.
 export const SHEET_COLS = ['Day', 'Date', 'Room', 'Confirmation No.', 'Name', 'Purpose of Stay', 'Night of Stay', 'Nationality', 'Origin of Travel', 'Email', 'Booking Source', 'How you hear about us'];
-// Setting: Origin of Travel gets the same value as Nationality (his rule). Set to false to leave Origin empty.
-export const ORIGIN_SAME_AS_NATIONALITY = true;
+// Origin of Travel is NEVER copied from Nationality (Momo's verified rule,
+// 2026-12-07): the two are separate OPERA chips (document = nationality,
+// home = residence) and can differ for the same guest. Origin stays blank
+// unless a source actually provides a residence. Kept as a named constant so
+// the old behaviour is visibly switched off, not silently deleted.
+export const ORIGIN_SAME_AS_NATIONALITY = false;
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const day = (iso) => (iso ? WEEK[new Date(iso + 'T00:00:00Z').getUTCDay()] : '');
 const date = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}` : '');

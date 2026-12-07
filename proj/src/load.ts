@@ -13,6 +13,9 @@ import { isChatExport, parseRoomChat } from './roomnotes';
 import { isCreditText, parseCredit } from './credit';
 import { isRateCheckText, parseRateCheck } from './ratecheck';
 import { isVicasText, isOperaInHouseText, parseVicas, parseOperaInHouse } from './inhouse';
+import { isTaxJournalText, parseTaxJournal } from './tdaudit';
+import { isDtcmXml, parseDtcmXml } from './dtcmrecon';
+import { isNoShowText, parseNoShow } from './noshow';
 
 export function kindOfText(name, text) {
   if (/arriv/i.test(name) && !/depart/i.test(name)) return 'A';
@@ -46,12 +49,25 @@ export async function loadAny(file) {
   } else if (low.endsWith('.pdf')) { try { text = await Promise.race([pdfToText(await file.arrayBuffer()), new Promise((_, rj) => setTimeout(() => rj(new Error('timed out after 40 minutes. The file is very large')), 2400000))]); } catch (e) { throw new Error(`Could not read this PDF here (${e && e.message ? e.message : e}). Reload with Ctrl+F5 and try again. If it still fails, open the report in OPERA and use the extension button instead, or copy the text and paste it in the box below.`); } }
   else if (low.endsWith('.csv')) text = csvToText(await file.text());
   else if (low.endsWith('.txt')) text = await file.text();
-  else throw new Error('Use a PDF, .xlsx, .csv or .txt file.');
+  else if (low.endsWith('.xml')) text = await file.text();
+  else throw new Error('Use a PDF, .xlsx, .csv, .txt or .xml file.');
   return loadText(name, text);
 }
 
 export function loadText(name, text) {
   if (!text.trim()) throw new Error('No text found in this file. Even the OCR step found nothing. Check that the PDF is a readable report.');
+  if (isDtcmXml(text) || /HotelTransactionReport/i.test(name)) {
+    const res = parseDtcmXml(text); if (!res.count) throw new Error('Recognised as the DTCM Hotel Transaction Report but no <Details> stays could be read.');
+    return { type: 'dtcm', res, label: `DTCM Hotel Transaction Report: ${res.count} stays, ${Object.keys(res.rooms).length} rooms. Drop the OPERA journal (finjrnlbytrans) to reconcile` };
+  }
+  if (isTaxJournalText(text) || /finjrnlbytax/i.test(name)) {
+    const res = parseTaxJournal(text); if (res.error) throw new Error(res.error); if (!res.rows.length) throw new Error('Recognised as the OPERA tax journal (finjrnlbytax) but no posting rows could be read.');
+    return { type: 'taxjournal', res, label: `OPERA tax journal (finjrnlbytax): ${res.rows.length} postings. TD 30-day audit is ready` };
+  }
+  if (isNoShowText(text)) {
+    const res = parseNoShow(text);
+    return { type: 'noshow', res, label: `NA40 No Shows: ${res.rows.length} no-show guests read${res.unread ? `, ${res.unread} lines not read` : ''}` };
+  }
   if (isChatExport(text)) {
     const res = parseRoomChat(text);
     return { type: 'roomchat', res, label: `Chat export: ${res.messages} messages, ${res.count} room notes for ${res.roomCount} rooms (sender numbers not kept)` };

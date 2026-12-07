@@ -43,6 +43,7 @@ import { CreditView } from './creditview';
 import { saveCredit, store as creditStore } from './credit';
 import { RateCheck } from './ratecheckview';
 import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
+import { TdAuditPage, DtcmReconPage, NoShowPage, stashChecks } from './batch2view';
 import { TranslatePanel } from './translate';
 
 const TAB_INFO = {
@@ -62,6 +63,9 @@ const TAB_INFO = {
   'Credit': ['Credit limit', 'OPERA Credit Limit report: rooms over their limit, No Post, split bills and payment pointers. Read on this device; no card digits kept.'],
   'Rate check': ['Rate check', 'In-house rates against the rate code: variance, virtual cards, do-not-charge, requests and missing emails. Can show only your own check-ins.'],
   'Payments': ['Payment check', 'In-house balance against what each room should have paid, for the guests in your check-in log.'],
+  'TD audit': ['TD 30-day audit', 'Rooms still charged Tourism Dirham after the 30-night cap, from the OPERA tax journal (finjrnlbytax). Read on this device only.'],
+  'DTCM recon': ['DTCM reconciliation', 'The DTCM Hotel Transaction Report against the OPERA journal: what to add, reverse or verify. Read on this device only.'],
+  'No-shows': ['No-show tracker', 'The NA40 No Shows PDF as a table you can copy to Excel. Names stay on this device.'],
   'Check-in log': ['Check-in log', 'The monthly check-in sheet, with odd rows flagged.'],
   'My sheet': ['My sheet', 'Your personal monthly analysis and cleaning. Separate from the hotel sheet.'],
   'Accor offers': ['Accor offers', 'Current ALL Accor offers with booking and stay dates and source links.'],
@@ -78,7 +82,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Now', 'Find room', 'Ask AI']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Now', 'Find room', 'Ask AI']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit', 'TD audit', 'DTCM recon', 'No-shows']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -717,7 +721,7 @@ function SheetTab({ ar, hist, mem, imm, log }) {
     {!lm && <Caption>No check-ins read yet today. The sheet fills with your check-ins as they are read from OPERA. Only guests who actually checked in appear here.</Caption>}
     {lm && <Caption>{`Check-in log: ${log.rows.length} check-ins dated ${logDates}. ${lm.by.size} matched to the Arrivals report (${['confirmation number', 'room and date', 'name'].map((h) => [...lm.by.values()].filter((x) => x.how === h).length + ' by ' + h).join(', ')}).${mine ? ' Showing only your check-ins.' : ''}`}</Caption>}
     {lm && lm.unmatched.length > 0 && <Callout title={`${lm.unmatched.length} of your check-ins are not in the Arrivals report`} tone="warning">{lm.unmatched.map((g) => `room ${String(g.room).padStart(4, '0')} (conf ${g.conf || '?'}, checked in ${g.date})`).join('; ')}. {lm.by.size === 0 ? 'None matched: the Arrivals report is probably for a different day than the log. ' : ''}They are left out of the rows below. Temporary rooms or guests who arrived on another day will show here.</Callout>}
-    <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel is the same as Nationality when Nationality is filled. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>
+    <Paragraph>{shown.length} {mine ? 'of your check-ins' : 'arrivals'} from the Arrivals report, in the column order of the monthly sheet. Purpose of Stay, Nationality and Email are not in the report, so they are left empty unless the Immigration report or your guest memory has them. Origin of Travel is left empty: it is the guest's country of residence, a separate OPERA chip from Nationality, and is never copied from Nationality. Booking Source is the company or agent on the report, shown by its short name for the online ones (Booking.com, Expedia, Hotelbeds, Ctrip...). How you hear about us is filled with Online when that company is one of these online companies ({ONLINE_WORDS.join(', ')}), otherwise left empty.</Paragraph>
     <div className="hub-actions"><CopyButton text={text} label="Copy rows for Excel" variant="primary" compact />
       <label className="hub-check"><input type="checkbox" checked={head} onChange={(e) => setHead(e.target.checked)} />Include the header row</label>
       <label className="hub-check"><input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />Fill returning guests from earlier check-in logs</label></div>
@@ -987,13 +991,16 @@ export function HubApp() {
         else if (r.type === 'memory') { setMem(r.res.rows); return 'Sheet'; }
         else if (r.type === 'td') { setTd(r.res); return 'Problems'; }
         else if (r.type === 'portal') { setPortalIn(r.res); setTd(null); return 'Problems'; }
-        else if (r.type === 'journal') { setJournalIn(r.res); return 'Problems'; }
+        else if (r.type === 'journal') { setJournalIn(r.res); stashChecks('journal', r.res); return 'Problems'; }
         else if (r.type === 'vicas') { setVicasIn(r.res); setRoomFile(null); return 'Room check'; }
         else if (r.type === 'traces') { setTraces(r.res); return 'Handover'; }
         else if (r.type === 'actlog') { setActLog(r.res); return '#log'; }
         else if (r.type === 'operaih') { setOperaIn(r.res); setPayIn(r.res.pay); setRoomFile(null); try { mergeFile('inhouse', r.res.recs || [], 'In House PDF'); } catch (e) {} return 'Room check'; }
         else if (r.type === 'roomchat') { saveRoomNotes(r.res); return ''; }
         else if (r.type === 'credit') { setCreditIn(r.res); saveCredit(r.res); return 'Credit'; }
+        else if (r.type === 'dtcm') { stashChecks('dtcm', r.res); return 'DTCM recon'; }
+        else if (r.type === 'taxjournal') { stashChecks('tax', r.res); return 'TD audit'; }
+        else if (r.type === 'noshow') { stashChecks('noshow', r.res); return 'No-shows'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
     return '';
@@ -1064,6 +1071,9 @@ export function HubApp() {
     {tab === 'Fees' && <Fees td={tdView} zero={zero} />}
     {tab === 'Room check' && <RoomCheck fileRes={roomsRes} ro={ro} setRo={setRo} rv={rv} setRv={setRv} onFiles={onFiles} busy={busy} operaN={operaIn ? operaIn.rows.length : 0} vicasN={vicasIn ? vicasIn.rooms.length : 0} />}
     {tab === 'Credit' && <CreditView cr={creditIn} />}
+    {tab === 'TD audit' && <TdAuditPage />}
+    {tab === 'DTCM recon' && <DtcmReconPage />}
+    {tab === 'No-shows' && <NoShowPage />}
     {tab === 'Rate check' && <RateCheck rc={rateIn} log={actLog} checkin={checkin} />}
     {tab === 'Payments' && <Payments inh={payIn} log={actLog} />}
     {tab === 'Check-in log' && <CheckinLog res={checkin} />}
