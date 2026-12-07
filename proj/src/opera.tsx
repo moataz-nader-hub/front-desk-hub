@@ -1757,6 +1757,41 @@ export function smartAlerts(): SmartAlert[] {
   const dis = alertLoad(); return all.filter((a) => !dis[a.sig]);
 }
 function useAlertBump() { const [, bump] = useState(0); useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener(EVT, f); window.addEventListener('hub-page', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(EVT, f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []); return bump; }
+// VIP today (Momo, 2026-12-07: "no place for VIP details") - a dedicated
+// card in Today at a glance listing VIP arrivals and in-house VIPs with
+// their level (the A2-A6 code, or OPERA's own VIP label), room, name and
+// status. Sources: the OPERA lists on this device plus the relay's VIP
+// room lists. Names stay on the device, as everywhere in the Hub.
+export function VipToday() {
+  useAlertBump();
+  const lvl = (r: any) => vipCodeOf(r) || String((r && r.vip) || '').trim();
+  const arr = ((lists.arrivals && lists.arrivals.rows) || []).filter((r: any) => flagsOf(r).vip);
+  const inh = ((lists.inhouse && lists.inhouse.rows) || []).filter((r: any) => flagsOf(r).vip);
+  const ov: any = shOv() || {};
+  const key = (x: any) => String((x && x.room) || '').replace(/\D/g, '');
+  const seenA = new Set(arr.map(key)); const seenI = new Set(inh.map(key));
+  const relA = (Array.isArray(ov.vipArr) ? ov.vipArr : []).filter((x: any) => key(x) && !seenA.has(key(x)));
+  const relI = (Array.isArray(ov.vipInh) ? ov.vipInh : []).filter((x: any) => key(x) && !seenI.has(key(x)));
+  const total = arr.length + inh.length + relA.length + relI.length;
+  const line = (r: any, bits: any[]) => bits.filter(Boolean).join(' · ');
+  return <div className="d-card al-card"><h3>VIP today <span className="al-n">{total}</span></h3><p className="st-m">VIP means a membership code from A2 to A6. From the OPERA data on this device - nothing leaves the device.</p>
+    {total === 0 ? <p className="st-m">No VIP arrivals or in-house VIPs in the current OPERA data.</p> : null}
+    {arr.length || relA.length ? <div className="d-grp"><span>Arriving</span></div> : null}
+    {arr.map((r: any, i: number) => <div key={'va' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('arrivals')} onKeyDown={(e) => { if (e.key === 'Enter') openView('arrivals'); }}>
+      <i className="d-dot y" /><span className="d-t"><b>Room {r.room || '-'} · {lvl(r) || 'VIP'}</b><small>{line(r, [r.name, r.ciBy ? 'arrived' : 'still to come', r.eta ? 'ETA ' + r.eta : '', r.roomStatus || ''])}</small></span>
+    </div>)}
+    {relA.map((x: any, i: number) => <div key={'vr' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('arrivals')} onKeyDown={(e) => { if (e.key === 'Enter') openView('arrivals'); }}>
+      <i className="d-dot y" /><span className="d-t"><b>Room {x.room} · {x.lvl || 'VIP'}</b><small>still to come</small></span>
+    </div>)}
+    {inh.length || relI.length ? <div className="d-grp"><span>In house</span></div> : null}
+    {inh.map((r: any, i: number) => <div key={'vi' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('inhouse')} onKeyDown={(e) => { if (e.key === 'Enter') openView('inhouse'); }}>
+      <i className="d-dot y" /><span className="d-t"><b>Room {r.room || '-'} · {lvl(r) || 'VIP'}</b><small>{line(r, [r.name, r.departure ? 'departs ' + r.departure : '', r.nights ? r.nights + ' nights' : ''])}</small></span>
+    </div>)}
+    {relI.map((x: any, i: number) => <div key={'vh' + i} className="d-act al-row" role="button" tabIndex={0} onClick={() => openView('inhouse')} onKeyDown={(e) => { if (e.key === 'Enter') openView('inhouse'); }}>
+      <i className="d-dot y" /><span className="d-t"><b>Room {x.room} · {x.lvl || 'VIP'}</b><small>in house</small></span>
+    </div>)}
+  </div>;
+}
 export function AlertsCard() {
   const bump = useAlertBump();
   const shown = smartAlerts();

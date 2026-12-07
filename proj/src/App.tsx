@@ -9,7 +9,7 @@ import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday, evStore } from './cievents';
 import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, canonCounts, cardStatus, StatusPill, guestSheetCount } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, VipToday, canonCounts, cardStatus, StatusPill, guestSheetCount } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { homeRows } from './unified';
@@ -349,6 +349,7 @@ function Dashboard({ st, go }) {
     <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} uniA={uniA} uniD={uniD} />
     <NeedsCard />
     <AlertsCard />
+    <VipToday />
     <ReportsChecklist />
     <RoomNotesCard />
     <CheckedInToday />
