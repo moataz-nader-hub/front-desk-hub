@@ -1,0 +1,40 @@
+name: OPERA cloud scan (read-only, inactive until secrets are set)
+on:
+  workflow_dispatch:
+    inputs:
+      opera_url:
+        description: OPERA sign-in link for the hotel to scan (https, the hotel own OPERA Cloud address)
+        required: true
+        type: string
+      account:
+        description: 'Which saved OPERA login to use'
+        required: true
+        type: choice
+        default: first
+        options: [first, second]
+permissions:
+  contents: read
+concurrency:
+  group: opera-cloud-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.repository == 'moataz-nader-hub/front-desk-hub' && github.actor == 'moataz-nader-hub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser driver
+        run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - name: Scan (counts only, no names, no artifacts)
+        run: node scripts/opera-cloud-scan.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          OPERA_URL: ${{ inputs.opera_url }}
+          OPERA_USER: ${{ inputs.account == 'second' && secrets.OPERA_USER_2 || secrets.OPERA_USER }}
+          OPERA_PASS: ${{ inputs.account == 'second' && secrets.OPERA_PASS_2 || secrets.OPERA_PASS }}
+          HUB_EMAIL: ${{ secrets.HUB_EMAIL }}
+          HUB_PASS: ${{ secrets.HUB_PASS }}

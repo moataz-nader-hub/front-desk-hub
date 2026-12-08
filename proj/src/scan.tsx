@@ -6,6 +6,7 @@
 // Nothing here stores guest names. The scan log keeps counts and room numbers only.
 // Held reads live in memory only. No OPERA password is handled anywhere in this file.
 import React, { useEffect, useState } from 'react';
+import { scanGet, scanSendCode } from './fb';
 import { lists, sfAsk, sfLoad, dubaiDay, saveList, persistNames, scanHook, enqueueApproved } from './opera';
 
 const CFG = 'hub.scan.cfg.v1', LOG = 'hub.scan.log.v1';
@@ -90,6 +91,22 @@ function CheckRows({ v }: { v: Verdict }) {
 }
 function Badge({ v }: { v: string }) { const c = v === 'Complete' ? '#1a7f37' : v === 'Partial' ? '#b26a00' : '#b3261e'; return <span style={{ background: c, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>{v}</span>; }
 
+
+function CloudCard() {
+  const [st, setSt] = useState<any>(null); const [res, setRes] = useState<any>(null); const [code, setCode] = useState(''); const [msg, setMsg] = useState('');
+  useEffect(() => { let on = true; const f = async () => { const a = await scanGet('status'); const r = await scanGet('result'); if (on) { setSt(a); setRes(r); } }; f(); const t = setInterval(f, 4000); return () => { on = false; clearInterval(t); }; }, []);
+  const need = st && st.state === 'need-code' && st.expiresAt > Date.now();
+  const send = async () => { const ok = await scanSendCode(code.trim()); setMsg(ok ? 'Sent. It is used once and deleted.' : 'Could not send. Enter the 6 digits and check you are signed in.'); if (ok) setCode(''); };
+  const A = res && res.lists && res.lists.arrivals;
+  return <section className="d-card"><h3>Cloud scan</h3>
+    <p className="st-m">A server reads OPERA Arrivals for you. It needs a fresh sign-in code each run: start the run on GitHub (Actions, OPERA cloud scan, Run workflow), then type the 6-digit code here when asked. Counts only, no guest names. Inactive until the OPERA sign-in secrets are added in the repo settings.</p>
+    <p className="st-m"><b>Status:</b> {!st ? 'No run yet.' : need ? 'Waiting for your code' : st.state === 'working' ? 'Code used, scanning...' : st.state === 'expired' ? 'Code was not entered in time. Start a new run.' : st.state}</p>
+    {need ? <div className="st-btns"><input inputMode="numeric" maxLength={6} value={code} placeholder="6-digit code" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} style={{ padding: 6, width: 140 }} /><button className="pri" disabled={code.length !== 6} onClick={send}>Send code</button></div> : null}
+    {msg ? <p className="st-m">{msg}</p> : null}
+    {A ? <p className="st-m"><b>Last cloud read:</b> Arrivals {A.read} of {A.total}, with room {A.withRoom}, without room {A.noRoom} ({res.state})</p> : null}
+  </section>;
+}
+
 export function ScanPane() {
   const [, rr] = useState(0); useEffect(() => { const f = () => rr((n) => n + 1); window.addEventListener('hub-scan', f); window.addEventListener('hub-page', f); const t = setInterval(f, 5000); return () => { window.removeEventListener('hub-scan', f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
   const cfg = loadCfg(); const sf = sfLoad(); const log = loadLog();
@@ -117,6 +134,6 @@ export function ScanPane() {
     <section className="d-card"><h3>Scan receipts</h3><p className="st-m">Counts only, kept on this device. No names.</p>
       {log.length ? log.map((e, i) => <div key={i} style={{ fontSize: 13, borderTop: '1px solid #e1e6f0', padding: '4px 0' }}>{hm(e.at)} · {NAMES[e.list] || e.list} · {e.total ? e.read + ' of ' + e.total : e.read ? e.read + ' rows' : ''} · {e.verdict} · {e.action}{e.fails && e.fails.length ? ' (' + e.fails.join(', ') + ')' : ''}</div>) : <p className="st-m">No scans yet.</p>}
     </section>
-    <section className="d-card"><h3>Cloud scan (off)</h3><p className="st-m">The friend's version signs into OPERA from a server with the hotel password. That stays disabled here — it can only be enabled with the hotel IT department's written approval.</p><div className="st-btns"><button disabled>Cloud scan: disabled</button></div></section>
+    <CloudCard />
   </div>;
 }

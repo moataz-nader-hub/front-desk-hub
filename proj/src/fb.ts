@@ -136,3 +136,8 @@ export async function adminLogs(): Promise<any[]> { if ((window as any).__admDem
 export async function myProfile(uid: string): Promise<any> { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? s.data() : null; }
 export const adminRemove = (uid: string) => deleteDoc(doc(db, 'profiles', uid));
 export const adminSet = (uid: string, patch: any) => updateDoc(doc(db, 'profiles', uid), patch);
+
+// ---- cloud scan relay (plain docs, counts and a one-time code only; never names) ----
+const scanRef = (name: string) => doc(db, 'users', auth.currentUser!.uid, 'cloudscan', name);
+export async function scanGet(name: 'status' | 'result'): Promise<any> { if (!auth.currentUser) return null; try { const d = await getDoc(scanRef(name)); return d.exists() ? JSON.parse(String(d.data().j || 'null')) : null; } catch (e) { return null; } }
+export async function scanSendCode(code: string): Promise<boolean> { if (!auth.currentUser || !/^\d{6}$/.test(code)) return false; try { await setDoc(scanRef('code'), { j: JSON.stringify({ code, at: Date.now() }) }); return true; } catch (e) { return false; } }
