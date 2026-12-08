@@ -6,7 +6,7 @@ const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV =
 // Demo seed version: bump this whenever the demo dataset below changes. A profile whose
 // stored demo data carries an older version gets it wiped and reseeded on the next load
 // (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
-export const DEMO_SEED_V = '3.1.2';
+export const DEMO_SEED_V = '3.1.5';
 const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));
@@ -97,7 +97,15 @@ export function seedDemo() {
       row('9103', '0512', { name: 'Demo Guest 9003', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
       row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 })] });
-    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90), via: 'click' });
+    // Hub 3.1.5 business-day fixture: the 9001 click carries the feed's
+    // todayGuess of YESTERDAY — the shape of a check-in pressed after
+    // midnight while OPERA's business date had not rolled yet. Its Guest
+    // sheet row is stamped with yesterday's business date and sits on
+    // yesterday's sheet; the 9002 click (no guess) stamps today via the
+    // seeded lists/dashboard. The Guest sheet opens on today (9002) and
+    // the day chips flip to yesterday (9001).
+    const yday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date(Date.now() - 86400000));
+    send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9001', roomNumber: '0301', confirmed: true, purposeOfStay: 'Leisure', at: at(90), clickAt: at(90), via: 'click', todayGuess: yday });
     send({ type: 'opera-event', v: 1, event: 'check_in', confirmation: '9002', roomNumber: '0405', confirmed: true, purposeOfStay: 'Business', at: at(40), clickAt: at(40), via: 'click' });
     // Hub 3.1.2 precedence fixture: Demo Guest 9001's reservation capture
     // says Nationality India (no Origin captured), while the on-device

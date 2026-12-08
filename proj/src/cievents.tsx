@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useState } from 'react';
-import { lists, guestMem, askPost, persistNames } from './opera';
+import { lists, guestMem, askPost, persistNames, bizDateNow } from './opera';
 // Check-in events captured by the extension (click on Check in in OPERA). On this device only (localStorage, 3 days, cleared by "Clear saved names").
 // Key = confirmation + date. confirmed:true replaces confirmed:false, never the other way round.
 const EK = 'hub.cievents.v1'; const EDAYS = 3;
@@ -41,7 +41,15 @@ export function acceptCheckin(p: any): boolean {
   }
   const res = p.reservation && typeof p.reservation === 'object' ? p.reservation : {}; const det: any[] = [];
   Object.keys(res).slice(0, 40).forEach((k) => { const v = res[k]; if (v == null || typeof v === 'object' || SECRET.test(k)) return; const t = s(v, 80); if (t) det.push([s(k, 30), t]); });
-  evStore.rows[key] = { key, confirmed: confirmed || !!(old && old.confirmed), conf: conf || (old ? old.conf : ''), room: rn(s(p.roomNumber, 8)) || (old ? old.room : ''), bare: !conf && !roomN0 ? true : !!(old && old.bare), at, clickAt: s(p.clickAt, 30) || (old ? old.clickAt : ''), via: via === 'click' || (old && old.via === 'click') ? 'click' : via || (old ? old.via : ''), purpose: s(p.purposeOfStay, 40) || (old ? old.purpose : null), purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det: det.length ? det : (old ? old.det : []), got: Date.now() };
+  // OPERA business-date stamp (Hub 3.1.5): set once, when the event is
+  // first stored, from the business date in force at the click moment
+  // (bizDateNow: the feed's todayGuess, then the dashboard's business
+  // date, then the Dubai day of the click). It is never recomputed on
+  // later reports, so the row cannot drift when the night audit rolls
+  // the business day. Events stored before the stamp existed keep no
+  // stamp; the sheet falls back to the click's Dubai day for those.
+  const biz = (old && old.biz) || (!old ? bizDateNow(p.todayGuess, Date.parse(String(p.clickAt || at)) || Date.now()) : '');
+  evStore.rows[key] = { key, confirmed: confirmed || !!(old && old.confirmed), conf: conf || (old ? old.conf : ''), room: rn(s(p.roomNumber, 8)) || (old ? old.room : ''), bare: !conf && !roomN0 ? true : !!(old && old.bare), at, clickAt: s(p.clickAt, 30) || (old ? old.clickAt : ''), via: via === 'click' || (old && old.via === 'click') ? 'click' : via || (old ? old.via : ''), biz, purpose: s(p.purposeOfStay, 40) || (old ? old.purpose : null), purposeSource: s(p.purposeSource, 30), status: s(p.statusText, 40), det: det.length ? det : (old ? old.det : []), got: Date.now() };
   if (confirmed || (old && old.confirmed)) sheetUpsert(conf, p.roomNumber, p.purposeOfStay);
   persist(); window.dispatchEvent(new Event('hub-page')); return true;
 }
@@ -65,7 +73,7 @@ export function confirmCiByConf(confIn: any, roomIn?: any, purposeIn?: any): boo
     if (cand) {
       const b: any = cand.e; delete evStore.rows[b.key];
       const nk = cf + '|' + String(b.at || '').slice(0, 10); const ex: any = evStore.rows[nk];
-      evStore.rows[nk] = { ...(ex || {}), ...b, key: nk, conf: cf, room: rn(s(roomIn, 8)) || b.room || (ex ? ex.room : ''), purpose: b.purpose || (purposeIn ? s(purposeIn, 40) : (ex ? ex.purpose : null)), confirmed: true, bare: false };
+      evStore.rows[nk] = { ...(ex || {}), ...b, key: nk, conf: cf, room: rn(s(roomIn, 8)) || b.room || (ex ? ex.room : ''), purpose: b.purpose || (purposeIn ? s(purposeIn, 40) : (ex ? ex.purpose : null)), biz: b.biz || (ex ? ex.biz : '') || '', confirmed: true, bare: false };
       changed = true;
     }
   }
@@ -98,5 +106,5 @@ export function CheckedInToday() {
   </div>;
 }
 // Device sync: room facts only. det (reservation details) never leaves the device.
-export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: 'r' + r.room + '|' + String(r.at || '').slice(0, 10), confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, via: r.via || '', purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
-export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10); const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x: any) => x.room === rr && String(x.at).slice(0, 10) === dy) : null) as any; if (o) { if (!o.confirmed && r.confirmed) { o.confirmed = true; c++; } if (r.via === 'click' && o.via !== 'click') { o.via = 'click'; if (!o.clickAt) o.clickAt = s(r.clickAt, 30); c++; } return; } evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), via: s(r.via, 10) === 'click' ? 'click' : s(r.via, 10) === 'watch' ? 'watch' : '', purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; if (r.confirmed === true) sheetUpsert(r.conf, r.room, r.purpose); c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
+export const ciForSync = () => Object.values(evStore.rows).map((r: any) => ({ key: 'r' + r.room + '|' + String(r.at || '').slice(0, 10), confirmed: r.confirmed, conf: r.conf, room: r.room, at: r.at, clickAt: r.clickAt, via: r.via || '', biz: r.biz || '', purpose: r.purpose, purposeSource: r.purposeSource, status: r.status, got: r.got }));
+export function mergeCi(rows: any[]): number { let c = 0; const now = Date.now(); (rows || []).slice(0, 300).forEach((r: any) => { if (!r || typeof r.key !== 'string' || now - (r.got || 0) > EDAYS * 86400000) return; const rr = s(r.room, 8), dy = s(r.at, 30).slice(0, 10); const o = evStore.rows[r.key] || (rr ? Object.values(evStore.rows).find((x: any) => x.room === rr && String(x.at).slice(0, 10) === dy) : null) as any; if (o) { if (!o.confirmed && r.confirmed) { o.confirmed = true; c++; } if (r.via === 'click' && o.via !== 'click') { o.via = 'click'; if (!o.clickAt) o.clickAt = s(r.clickAt, 30); c++; } return; } evStore.rows[r.key] = { key: s(r.key, 60), confirmed: r.confirmed === true, conf: s(r.conf, 20), room: s(r.room, 8), at: s(r.at, 30), clickAt: s(r.clickAt, 30), via: s(r.via, 10) === 'click' ? 'click' : s(r.via, 10) === 'watch' ? 'watch' : '', biz: /^\d{4}-\d{2}-\d{2}$/.test(s(r.biz, 12)) ? s(r.biz, 12) : '', purpose: r.purpose ? s(r.purpose, 40) : null, purposeSource: s(r.purposeSource, 30), status: s(r.status, 40), det: [], got: r.got || now }; if (r.confirmed === true) sheetUpsert(r.conf, r.room, r.purpose); c++; }); if (c) { persist(); window.dispatchEvent(new Event('hub-page')); } return c; }
