@@ -1006,7 +1006,7 @@ export function HubApp() {
     return '';
   };
   const applyList = (p, lt) => {
-    const n = p.rows.length; saveList(lt, p.rows, p.totalResults, p.rates, p.refresh, p.read);
+    const n = p.rows.length; saveList(lt, p.rows, p.totalResults, p.rates, p.refresh, p.read, p.todayGuess);
     if (lt === 'inhouse') { const ad = p.rows.reduce((a, r) => a + (r.adults || 0), 0); const ch = p.rows.reduce((a, r) => a + (r.children || 0), 0); setItems((old) => [{ name: 'OPERA in-house list', label: n + ' reservations, ' + ad + ' adults, ' + ch + ' children (names stored on this device only)' }, ...old].slice(0, 12)); return; }
     const type = lt === 'arrivals' ? 'A' : 'D'; const recs = rowsToRecs(p.rows, type, p.todayGuess);
     if (type === 'A') { setAt(''); setExtra((e) => ({ ...e, A: recs })); } else { setDt(''); setExtra((e) => ({ ...e, D: recs })); }

@@ -220,21 +220,47 @@ function noteEnrolls(items: any[]) { try { const today = dubaiDay(Date.now()); c
 // Shift feed / enroll run state coming from the extension bridge. Counts only.
 const SFK = 'hub.shiftfeed.v1';
 export function sfLoad(): any { try { return JSON.parse(localStorage.getItem(SFK) || 'null'); } catch (e) { } return null; }
-function sfApply(o: any) { try { localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() })); } catch (e) { } window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page')); }
+function sfApply(o: any) {
+  try {
+    // 'since' marks when the current request started, so surfaces can show
+    // how long we have been waiting. Updates belonging to the same request
+    // (feed replies, the relay fallback) inherit it; a fresh sfAsk sets a
+    // new one.
+    if (o && o.since == null && o.state !== 'requested') { const prev = sfLoad(); if (prev && typeof prev.since === 'number' && Date.now() - prev.since < 1800000) o = { ...o, since: prev.since }; }
+    localStorage.setItem(SFK, JSON.stringify({ ...o, at: Date.now() }));
+  } catch (e) { }
+  window.dispatchEvent(new Event(EVT)); window.dispatchEvent(new Event('hub-page'));
+}
 export function sfAsk(kind: 'start' | 'end' | 'refresh') {
   // Phase 4: in demo mode a refresh/feed request must never reach the extension or the
   // relay — nothing real may overwrite or clear the demo dataset. Say so on the feed card
   // and stop. (In real mode a failed feed only sets the feed state; existing reads are
   // never cleared by sfAsk, so the old data stays on screen with the failure shown.)
   if (isDemo()) { sfApply({ state: 'stopped', kind, reason: 'Demo mode: Refresh from OPERA is off in demo, so the demo data stays as it is. Exit demo to refresh from OPERA.' }); return; }
-  sfApply({ state: 'requested', kind });
+  sfApply({ state: 'requested', kind, since: Date.now() });
   try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, location.origin); } catch (e) { }
+  // v6.6: the feed bookmarklet lives in the OPERA tab that opened this Hub
+  // tab (window.opener) and listens there — the own-window post above only
+  // reaches the old extension's in-page bridge. Before this, a scan asked
+  // with the bookmarklet never reached the feed at all: the request fell
+  // through to the relay and the state sat on 'sent-relay' forever.
+  try { if (window.opener && window.opener !== window) window.opener.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind }, OPERA_ORIGIN); } catch (e) { }
   setTimeout(async () => {
     const o = sfLoad(); if (!o || o.state !== 'requested') return;
     const e = await relayCmd(kind === 'start' ? 'shift.start' : kind === 'end' ? 'shift.end' : 'shift.refresh', kind === 'start' ? 'Shift start: read OPERA' : kind === 'end' ? 'Shift end: read OPERA' : 'Refresh: read OPERA');
     if (e) sfApply({ state: 'no-bridge', kind, msg: e });
     else sfApply({ state: 'sent-relay', kind });
   }, 4000);
+}
+// Stop a scan/feed request: reset the stored state at once, and tell the
+// feed over the same two channels sfAsk uses, so it can drop its pending
+// 'finished' reply. (The feed's own page harvest already aborts on his
+// input in OPERA; this only stops the scan bookkeeping here.)
+export function sfStop() {
+  const prev = sfLoad();
+  try { window.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind: 'stop' }, location.origin); } catch (e) { }
+  try { if (window.opener && window.opener !== window) window.opener.postMessage({ source: 'front-desk-hub', type: 'hub-shift-feed', kind: 'stop' }, OPERA_ORIGIN); } catch (e) { }
+  sfApply({ state: 'stopped', kind: prev && prev.kind, reason: 'Stopped by you.' });
 }
 const ERK = 'hub.enrollrun.v1';
 function erLoad(): any { try { return JSON.parse(localStorage.getItem(ERK) || 'null'); } catch (e) { } return null; }
@@ -275,7 +301,7 @@ if (typeof window !== 'undefined') (window as any).__hubClear = clearNames;
 export const hasNames = () => { try { return !!localStorage.getItem(NKEY); } catch (e) { return false; } };
 let lastKind = '';
 let pendingRates: any = null;
-export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean, read?: any) { const had = !!lists[lt];
+export function saveList(lt: string, rows: any[], total: number, rates?: any, refresh?: boolean, read?: any, todayGuess?: string) { const had = !!lists[lt];
   // Partial-read guard (2.10.1): an incomplete read must never shrink the
   // stored list for the same Dubai day. acceptList() already unions the rows
   // a partial direct read missed, but the relay/sync path (mergeListFacts)
@@ -294,7 +320,7 @@ export function saveList(lt: string, rows: any[], total: number, rates?: any, re
       if (carried.length) rows = rows.concat(carried).slice(0, 1200);
     }
   }
-  lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
+  lists[lt] = { rows, baseRows: rows, rawTotal: total, total, rates: rates || null, read: read || null, todayGuess: todayGuess || '', at: Date.now() }; if (fileRecs[lt]) applyMerge(lt); else reconcile(); if (guestMem.size) applyGuests(); if (!had && !refresh) lastKind = lt; persistNames(); window.dispatchEvent(new Event('hub-page')); }
 
 // Uploaded PDF/Excel data merged into the same lists. Memory only (never stored), like the extension rows.
 const LABELWORD = /^(status|name|room|rooms?\s*no\.?|balance|confirmation|arrival|departure|rate|guest|date|type|code|amount)$/i;
