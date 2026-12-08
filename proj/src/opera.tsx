@@ -1455,34 +1455,61 @@ function sheetRows() {
 
 }
 // Purpose of Stay export (approved by Momo 2026-12-07): ALL guests who
-// actually checked in on the current OPERA business day, whoever checked
-// them in — wider than the Guest sheet above, whose rows are only his own
-// check-ins (that rule is unchanged). Rows come from the on-device lists:
-// checked-in rows of today's Arrivals list, plus In house rows whose stay
-// began today. Enrichment mirrors sheetRows(): opened-reservation profiles
-// (guestMem) first, then the list row itself; his own Purpose/edits win.
+// actually checked in on one OPERA business day, whoever checked them in —
+// wider than the Guest sheet above, whose rows are only his own check-ins
+// (that rule is unchanged). Rows come from the on-device lists: checked-in
+// rows of an Arrivals list, plus In house rows whose stay began on the
+// business day that list was read for. Enrichment mirrors sheetRows():
+// opened-reservation profiles (guestMem) first, then the list row itself;
+// his own Purpose/edits win.
 // A field OPERA never showed stays blank — nothing is guessed. The file is
 // built only when he presses the download button, in the browser, on this
 // device; nothing is sent through the relay or stored anywhere.
+// Hub 3.1.6 (Momo's ruling, completing 3.1.5): each row carries its OWN
+// business-day stamp ('day') — the same stamp the sheet uses — so the card
+// shows one business day at a time and a check-in pressed after midnight
+// but before the night audit sits on the earlier business day, never under
+// today. The stamp's sources, in priority order:
+//   1. the check-in event's 'biz' (click or watch — acceptCheckin stamps
+//      it from the business date in force at the check-in moment);
+//   2. the business date of the list the row came from (listDay: the
+//      feed's todayGuess for that read, else the Dubai day it was read
+//      on) — the OPERA business date in force when the check-in was read;
+//   3. for In house rows, the stay's arrival date (the check-in business
+//      day when the stay began on the list's business day).
+// The reservation's arrival date alone never decides the day: a guest
+// whose stay starts today can still have checked in on yesterday's
+// business date (01:37, before the audit), and the old code labelled
+// every row with the current business day, so both days landed in one
+// export. A row with no stamp at all falls back to the selected day,
+// exactly like the sheet.
 function purposeExportRows() {
-  // "Today" here is OPERA's business date currently in force (Hub 3.1.5),
-  // the same definition the Guest sheet stamps its rows with, so the two
-  // never disagree about which day a check-in belongs to. A list counts
-  // as read for that day when its own todayGuess (the OPERA date of its
-  // rows) matches, falling back to the Dubai day it was read on.
-  const today = bizDateNow();
   const listDay = (L: any) => normDate(L && L.todayGuess) || (L && L.at ? dubaiDay(L.at) : '');
   const find = (cf: string) => { for (const lt of ['inhouse', 'arrivals', 'departures', 'search']) { const L = lists[lt]; const r = L && (L.baseRows || L.rows || []).find((x: any) => digits(x.conf) === cf); if (r) return r; } return null; };
   const prof = new Map<string, any>();
   guestMem.forEach((g: any, cf: string) => { const r = find(cf) || {}; const nat = g.nationality || g.countryCode || ''; const src = srcOf(g) || (r.company && !/^[A-Z0-9]{2,4}$/.test(r.company) ? r.company : ''); const wk = r.walkInHint === true || (r.xf && r.xf.walkIn === true) || g.walkIn === true; const heard = wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : ''; prof.set(cf, { cf, room: g.room || r.room || '', conf: g.confirmation || cf, name: g.guestName || r.name || '', purpose: g.purposeOfStay || '', nights: nightsOf(r, g), nat, origin: g.originOfTravel || g.country || '', email: g.email || '', src, heard, status: g.status || '' }); });
   const out: any[] = []; const byKey = new Map<string, any>();
   const roomKey = (v: any) => { const d = digits(v); return d ? 'r' + d.padStart(4, '0').slice(-4) : ''; };
-  const fillFrom = (row: any, vals: any) => { ['room', 'name', 'purpose', 'nights', 'nat', 'origin', 'email', 'src', 'heard'].forEach((k) => { if (!row[k] && vals[k]) row[k] = vals[k]; }); if (!row.conf && vals.conf) row.conf = vals.conf; };
-  const addRow = (key: string, vals: any) => { if (!key) return; const ex = byKey.get(key); if (ex) { fillFrom(ex, vals); const p = prof.get(key); if (p) fillFrom(ex, p); return; } const row: any = { cf: key, room: '', conf: '', name: '', purpose: '', nights: '', nat: '', origin: '', email: '', src: '', heard: '' }; const p = prof.get(key); if (p) fillFrom(row, p); fillFrom(row, vals); byKey.set(key, row); out.push(row); };
+  // A check-in event's business-day stamp for this reservation — the same
+  // source the Guest sheet stamps its rows with. Matched by confirmation,
+  // else by room (4-digit key, as the sheet matches rooms: event rooms are
+  // stored zero-stripped, list rows carry the leading zero); the first
+  // event carrying a stamp wins. Events stored before the stamp existed
+  // (pre-3.1.5) carry none and fall through to the list's business day.
+  const evDay = (cf: string, room: any) => { try { const cs = digits(cf); const rd = digits(room); const rk = rd ? rd.padStart(4, '0').slice(-4) : ''; for (const e of Object.values(evStore.rows)) { if (!e) continue; if ((cs && digits(e.conf) === cs) || (rk && digits(e.room) && digits(e.room).padStart(4, '0').slice(-4) === rk)) { const b = bizNorm(e.biz); if (b) return b; } } } catch (err) {} return ''; };
+  const fillFrom = (row: any, vals: any) => { ['room', 'name', 'purpose', 'nights', 'nat', 'origin', 'email', 'src', 'heard', 'day'].forEach((k) => { if (!row[k] && vals[k]) row[k] = vals[k]; }); if (!row.conf && vals.conf) row.conf = vals.conf; };
+  const addRow = (key: string, vals: any) => { if (!key) return; const ex = byKey.get(key); if (ex) { fillFrom(ex, vals); const p = prof.get(key); if (p) fillFrom(ex, p); return; } const row: any = { cf: key, room: '', conf: '', name: '', purpose: '', nights: '', nat: '', origin: '', email: '', src: '', heard: '', day: '' }; const p = prof.get(key); if (p) fillFrom(row, p); fillFrom(row, vals); byKey.set(key, row); out.push(row); };
   const fromListRow = (x: any) => { const cf = digits(x.conf); const src = x.company && !/^[A-Z0-9]{2,4}$/.test(x.company) ? x.company : (x.source || x.agent || ''); const wk = x.walkInHint === true || (x.xf && x.xf.walkIn === true) || (x.flags && x.flags.walkIn === true); return { room: x.room || '', conf: cf, name: x.name || '', purpose: x.purposeOfStay || '', nights: nightsOf(x), nat: x.nat || x.country || (x.contact && x.contact.nationality) || '', origin: x.originOfTravel || '', email: x.email || (x.contact && x.contact.email) || '', src, heard: wk ? 'Friend' : ONLINE_RE.test(src) ? 'Online' : '' }; };
-  const take = (x: any) => { if (!x || x.cancelled === true || x.noShow === true || isPM(x.room)) return; addRow(digits(x.conf) || roomKey(x.room), fromListRow(x)); };
-  try { const A: any = lists.arrivals; if (A && listDay(A) === today) { const seen = new Set<any>(); const cand: any[] = []; ((A.ciRows || []) as any[]).concat((A.baseRows || A.rows || []) as any[]).forEach((x: any) => { if (x && !seen.has(x)) { seen.add(x); cand.push(x); } }); cand.forEach((x: any) => { const isCi = (A.ciRows || []).includes(x) || x.checkedIn === true || !!x.ciBy || CI_RE.test(String(x.status || '')) || CI_RE.test(String(x.resStatus || '')); if (!isCi) return; const arr = normDate(x.arrival); if (arr && arr !== today) return; take(x); }); } } catch (err) {}
-  try { const H: any = lists.inhouse; if (H && listDay(H) === today) { (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; if (normDate(x.arrival) !== today) return; take(x); }); } } catch (err) {}
+  const take = (x: any, day: string) => { if (!x || x.cancelled === true || x.noShow === true || isPM(x.room)) return; addRow(digits(x.conf) || roomKey(x.room), { ...fromListRow(x), day }); };
+  // A list counts for the business day IT was read for (its own
+  // todayGuess), not only for the current one: a list read before the
+  // night audit still holds that earlier business day's check-ins, and
+  // they belong on that day's export. The arrival-date guard keeps its
+  // old meaning against the list's own day — a row whose stay starts on
+  // a different day than the list was read for is not a check-in of
+  // that list's day.
+  try { const A: any = lists.arrivals; if (A) { const ld = listDay(A); const seen = new Set<any>(); const cand: any[] = []; ((A.ciRows || []) as any[]).concat((A.baseRows || A.rows || []) as any[]).forEach((x: any) => { if (x && !seen.has(x)) { seen.add(x); cand.push(x); } }); cand.forEach((x: any) => { const isCi = (A.ciRows || []).includes(x) || x.checkedIn === true || !!x.ciBy || CI_RE.test(String(x.status || '')) || CI_RE.test(String(x.resStatus || '')); if (!isCi) return; const arr = normDate(x.arrival); if (arr && ld && arr !== ld) return; take(x, evDay(digits(x.conf), x.room) || ld); }); } } catch (err) {}
+  try { const H: any = lists.inhouse; if (H) { const ld = listDay(H); (H.baseRows || H.rows || []).forEach((x: any) => { if (!x) return; const arr = normDate(x.arrival); if (!arr || (ld && arr !== ld)) return; take(x, evDay(digits(x.conf), x.room) || arr); }); } } catch (err) {}
   // Same sheet rule as sheetRows(): Origin = the Nationality's country name
   // when no real Origin exists; his Origin edit and Guest Memory win.
   out.forEach((row: any) => { const pp = guestPurpose.get(row.cf); if (pp !== undefined) row.purpose = pp; const ed = guestEdit.get(row.cf); const edOrigin = !!(ed && ed.origin !== undefined); if (ed) { if (ed.src !== undefined) row.src = ed.src; if (ed.heard !== undefined) row.heard = ed.heard; if (ed.nat !== undefined) row.nat = ed.nat; if (ed.origin !== undefined) row.origin = ed.origin; } capFill(row); memFill(row); if (!row.origin && row.nat && !edOrigin) row.origin = originFromNat(row.nat); });
@@ -1498,8 +1525,16 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
   const [, bump] = useState(0); const [msg, setMsg] = useState(''); const [dlMsg, setDlMsg] = useState(''); const [day, setDay] = useState(() => bizDateNow()); const allRows = sheetRows(); const rows = allRows.filter((r) => (r.day || day) === day); const daysWithRows = Array.from(new Set(allRows.map((r) => r.day).filter(Boolean))).sort(); const okDay = /^\d{4}-\d{2}-\d{2}$/.test(day); const dn = okDay ? dayName(day) : ''; const dd = okDay ? ddmmyyyy(day) : '';
   const text = () => [SHEET_H, ...rows.map((r) => [dn, dd, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard])].map((l) => l.map(tsvCell).join('\t')).join('\n');
   const copy = async () => { try { await navigator.clipboard.writeText(text()); setMsg('Copied ' + rows.length + ' guest' + (rows.length === 1 ? '' : 's') + ' with the headers. In Excel, click the first empty Day cell of your day tab and use Paste Special, Values.'); } catch (e) { setMsg('Copy was blocked by the browser. Try again after tapping the page.'); } setTimeout(() => setMsg(''), 6000); };
-  const expDay = bizDateNow(); const expDn = dayName(expDay); const expDd = ddmmyyyy(expDay); const expRows = purposeExportRows(); const expGaps = purposeExportGaps(expRows);
-  const downloadAll = () => { const rowsNow = purposeExportRows(); if (!rowsNow.length) return; const data = [SHEET_H, ...rowsNow.map((r) => [expDn, expDd, r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard].map(tsvCell))]; const tp = expDay.split('-'); downloadBlob(buildXlsx([{ name: tp[2] + '.' + tp[1] + '.' + tp[0], rows: data, widths: [11, 11, 7, 16, 28, 14, 8, 18, 16, 30, 18, 20], boldRows: new Set([0]) }]), 'Purpose-of-Stay-' + expDay + '.xlsx'); const g = purposeExportGaps(rowsNow); setDlMsg('Downloaded ' + rowsNow.length + ' rows, ' + g + ' with gaps: Purpose-of-Stay-' + expDay + '.xlsx'); setTimeout(() => setDlMsg(''), 8000); };
+  // Purpose export (Hub 3.1.6): one business day at a time, like the sheet
+  // above — each row carries its own business-day stamp, so a check-in
+  // pressed after midnight but before the night audit sits on the earlier
+  // business day and never under today.
+  const [expDay, setExpDay] = useState(() => bizDateNow());
+  const expAll = purposeExportRows();
+  const expRows = expAll.filter((r) => (r.day || expDay) === expDay);
+  const expDays = Array.from(new Set(expAll.map((r) => r.day).filter(Boolean))).sort();
+  const expDn = dayName(expDay); const expDd = ddmmyyyy(expDay); const expGaps = purposeExportGaps(expRows);
+  const downloadAll = () => { const rowsNow = purposeExportRows().filter((r) => (r.day || expDay) === expDay); if (!rowsNow.length) return; const data = [SHEET_H, ...rowsNow.map((r) => [(r.day ? dayName(r.day) : expDn), (r.day ? ddmmyyyy(r.day) : expDd), r.room, r.conf, r.name, r.purpose, r.nights, r.nat, r.origin, r.email, r.src, r.heard].map(tsvCell))]; const tp = expDay.split('-'); downloadBlob(buildXlsx([{ name: tp[2] + '.' + tp[1] + '.' + tp[0], rows: data, widths: [11, 11, 7, 16, 28, 14, 8, 18, 16, 30, 18, 20], boldRows: new Set([0]) }]), 'Purpose-of-Stay-' + expDay + '.xlsx'); const g = purposeExportGaps(rowsNow); setDlMsg('Downloaded ' + rowsNow.length + ' rows, ' + g + ' with gaps: Purpose-of-Stay-' + expDay + '.xlsx'); setTimeout(() => setDlMsg(''), 8000); };
   const setEd = (cf: string, k: string, v: string) => { guestEdit.set(cf, { ...(guestEdit.get(cf) || {}), [k]: v.slice(0, 80) }); persistNames(); bump((n) => n + 1); };
   const lab = (r: any) => 'for ' + (r.name || r.room || r.conf);
   return <section className="d-sec"><button className="d-back" onClick={() => go('now')}>‹ Now</button>
@@ -1511,8 +1546,9 @@ function GuestSheet({ go }: { go: (k: string) => void }) {
     {msg ? <p className="st-m" role="status">{msg}</p> : null}
     {!allRows.length ? <p className="st-m">No check-ins by you yet this shift. Press Check In on a reservation in OPERA with the feed on, and the room lands here.</p> : !rows.length ? <p className="st-m">No check-ins by you on this business day. Pick one of the days above to see its sheet.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r.cf}><td>{dn}</td><td>{dd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}{r.mem ? <> <span className="d-badge" title="Filled from guest memory on this device">memory</span></> : null}</td><td><input list="purp-list" className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} placeholder="Leisure or Business" aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); gmemRemember(r.name, { purpose: e.target.value.slice(0, 80) }); bump((n) => n + 1); }} /></td><td>{r.nights}</td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.nat} placeholder="Nationality" aria-label={'Nationality ' + lab(r)} onChange={(e) => { setEd(r.cf, 'nat', e.target.value); gmemRemember(r.name, { nat: e.target.value }); }} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.origin} placeholder="Origin of travel" aria-label={'Origin of Travel ' + lab(r)} onChange={(e) => { setEd(r.cf, 'origin', e.target.value); gmemRemember(r.name, { origin: e.target.value }); }} /></td><td>{r.email}</td><td><input className="d-room-in" style={{ minWidth: 130 }} value={r.src} placeholder="Booking.com, company..." aria-label={'Booking Source ' + lab(r)} onChange={(e) => setEd(r.cf, 'src', e.target.value)} /></td><td><input className="d-room-in" style={{ minWidth: 90 }} value={r.heard} placeholder="Online or blank" aria-label={'How you heard about us ' + lab(r)} onChange={(e) => setEd(r.cf, 'heard', e.target.value)} /></td></tr>)}</tbody></table><datalist id="purp-list">{PURPOSES.map((x) => <option key={x} value={x} />)}</datalist></div>}
     <div className="d-card"><h3>Purpose of Stay — all check-ins this business day</h3>
-    <p className="st-m">Every guest who checked in on OPERA's current business day ({expDn} {expDd}), whoever checked them in — not only yours. {expRows.length} rows, {expGaps} with gaps. Pick the Purpose of Stay for each row (filled in only when OPERA already showed one). The file is made on this device when you press download — nothing is sent through the relay or stored on the hosted page.</p>
-    {!expRows.length ? <p className="st-m">No check-ins read yet for this business day. Open the Arrivals list in OPERA with the feed on and they land here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{expRows.map((r) => <tr key={r.cf}><td>{expDn}</td><td>{expDd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}{r.mem ? <> <span className="d-badge" title="Filled from guest memory on this device">memory</span></> : null}</td><td><select className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); gmemRemember(r.name, { purpose: e.target.value.slice(0, 80) }); bump((n) => n + 1); }}><option value="">Choose…</option>{r.purpose && !PURPOSES.includes(r.purpose) ? <option value={r.purpose}>{r.purpose}</option> : null}{PURPOSES.map((x) => <option key={x} value={x}>{x}</option>)}</select></td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.src}</td><td>{r.heard}</td></tr>)}</tbody></table></div>}
+    <p className="st-m">Every guest who checked in on OPERA's business day ({expDn} {expDd}), whoever checked them in — not only yours. Each row sits on the business day its check-in was pressed on: a check-in after midnight but before the night audit belongs to the earlier business day, exactly as the sheet above. {expRows.length} rows, {expGaps} with gaps. Pick the Purpose of Stay for each row (filled in only when OPERA already showed one). The file is made on this device when you press download — nothing is sent through the relay or stored on the hosted page.</p>
+    {expDays.length > 1 ? <div className="st-btns">{expDays.map((d) => <button key={d} className={d === expDay ? 'pri' : ''} aria-pressed={d === expDay} onClick={() => setExpDay(d)}>{ddmmyyyy(d)} · {expAll.filter((r) => r.day === d).length}</button>)}</div> : null}
+    {!expRows.length ? <p className="st-m">No check-ins read yet for this business day. Open the Arrivals list in OPERA with the feed on and they land here.</p> : <div className="op-scroll"><table><thead><tr>{SHEET_H.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{expRows.map((r) => <tr key={r.cf}><td>{r.day ? dayName(r.day) : expDn}</td><td>{r.day ? ddmmyyyy(r.day) : expDd}</td><td>{r.room}</td><td>{r.conf}</td><td>{r.name}{r.mem ? <> <span className="d-badge" title="Filled from guest memory on this device">memory</span></> : null}</td><td><select className="d-room-in" style={{ minWidth: 120 }} value={r.purpose} aria-label={'Purpose of Stay ' + lab(r)} onChange={(e) => { guestPurpose.set(r.cf, e.target.value.slice(0, 80)); persistNames(); gmemRemember(r.name, { purpose: e.target.value.slice(0, 80) }); bump((n) => n + 1); }}><option value="">Choose…</option>{r.purpose && !PURPOSES.includes(r.purpose) ? <option value={r.purpose}>{r.purpose}</option> : null}{PURPOSES.map((x) => <option key={x} value={x}>{x}</option>)}</select></td><td>{r.nights}</td><td>{r.nat}</td><td>{r.origin}</td><td>{r.email}</td><td>{r.src}</td><td>{r.heard}</td></tr>)}</tbody></table></div>}
     <div className="st-btns"><button className="pri" onClick={downloadAll} disabled={!expRows.length}>Download Purpose of Stay (.xlsx)</button></div>
     {dlMsg ? <p className="st-m" role="status">{dlMsg}</p> : null}</div>
     <p className="st-m">Saved on this device only (not in the cloud, not in backups). Deleted automatically after 3 days. <button className="op-x" onClick={() => { clearNames(); go('now'); }}>Clear saved names</button></p>

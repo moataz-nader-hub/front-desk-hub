@@ -87,7 +87,29 @@ eq('cievents bucket key untouched (still at.slice(0, 10))', /at\.slice\(0, 10\)/
 eq('Guest sheet rows carry the event stamp', /day: bizNorm\(e\.biz\) \|\| dubaiDay\(t\)/.test(operaSrc));
 eq('Guest sheet defaults to the business date in force', /useState\(\(\) => bizDateNow\(\)\)/.test(operaSrc));
 eq('Guest sheet filters rows by the selected stamp day', /allRows\.filter\(\(r\) => \(r\.day \|\| day\) === day\)/.test(operaSrc));
-eq('Purpose export "today" is the business date in force', /const today = bizDateNow\(\);/.test(operaSrc));
+eq('Purpose export rows carry their own business-day stamp', /take\(x, evDay\(digits\(x\.conf\), x\.room\) \|\| ld\)/.test(operaSrc));
+eq('Purpose export event stamp beats the list day (arrivals)', /evDay\(digits\(x\.conf\), x\.room\) \|\| ld/.test(operaSrc));
+eq('Purpose export in-house rows stamp from the event, else the stay arrival', /take\(x, evDay\(digits\(x\.conf\), x\.room\) \|\| arr\)/.test(operaSrc));
+eq('Purpose export event stamp reads bizNorm(e.biz)', /bizNorm\(e\.biz\)/.test(operaSrc));
+eq('Purpose export no longer labels every row with the current business day', !/const today = bizDateNow\(\);/.test(operaSrc));
+eq('Purpose export card filters by the selected stamp day', /expAll\.filter\(\(r\) => \(r\.day \|\| expDay\) === expDay\)/.test(operaSrc));
+eq('Purpose export card offers the sheet day-chip pattern', /expDays\.map\(\(d\) => <button/.test(operaSrc));
+eq('Purpose export table shows each row under its own day', /r\.day \? dayName\(r\.day\) : expDn/.test(operaSrc));
+eq('Purpose export download covers only the selected day', /purposeExportRows\(\)\.filter\(\(r\) => \(r\.day \|\| expDay\) === expDay\)/.test(operaSrc));
+eq('Purpose export download labels each row with its own day', /r\.day \? dayName\(r\.day\) : expDn/.test(operaSrc));
+
+// Grouping (Hub 3.1.6): the demo fixture's two check-ins split across the
+// export's days exactly like the sheet — 9001's click carries yesterday's
+// business date, so its export row is stamped 07; 9002's click stamps 08.
+const expRows = [
+  { room: '0301', day: pickBizDay({ guess: '07-12-2026', at: t0137 }) },
+  { room: '0405', day: pickBizDay({ dashDate: 'Tuesday, 08 Dec, 2026', at: t1000 }) },
+];
+const expGroups = {};
+expRows.forEach((r) => { (expGroups[r.day] = expGroups[r.day] || []).push(r); });
+eq('grouping: the export splits the two check-ins across two business days', Object.keys(expGroups).length === 2 && (expGroups['2026-12-07'] || []).length === 1 && (expGroups['2026-12-08'] || []).length === 1, JSON.stringify(expGroups));
+eq('grouping: yesterday\'s export holds only the 01:37 check-in (room 0301)', (expGroups['2026-12-07'] || []).map((r) => r.room).join() === '0301', JSON.stringify(expGroups['2026-12-07']));
+eq('grouping: today\'s export holds only the morning check-in (room 0405)', (expGroups['2026-12-08'] || []).map((r) => r.room).join() === '0405', JSON.stringify(expGroups['2026-12-08']));
 const demoSrc = fs.readFileSync(path.join(srcDir, 'demo.tsx'), 'utf8');
 eq('demo seed version is 3.1.5', /DEMO_SEED_V = '3\.1\.5'/.test(demoSrc));
 eq('demo 9001 click carries yesterday as its feed todayGuess', /confirmation: '9001'[\s\S]{0,300}todayGuess: yday/.test(demoSrc));
