@@ -1,4 +1,4 @@
-name: OPERA cloud scan (read-only, inactive until secrets are set)
+name: OPERA cloud scan (read-only, counts only)
 on:
   workflow_dispatch:
     inputs:
@@ -29,7 +29,8 @@ jobs:
           node-version: '22'
       - name: Install browser driver
         run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
-      - name: Scan (counts only, no names, no artifacts)
+      # Sign-in may pause for a person to enter the number shown in Microsoft Authenticator.
+      - name: Sign in and scan (counts only, no names, no artifacts)
         run: node scripts/opera-cloud-scan.mjs
         env:
           CHROME_PATH: /usr/bin/google-chrome
