@@ -44,6 +44,7 @@ import { saveCredit, store as creditStore } from './credit';
 import { RateCheck } from './ratecheckview';
 import { parseRoomText, roomCopyText, computeRooms } from './roomcheck';
 import { TdAuditPage, DtcmReconPage, NoShowPage, stashChecks } from './batch2view';
+import { NationalityPage, RoomsBedsPage, PackageAuditPage, RosterPage, TrendsPage, stashBatch3 } from './batch3view';
 import { TranslatePanel } from './translate';
 
 const TAB_INFO = {
@@ -66,6 +67,11 @@ const TAB_INFO = {
   'TD audit': ['TD 30-day audit', 'Rooms still charged Tourism Dirham after the 30-night cap, from the OPERA tax journal (finjrnlbytax). Read on this device only.'],
   'DTCM recon': ['DTCM reconciliation', 'The DTCM Hotel Transaction Report against the OPERA journal: what to add, reverse or verify. Read on this device only.'],
   'No-shows': ['No-show tracker', 'The NA40 No Shows PDF as a table you can copy to Excel. Names stay on this device.'],
+  'Nationality': ['Nationality report', 'In-house guests by nationality and residence, from the OPERA list in the Hub, plus the monthly country statistics file.'],
+  'Rooms & beds': ['Rented rooms & beds', 'Rooms rented and beds filled tonight by room type, plus the monthly room-type statistics file.'],
+  'Package audit': ['Package audit vs IN-Gauge', 'IN-Gauge upsell charges reconciled against OPERA. Proposals only — nothing is changed automatically.'],
+  'Roster': ['Roster', 'Team shifts and today\'s timeline, imported or generated on this device.'],
+  'Trends': ['Trends', 'Month panels from daily snapshots recorded on this device: arrivals, revenue, upsells, guest mix.'],
   'Check-in log': ['Check-in log', 'The monthly check-in sheet, with odd rows flagged.'],
   'My sheet': ['My sheet', 'Your personal monthly analysis and cleaning. Separate from the hotel sheet.'],
   'Accor offers': ['Accor offers', 'Current ALL Accor offers with booking and stay dates and source links.'],
@@ -82,7 +88,7 @@ const TAB_INFO = {
   'Translate': ['Translate & reword', 'Arabic, English and Russian, translated on your phone in the شغلي app. Free, works offline after a one-time download, nothing is sent anywhere.'],
   'Needs': ['Needs', 'One line per guest with a member tier, request or preference.'],
 };
-const GROUPS = [['Home', ['Now', 'Find room', 'Ask AI']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit', 'TD audit', 'DTCM recon', 'No-shows']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
+const GROUPS = [['Home', ['Now', 'Find room', 'Ask AI']], ['Accor', ['Membership', 'Accor offers']], ['Guests', ['Needs', 'Upgrades', 'Returning', 'Stats', 'Tonight', 'Details', 'Shared names', 'Replies', 'Guest reply']], ['Shift', ['End of shift', 'Handover', 'Roster', 'Trends']], ['Checks', ['TD problems', 'Problems', 'Room check', 'Payments', 'Rate check', 'Credit', 'TD audit', 'DTCM recon', 'No-shows', 'Nationality', 'Rooms & beds', 'Package audit']], ['Sheets', ['Monthly sheet', 'Sheet', 'Check-in log', 'My sheet']], ['Tools', ['Translate']]];
 const TABS = GROUPS.flatMap((g) => g[1]);
 const groupOf = (t) => (GROUPS.find((g) => g[1].includes(t)) || GROUPS[0])[0];
 const count = (list, f) => { const m = new Map(); list.forEach((r) => { const k = f(r) || 'Not listed'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
@@ -1001,6 +1007,9 @@ export function HubApp() {
         else if (r.type === 'dtcm') { stashChecks('dtcm', r.res); return 'DTCM recon'; }
         else if (r.type === 'taxjournal') { stashChecks('tax', r.res); return 'TD audit'; }
         else if (r.type === 'noshow') { stashChecks('noshow', r.res); return 'No-shows'; }
+        else if (r.type === 'natstat') { stashBatch3('natstat', r.res); return 'Nationality'; }
+        else if (r.type === 'roomstat') { stashBatch3('roomstat', r.res); return 'Rooms & beds'; }
+        else if (r.type === 'ingauge') { stashBatch3('ingauge', r.res); return 'Package audit'; }
         else if (r.type === 'ratecheck') { setRateIn(r.res); try { mergeFile('inhouse', r.res.rows.map((x) => ({ room: x.room, nameRaw: x.name, roomType: x.roomType, arr: x.arr, dep: x.dep, adl: x.pax, rate: '' })), 'rate check file'); } catch (e) {} return 'Rate check'; }
         else if (r.type === 'rooms') { setRoomFile(r.res); setVicasIn(null); setOperaIn(null); return 'Problems'; }
     return '';
@@ -1074,6 +1083,11 @@ export function HubApp() {
     {tab === 'TD audit' && <TdAuditPage />}
     {tab === 'DTCM recon' && <DtcmReconPage />}
     {tab === 'No-shows' && <NoShowPage />}
+    {tab === 'Nationality' && <NationalityPage />}
+    {tab === 'Rooms & beds' && <RoomsBedsPage />}
+    {tab === 'Package audit' && <PackageAuditPage />}
+    {tab === 'Roster' && <RosterPage />}
+    {tab === 'Trends' && <TrendsPage />}
     {tab === 'Rate check' && <RateCheck rc={rateIn} log={actLog} checkin={checkin} />}
     {tab === 'Payments' && <Payments inh={payIn} log={actLog} />}
     {tab === 'Check-in log' && <CheckinLog res={checkin} />}

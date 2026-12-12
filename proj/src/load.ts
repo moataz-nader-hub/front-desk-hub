@@ -16,6 +16,7 @@ import { isVicasText, isOperaInHouseText, parseVicas, parseOperaInHouse } from '
 import { isTaxJournalText, parseTaxJournal } from './tdaudit';
 import { isDtcmXml, parseDtcmXml } from './dtcmrecon';
 import { isNoShowText, parseNoShow } from './noshow';
+import { parseStatCountry, parseStatRoomType, parsePackageText } from './batch3';
 
 export function kindOfText(name, text) {
   if (/arriv/i.test(name) && !/depart/i.test(name)) return 'A';
@@ -63,6 +64,18 @@ export function loadText(name, text) {
   if (isTaxJournalText(text) || /finjrnlbytax/i.test(name)) {
     const res = parseTaxJournal(text); if (res.error) throw new Error(res.error); if (!res.rows.length) throw new Error('Recognised as the OPERA tax journal (finjrnlbytax) but no posting rows could be read.');
     return { type: 'taxjournal', res, label: `OPERA tax journal (finjrnlbytax): ${res.rows.length} postings. TD 30-day audit is ready` };
+  }
+  if (/stat_countrybymon/i.test(name)) {
+    const res = parseStatCountry(text); if (!res.rows.length) throw new Error('Recognised as the monthly country statistics (stat_countrybymon) but no country rows could be read.');
+    return { type: 'natstat', res, label: `Monthly country statistics: ${res.rows.length} countries, ${res.totals.guests} guests. Nationality report is ready` };
+  }
+  if (/statroomtype/i.test(name)) {
+    const res = parseStatRoomType(text); if (!res.rows.length) throw new Error('Recognised as the room-type statistics (statroomtype) but no room-type rows could be read.');
+    return { type: 'roomstat', res, label: `Room-type statistics: ${res.rows.length} types, ${res.totals.rooms} rooms. Rented rooms & beds is ready` };
+  }
+  if (/in-?gauge/i.test(name)) {
+    const res = parsePackageText(text); if (!res.length) throw new Error('Recognised as an IN-Gauge export but no rows could be read. It needs Room, Item/Code, Amount and Seller columns.');
+    return { type: 'ingauge', res, label: `IN-Gauge export: ${res.length} rows. Package audit is ready` };
   }
   if (isNoShowText(text)) {
     const res = parseNoShow(text);

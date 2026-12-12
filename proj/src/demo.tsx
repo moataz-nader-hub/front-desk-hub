@@ -6,7 +6,7 @@ const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV =
 // Demo seed version: bump this whenever the demo dataset below changes. A profile whose
 // stored demo data carries an older version gets it wiped and reseeded on the next load
 // (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
-export const DEMO_SEED_V = '3.1.5';
+export const DEMO_SEED_V = '3.2.0';
 const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));
@@ -25,6 +25,23 @@ function seedDirect(day: string) {
   // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
   // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
   localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
+  // Batch 3 demo: 14 sample trend days (today refreshes from demo figures
+  // when the Trends page opens) and a small roster around today.
+  try {
+    const off = (n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+    const trends = [];
+    for (let i = 13; i >= 1; i--) { const w = Math.sin(i * 1.7) * 0.5 + 0.5; trends.push({ day: off(-i), arrivals: 18 + Math.round(w * 14), departures: 16 + Math.round((1 - w) * 12), inhouseRooms: 190 + Math.round(w * 45), persons: 300 + Math.round(w * 80), revenue: 42000 + Math.round(w * 18000), upsells: 2 + Math.round(w * 5), upsellAmt: 250 + Math.round(w * 650), noShows: i % 5 === 0 ? 2 : i % 3 === 0 ? 1 : 0, topNat: ['India', 'Egypt', 'Philippines'][i % 3], sample: true }); }
+    localStorage.setItem('hub.trends.v1', JSON.stringify({ days: trends }));
+    const roster = [
+      { name: 'You', date: day, shift: 'Morning', start: '07:00', end: '15:00' },
+      { name: 'Sara Khalil', date: day, shift: 'Evening', start: '15:00', end: '23:00' },
+      { name: 'Omar Farouk', date: day, shift: 'Night', start: '23:00', end: '07:00' },
+      { name: 'You', date: off(1), shift: 'Evening', start: '15:00', end: '23:00' },
+      { name: 'Sara Khalil', date: off(1), shift: 'Morning', start: '07:00', end: '15:00' },
+      { name: 'You', date: off(2), shift: 'Night', start: '23:00', end: '07:00' },
+      { name: 'You', date: off(3), shift: 'Off', start: '', end: '' }];
+    localStorage.setItem('hub.roster.v1', JSON.stringify({ entries: roster }));
+  } catch (e) { }
   // One demo wake-up call later today, so the Wake-up page is not empty in demo.
   try { const wt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() + 2 * 3600000)); localStorage.setItem('hub.wakeup.v1', JSON.stringify({ day, calls: [{ id: 'demo1', room: '0301', time: wt, note: 'Demo wake-up call', called: false, nag: 0 }] })); } catch (e) { }
 }
@@ -96,7 +113,7 @@ export function seedDemo() {
       row('9101', '0210', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9102', '0214', { departed: true, statusHint: 'Checked Out', arrival: fmtD(dM2), departure: fmtD(dNow) }),
       row('9103', '0512', { name: 'Demo Guest 9003', arrival: fmtD(dM2), departure: fmtD(dNow) }), row('9104', '0415', { extended: true, statusHint: 'Extended', arrival: fmtD(dM2), departure: fmtD(dP2) }), row('9105', '0518', { arrival: fmtD(dM2), departure: fmtD(dNow) })] });
     send({ type: 'opera-reslist', v: 1, listType: 'inhouse', columns: [], rows: [
-      row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4 }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4 })] });
+      row('9201', '0301', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4, nat: 'India', country: 'United Arab Emirates', roomType: 'Classic King' }), row('9202', '0405', { adults: 2, children: 0, arrival: fmtD(dM2), nights: 4, nat: 'Egypt', country: 'Egypt', roomType: 'Classic Twin' }), row('9203', '0620', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4, nat: 'Philippines', country: 'United Arab Emirates', roomType: 'Family Room' }), row('9204', '0725', { adults: 1, children: 1, arrival: fmtD(dM2), nights: 4, nat: 'United Kingdom', country: 'United Kingdom', roomType: 'Superior King' })] });
     // Hub 3.1.5 business-day fixture: the 9001 click carries the feed's
     // todayGuess of YESTERDAY — the shape of a check-in pressed after
     // midnight while OPERA's business date had not rolled yet. Its Guest

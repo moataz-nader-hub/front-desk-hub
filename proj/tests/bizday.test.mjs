@@ -111,7 +111,7 @@ eq('grouping: the export splits the two check-ins across two business days', Obj
 eq('grouping: yesterday\'s export holds only the 01:37 check-in (room 0301)', (expGroups['2026-12-07'] || []).map((r) => r.room).join() === '0301', JSON.stringify(expGroups['2026-12-07']));
 eq('grouping: today\'s export holds only the morning check-in (room 0405)', (expGroups['2026-12-08'] || []).map((r) => r.room).join() === '0405', JSON.stringify(expGroups['2026-12-08']));
 const demoSrc = fs.readFileSync(path.join(srcDir, 'demo.tsx'), 'utf8');
-eq('demo seed version is 3.1.5', /DEMO_SEED_V = '3\.1\.5'/.test(demoSrc));
+eq('demo seed version is current (3.2.0, bumped for Batch 3 seed)', /DEMO_SEED_V = '3\.2\.0'/.test(demoSrc));
 eq('demo 9001 click carries yesterday as its feed todayGuess', /confirmation: '9001'[\s\S]{0,300}todayGuess: yday/.test(demoSrc));
 
 console.log(`\n${pass} passed, ${fail} failed`);
