@@ -4,7 +4,7 @@
 // On-device only: live lists already in the Hub, dropped files parsed in
 // the page, roster/trends in localStorage. Nothing here is read by the
 // sync, relay or AI paths, and no guest names are needed anywhere.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Caption, CopyButton, FileButton, Group, Paragraph, useLocalState } from '@instinct/files';
 import { buildXlsx, downloadBlob, toTsv } from './xlsxwrite';
 import { xlsxSheets } from './extract';
@@ -17,7 +17,7 @@ import {
   nationalityReport, parseStatCountry, sampleStatCountry, rentedRooms, parseStatRoomType, sampleStatRoomType,
   parsePackageText, parseExpectedRules, packageAudit, samplePackage,
   parseRosterText, generateRoster, rosterDay, addDays, SHIFT_TIMES,
-  mergeSnapshot, monthPanel, sampleTrends,
+  mergeSnapshot, monthPanel, sampleTrends, ROSTER_STORE_KEY, TRENDS_STORE_KEY,
 } from './batch3';
 
 export const batch3Inbox = { natstat: null, roomstat: null, ingauge: null };
@@ -46,6 +46,11 @@ async function fileText(f) {
   return f.text();
 }
 const listRows = (k) => (lists[k] && Array.isArray(lists[k].rows) ? lists[k].rows : []);
+// Expandable table rows as proper tappable/focusable controls (3.2.1):
+// a bare <tr onClick> is neither keyboard-focusable nor announced, and
+// browser hit-testing could refuse it under the sticky nav.
+const rowProps = (open, toggle) => ({ role: 'button', tabIndex: 0, 'aria-expanded': !!open, style: { cursor: 'pointer' },
+  onClick: toggle, onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } });
 
 /* ---------------- Nationality Report ---------------- */
 export function NationalityPage() {
@@ -71,9 +76,9 @@ export function NationalityPage() {
     </div>
     {!rows.length ? <Caption>No {src === 'arrivals' ? 'arrivals' : 'in-house'} list in the Hub yet — send it from OPERA and this report fills itself.</Caption> : <>
       <div className="hub-stat"><Stat n={rep.total} l="Reservations" /><Stat n={rep.persons} l="Persons" /><Stat n={rep.nationality.length} l="Nationalities" /><Stat n={rep.missingNat} l="Nationality not recorded" /></div>
-      <div className="hub-wide"><table className="hub-table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>
+      <div className="hub-wide"><table className="hub-table b3-table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>
         {rep.nationality.map((r) => <React.Fragment key={r.name}>
-          <tr onClick={() => setOpen(open === r.name ? '' : r.name)} style={{ cursor: 'pointer' }}><td>{r.name}</td><td>{r.reservations}</td><td>{r.rooms}</td><td>{r.persons}</td><td>{r.nights}</td><td>{r.share}%</td></tr>
+          <tr {...rowProps(open === r.name, () => setOpen(open === r.name ? '' : r.name))}><td>{r.name}</td><td>{r.reservations}</td><td>{r.rooms}</td><td>{r.persons}</td><td>{r.nights}</td><td>{r.share}%</td></tr>
           {open === r.name && <tr><td colSpan={6}>Rooms: {r.roomList.join(', ') || 'no room assigned yet'}</td></tr>}
         </React.Fragment>)}
       </tbody></table></div>
@@ -88,7 +93,7 @@ export function NationalityPage() {
     {err && <Callout title="Could not read that file" tone="warning">{err}</Callout>}
     {stat && <>
       <Caption>{stat.sample ? 'Sample data. ' : ''}{stat.rows.length} countries{stat.headerMapped ? ', columns read from the file header' : ', no header found — numbers read as guests, rooms, nights'}.</Caption>
-      <div className="hub-wide"><table className="hub-table"><thead><tr><th>Country</th><th>Guests</th><th>Rooms</th><th>Nights</th></tr></thead><tbody>
+      <div className="hub-wide"><table className="hub-table b3-table"><thead><tr><th>Country</th><th>Guests</th><th>Rooms</th><th>Nights</th></tr></thead><tbody>
         {stat.rows.map((r) => <tr key={r.name}><td>{r.name}</td><td>{r.guests}</td><td>{r.rooms}</td><td>{r.nights}</td></tr>)}
         <tr><td><b>Total</b></td><td><b>{stat.totals.guests}</b></td><td><b>{stat.totals.rooms}</b></td><td><b>{stat.totals.nights}</b></td></tr>
       </tbody></table></div>
@@ -116,9 +121,9 @@ export function RoomsBedsPage() {
     <Paragraph>Rooms rented and beds filled tonight, from the in-house list in the Hub. Beds are counted as persons in house — the OPERA list carries no bed count, so persons is the honest number. Available follows the Hub rule: inspected + clean only.</Paragraph>
     {!rows.length ? <Caption>No in-house list in the Hub yet — send it from OPERA and this fills itself.</Caption> : <>
       <div className="hub-stat"><Stat n={rep.rooms} l="Rooms rented" /><Stat n={rep.beds} l="Beds (persons)" /><Stat n={rep.adults} l="Adults" /><Stat n={rep.children} l="Children" /><Stat n={rep.perRoom} l="Persons per room" /><Stat n={avail || '-'} l="Available (inspected + clean)" /></div>
-      <div className="hub-wide"><table className="hub-table"><thead><tr><th>Room type</th><th>Rooms</th><th>Reservations</th><th>Adults</th><th>Children</th><th>Persons</th></tr></thead><tbody>
+      <div className="hub-wide"><table className="hub-table b3-table"><thead><tr><th>Room type</th><th>Rooms</th><th>Reservations</th><th>Adults</th><th>Children</th><th>Persons</th></tr></thead><tbody>
         {rep.byType.map((r) => <React.Fragment key={r.type}>
-          <tr onClick={() => setOpen(open === r.type ? '' : r.type)} style={{ cursor: 'pointer' }}><td>{r.type}</td><td>{r.rooms}</td><td>{r.reservations}</td><td>{r.adults}</td><td>{r.children}</td><td>{r.persons}</td></tr>
+          <tr {...rowProps(open === r.type, () => setOpen(open === r.type ? '' : r.type))}><td>{r.type}</td><td>{r.rooms}</td><td>{r.reservations}</td><td>{r.adults}</td><td>{r.children}</td><td>{r.persons}</td></tr>
           {open === r.type && <tr><td colSpan={6}>Rooms: {r.roomList.join(', ')}</td></tr>}
         </React.Fragment>)}
       </tbody></table></div>
@@ -132,7 +137,7 @@ export function RoomsBedsPage() {
     {err && <Callout title="Could not read that file" tone="warning">{err}</Callout>}
     {stat && <>
       <Caption>{stat.sample ? 'Sample data. ' : ''}{stat.rows.length} room types{stat.headerMapped ? ', columns read from the file header' : ', no header found — numbers read as rooms, guests, nights, revenue'}.</Caption>
-      <div className="hub-wide"><table className="hub-table"><thead><tr><th>Room type</th><th>Rooms</th><th>Guests</th><th>Nights</th><th>Revenue</th></tr></thead><tbody>
+      <div className="hub-wide"><table className="hub-table b3-table"><thead><tr><th>Room type</th><th>Rooms</th><th>Guests</th><th>Nights</th><th>Revenue</th></tr></thead><tbody>
         {stat.rows.map((r) => <tr key={r.type}><td>{r.type}</td><td>{r.rooms}</td><td>{r.guests}</td><td>{r.nights}</td><td>{money(r.revenue)}</td></tr>)}
         <tr><td><b>Total</b></td><td><b>{stat.totals.rooms}</b></td><td><b>{stat.totals.guests}</b></td><td><b>{stat.totals.nights}</b></td><td><b>{money(stat.totals.revenue)}</b></td></tr>
       </tbody></table></div>
@@ -201,7 +206,7 @@ export function PackageAuditPage() {
 /* ---------------- Roster ---------------- */
 export function RosterPage() {
   const t = useTeam();
-  const [store, setStore] = useLocalState('hub.roster.v1', { entries: [] });
+  const [store, setStore, rosterState] = useLocalState(ROSTER_STORE_KEY, { entries: [] });
   const entries = (store && store.entries) || [];
   const [name, setName] = useState(''); const [date, setDate] = useState(today()); const [shift, setShift] = useState('Morning');
   const [paste, setPaste] = useState(''); const [patName, setPatName] = useState('Me'); const [patStart, setPatStart] = useState(today()); const [pattern, setPattern] = useState('Morning, Evening, Night, Off'); const [patDays, setPatDays] = useState(28);
@@ -217,7 +222,7 @@ export function RosterPage() {
     <Paragraph>The team's shifts and today's timeline, kept on this device. Import the roster Excel (or paste its rows: name, date, shift), generate your own rotating pattern, or add shifts one by one. No guest data, nothing leaves the device.</Paragraph>
     {(t.members || []).length > 0 && <Caption>Team workspace: {t.members.length} members{onNow.length ? ' · on now: ' + onNow.map((p) => p.name + ' (' + p.role + ')').join(', ') : ' · nobody on right now'}.</Caption>}
     <Paragraph><b>Today · {day}</b></Paragraph>
-    {!rosterDay(entries, day).length ? <Caption>No shifts rostered for today yet — import the roster or generate your pattern below.</Caption> :
+    {rosterState && !rosterState.ready ? <Caption>Loading the roster…</Caption> : !rosterDay(entries, day).length ? <Caption>No shifts rostered for today yet — import the roster or generate your pattern below.</Caption> :
       rosterDay(entries, day).map((e, i) => <div className="hub-card" key={e.name + e.date + i}><div className="hub-card-top"><div className="hub-card-name">{e.name}</div><div>{e.shift}{e.start ? ' · ' + e.start + '–' + e.end : ''}</div></div></div>)}
     <Paragraph><b>Next 7 days</b></Paragraph>
     {week.map((d) => { const list = rosterDay(entries, d); return <div className="hub-card" key={d}><div className="hub-card-top"><div className="hub-card-name">{d}</div><div>{list.length} on</div></div>
@@ -264,19 +269,25 @@ function Bars({ rows, k, label, fmt }) {
 }
 export function TrendsPage() {
   useHubTick();
-  const [store, setStore] = useLocalState('hub.trends.v1', { days: [] });
+  const [store, setStore, trendsState] = useLocalState(TRENDS_STORE_KEY, { days: [] });
   const [open, setOpen] = useState('');
   const days = (store && store.days) || [];
   // Record today's snapshot from what the Hub already holds (counts and
   // amounts only). Re-opening the page refreshes today, never duplicates it.
+  const recorded = useRef(false);
   useEffect(() => {
+    // Wait for the store to hydrate: writing on first mount (days still
+    // the empty initial value) is dropped by useLocalState before ready,
+    // and merging against the empty initial value would wipe history.
+    if (!trendsState || !trendsState.ready || recorded.current) return;
+    recorded.current = true;
     const ov = overviewStats();
     const ups = (() => { try { return JSON.parse(localStorage.getItem('hub.upsell.v1') || '[]').filter((x) => x.day === today()); } catch (e) { return []; } })();
     const nat = nationalityReport(listRows('inhouse'));
     const snap = { day: today(), arrivals: ov.arrTotLive ?? ov.arr ?? 0, departures: ov.depTot ?? ov.dep ?? 0, inhouseRooms: ov.inhRooms ?? 0, persons: ov.persons ?? 0, revenue: ov.rev ?? 0, upsells: ups.length, upsellAmt: ups.reduce((a, x) => a + (Number(x.amt) || 0), 0), noShows: 0, topNat: nat.nationality[0] && nat.nationality[0].name !== 'Not recorded' ? nat.nationality[0].name : '' };
     setStore({ days: mergeSnapshot(days, snap) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [trendsState && trendsState.ready]);
   const last14 = days.slice(-14);
   const month = today().slice(0, 7);
   const panel = monthPanel(days, month);
@@ -286,15 +297,15 @@ export function TrendsPage() {
   return <Group label="Trends">
     <Paragraph>Month panels built automatically from daily use — arrivals, departures, rooms, revenue, upsells and guest mix, counts only. A snapshot of today is recorded on this device each time you open this page; nothing is synced.</Paragraph>
     {isDemo() && <Caption>Demo mode: the past days are sample data; today refreshes from the demo figures.</Caption>}
-    {!days.length ? <Caption>No snapshots yet — today is being recorded now.</Caption> : <>
+    {!days.length ? <Caption>{trendsState && !trendsState.ready ? 'Loading snapshots…' : 'No snapshots yet — today is being recorded now.'}</Caption> : <>
       <div className="hub-stat"><Stat n={panel.days} l={'Days recorded in ' + month} /><Stat n={panel.arrivals} l="Arrivals this month" /><Stat n={'AED ' + money(panel.revenue)} l="Room revenue this month" /><Stat n={panel.avgRooms} l="Avg rooms in house" /><Stat n={panel.upsells} l="Upsells this month" /><Stat n={panel.noShows} l="No-shows this month" /></div>
       {prevPanel.days > 0 && <Caption>Last month ({prevPanel.month}, {prevPanel.days} days): {prevPanel.arrivals} arrivals · AED {money(prevPanel.revenue)} revenue · avg {prevPanel.avgRooms} rooms · {prevPanel.upsells} upsells.</Caption>}
       <Bars rows={last14} k="revenue" label="Room revenue, last 14 recorded days" fmt={(v) => 'AED ' + money(v)} />
       <Bars rows={last14} k="inhouseRooms" label="Rooms in house, last 14 recorded days" />
       <Bars rows={last14} k="arrivals" label="Arrivals, last 14 recorded days" />
-      <div className="hub-wide"><table className="hub-table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>
+      <div className="hub-wide"><table className="hub-table b3-table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>
         {days.slice(-31).reverse().map((d) => <React.Fragment key={d.day}>
-          <tr onClick={() => setOpen(open === d.day ? '' : d.day)} style={{ cursor: 'pointer' }}><td>{d.day}</td><td>{d.arrivals}</td><td>{d.departures}</td><td>{d.inhouseRooms}</td><td>{d.persons}</td><td>{money(d.revenue)}</td><td>{d.upsells}</td><td>{money(d.upsellAmt)}</td><td>{d.noShows}</td><td>{d.topNat || '-'}</td></tr>
+          <tr {...rowProps(open === d.day, () => setOpen(open === d.day ? '' : d.day))}><td>{d.day}</td><td>{d.arrivals}</td><td>{d.departures}</td><td>{d.inhouseRooms}</td><td>{d.persons}</td><td>{money(d.revenue)}</td><td>{d.upsells}</td><td>{money(d.upsellAmt)}</td><td>{d.noShows}</td><td>{d.topNat || '-'}</td></tr>
           {open === d.day && <tr><td colSpan={10}>{d.day}: {d.arrivals} arrivals, {d.departures} departures, {d.inhouseRooms} rooms / {d.persons} persons in house, revenue AED {money(d.revenue)}, {d.upsells} upsells (AED {money(d.upsellAmt)}), top nationality {d.topNat || 'not recorded'}.</td></tr>}
         </React.Fragment>)}
       </tbody></table></div>

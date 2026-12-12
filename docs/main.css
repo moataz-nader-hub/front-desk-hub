@@ -9269,3 +9269,23 @@ body,
 .st-pill {
   font-weight: 700;
 }
+.hubx .hub-purpose {
+  scroll-margin-top: 196px;
+}
+.hubx :is(button, label, input, select, textarea, summary, tr, .hub-card, .hub-drop, .hub-wide, .file-group, section) {
+  scroll-margin-top: 196px;
+  scroll-margin-bottom: 140px;
+}
+.hubx .hub-table.b3-table {
+  display: table;
+  min-width: 560px;
+}
+.hubx .hub-wide {
+  overflow-x: auto;
+  position: relative;
+  z-index: 0;
+}
+.hubx .hub-table.b3-table tr[role=button]:focus-visible {
+  outline: 2px solid var(--pri,#e9eaee);
+  outline-offset: -2px;
+}

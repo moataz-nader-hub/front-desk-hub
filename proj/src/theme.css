@@ -1103,3 +1103,21 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1
 .tm-ta{width:100%;min-height:64px;border-radius:10px;border:1px solid rgba(127,140,170,.5);background:transparent;color:inherit;padding:9px 10px;font:inherit;margin:6px 0;box-sizing:border-box}
 .tm-lock{max-width:520px;margin:24px auto}
 .st-pill{font-weight:700}
+
+/* ===== 3.2.1 Checks layout: sticky/fixed chrome must never cover content =====
+   The shell top bar (sticky, ~60px) + hub nav (sticky at top:60px, ~118px)
+   form a ~178px sticky stack, and the fixed handover ticker (44px) plus the
+   mobile bottom bar sit over the foot of the page. Without scroll margins,
+   scrollIntoView/focus lands Checks tables and buttons UNDER those panels
+   and taps are refused as covered (demo verification of 3.2.0). Give every
+   interactive/content element in the hub enough scroll margin to clear
+   both stacks, at desktop and mobile widths alike. */
+.hubx .hub-purpose{scroll-margin-top:196px}
+.hubx :is(button,label,input,select,textarea,summary,tr,.hub-card,.hub-drop,.hub-wide,.file-group,section){scroll-margin-top:196px;scroll-margin-bottom:140px}
+/* Batch 3 tables have no card alternative, so the legacy rule hiding
+   .hub-table below 1000px left Nationality/Rooms/Trends invisible (and
+   untappable) on mobile/tablet widths. Always show them; .hub-wide
+   scrolls them sideways instead. */
+.hubx .hub-table.b3-table{display:table;min-width:560px}
+.hubx .hub-wide{overflow-x:auto;position:relative;z-index:0}
+.hubx .hub-table.b3-table tr[role="button"]:focus-visible{outline:2px solid var(--pri,#e9eaee);outline-offset:-2px}

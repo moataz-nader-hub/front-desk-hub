@@ -227,6 +227,27 @@ export function generateRoster(name, startDay, patternText, days) {
   }
   return out;
 }
+// Store keys for the Roster/Trends pages. The pages hold these through
+// useLocalState, whose host bridge persists them in localStorage under the
+// 'hub.state.' prefix (tools/host.js) — so anything seeding the stores
+// directly (the demo seed) must write localStateStorageKey(key), NOT the
+// bare key. Hub 3.2.0 seeded the bare keys and the demo roster/trends
+// never reached the pages; 3.2.1 shares these constants so seed and read
+// cannot drift apart again.
+export const ROSTER_STORE_KEY = 'hub.roster.v1';
+export const TRENDS_STORE_KEY = 'hub.trends.v1';
+export const localStateStorageKey = (key) => 'hub.state.' + key;
+// Demo sample roster around `day` (placeholder names only).
+export function demoRoster(day) {
+  return [
+    { name: 'You', date: day, shift: 'Morning', start: '07:00', end: '15:00' },
+    { name: 'Sara Khalil', date: day, shift: 'Evening', start: '15:00', end: '23:00' },
+    { name: 'Omar Farouk', date: day, shift: 'Night', start: '23:00', end: '07:00' },
+    { name: 'You', date: addDays(day, 1), shift: 'Evening', start: '15:00', end: '23:00' },
+    { name: 'Sara Khalil', date: addDays(day, 1), shift: 'Morning', start: '07:00', end: '15:00' },
+    { name: 'You', date: addDays(day, 2), shift: 'Night', start: '23:00', end: '07:00' },
+    { name: 'You', date: addDays(day, 3), shift: 'Off', start: '', end: '' }];
+}
 export function rosterDay(entries, day) {
   return (entries || []).filter((e) => e.date === day).slice().sort((a, b) => String(a.start || '99').localeCompare(String(b.start || '99')) || a.name.localeCompare(b.name));
 }
@@ -252,3 +273,6 @@ export function sampleTrends(today) {
   }
   return out;
 }
+// Demo seed: the 13 sample days BEFORE today; the Trends page records
+// today itself from the demo figures when it opens.
+export const demoTrendDays = (today) => sampleTrends(today).filter((d) => d.day < today);

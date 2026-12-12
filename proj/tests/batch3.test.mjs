@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tmpMjs = path.join('/tmp', 'batch3-under-test.mjs');
@@ -61,6 +62,52 @@ days = B.mergeSnapshot(days, { day: '2026-12-12', arrivals: 7, departures: 4, in
 eq('trends merge: same day replaced, not duplicated', days.length === 14 && days[13].revenue === 48250);
 const panel = B.monthPanel(days, '2026-12');
 eq('trends month panel: totals and averages', panel.days === 12 && panel.arrivals > 0 && panel.avgRooms > 0 && panel.revenue > 48250);
+
+// --- 3.2.1 demo seed -> page read round-trip ---------------------------
+// Regression: 3.2.0 seeded hub.roster.v1 / hub.trends.v1 bare, but the
+// pages read them through useLocalState, whose host bridge persists under
+// the 'hub.state.' prefix — demo Roster/Trends were empty. Simulate the
+// exact storage the seed writes and the exact read the pages perform.
+const storage = new Map();
+const seedWrite = (storeKey, value) => storage.set(B.localStateStorageKey(storeKey), JSON.stringify(value));
+const pageRead = (storeKey, fallback) => { const v = storage.get('hub.state.' + storeKey); return v == null ? fallback : JSON.parse(v); };
+eq('store keys: roster/trends storage keys carry the host prefix',
+  B.localStateStorageKey(B.ROSTER_STORE_KEY) === 'hub.state.hub.roster.v1' &&
+  B.localStateStorageKey(B.TRENDS_STORE_KEY) === 'hub.state.hub.trends.v1');
+seedWrite(B.ROSTER_STORE_KEY, { entries: B.demoRoster('2026-12-12') });
+seedWrite(B.TRENDS_STORE_KEY, { days: B.demoTrendDays('2026-12-12') });
+const rosterBack = pageRead(B.ROSTER_STORE_KEY, { entries: [] }).entries;
+eq('seed->read roster: sample reaches the page, 3 on today (You/Sara/Omar)',
+  rosterBack.length === 7 && B.rosterDay(rosterBack, '2026-12-12').map((e) => e.name + ' ' + e.shift).join(',') === 'You Morning,Sara Khalil Evening,Omar Farouk Night',
+  JSON.stringify(rosterBack));
+eq('seed->read roster: next days populated, not all empty',
+  B.rosterDay(rosterBack, '2026-12-13').length === 2 && B.rosterDay(rosterBack, '2026-12-14').length === 1);
+const trendsBack = pageRead(B.TRENDS_STORE_KEY, { days: [] }).days;
+eq('seed->read trends: 13 sample days before today reach the page',
+  trendsBack.length === 13 && trendsBack[0].day === '2026-11-29' && trendsBack[12].day === '2026-12-11',
+  JSON.stringify(trendsBack.map((d) => d.day)));
+const trendsMerged = B.mergeSnapshot(trendsBack, { day: '2026-12-12', arrivals: 7, departures: 4, inhouseRooms: 4, persons: 8, revenue: 48250, upsells: 2, upsellAmt: 250, noShows: 0, topNat: 'India' });
+eq('seed->read trends: today records on top, month panel + 14-day table fill',
+  trendsMerged.length === 14 && B.monthPanel(trendsMerged, '2026-12').days === 12 && trendsMerged.slice(-14).length === 14);
+// Source-shape guards so seed and pages keep sharing the constants.
+const demoSrc = readFileSync(path.join(here, '..', 'src', 'demo.tsx'), 'utf8');
+const viewSrc = readFileSync(path.join(here, '..', 'src', 'batch3view.tsx'), 'utf8');
+const hostSrc = readFileSync(path.join(here, '..', '..', 'tools', 'host.js'), 'utf8');
+eq('seed source: demo writes prefixed keys via shared constants, no bare-key seed left',
+  demoSrc.includes('localStateStorageKey(ROSTER_STORE_KEY)') && demoSrc.includes('localStateStorageKey(TRENDS_STORE_KEY)') &&
+  !demoSrc.includes("setItem('hub.roster.v1'") && !demoSrc.includes("setItem('hub.trends.v1'") &&
+  /DEMO_SEED_V = '3\.2\.1'/.test(demoSrc));
+eq('page source: roster/trends read via shared constants; host prefix is hub.state.',
+  viewSrc.includes('useLocalState(ROSTER_STORE_KEY') && viewSrc.includes('useLocalState(TRENDS_STORE_KEY') &&
+  hostSrc.includes("var P = 'hub.state.'"));
+eq('trends page: snapshot waits for store hydration (ready flag)',
+  viewSrc.includes('trendsState.ready') && viewSrc.includes('recorded.current'));
+eq('nationality rows: tappable/focusable controls (role+tabIndex+aria-expanded)',
+  viewSrc.includes("role: 'button', tabIndex: 0, 'aria-expanded'") && viewSrc.includes('rowProps(open === r.name'));
+const themeSrc = readFileSync(path.join(here, '..', 'src', 'theme.css'), 'utf8');
+eq('checks layout: scroll margins clear sticky chrome; batch3 tables always shown',
+  themeSrc.includes('scroll-margin-top:196px') && themeSrc.includes('scroll-margin-bottom:140px') &&
+  themeSrc.includes('.hub-table.b3-table{display:table'));
 
 console.log(`\nbatch3: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

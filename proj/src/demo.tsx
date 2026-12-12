@@ -2,11 +2,12 @@
 // Demo mode: fake numbers and rooms only. The real data on this device is set aside, the Hub is filled with sample data,
 // nothing is saved to the cloud or sent anywhere while it is on, and "Exit demo" puts the real data back.
 import React from 'react';
+import { demoRoster, demoTrendDays, localStateStorageKey, ROSTER_STORE_KEY, TRENDS_STORE_KEY } from './batch3';
 const FLAG = 'hub.demo', BAK = 'hub.demo.bak', SEED = 'hub.demo.seeded', SEEDV = 'hub.demo.seedv';
 // Demo seed version: bump this whenever the demo dataset below changes. A profile whose
 // stored demo data carries an older version gets it wiped and reseeded on the next load
 // (see seedDemo) — otherwise seed fixes in new releases never reach already-seeded profiles.
-export const DEMO_SEED_V = '3.2.0';
+export const DEMO_SEED_V = '3.2.1';
 const KEEP = [BAK, FLAG, SEEDV, 'hub.guest', 'hub.look.v1', 'hub.ask.v1'];
 export const isDemo = (): boolean => { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } };
 const mine = (k: string) => !k.startsWith('firebase') && (k.startsWith('hub.') || k.startsWith('shg.'));
@@ -25,22 +26,14 @@ function seedDirect(day: string) {
   // total); In-house list 4 rows = 4 rooms, 6 adults + 2 children = 8 persons;
   // vacant 42 = 30 inspected + 4 clean (Available 34) + 2 pickup + 6 dirty (Not ready 8).
   localStorage.setItem('hub.shiftov.v1', JSON.stringify({ day, rev: 48250, persons: 8, occRooms: 4, vac: 34, vacIns: 30, vacCln: 4, vacPick: 2, vacDty: 6, qn: 1, qw: '0:05', at: Date.now() - 600000 }));
-  // Batch 3 demo: 14 sample trend days (today refreshes from demo figures
-  // when the Trends page opens) and a small roster around today.
+  // Batch 3 demo: 13 sample trend days before today (today refreshes from
+  // demo figures when the Trends page opens) and a small roster around
+  // today. Roster/Trends are useLocalState stores, so they must be seeded
+  // under the host bridge's 'hub.state.'-prefixed storage keys — seeding
+  // the bare keys (3.2.0) left both pages empty in demo.
   try {
-    const off = (n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-    const trends = [];
-    for (let i = 13; i >= 1; i--) { const w = Math.sin(i * 1.7) * 0.5 + 0.5; trends.push({ day: off(-i), arrivals: 18 + Math.round(w * 14), departures: 16 + Math.round((1 - w) * 12), inhouseRooms: 190 + Math.round(w * 45), persons: 300 + Math.round(w * 80), revenue: 42000 + Math.round(w * 18000), upsells: 2 + Math.round(w * 5), upsellAmt: 250 + Math.round(w * 650), noShows: i % 5 === 0 ? 2 : i % 3 === 0 ? 1 : 0, topNat: ['India', 'Egypt', 'Philippines'][i % 3], sample: true }); }
-    localStorage.setItem('hub.trends.v1', JSON.stringify({ days: trends }));
-    const roster = [
-      { name: 'You', date: day, shift: 'Morning', start: '07:00', end: '15:00' },
-      { name: 'Sara Khalil', date: day, shift: 'Evening', start: '15:00', end: '23:00' },
-      { name: 'Omar Farouk', date: day, shift: 'Night', start: '23:00', end: '07:00' },
-      { name: 'You', date: off(1), shift: 'Evening', start: '15:00', end: '23:00' },
-      { name: 'Sara Khalil', date: off(1), shift: 'Morning', start: '07:00', end: '15:00' },
-      { name: 'You', date: off(2), shift: 'Night', start: '23:00', end: '07:00' },
-      { name: 'You', date: off(3), shift: 'Off', start: '', end: '' }];
-    localStorage.setItem('hub.roster.v1', JSON.stringify({ entries: roster }));
+    localStorage.setItem(localStateStorageKey(TRENDS_STORE_KEY), JSON.stringify({ days: demoTrendDays(day) }));
+    localStorage.setItem(localStateStorageKey(ROSTER_STORE_KEY), JSON.stringify({ entries: demoRoster(day) }));
   } catch (e) { }
   // One demo wake-up call later today, so the Wake-up page is not empty in demo.
   try { const wt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Date.now() + 2 * 3600000)); localStorage.setItem('hub.wakeup.v1', JSON.stringify({ day, calls: [{ id: 'demo1', room: '0301', time: wt, note: 'Demo wake-up call', called: false, nag: 0 }] })); } catch (e) { }
