@@ -12,7 +12,7 @@ import {
   teamTouch, teamIdleMs, LOCK_AFTER_MS, deviceLabel, hmOf, agoOf, TEAM_ROLES, canWrite, canManageAny,
   canManageMember, manageableRoles, TEAM_RULES, teamCreate, teamJoin, teamLeave, teamDeleteWorkspace,
   teamSetRole, teamRemoveMember, teamHeartbeat, teamLogOpen, teamMarkOpenSeen, teamAddWakeup, teamCallWakeup,
-  teamRemoveWakeup, teamSetDeps, teamTick, teamAddNote,
+  teamRemoveWakeup, teamSetDeps, teamTick, teamAddNote, depRowKey, extTickKey,
 } from './team';
 
 const todayLbl = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dubai' });
@@ -65,6 +65,11 @@ function TeamWorkspace() {
   const [note, setNote] = useState('');
   const [wRoom, setWRoom] = useState(''); const [wTime, setWTime] = useState(''); const [wNote, setWNote] = useState('');
   const [depText, setDepText] = useState(''); const [msg, setMsg] = useState('');
+  // Guest names for the departures board live ONLY on this device (Phase 7):
+  // the device that loads the report keeps a local key->name map; the shared
+  // list itself carries room/time/status and a hashed key, never names.
+  const depNamesKey = 'hub.team.depnames.' + t.day;
+  const [depNames, setDepNames] = useState(() => { try { return JSON.parse(localStorage.getItem('hub.team.depnames.' + dubaiDay(Date.now())) || '{}'); } catch (e) { return {}; } });
   const fileRef = useRef<HTMLInputElement>(null);
   const me = t.me; const role = me ? me.role : '';
   const writable = canWrite(role);
@@ -73,13 +78,15 @@ function TeamWorkspace() {
   const doAddWake = async () => { const r = wRoom.replace(/\D/g, '').slice(0, 5); if (!r || !/^\d{2}:\d{2}$/.test(wTime)) { say('Enter the room and the time.'); return; } const e = await teamAddWakeup(r, wTime, wNote.trim()); say(e || 'Wake-up call added — the whole team sees it now.'); if (!e) { setWRoom(''); setWNote(''); } };
   const loadDeps = async (text: string) => {
     const res = parseReport(text, 'D');
-    const rows = (res.recs || []).filter((r: any) => r.room).map((r: any) => ({ room: String(r.room), conf: String(r.conf || ''), name: String(r.name || ''), depTime: String(r.depTime || ''), status: String(r.status || '') }));
+    const rows = (res.recs || []).filter((r: any) => r.room).map((r: any) => ({ room: String(r.room), conf: String(r.conf || ''), depTime: String(r.depTime || ''), status: String(r.status || '') }));
+    const names: Record<string, string> = {}; (res.recs || []).filter((r: any) => r.room && r.name).forEach((r: any) => { names[depRowKey(r)] = String(r.name); });
+    try { localStorage.setItem(depNamesKey, JSON.stringify(names)); } catch (e) {} setDepNames(names);
     if (!rows.length) { say('No departures were read from that. Paste the OPERA departures report text, or drop the report file.'); return; }
-    const e = await teamSetDeps(rows); say(e || 'Departures list shared with the team (' + rows.length + ' rooms).');
+    const e = await teamSetDeps(rows); say(e || 'Departures list shared with the team (' + rows.length + ' rooms). Names stay on this device only.');
     if (!e) setDepText('');
   };
   const exts = (() => { try { return extensionMatches(); } catch (e) { return []; } })();
-  const depKey = (r: any) => String(r.room || '').replace(/^0+(?=\d)/, '') + '|' + String(r.conf || '').replace(/\D/g, '');
+  const depKey = (r: any) => r.key || depRowKey(r);
   return <section className="d-sec">
     <div className="d-card">
       <div className="d-fh"><b>{t.hotel ? t.hotel.name : 'Team workspace'}</b><span className="d-badge">{isDemo() ? 'Demo preview' : 'Live'}</span></div>
@@ -96,7 +103,7 @@ function TeamWorkspace() {
       {writable ? <div className="d-filters">
         <input className="d-room-in" inputMode="numeric" placeholder="Room" aria-label="Room" value={wRoom} onChange={(e) => setWRoom(e.target.value.replace(/\D/g, '').slice(0, 5))} />
         <input className="d-room-in" type="time" aria-label="Wake-up time" value={wTime} onChange={(e) => setWTime(e.target.value)} />
-        <input className="d-room-in" placeholder="Note (optional)" aria-label="Note" value={wNote} onChange={(e) => setWNote(e.target.value.slice(0, 120))} />
+        <input className="d-room-in" placeholder="Note (optional, no guest names)" aria-label="Note" value={wNote} onChange={(e) => setWNote(e.target.value.slice(0, 120))} />
         <button className="d-ko" onClick={doAddWake} disabled={!wRoom || !wTime}>Add call</button>
       </div> : <p className="st-m">Your role is Read-only — you can watch, not change.</p>}
       {!t.wakeup.length ? <p className="st-m">No wake-up calls yet today.</p> : t.wakeup.map((c) => <div key={c.id} className="d-ko" style={c.called ? { opacity: 0.62 } : undefined}><span>{c.time} · Room {c.room}{c.note ? ' — ' + c.note : ''}<br /><small className="st-m">added by {c.byName || ''}{c.called ? ' · called by ' + (c.calledBy || '') : ''}</small></span>
@@ -104,21 +111,21 @@ function TeamWorkspace() {
     </div>
 
     <div className="d-card"><h3>Departures today · {t.deps.length}</h3>
-      {t.depsMeta ? <p className="st-m">List loaded by {t.depsMeta.by} · {hmOf(t.depsMeta.at)}. Ticks are shared: everyone sees who confirmed what, and when.</p> : <p className="st-m">No departures list yet. Drop today's OPERA departures report here, or paste it, and the whole team works from the same list.</p>}
+      {t.depsMeta ? <p className="st-m">List loaded by {t.depsMeta.by} · {hmOf(t.depsMeta.at)}. Ticks are shared: everyone sees who confirmed what, and when. Guest names stay on the device that loaded the report — the shared list carries room, time and status only, so load the report here to see names. Lists shared before this update may still hold names in that day's record until the day rolls off.</p> : <p className="st-m">No departures list yet. Drop today's OPERA departures report here, or paste it, and the whole team works from the same list.</p>}
       {writable ? <><div className="st-btns"><button onClick={() => fileRef.current && fileRef.current.click()}>Drop / choose the departures report</button></div>
         <input ref={fileRef} type="file" accept=".txt,.csv,.tsv,text/plain" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => loadDeps(String(r.result || '')); r.readAsText(f); e.target.value = ''; }} />
         <textarea className="tm-ta" placeholder="…or paste the departures report text here" value={depText} onChange={(e) => setDepText(e.target.value)} />
         <div className="st-btns"><button className="pri" onClick={() => loadDeps(depText)} disabled={!depText.trim()}>Load this list for the team</button></div></> : null}
       {t.deps.map((r) => { const k = 'dep|' + depKey(r); const tick = t.ticks[k]; const st = tick ? tick.state : '';
-        return <div key={k} className="d-ko" style={st ? { opacity: 0.75 } : undefined}><span>Room {r.room}{r.name ? ' · ' + r.name : ''}{r.depTime ? ' · ' + r.depTime : ''}<br /><small className="st-m">{st === 'out' ? 'Checked out — confirmed by ' + tick.byName + ' · ' + hmOf(tick.at) : st === 'chased' ? 'Chased by ' + tick.byName + ' · ' + hmOf(tick.at) : 'Not confirmed yet'}</small></span>
+        return <div key={k} className="d-ko" style={st ? { opacity: 0.75 } : undefined}><span>Room {r.room}{depNames[depKey(r)] ? ' · ' + depNames[depKey(r)] : ''}{r.depTime ? ' · ' + r.depTime : ''}<br /><small className="st-m">{st === 'out' ? 'Checked out — confirmed by ' + tick.byName + ' · ' + hmOf(tick.at) : st === 'chased' ? 'Chased by ' + tick.byName + ' · ' + hmOf(tick.at) : 'Not confirmed yet'}</small></span>
           {writable ? <span className="st-btns"><button className={st === 'out' ? 'pri' : ''} onClick={async () => say(await teamTick('dep', depKey(r), st === 'out' ? '' : 'out') || '')}>{st === 'out' ? 'Undo out' : 'Checked out'}</button><button className={st === 'chased' ? 'pri' : ''} onClick={async () => say(await teamTick('dep', depKey(r), st === 'chased' ? '' : 'chased') || '')}>{st === 'chased' ? 'Undo chase' : 'Chased'}</button></span> : null}</div>; })}
     </div>
 
     <div className="d-card"><h3>Extensions today · {exts.length}</h3>
       <p className="st-m">Matched on this device from today's lists, as in your personal Hub — but the checked ticks here are the team's: who checked it and when shows for everyone.</p>
-      {!exts.length ? <p className="st-m">No extensions in today's lists on this device yet.</p> : exts.map((m) => { const tick = t.ticks['ext|' + m.key]; const done = !!tick;
+      {!exts.length ? <p className="st-m">No extensions in today's lists on this device yet.</p> : exts.map((m) => { const tick = t.ticks['ext|' + extTickKey(m.key)]; const done = !!tick;
         return <div key={m.key} className="d-ko" style={done ? { opacity: 0.75 } : undefined}><span>{m.name || 'Guest'} · {m.oldRoom ? 'out of ' + m.oldRoom : 'leaving'}{m.newRoom ? ' → room ' + m.newRoom : ''} <span className="d-badge">{m.level}</span><br /><small className="st-m">{done ? 'Checked by ' + tick.byName + ' · ' + hmOf(tick.at) : 'Not checked yet'}</small></span>
-          {writable ? <span className="st-btns"><button className={done ? 'pri' : ''} onClick={async () => say(await teamTick('ext', m.key, done ? '' : 'checked') || '')}>{done ? 'Undo check' : 'Mark checked'}</button></span> : null}</div>; })}
+          {writable ? <span className="st-btns"><button className={done ? 'pri' : ''} onClick={async () => say(await teamTick('ext', extTickKey(m.key), done ? '' : 'checked') || '')}>{done ? 'Undo check' : 'Mark checked'}</button></span> : null}</div>; })}
     </div>
 
     <div className="d-card"><h3>Handover notes</h3>
@@ -149,7 +156,7 @@ export function TeamSettings() {
   const opensMine = t.opens.filter((o) => me && o.uid === me.uid);
   const opensShown = mgr ? t.opens : opensMine;
   return <section className="st-card" id="g-team"><h3>Team workspace</h3>
-    <p className="st-m">A live space for the whole front-desk team, inside this same Hub: shared wake-up calls, departure and extension ticks, handover notes and an activity log — everyone sees changes as they happen. It is fully separate from your personal Hub: your personal data, personal sync and on-device guest memory never enter the team space, and team data never enters your personal side.</p>
+    <p className="st-m">A live space for the whole front-desk team, inside this same Hub: shared wake-up calls, departure and extension ticks, handover notes and an activity log — everyone sees changes as they happen. It is fully separate from your personal Hub: your personal data, personal sync and on-device guest memory never enter the team space, and team data never enters your personal side. Shared boards carry room numbers and status only — guest names and confirmation numbers are never written to the team cloud; names show only on a device that loaded the report itself. Day records shared before Hub 3.1.7 may still hold names until that day rolls off.</p>
     {isDemo() ? <>
       <p className="st-m"><b>Demo preview:</b> you are looking at a fake “Demo Team” with two colleagues, kept on this device only — nothing is sent anywhere. Exit demo and sign in to create or join the real workspace.</p>
       <div className="st-btns"><button className="pri" onClick={() => setTeamMode('team')}>Open the Demo Team</button>{mode === 'team' ? <button onClick={() => setTeamMode('personal')}>Back to personal</button> : null}</div>

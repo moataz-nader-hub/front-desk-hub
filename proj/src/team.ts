@@ -25,6 +25,25 @@ export const canManageAny = (role: string) => role === 'Owner' || role === 'Mana
 export const canManageMember = (actor: string, target: string) => actor === 'Owner' ? target !== 'Owner' : actor === 'Manager' ? (target === 'Agent' || target === 'Read-only') : false;
 export const manageableRoles = (actor: string) => actor === 'Owner' ? ['Manager', 'Supervisor', 'Agent', 'Read-only'] : actor === 'Manager' ? ['Agent', 'Read-only'] : [];
 
+
+// ---- Phase 7 privacy for shared boards (Hub 3.1.7) ----
+// Guest names and raw confirmation numbers must never leave the device.
+// Shared departure rows carry room/time/status plus a hashed row key; the
+// name stays in a local-only map on the device that loaded the report.
+// teamHash is the same small hash the personal store uses (store.ts hashKey),
+// so keys are stable across devices for the same room+confirmation.
+export function teamHash(s: string): string { if (!s) return ''; let h1 = 0x811c9dc5, h2 = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 + c, 2246822519) >>> 0; } return h1.toString(36) + h2.toString(36); }
+export function depRowKey(r: any): string { const room = String((r && r.room) || '').replace(/\D/g, '').replace(/^0+(?=\d)/, ''); const conf = String((r && r.conf) || '').replace(/\D/g, ''); return room + '|' + (conf ? 'h' + teamHash(conf) : 'r' + room); }
+export function sanitizeDepRow(r: any): any { return { room: String((r && r.room) || ''), key: depRowKey(r), depTime: String((r && r.depTime) || ''), status: String((r && r.status) || '') }; }
+export function sanitizeDeps(rows: any[]): any[] { return (rows || []).filter((r) => r && r.room).map(sanitizeDepRow); }
+// Reading an old day doc that still holds name/conf: strip both, keep only
+// the hashed key (computed from the old conf, never stored raw again).
+export function cleanDepRow(r: any): any { const o = sanitizeDepRow(r || {}); if (r && r.key && !r.conf) o.key = String(r.key); return o; }
+export function extTickKey(key: string): string { const parts = String(key || '').split('|'); const room = (parts[0] || '').replace(/^0+(?=\d)/, ''); const conf = (parts[1] || '').replace(/\D/g, ''); return room + '|' + (conf ? 'h' + teamHash(conf) : 'r' + room); }
+export function normalizeTickKey(kind: string, key: string): string { const parts = String(key || '').split('|'); if (parts.length >= 2 && /^\d+$/.test(parts[1])) return kind === 'ext' ? extTickKey(key) : parts[0].replace(/^0+(?=\d)/, '') + '|h' + teamHash(parts[1]); return key; }
+export function cleanTickId(id: string): string { const m = String(id || '').match(/^(dep|ext)\|(.*)$/); return m ? m[1] + '|' + normalizeTickKey(m[1], m[2]) : id; }
+export function cleanActivityText(text: string): string { return String(text || '').replace(/\((\d+) \u00b7 \d+\)/g, '(room $1)'); }
+
 const MODEK = 'hub.team.mode', WSK = 'hub.team.ws', ACTK = 'hub.team.act', LOCKK = 'hub.team.locked';
 const listeners = new Set<() => void>();
 const emit = () => { listeners.forEach((f) => f()); window.dispatchEvent(new Event('hub-team')); };
@@ -85,7 +104,7 @@ export const teamState = () => S;
 
 // ------------------------------------------------------- demo backend ------
 const DEMOK = 'hub.team.demo.v1';
-const DEMO_V = '3.0.0';
+const DEMO_V = '3.1.7';
 function demoSeed(): any {
   const now = Date.now(), day = dubaiDay(now);
   const hm = (min: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(now + min * 60000));
@@ -106,16 +125,16 @@ function demoSeed(): any {
       { id: 'dw1', room: '0214', time: hm(-180), note: '', called: true, calledBy: 'Omar Farouk', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 200 * 60000 },
       { id: 'dw2', room: '0512', time: hm(40), note: 'Taxi booked for the airport run', called: false, byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 25 * 60000 },
       { id: 'dw3', room: '0301', time: hm(125), note: '', called: false, byName: 'You', byRole: 'Owner', at: now - 10 * 60000 }],
-    deps: [
-      { room: '0210', conf: '9101', name: 'Demo Guest 9101', depTime: '11:00', status: 'Checked Out' },
-      { room: '0214', conf: '9102', name: 'Demo Guest 9102', depTime: '12:00', status: 'Checked Out' },
-      { room: '0512', conf: '9103', name: 'Demo Guest 9003', depTime: '', status: 'Due Out' },
-      { room: '0518', conf: '9105', name: 'Demo Guest 9105', depTime: '14:30', status: 'Due Out' }],
+    deps: sanitizeDeps([
+      { room: '0210', conf: '9101', depTime: '11:00', status: 'Checked Out' },
+      { room: '0214', conf: '9102', depTime: '12:00', status: 'Checked Out' },
+      { room: '0512', conf: '9103', depTime: '', status: 'Due Out' },
+      { room: '0518', conf: '9105', depTime: '14:30', status: 'Due Out' }]),
     depsMeta: { by: 'Sara Khalil', at: now - 35 * 60000 },
     ticks: {
-      'dep|210|9101': { kind: 'dep', state: 'out', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 95 * 60000 },
-      'dep|214|9102': { kind: 'dep', state: 'out', byName: 'Omar Farouk', byRole: 'Agent', at: now - 60 * 60000 },
-      'ext|512|9003': { kind: 'ext', state: 'checked', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 15 * 60000 } },
+      ['dep|' + depRowKey({ room: '0210', conf: '9101' })]: { kind: 'dep', state: 'out', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 95 * 60000 },
+      ['dep|' + depRowKey({ room: '0214', conf: '9102' })]: { kind: 'dep', state: 'out', byName: 'Omar Farouk', byRole: 'Agent', at: now - 60 * 60000 },
+      ['ext|' + extTickKey('512|9003')]: { kind: 'ext', state: 'checked', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 15 * 60000 } },
     notes: [
       { id: 'dn2', text: 'Lobby printer is low on paper — spare pack is in the back office.', byName: 'Omar Farouk', byRole: 'Agent', at: now - 48 * 60000 },
       { id: 'dn1', text: 'Room 0512 extended at the desk; the new booking is confirmed and the rate was kept.', byName: 'Sara Khalil', byRole: 'Supervisor', at: now - 80 * 60000 }],
@@ -131,7 +150,7 @@ function demoSeed(): any {
 }
 function demoLoad(): any { try { const o = JSON.parse(localStorage.getItem(DEMOK) || 'null'); if (o && o.v === DEMO_V && o.day === dubaiDay(Date.now())) return o; } catch (e) {} const s = demoSeed(); demoSave(s); return s; }
 function demoSave(o: any) { try { localStorage.setItem(DEMOK, JSON.stringify(o)); } catch (e) {} }
-function demoPublish() { const o = demoLoad(); setS({ status: 'ready', error: '', hotel: o.hotel, me: o.me, members: o.members, presence: o.presence, wakeup: o.wakeup.slice().sort((a: any, b: any) => a.time.localeCompare(b.time)), deps: o.deps, depsMeta: o.depsMeta, ticks: o.ticks, notes: o.notes, activity: o.activity, opens: o.opens, day: o.day }); }
+function demoPublish() { const o = demoLoad(); setS({ status: 'ready', error: '', hotel: o.hotel, me: o.me, members: o.members, presence: o.presence, wakeup: o.wakeup.slice().sort((a: any, b: any) => a.time.localeCompare(b.time)), deps: (o.deps || []).map(cleanDepRow), depsMeta: o.depsMeta, ticks: Object.fromEntries(Object.entries(o.ticks || {}).map(([k, v]) => [cleanTickId(k), v])), notes: o.notes, activity: (o.activity || []).map((a: any) => ({ ...a, text: cleanActivityText(a.text) })), opens: o.opens, day: o.day }); }
 function demoAct(kind: string, text: string) { const o = demoLoad(); o.activity.unshift({ id: 'da' + Date.now().toString(36), kind, text, byName: o.me.name, byRole: o.me.role, at: Date.now() }); o.activity = o.activity.slice(0, 80); demoSave(o); }
 function demoHeartbeat() { const o = demoLoad(); const now = Date.now(); const mine = o.presence.find((p: any) => p.uid === 'me'); if (mine) { mine.at = now; mine.device = deviceLabel(); } o.presence.forEach((p: any) => { if (p.uid === 'c1') p.at = now - 2 * 60000; if (p.uid === 'c2') p.at = now - 6 * 60000; }); demoSave(o); }
 
@@ -148,11 +167,11 @@ function startReal(uid: string, hid: string) {
   unsubs.push(onSnapshot(collection(D, 'hotels', hid, 'members'), (s) => { const ms = s.docs.map((d) => ({ uid: d.id, ...(d.data() as any) })); const me = ms.find((m: any) => m.uid === uid); setS({ members: ms, me: me ? { uid, name: me.name || '', email: me.email || '', role: me.role || 'Agent' } : null, status: me ? 'ready' : 'noworkspace' }); }, onErr));
   unsubs.push(onSnapshot(collection(D, 'hotels', hid, 'presence'), (s) => setS({ presence: s.docs.map((d) => ({ uid: d.id, ...(d.data() as any) })) }), onErr));
   const dayRef = doc(D, 'hotels', hid, 'days', day);
-  unsubs.push(onSnapshot(dayRef, (s) => { const d: any = s.exists() ? s.data() : {}; setS({ deps: Array.isArray(d.deps) ? d.deps : [], depsMeta: d.depsBy ? { by: d.depsBy, at: d.depsAt || 0 } : null, day }); }, onErr));
+  unsubs.push(onSnapshot(dayRef, (s) => { const d: any = s.exists() ? s.data() : {}; setS({ deps: Array.isArray(d.deps) ? d.deps.map(cleanDepRow) : [], depsMeta: d.depsBy ? { by: d.depsBy, at: d.depsAt || 0 } : null, day }); }, onErr));
   unsubs.push(onSnapshot(collection(D, 'hotels', hid, 'days', day, 'wakeup'), (s) => setS({ wakeup: s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })).sort((a: any, b: any) => String(a.time).localeCompare(String(b.time))) }), onErr));
-  unsubs.push(onSnapshot(collection(D, 'hotels', hid, 'days', day, 'ticks'), (s) => { const t: Record<string, any> = {}; s.docs.forEach((d) => (t[d.id] = d.data())); setS({ ticks: t }); }, onErr));
+  unsubs.push(onSnapshot(collection(D, 'hotels', hid, 'days', day, 'ticks'), (s) => { const t: Record<string, any> = {}; s.docs.forEach((d) => (t[cleanTickId(d.id)] = d.data())); setS({ ticks: t }); }, onErr));
   unsubs.push(onSnapshot(query(collection(D, 'hotels', hid, 'days', day, 'notes'), orderBy('at', 'desc'), limit(60)), (s) => setS({ notes: s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) }), onErr));
-  unsubs.push(onSnapshot(query(collection(D, 'hotels', hid, 'activity'), orderBy('at', 'desc'), limit(60)), (s) => setS({ activity: s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) }), onErr));
+  unsubs.push(onSnapshot(query(collection(D, 'hotels', hid, 'activity'), orderBy('at', 'desc'), limit(60)), (s) => setS({ activity: s.docs.map((d) => { const a: any = d.data(); return { id: d.id, ...a, text: cleanActivityText(a.text) }; }) }), onErr));
   unsubs.push(onSnapshot(query(collection(D, 'hotels', hid, 'opens'), orderBy('at', 'desc'), limit(40)), (s) => setS({ opens: s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) }), onErr));
 }
 
@@ -271,21 +290,23 @@ export async function teamRemoveWakeup(id: string): Promise<string> {
   const hid = wsId(); if (!hid) return 'No workspace.';
   try { await deleteDoc(doc(fs(), 'hotels', hid, 'days', S.day, 'wakeup', id)); return ''; } catch (e) { return friendlyErr(e); }
 }
-export async function teamSetDeps(rows: any[]): Promise<string> {
+export async function teamSetDeps(rowsIn: any[]): Promise<string> {
+  const rows = sanitizeDeps(rowsIn);
   const a = author();
   if (isDemo()) { const o = demoLoad(); o.deps = rows; o.depsMeta = { by: 'You', at: Date.now() }; demoSave(o); demoAct('deps', 'You loaded today\u2019s departures list (' + rows.length + ' rooms)'); demoPublish(); return ''; }
   const hid = wsId(); if (!hid) return 'No workspace.';
   try { await setDoc(doc(fs(), 'hotels', hid, 'days', S.day), { deps: rows, depsBy: a.byName, depsAt: Date.now() }, { merge: true }); await actLog('deps', a.byName + ' loaded today\u2019s departures list (' + rows.length + ' rooms)'); return ''; } catch (e) { return friendlyErr(e); }
 }
-export async function teamTick(kind: 'ext' | 'dep', key: string, state: string): Promise<string> {
+export async function teamTick(kind: 'ext' | 'dep', keyIn: string, state: string): Promise<string> {
+  const key = normalizeTickKey(kind, keyIn); const roomLbl = key.split('|')[0];
   const a = author(); const docId = kind + '|' + key;
-  if (isDemo()) { const o = demoLoad(); if (state) o.ticks[docId] = { kind, state, byName: 'You', byRole: 'Owner', at: Date.now() }; else delete o.ticks[docId]; demoSave(o); if (kind === 'ext' && state) demoAct('tick', 'You checked the extension ' + key.replace(/\|/g, ' · room ')); demoPublish(); return ''; }
+  if (isDemo()) { const o = demoLoad(); if (state) o.ticks[docId] = { kind, state, byName: 'You', byRole: 'Owner', at: Date.now() }; else delete o.ticks[docId]; demoSave(o); if (kind === 'ext' && state) demoAct('tick', 'You checked the extension for room ' + roomLbl); demoPublish(); return ''; }
   const hid = wsId(); if (!hid) return 'No workspace.';
   try {
     const ref = doc(fs(), 'hotels', hid, 'days', S.day, 'ticks', docId);
     if (state) await setDoc(ref, { kind, state, ...a, at: Date.now() }); else await deleteDoc(ref);
-    if (kind === 'ext' && state) await actLog('tick', a.byName + ' checked an extension (' + key.replace(/\|/g, ' · ') + ')');
-    if (kind === 'dep') await actLog('tick', a.byName + (state ? ' ticked a departure (' + key.replace(/\|/g, ' · ') + ') as ' + state : ' cleared a departure tick (' + key.replace(/\|/g, ' · ') + ')'));
+    if (kind === 'ext' && state) await actLog('tick', a.byName + ' checked an extension (room ' + roomLbl + ')');
+    if (kind === 'dep') await actLog('tick', a.byName + (state ? ' ticked a departure (room ' + roomLbl + ') as ' + state : ' cleared a departure tick (room ' + roomLbl + ')'));
     return '';
   } catch (e) { return friendlyErr(e); }
 }
