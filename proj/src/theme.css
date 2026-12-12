@@ -1112,8 +1112,8 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1
    and taps are refused as covered (demo verification of 3.2.0). Give every
    interactive/content element in the hub enough scroll margin to clear
    both stacks, at desktop and mobile widths alike. */
-.hubx .hub-purpose{scroll-margin-top:196px}
-.hubx :is(button,label,input,select,textarea,summary,tr,.hub-card,.hub-drop,.hub-wide,.file-group,section){scroll-margin-top:196px;scroll-margin-bottom:140px}
+.hubx .hub-purpose{scroll-margin-top:216px}
+.hubx :is(button,label,input,select,textarea,summary,tr,.hub-card,.hub-drop,.hub-wide,.file-group,section){scroll-margin-top:216px;scroll-margin-bottom:140px}
 /* Batch 3 tables have no card alternative, so the legacy rule hiding
    .hub-table below 1000px left Nationality/Rooms/Trends invisible (and
    untappable) on mobile/tablet widths. Always show them; .hub-wide
@@ -1121,3 +1121,25 @@ body,.shg-wrap,.shg-hub{background:radial-gradient(1200px 500px at 20% -10%,#1b1
 .hubx .hub-table.b3-table{display:table;min-width:560px}
 .hubx .hub-wide{overflow-x:auto;position:relative;z-index:0}
 .hubx .hub-table.b3-table tr[role="button"]:focus-visible{outline:2px solid var(--pri,#e9eaee);outline-offset:-2px}
+
+/* ===== 3.2.2 Checks visibility: the sticky hub nav must be two short rows =====
+   Root cause of the 3.2.1 demo defect (measured at 1920x959): .hub-nav was
+   1082px tall on Checks and sticky at top:60px/z-index:20, so it covered the
+   whole viewport and every Checks page under it (India row and Package audit
+   sample button hit-tested to nav buttons at every scroll position; Shift,
+   with fewer pages, was 666px and merely mostly covered). Why so tall: the
+   2.6.0 "one nav bar" rules (.hub-nav{display:flex} and
+   .hub-nav .hub-groups-row/.hub-pages{display:contents}) lose on specificity
+   to style.css .hubx .hub-nav{display:grid} (0,2,0 beats 0,1,0), so the nav
+   stayed a single-column grid and display:contents promoted all 19 group+page
+   buttons to full-width grid rows stacked vertically.
+   Fix: restore the intended two-row nav with selectors that win — a groups
+   row and a pages row, each one line tall and scrolling sideways when the
+   labels overflow, so the sticky stack stays ~110px and page content below
+   it is visible and clickable at desktop, tablet and mobile widths. */
+.shg-hub .hubx .hub-nav{display:block;position:sticky;top:60px;z-index:20;overflow:visible;background:var(--bg,#0d0e11);margin:14px 0 6px;padding:8px 0 6px;border-bottom:1px solid var(--line,#26282f)}
+.shg-hub .hubx .hub-nav .hub-groups-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+.shg-hub .hubx .hub-nav .hub-pages{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:8px 0 2px;scrollbar-width:none}
+.shg-hub .hubx .hub-nav .hub-groups-row::-webkit-scrollbar,.shg-hub .hubx .hub-nav .hub-pages::-webkit-scrollbar{display:none}
+.shg-hub .hubx .hub-nav .hub-g{flex:none;white-space:nowrap}
+.shg-hub .hubx .hub-nav .hub-pages button{flex:none;white-space:nowrap}

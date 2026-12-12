@@ -947,6 +947,9 @@ function Overview({ ar, dr, traces, log, payIn, go, items, rateIn }) {
 export function HubApp() {
   const [tab, setTab] = useState('Now');
   useEffect(() => { const f = (e: any) => { if (e && e.detail) { setTab(e.detail); setTimeout(() => document.querySelector('.hub-purpose')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); } }; window.addEventListener('hub-tab', f); return () => window.removeEventListener('hub-tab', f); }, []);
+  // 3.2.2: the pages row scrolls sideways (Checks has 12 pages); keep the
+  // active page button inside its row so it is always visible/clickable.
+  useEffect(() => { document.querySelector('.hub-pages button[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tab]);
   const [at, setAt] = useState(''); const [dt, setDt] = useState('');
   const [checkin, setCheckin] = useState(null); const [tdFull, setTd] = useState(null); const [portalIn, setPortalIn] = useState(null); const [journalIn, setJournalIn] = useState(null); const [roomFile, setRoomFile] = useState(null);
   const [ro, setRo] = useState(''); const [rv, setRv] = useState('');

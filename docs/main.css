@@ -9270,10 +9270,10 @@ body,
   font-weight: 700;
 }
 .hubx .hub-purpose {
-  scroll-margin-top: 196px;
+  scroll-margin-top: 216px;
 }
 .hubx :is(button, label, input, select, textarea, summary, tr, .hub-card, .hub-drop, .hub-wide, .file-group, section) {
-  scroll-margin-top: 196px;
+  scroll-margin-top: 216px;
   scroll-margin-bottom: 140px;
 }
 .hubx .hub-table.b3-table {
@@ -9288,4 +9288,42 @@ body,
 .hubx .hub-table.b3-table tr[role=button]:focus-visible {
   outline: 2px solid var(--pri,#e9eaee);
   outline-offset: -2px;
+}
+.shg-hub .hubx .hub-nav {
+  display: block;
+  position: sticky;
+  top: 60px;
+  z-index: 20;
+  overflow: visible;
+  background: var(--bg,#0d0e11);
+  margin: 14px 0 6px;
+  padding: 8px 0 6px;
+  border-bottom: 1px solid var(--line,#26282f);
+}
+.shg-hub .hubx .hub-nav .hub-groups-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  scrollbar-width: none;
+}
+.shg-hub .hubx .hub-nav .hub-pages {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 8px 0 2px;
+  scrollbar-width: none;
+}
+.shg-hub .hubx .hub-nav .hub-groups-row::-webkit-scrollbar,
+.shg-hub .hubx .hub-nav .hub-pages::-webkit-scrollbar {
+  display: none;
+}
+.shg-hub .hubx .hub-nav .hub-g {
+  flex: none;
+  white-space: nowrap;
+}
+.shg-hub .hubx .hub-nav .hub-pages button {
+  flex: none;
+  white-space: nowrap;
 }

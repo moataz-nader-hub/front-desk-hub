@@ -106,8 +106,24 @@ eq('nationality rows: tappable/focusable controls (role+tabIndex+aria-expanded)'
   viewSrc.includes("role: 'button', tabIndex: 0, 'aria-expanded'") && viewSrc.includes('rowProps(open === r.name'));
 const themeSrc = readFileSync(path.join(here, '..', 'src', 'theme.css'), 'utf8');
 eq('checks layout: scroll margins clear sticky chrome; batch3 tables always shown',
-  themeSrc.includes('scroll-margin-top:196px') && themeSrc.includes('scroll-margin-bottom:140px') &&
+  themeSrc.includes('scroll-margin-top:216px') && themeSrc.includes('scroll-margin-bottom:140px') &&
   themeSrc.includes('.hub-table.b3-table{display:table'));
+// 3.2.2 root cause: .hubx .hub-nav{display:grid} (style.css, specificity
+// 0,2,0) beat the 2.6.0 .hub-nav{display:flex} + display:contents rows, so
+// all group+page buttons stacked full-width in a sticky nav 1082px tall on
+// Checks, covering every Checks page. Guard the two-row fix and its winning
+// specificity (.shg-hub .hubx .hub-nav ...) so the stack cannot return.
+const navBlock = themeSrc.slice(themeSrc.indexOf('.shg-hub .hubx .hub-nav{display:block'));
+eq('checks layout 3.2.2: nav is a bounded two-row sticky bar, not a button stack',
+  navBlock.includes('.shg-hub .hubx .hub-nav{display:block;position:sticky;top:60px;z-index:20') &&
+  navBlock.includes('.shg-hub .hubx .hub-nav .hub-groups-row{display:flex;flex-wrap:nowrap;overflow-x:auto') &&
+  navBlock.includes('.shg-hub .hubx .hub-nav .hub-pages{display:flex;flex-wrap:nowrap;overflow-x:auto') &&
+  navBlock.includes('.shg-hub .hubx .hub-nav .hub-g{flex:none;white-space:nowrap}') &&
+  navBlock.includes('.shg-hub .hubx .hub-nav .hub-pages button{flex:none;white-space:nowrap}') &&
+  !navBlock.includes('display:contents') && !navBlock.includes('display:grid'));
+const appSrc = readFileSync(path.join(here, '..', 'src', 'App.tsx'), 'utf8');
+eq('checks layout 3.2.2: active page button scrolled into its sideways row',
+  appSrc.includes(`document.querySelector('.hub-pages button[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })`));
 
 console.log(`\nbatch3: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
