@@ -10160,3 +10160,60 @@ body[data-hub-theme=light] .d-card h3,
 body[data-hub-theme=light] .d-h2 {
   color: var(--p-text);
 }
+.hub-design-toggles {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+  align-items: center;
+}
+.hub-design-toggles .hub-design-btn {
+  width: auto;
+  white-space: nowrap;
+  flex: none;
+}
+body[data-covered] .hub-design-toggles {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .hub-design-toggles {
+    gap: 6px;
+  }
+  .hub-design-toggles .hub-design-btn {
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .shg-wrap .shg-top {
+    gap: 8px;
+  }
+  .shg-wrap .shg-top small {
+    display: none;
+  }
+}
+.shg-hub .hubx .hub-nav .hub-pages {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.shg-wrap .hubx .file-button[data-variant=primary] {
+  background: var(--p-gold) !important;
+  border: 1px solid var(--p-gold) !important;
+  color: #171106 !important;
+  font-weight: 700;
+  box-shadow: none !important;
+}
+.shg-wrap .hubx .file-button[data-variant=secondary]:not(.hub-pick),
+.shg-wrap .hubx .file-button[data-variant=ghost]:not(.hub-pick) {
+  background: var(--p-panel2) !important;
+  border: 1px solid var(--p-line) !important;
+  color: var(--p-muted) !important;
+  box-shadow: none !important;
+}
+.shg-wrap .hubx .file-button[data-variant=secondary]:not(.hub-pick):hover,
+.shg-wrap .hubx .file-button[data-variant=ghost]:not(.hub-pick):hover {
+  color: var(--p-text) !important;
+  border-color: var(--p-gold) !important;
+}
+body[data-hub-theme=light] .shg-wrap .hubx .file-button[data-variant=primary] {
+  color: #fff !important;
+}

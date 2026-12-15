@@ -217,3 +217,32 @@ body[data-hub-theme="light"] .hubx .hub-pick{color:#fff!important}
 body[data-hub-theme="light"] .hub-drawer-back{background:rgba(23,32,42,.45)}
 body[data-hub-theme="light"] .d-light{background:var(--p-panel2);color:var(--p-text)}
 body[data-hub-theme="light"] .d-card h3,body[data-hub-theme="light"] .d-h2{color:var(--p-text)}
+
+/* ---- Hub 3.3.1 fix pass (live demo verification findings) ---- */
+/* 1. Design toggles now live in .shg-top, which is always rendered.
+   (They were inside .shg-tb: theme.css sets .shg-tb{display:none!important}
+   and only re-shows it for body[data-look="modern"] at >=900px on pages
+   containing .ov-lux, so they never appeared in the live demo.) */
+.hub-design-toggles{display:flex;gap:8px;margin-left:auto;flex:none;align-items:center}
+.hub-design-toggles .hub-design-btn{width:auto;white-space:nowrap;flex:none}
+body[data-covered] .hub-design-toggles{display:none!important}
+@media(max-width:640px){
+  .hub-design-toggles{gap:6px}
+  .hub-design-toggles .hub-design-btn{min-height:40px;padding:0 9px;font-size:12px}
+  .shg-wrap .shg-top{gap:8px}
+  .shg-wrap .shg-top small{display:none}
+}
+/* 2. Checks (and every section) sub-nav chips: wrap instead of running
+   off the right edge with a hidden scrollbar. Groups row keeps its
+   3.2.2 bounded sideways scroll; the pages row now fits in 1-2 lines. */
+.shg-hub .hubx .hub-nav .hub-pages{flex-wrap:wrap;overflow-x:visible}
+/* 3. FileButton variants: theme.css paints every .file-button gold in
+   non-Classic looks (specificity beats the secondary rule), so e.g. the
+   Nationality scope buttons were all gold. Only primary (the active
+   scope) is filled gold; secondary/ghost stay muted. */
+.shg-wrap .hubx .file-button[data-variant=primary]{background:var(--p-gold)!important;border:1px solid var(--p-gold)!important;color:#171106!important;font-weight:700;box-shadow:none!important}
+.shg-wrap .hubx .file-button[data-variant=secondary]:not(.hub-pick),
+.shg-wrap .hubx .file-button[data-variant=ghost]:not(.hub-pick){background:var(--p-panel2)!important;border:1px solid var(--p-line)!important;color:var(--p-muted)!important;box-shadow:none!important}
+.shg-wrap .hubx .file-button[data-variant=secondary]:not(.hub-pick):hover,
+.shg-wrap .hubx .file-button[data-variant=ghost]:not(.hub-pick):hover{color:var(--p-text)!important;border-color:var(--p-gold)!important}
+body[data-hub-theme="light"] .shg-wrap .hubx .file-button[data-variant=primary]{color:#fff!important}
