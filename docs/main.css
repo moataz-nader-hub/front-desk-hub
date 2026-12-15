@@ -10217,3 +10217,400 @@ body[data-covered] .hub-design-toggles {
 body[data-hub-theme=light] .shg-wrap .hubx .file-button[data-variant=primary] {
   color: #fff !important;
 }
+.shg-wrap .shg-top {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.hub-design-btn {
+  background: var(--p-panel);
+  color: var(--p-text);
+  border-color: var(--p-line);
+}
+@media (min-width: 900px) {
+  .hub-design-toggles {
+    position: fixed;
+    top: 6px;
+    right: 16px;
+    z-index: 85;
+    margin: 0;
+  }
+  body[data-look=modern]:has(.ov-lux) .hub-design-toggles {
+    right: 276px;
+  }
+}
+html:has(body[data-hub-theme=light]) {
+  background: #edf0f3 !important;
+}
+html body[data-hub-theme=light][data-look],
+html body[data-hub-theme=light][data-look] .shg-wrap,
+html body[data-hub-theme=light][data-look] .shg-hub,
+html body[data-hub-theme=light][data-look] .shg-sh,
+html body[data-hub-theme=light][data-look] .hubx {
+  --bg:var(--p-bg);
+  --card:var(--p-panel);
+  --ink:var(--p-text);
+  --ink2:var(--p-muted);
+  --ink3:var(--p-faint);
+  --line:var(--p-line-soft);
+  --fill:var(--p-panel2);
+  --pri:var(--p-gold);
+  --pri2:var(--p-gold-soft);
+  --ok:var(--p-green);
+  --ok2:var(--p-green-soft);
+  --warn:var(--p-amber);
+  --warn2:var(--p-amber-soft);
+  --bad:var(--p-red);
+  --bad2:var(--p-red-soft);
+  --ds-page:var(--p-panel);
+  --ds-raised:var(--p-panel2);
+  --ds-ink:var(--p-text);
+  --ds-ink-2:var(--p-muted);
+  --ds-ink-3:var(--p-faint);
+  --ds-ink-4:var(--p-faint);
+  --ds-hairline:var(--p-line-soft);
+  --ds-teal:var(--p-gold);
+  background: var(--p-bg) !important;
+  background-image: none !important;
+  color: var(--p-text) !important;
+  color-scheme: light;
+}
+html body[data-hub-theme=light][data-look]:has(.ov-lux) .shg-wrap,
+html body[data-hub-theme=light][data-look]:has(.ov-lux) .shg-hub,
+html body[data-hub-theme=light][data-look]:has(.ov-lux) .shg-hub > * {
+  background-color: var(--p-bg) !important;
+}
+html body[data-hub-theme=light][data-look] .shg-top,
+html body[data-hub-theme=light][data-look] .shg-bar,
+html body[data-hub-theme=light][data-look] nav.shg-bar,
+html body[data-hub-theme=light][data-look] .shg-prof {
+  background: var(--p-bg2) !important;
+  background-image: none !important;
+  border-color: var(--p-line-soft) !important;
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .shg-top b {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .shg-top small {
+  color: var(--p-gold2) !important;
+  opacity: 1;
+}
+html body[data-hub-theme=light][data-look] .shg-bar button {
+  color: var(--p-muted) !important;
+  background: transparent;
+}
+html body[data-hub-theme=light][data-look] .shg-bar button:hover {
+  background: var(--p-panel) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .shg-bar button[aria-pressed=true] {
+  background: var(--p-gold-soft) !important;
+  color: var(--p-text) !important;
+  box-shadow: inset 0 0 0 1px rgba(163, 125, 16, .4);
+}
+html body[data-hub-theme=light][data-look] .shg-bar button[aria-pressed=true] * {
+  color: var(--p-gold2) !important;
+  stroke: var(--p-gold2) !important;
+}
+html body[data-hub-theme=light][data-look] .shg-bar button svg {
+  stroke: currentColor !important;
+}
+html body[data-hub-theme=light][data-look] .shg-prof b {
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .shg-prof small {
+  color: var(--p-muted);
+}
+html body[data-hub-theme=light][data-look]:has(.ov-lux)::before {
+  background: var(--p-bg2) !important;
+  border-bottom: 1px solid var(--p-line-soft);
+  color: var(--p-muted);
+}
+html body[data-hub-theme=light][data-look]:has(.ov-lux)::after {
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .shg-tb button svg {
+  stroke: var(--p-muted);
+}
+html body[data-hub-theme=light][data-look] .shg-tb-u {
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-card,
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-panel {
+  background: var(--p-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--p-line-soft) !important;
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-cards .ov-lux-card:nth-child(2) {
+  border-color: var(--p-gold) !important;
+  box-shadow: inset 0 0 0 1px rgba(163, 125, 16, .35) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-cl small {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-cl b,
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-panel h3,
+html body[data-hub-theme=light][data-look] .hubx .ov-lux h3,
+html body[data-hub-theme=light][data-look] .hubx .ov-req b,
+html body[data-hub-theme=light][data-look] .hubx .ov-daybar b,
+html body[data-hub-theme=light][data-look] .hubx .ov-avail-legend b,
+html body[data-hub-theme=light][data-look] .hubx .ov-legend b {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-lux-sub,
+html body[data-hub-theme=light][data-look] .hubx .ov-req span,
+html body[data-hub-theme=light][data-look] .hubx .ov-daybar small,
+html body[data-hub-theme=light][data-look] .hubx .ov-avail-legend small,
+html body[data-hub-theme=light][data-look] .hubx .ov-legend li {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-req {
+  border-top-color: var(--p-line-soft);
+}
+html body[data-hub-theme=light][data-look] .d-card,
+html body[data-hub-theme=light][data-look] .st-card,
+html body[data-hub-theme=light][data-look] .op-card,
+html body[data-hub-theme=light][data-look] .hub-card,
+html body[data-hub-theme=light][data-look] .hub-dsec,
+html body[data-hub-theme=light][data-look] .d-light,
+html body[data-hub-theme=light][data-look] .ov-sheet-cta,
+html body[data-hub-theme=light][data-look] .tm-switch,
+html body[data-hub-theme=light][data-look] .hubx .hub-ticker,
+html body[data-hub-theme=light][data-look] .hubx .hub-drop:not(.is-compact),
+html body[data-hub-theme=light][data-look] .hubx .hub-pastebox {
+  background: var(--p-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--p-line-soft) !important;
+  color: var(--p-text) !important;
+  box-shadow: 0 6px 18px -12px rgba(31, 45, 61, .25) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-drop:not(.is-compact) {
+  border-style: dashed !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-drop *,
+html body[data-hub-theme=light][data-look] .hubx .hub-pastebox * {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-drop .hub-meta {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-drop .file-button,
+html body[data-hub-theme=light][data-look] .hubx .hub-drop button,
+html body[data-hub-theme=light][data-look] .hubx .hub-pastebox button {
+  background: var(--p-gold) !important;
+  border-color: var(--p-gold) !important;
+  color: #fff !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-drop .file-button *,
+html body[data-hub-theme=light][data-look] .hubx .hub-drop button * {
+  color: #fff !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-lcard,
+html body[data-hub-theme=light][data-look] .ov-tile,
+html body[data-hub-theme=light][data-look] .hubx .ovm-tile,
+html body[data-hub-theme=light][data-look] .hubx .ovm-shift,
+html body[data-hub-theme=light][data-look] .cs .c,
+html body[data-hub-theme=light][data-look] .op-t,
+html body[data-hub-theme=light][data-look] .d-stats button,
+html body[data-hub-theme=light][data-look] .hubx .hub-stats div,
+html body[data-hub-theme=light][data-look] .d-kpi,
+html body[data-hub-theme=light][data-look] .d-role {
+  background: var(--p-panel2) !important;
+  background-image: none !important;
+  border: 1px solid var(--p-line-soft) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-lcard:hover {
+  background: var(--p-panel3) !important;
+  border-color: var(--p-gold) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ovm-tile span,
+html body[data-hub-theme=light][data-look] .hubx .ovm-shift h3,
+html body[data-hub-theme=light][data-look] .hubx .ovm-shift-n {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ovm-shift-s {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-nav {
+  background: var(--p-bg) !important;
+  border-bottom: 1px solid var(--p-line-soft);
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-g,
+html body[data-hub-theme=light][data-look] .hubx .hub-pages button {
+  background: var(--p-panel) !important;
+  border: 1px solid var(--p-line-soft) !important;
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-g[aria-current=page] {
+  background: var(--p-gold-soft) !important;
+  border-color: rgba(163, 125, 16, .45) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-g[aria-current=page] b {
+  color: var(--p-gold2) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .hub-pages button[aria-current=page] {
+  background: var(--p-panel3) !important;
+  border-color: var(--p-gold) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .d-sec,
+html body[data-hub-theme=light][data-look] .d-h1,
+html body[data-hub-theme=light][data-look] .d-h2,
+html body[data-hub-theme=light][data-look] .d-card h3,
+html body[data-hub-theme=light][data-look] .d-t b,
+html body[data-hub-theme=light][data-look] .d-nm b,
+html body[data-hub-theme=light][data-look] .d-rn,
+html body[data-hub-theme=light][data-look] .d-todo b,
+html body[data-hub-theme=light][data-look] .d-n,
+html body[data-hub-theme=light][data-look] .d-act,
+html body[data-hub-theme=light][data-look] .hub-ltx b,
+html body[data-hub-theme=light][data-look] .hub-dsec-h h3 {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .d-sub,
+html body[data-hub-theme=light][data-look] .d-grp,
+html body[data-hub-theme=light][data-look] .d-t small,
+html body[data-hub-theme=light][data-look] .d-nm small,
+html body[data-hub-theme=light][data-look] .d-am small,
+html body[data-hub-theme=light][data-look] .st-m,
+html body[data-hub-theme=light][data-look] .hub-meta,
+html body[data-hub-theme=light][data-look] .hub-ltx span,
+html body[data-hub-theme=light][data-look] .d-todo small,
+html body[data-hub-theme=light][data-look] .hub-foot,
+html body[data-hub-theme=light][data-look] .hub-ver {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .d-act,
+html body[data-hub-theme=light][data-look] .d-row,
+html body[data-hub-theme=light][data-look] .d-todo,
+html body[data-hub-theme=light][data-look] .d-grp {
+  border-color: var(--p-line-soft) !important;
+}
+html body[data-hub-theme=light][data-look] .d-card .d-req p {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .d-card .d-req p.st-m {
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .d-card pre,
+html body[data-hub-theme=light][data-look] .d-card table {
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] input,
+html body[data-hub-theme=light][data-look] select,
+html body[data-hub-theme=light][data-look] textarea,
+html body[data-hub-theme=light][data-look] .op-in,
+html body[data-hub-theme=light][data-look] .st-in {
+  background: var(--p-panel2) !important;
+  border: 1px solid var(--p-line) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-tabs {
+  background: var(--p-panel3);
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-tabs button {
+  background: transparent;
+  color: var(--p-muted);
+}
+html body[data-hub-theme=light][data-look] .hubx .ov-tabs button.on {
+  background: var(--p-gold);
+  color: #fff;
+}
+html body[data-hub-theme=light][data-look] .d-tabs button,
+html body[data-hub-theme=light][data-look] .d-filters button,
+html body[data-hub-theme=light][data-look] .op-chip,
+html body[data-hub-theme=light][data-look] .pills .p {
+  background: var(--p-panel) !important;
+  border: 1px solid var(--p-line) !important;
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .d-tabs button.on,
+html body[data-hub-theme=light][data-look] .d-filters button.on,
+html body[data-hub-theme=light][data-look] .op-chip.on,
+html body[data-hub-theme=light][data-look] .pills .p[aria-pressed=true] {
+  background: var(--p-gold-soft) !important;
+  border-color: var(--p-gold) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .d-chips i {
+  background: var(--p-amber-soft) !important;
+  color: var(--p-amber) !important;
+}
+html body[data-hub-theme=light][data-look] .d-chips i.sp {
+  background: var(--p-blue-soft) !important;
+  color: var(--p-blue) !important;
+}
+html body[data-hub-theme=light][data-look] .d-chips i.via {
+  background: var(--p-panel3) !important;
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hub-table,
+html body[data-hub-theme=light][data-look] .op-scroll table {
+  background: var(--p-panel);
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .hub-table th,
+html body[data-hub-theme=light][data-look] .op-scroll th {
+  background: var(--p-panel3) !important;
+  color: var(--p-muted) !important;
+}
+html body[data-hub-theme=light][data-look] .hub-table td,
+html body[data-hub-theme=light][data-look] .op-scroll td {
+  border-color: var(--p-line-soft) !important;
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .op-scroll {
+  border-color: var(--p-line-soft);
+}
+html body[data-hub-theme=light][data-look] .al-ban {
+  background: var(--p-amber-soft) !important;
+  border-color: rgba(154, 101, 8, .45) !important;
+}
+html body[data-hub-theme=light][data-look] .al-ban.hot {
+  background: var(--p-red-soft) !important;
+  border-color: rgba(184, 58, 58, .45) !important;
+}
+html body[data-hub-theme=light][data-look] .hub-drawer {
+  background: var(--p-bg2);
+  border-left-color: var(--p-line);
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .hub-drawer-sec {
+  background: var(--p-panel);
+  border-color: var(--p-line-soft);
+}
+html body[data-hub-theme=light][data-look] .hub-design-btn {
+  background: var(--p-panel) !important;
+  color: var(--p-text) !important;
+  border: 1px solid var(--p-line) !important;
+}
+html body[data-hub-theme=light][data-look] .hub-design-btn:hover {
+  border-color: var(--p-gold) !important;
+}
+html body[data-hub-theme=light][data-look] .hub-design-btn[aria-pressed=true] {
+  background: var(--p-gold-soft) !important;
+  border-color: var(--p-gold) !important;
+  color: var(--p-text) !important;
+}
+html body[data-hub-theme=light][data-look] .lg-wrap {
+  background: var(--p-bg) !important;
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .lg-card {
+  background: var(--p-panel);
+  border-color: var(--p-line-soft);
+  color: var(--p-text);
+}
+html body[data-hub-theme=light][data-look] .sai-fab,
+html body[data-hub-theme=light][data-look] .sai-ask {
+  background: var(--p-panel) !important;
+  color: var(--p-text) !important;
+  border: 1px solid var(--p-line) !important;
+}
