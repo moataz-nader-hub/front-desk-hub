@@ -455,3 +455,346 @@ html body[data-hub-theme="light"][data-look] .lg-wrap{background:var(--p-bg)!imp
 html body[data-hub-theme="light"][data-look] .lg-card{background:var(--p-panel);border-color:var(--p-line-soft);color:var(--p-text)}
 html body[data-hub-theme="light"][data-look] .sai-fab,
 html body[data-hub-theme="light"][data-look] .sai-ask{background:var(--p-panel)!important;color:var(--p-text)!important;border:1px solid var(--p-line)!important}
+
+/* ---- Hub 3.3.3 fix pass (light theme coherence, screenshot-verified) ---- */
+/* Why 3.3.2 still failed: theme.css paints the main surfaces in three
+   stacked layers whose selectors outrank the 3.3.2 light rules
+   (html body[data-hub-theme][data-look] .x = 0,3,2):
+   - Luxuria sidebar: body[data-look="modern"]:has(.ov-lux) .shg-wrap .shg-bar
+     {background:#1a1f36!important} (0,4,1) — sidebar lower half stayed navy.
+   - Final black layer: html body[data-look="modern"]:has(.hubx) .shg-wrap .hubx
+     {background:#0d0e11!important} (0,4,2) — whole content area stayed black.
+   - Navy card layer: .hub-warn/.d-light/.ov-svc3>div #141d38/#101a33 with
+     near-white text; the 3.3.2 text rules flipped the text dark but never
+     repainted these panels, so dark text sat on navy.
+   Fix: every rule below carries the prefix
+   html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) (0,3,2)
+   plus the full ancestor chain theme.css used, so each counter-rule wins
+   on specificity, not just source order. Verified by local headless
+   screenshots of demo mode in light + dark before publishing. */
+/* page + content containers */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx),
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-wrap,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-sh,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-wrap .hubx,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub .hubx{
+  background:var(--p-bg)!important;background-image:none!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub>*{background-color:var(--p-bg)!important;background-image:none!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) main.file-card{background:transparent!important;background-image:none!important}
+/* sidebar, top bar, profile: light top to bottom */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-wrap .shg-bar,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) nav.shg-bar,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-wrap .shg-top,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-tabbar,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-side,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) aside,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-nav{
+  background:var(--p-bg2)!important;background-image:none!important;
+  border-color:var(--p-line-soft)!important;color:var(--p-text)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub .shg-prof,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-prof{
+  background:var(--p-bg2)!important;background-image:none!important;border-color:var(--p-line-soft)!important;color:var(--p-text)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-prof b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-prof small{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-ava{background:var(--p-panel)!important;border-color:var(--p-gold)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar button{color:var(--p-muted)!important;background:transparent}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar button svg{stroke:currentColor!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar button:hover{background:var(--p-panel)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar button[aria-pressed=true]{
+  background:var(--p-gold-soft)!important;color:var(--p-text)!important;box-shadow:inset 3px 0 0 var(--p-gold)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar button[aria-pressed=true] *{color:var(--p-gold2)!important;stroke:var(--p-gold2)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-bar .shg-sub{
+  background:var(--p-panel)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-grp{color:var(--p-faint)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-top b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-top small{color:var(--p-gold2)!important;opacity:1}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-tb button{background:transparent}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-tb button svg{stroke:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-tb-u{color:var(--p-text)!important}
+/* KPI + Luxuria panels */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub .hubx .ov-lux-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub .hubx .ov-lux-panel,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-lux-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-lux-panel{
+  background:var(--p-panel)!important;background-image:none!important;
+  border:1px solid var(--p-line-soft)!important;color:var(--p-text)!important;box-shadow:0 6px 18px -12px rgba(31,45,61,.25)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux-cards .ov-lux-card:nth-child(2){
+  border-color:var(--p-gold)!important;box-shadow:inset 0 0 0 1px rgba(163,125,16,.35)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux-cl small{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux-cl b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux-panel h3,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux h3{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-avail-grid b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-svc3 b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-donut-c b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-avail-grid small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-svc3 small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-donut-c small{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-svc3>div{background:var(--p-panel2)!important;border:1px solid var(--p-line-soft)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-lux-sub,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-req span,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-daybar small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-legend li{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-req b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-daybar b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-legend b{color:var(--p-text)!important}
+/* the navy panels 3.3.2 missed: shift top-5 (.d-light), reports/warnings
+   (.hub-warn), alerts banner text, shift status strip, demo bar */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-panel,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-dsec{
+  background:var(--p-panel)!important;background-image:none!important;
+  border:1px solid var(--p-line-soft)!important;color:var(--p-text)!important;
+  box-shadow:0 6px 18px -12px rgba(31,45,61,.25)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn{border-color:rgba(163,125,16,.45)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-h b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light .d-h2,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card h3{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-h span,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-r small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn .st-m,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light .d-sub,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light .d-t small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light .st-m{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-r,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-light .d-act{border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-r.w-short b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-warn-r.w-unpaid b{color:var(--p-red)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-ban{
+  background:var(--p-amber-soft)!important;border:1px solid rgba(154,101,8,.45)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-ban.hot{
+  background:var(--p-red-soft)!important;border-color:rgba(184,58,58,.45)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-ban .d-t b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-ban .d-t small{color:var(--p-muted)!important;opacity:1}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-ban-list{border-top-color:var(--p-line-soft)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .al-act{background:var(--p-panel)!important;border-color:var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-shst{
+  background:var(--p-panel)!important;border-color:var(--p-line-soft)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-shlink{color:var(--p-gold2)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .demo-bar{
+  background:var(--p-amber-soft)!important;border-color:rgba(154,101,8,.5);color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .demo-bar b{color:var(--p-amber)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-rchip{
+  background:var(--p-panel)!important;border-color:var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-detn b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-bk b{color:var(--p-text)!important}
+/* action buttons + tiles + misc dark islands */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-actb{
+  background:var(--p-panel)!important;color:var(--p-text)!important;border:1px solid var(--p-line)!important;box-shadow:none}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-actb.t-teal{
+  background:var(--p-gold)!important;color:#fff!important;border-color:var(--p-gold)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-actb.armed{
+  background:var(--p-red)!important;border-color:var(--p-red)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-banner,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-stats,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-kpi,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-sheet-cta{
+  background:var(--p-panel)!important;background-image:none!important;
+  border:1px solid var(--p-line-soft)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-sheet-t small{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-sheet-go{color:var(--p-gold2)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .sai-fab,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .sai-ask,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .sai-panel,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .gr-panel{
+  background:var(--p-panel)!important;color:var(--p-text)!important;border:1px solid var(--p-line)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ai-m.bot{background:var(--p-panel2)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-ticker{
+  background:var(--p-bg2)!important;color:var(--p-text)!important;border-top:1px solid var(--p-line-soft)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-ticker>b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-logo{
+  background:var(--p-panel)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .pbar{background:var(--p-panel3)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-warn{
+  background:var(--p-amber-soft)!important;color:var(--p-amber)!important;border-color:rgba(154,101,8,.4)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-quick button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-find .d-room-in{
+  background:var(--p-panel2)!important;border-color:var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .tm-switch{background:var(--p-panel)!important;border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .tm-switch button{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .tm-switch button.on{background:var(--p-gold)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-ver,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-foot{color:var(--p-faint)!important}
+/* lists, rows, stat tiles, drop zone, translate box */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-lcard,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-lrow,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-tile,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-stat div,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-acc-card,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-td-row,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-need,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-fold,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-loaded,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-pastebox,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .tr-box,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .cs .c,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-t,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-stats button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-stats div{
+  background:var(--p-panel2)!important;background-image:none!important;
+  border:1px solid var(--p-line-soft)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-stats .s0,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-stats .s1,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-stats .s2{
+  background:var(--p-panel2)!important;border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-fold>summary,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-fold-body{
+  background:var(--p-panel)!important;color:var(--p-text)!important;border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-room,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-count,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-box,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-pre{
+  background:var(--p-panel3)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-count.has,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-pill{
+  background:var(--p-gold-soft)!important;color:var(--p-gold2)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop:not(.is-compact){
+  background:var(--p-panel)!important;background-image:none!important;border:1px dashed var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop *{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop .hub-meta{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop .file-button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop button{
+  background:var(--p-gold)!important;border-color:var(--p-gold)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop .file-button *,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop button *{color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-drop-ico{background:var(--p-panel3)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .tr-out{background:var(--p-panel2)!important;color:var(--p-text)!important;border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .tr-h{color:var(--p-text)!important}
+/* section nav + pages */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .shg-hub .hubx .hub-nav{
+  background:var(--p-bg)!important;border-bottom:1px solid var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-g,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-pages button{
+  background:var(--p-panel)!important;border:1px solid var(--p-line-soft)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-g:hover{color:var(--p-text)!important;border-color:var(--p-gold)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-g[aria-current=page]{
+  background:var(--p-gold-soft)!important;border-color:rgba(163,125,16,.45)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-g[aria-current=page] b{color:var(--p-gold2)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-pages button[aria-current=page]{
+  background:var(--p-panel3)!important;border-color:var(--p-gold)!important;color:var(--p-text)!important}
+/* inputs, chips, tabs, tables */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) input,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) select,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) textarea,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-in,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-in,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-sel{
+  background:var(--p-panel2)!important;border:1px solid var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-tabs{background:var(--p-panel3)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-tabs button{background:transparent!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .ov-tabs button.on{background:var(--p-gold)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-tabs button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-filters button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-chip,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .pills .p,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-tabs button{
+  background:var(--p-panel)!important;border:1px solid var(--p-line)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-tabs button.on,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-filters button.on,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-chip.on,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .pills .p[aria-pressed=true],
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-tabs button.on{
+  background:var(--p-gold-soft)!important;border-color:var(--p-gold)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-btns button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-file,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-more,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-tools button,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-x{
+  background:var(--p-panel2)!important;border:1px solid var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-btns button.pri{
+  background:var(--p-gold)!important;border-color:var(--p-gold)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-strip span{
+  background:var(--p-panel2)!important;border-color:var(--p-line-soft)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-strip b{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-table,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-scroll table{background:var(--p-panel)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-table th,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-scroll th{
+  background:var(--p-panel3)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-table td,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-scroll td{
+  border-color:var(--p-line-soft)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .op-scroll{border-color:var(--p-line-soft)!important}
+/* text colours that theme.css set near-white for the dark layers */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-sec,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-h1,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-h2,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-t b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-nm b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-rn,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-todo b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-n,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-act,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-ko,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-link,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-ltx b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-dsec-h h3,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-req p,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-chat p,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card pre,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card table{color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-sub,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-grp,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-t small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-nm small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-am small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .st-m,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-meta,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-ltx span,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-todo small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-req p.st-m,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-chat small,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-chev,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-back{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-act,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-row,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-todo,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-grp,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-ko,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-link,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-req,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-todo,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card .d-chat,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card th,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-card td{border-color:var(--p-line-soft)!important}
+/* drawer + login */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-drawer{background:var(--p-bg2)!important;border-left-color:var(--p-line)!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-drawer-sec{background:var(--p-panel)!important;border-color:var(--p-line-soft)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .lg-wrap{background:var(--p-bg)!important;background-image:none!important;color:var(--p-text)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .lg-card{background:var(--p-panel)!important;border-color:var(--p-line-soft)!important;color:var(--p-text)!important}
+/* design pills: solid surface in BOTH themes. They float fixed over
+   scrolling content; the translucent gold-soft pressed state let dark
+   content show through, so "Dark" read as black-on-black in light mode. */
+.hub-design-btn{background:var(--p-panel);color:var(--p-text);border:1px solid var(--p-line);
+  box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.hub-design-btn[aria-pressed=true]{background:var(--p-panel3);border-color:var(--p-gold);color:var(--p-text);
+  box-shadow:inset 0 0 0 1px var(--p-gold),0 4px 14px rgba(0,0,0,.18)}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-design-btn{
+  background:var(--p-panel)!important;color:var(--p-text)!important;border:1px solid var(--p-line)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hub-design-btn[aria-pressed=true]{
+  background:var(--p-panel3)!important;border-color:var(--p-gold)!important;color:var(--p-text)!important;
+  box-shadow:inset 0 0 0 1px var(--p-gold),0 4px 14px rgba(31,45,61,.16)}
+/* FileButton (from @instinct/files) can render outside .hubx, where the
+   3.3.1 variant rules do not reach; its own secondary surface stayed
+   dark in light mode (found by the local sweep: "Load fake demo data"). */
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .file-button[data-variant=primary]:not(.hub-pick){
+  background:var(--p-gold)!important;border:1px solid var(--p-gold)!important;color:#fff!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .file-button[data-variant=secondary],
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .file-button[data-variant=ghost]{
+  background:var(--p-panel2)!important;border:1px solid var(--p-line)!important;color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-ticker *{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .hubx .hub-ticker>b{color:var(--p-text)!important}
+/* FileButton colour transitions lagged the theme switch (dark surface
+   lingering after switching to light); make its colours instant. */
+.shg-wrap .file-button{transition:none!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-tile,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-tile span,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-tile b,
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .d-quick button span{color:var(--p-muted)!important}
+html body[data-hub-theme="light"][data-look="modern"]:has(.hubx) .ov-tile svg{stroke:var(--p-gold2)!important}
