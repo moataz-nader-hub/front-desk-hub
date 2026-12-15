@@ -6,7 +6,9 @@
 // Nothing here stores guest names. The scan log keeps counts and room numbers only.
 // Held reads live in memory only. No OPERA password is handled anywhere in this file.
 import React, { useEffect, useState } from 'react';
+import { scanGet, scanSendCode } from './fb';
 import { lists, sfAsk, sfLoad, sfStop, loadDash, dubaiDay, saveList, persistNames, scanHook, enqueueApproved } from './opera';
+import { OperaReportProcessor } from './opera-report';
 
 const CFG = 'hub.scan.cfg.v1', LOG = 'hub.scan.log.v1';
 type Cfg = { property: string; mode: 'off' | 'problems' | 'all' };
@@ -104,6 +106,54 @@ function CheckRows({ v }: { v: Verdict }) {
 function Badge({ v }: { v: string }) { const c = v === 'Complete' ? '#1a7f37' : v === 'Partial' ? '#b26a00' : '#b3261e'; return <span style={{ background: c, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>{v}</span>; }
 
 const NOANS = 'No answer from OPERA. Make sure the feed is running in the OPERA tab (click the Hub bookmarklet there), then Scan again.';
+function CloudCard() {
+  const [st, setSt] = useState<any>(null); const [res, setRes] = useState<any>(null); const [code, setCode] = useState(''); const [msg, setMsg] = useState('');
+  useEffect(() => {
+    let on = true;
+    const refresh = async () => { const s = await scanGet('status'); const r = await scanGet('result'); if (on) { setSt(s); setRes(r); } };
+    refresh(); const t = setInterval(refresh, 4000);
+    return () => { on = false; clearInterval(t); };
+  }, []);
+  const needCode = st && st.state === 'need-code' && st.expiresAt > Date.now();
+  const needApproval = st && st.state === 'need-approval' && st.expiresAt > Date.now();
+  const approvalExpired = st && st.state === 'need-approval' && st.expiresAt <= Date.now();
+  const matchNumber = st && /^\d{2}$/.test(String(st.number || '')) ? String(st.number) : '';
+  const send = async () => { const ok = await scanSendCode(code.trim()); setMsg(ok ? 'Code sent. It is used once and deleted.' : 'Could not send the code. Check the six digits and that you are signed in.'); if (ok) setCode(''); };
+  const resultLists = res && res.lists ? Object.entries(res.lists).filter(([k]) => k === 'arrivals') : [];
+  const names: any = { arrivals: 'Arrivals' };
+  const statusLabel = !st ? 'Ready' : needCode ? 'Code needed' : needApproval ? 'Approve sign-in' : approvalExpired ? 'Approval expired' : st.state === 'working' ? 'Scanning' : st.state === 'expired' ? 'Timed out' : st.state === 'done' ? 'Complete' : st.state === 'partial' ? 'Partial' : st.state === 'failed' ? 'Failed' : String(st.state);
+  const statusDetail = !st ? 'No run yet. Start one in Step 1; any sign-in prompt will appear here.'
+    : needCode ? 'Waiting for your six-digit sign-in code. Enter it below.'
+    : needApproval ? 'Waiting for Microsoft Authenticator number matching.'
+    : approvalExpired ? 'The Authenticator request expired. Start a new manual run if needed.'
+    : st.state === 'working' ? 'Sign-in is complete; the counts-only arrivals scan is running.'
+    : st.state === 'expired' ? 'The sign-in code expired. Start a new manual run if needed.'
+    : st.state === 'done' ? 'The latest workflow finished.'
+    : st.state === 'partial' ? 'The latest workflow returned a partial result.'
+    : st.state === 'failed' ? 'The latest workflow failed. Check its status in GitHub Actions.'
+    : 'Workflow status: ' + String(st.state) + '.';
+  const openWorkflow = () => window.open('https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml', '_blank', 'noopener,noreferrer');
+  return <section className="d-card" aria-labelledby="cloud-scan-title">
+    <div className="hub-card-top" style={{ alignItems: 'center' }}><h3 id="cloud-scan-title" style={{ margin: 0 }}>Cloud Scan</h3><span className="hub-tag">Read-only · counts only</span></div>
+    <p className="st-m">Use the three steps below. Guest names and room numbers are not shown or stored in the result.</p>
+    <div className="hub-card">
+      <div className="hub-card-top"><span className="hub-card-name">1. Start a manual run</span><span className="hub-tag">GitHub Actions</span></div>
+      <div className="hub-meta">Open the workflow, choose the OPERA URL and saved login (first or second), then start it there. This Hub card never starts a run by itself.</div>
+      <div className="st-btns"><button type="button" className="pri" onClick={openWorkflow}>Open manual workflow</button></div>
+    </div>
+    <div className="hub-card">
+      <div className="hub-card-top"><span className="hub-card-name">2. Complete sign-in</span><span className="hub-tag">{statusLabel}</span></div>
+      <div className="hub-meta">{statusDetail}</div>
+      {needApproval ? (matchNumber ? <div aria-live="polite" style={{ border: '1px solid var(--ds-hairline)', borderRadius: 12, padding: 12, margin: '8px 0', background: 'var(--ds-raised)' }}><div className="hub-card-top"><span className="hub-card-name">Authenticator match number</span><span className="hub-tag" style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{matchNumber}</span></div><div className="hub-meta">Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub.</div></div> : <p className="hub-meta">An Authenticator request is pending, but its match number is unavailable. Do not approve a different request.</p>) : null}
+      {needCode ? <><p className="hub-meta">If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared.</p><div className="st-btns"><input aria-label="Six-digit sign-in code" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} placeholder="6-digit code" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} style={{ flex: '1 1 150px', minWidth: 0, minHeight: 44, border: '1px solid var(--ds-hairline)', borderRadius: 12, background: 'var(--ds-page)', color: 'var(--ds-ink)', padding: '0 12px', font: 'inherit' }} /><button type="button" className="pri" disabled={code.length !== 6} onClick={send}>Send code</button></div></> : null}
+      {msg ? <p className="hub-meta" role="status">{msg}</p> : null}
+    </div>
+    <div className="hub-card">
+      <div className="hub-card-top"><span className="hub-card-name">3. Review counts</span><span className="hub-tag">Private result</span></div>
+      {resultLists.length ? <><div className="hub-meta">Most recent result{res.at ? ' · ' + hm(res.at) + ' Dubai' : ''} · {res.state === 'done' ? 'Complete' : res.state === 'partial' ? 'Partial' : res.state === 'failed' ? 'Failed' : String(res.state || 'Available')}</div>{resultLists.map(([k, l]: any) => <div className="hub-card" key={k}><div className="hub-card-top"><span className="hub-card-name">{names[k]}</span><span className="hub-tag">{l.read || 0} of {l.total || 0} rows</span></div><div className="hub-meta">With room: {l.withRoom || 0} · Without room: {l.noRoom || 0}</div></div>)}</> : <p className="hub-meta">After a manual run completes, arrivals counts and room-presence totals will appear here.</p>}
+    </div>
+  </section>;
+}
 export function ScanPane() {
   const [, rr] = useState(0); useEffect(() => { const f = () => rr((n) => n + 1); window.addEventListener('hub-scan', f); window.addEventListener('hub-page', f); const t = setInterval(f, 1000); return () => { window.removeEventListener('hub-scan', f); window.removeEventListener('hub-page', f); clearInterval(t); }; }, []);
   const cfg = loadCfg(); const sf = sfLoad(); const log = loadLog();
@@ -146,6 +196,7 @@ export function ScanPane() {
     <section className="d-card"><h3>Scan receipts</h3><p className="st-m">Counts only, kept on this device. No names.</p>
       {log.length ? log.map((e, i) => <div key={i} style={{ fontSize: 13, borderTop: '1px solid #e1e6f0', padding: '4px 0' }}>{hm(e.at)} · {NAMES[e.list] || e.list} · {e.total ? e.read + ' of ' + e.total : e.read ? e.read + ' rows' : ''} · {e.verdict} · {e.action}{e.fails && e.fails.length ? ' (' + e.fails.join(', ') + ')' : ''}</div>) : <p className="st-m">No scans yet.</p>}
     </section>
-    <section className="d-card"><h3>Cloud scan (off)</h3><p className="st-m">The friend's version signs into OPERA from a server with the hotel password. That stays disabled here — it can only be enabled with the hotel IT department's written approval.</p><div className="st-btns"><button disabled>Cloud scan: disabled</button></div></section>
+    <OperaReportProcessor />
+    <CloudCard />
   </div>;
 }

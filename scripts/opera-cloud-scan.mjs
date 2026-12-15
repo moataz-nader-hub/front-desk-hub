@@ -1,10 +1,10 @@
 // Cloud OPERA scan (read-only). Inert unless every secret below is set in the repo's Actions secrets.
-// No password, key or guest name is ever written in this repo, in logs, or in artifacts.
+// Passwords, keys and guest names are never written in this repo, in logs, or in artifacts.
 // Output is an allowlist: counts only (no names, no room numbers). Anything else is dropped before it leaves this file.
-// Sign-in code: typed by him in the Hub each run, no stored TOTP secret. Approach modeled on https://github.com/ahmed0088/Depature-Tool (MIT, see docs/NOTICE-scan.txt); code here is original.
+// A one-time code is typed in the Hub if requested; Authenticator match numbers are shown there for manual approval. No stored TOTP secret.
 
 const REQUIRED = ['OPERA_URL', 'OPERA_USER', 'OPERA_PASS', 'HUB_EMAIL', 'HUB_PASS'];
-const CODE_WAIT_MS = 4 * 60 * 1000; // how long the worker waits for the one-time code typed in the Hub
+const CODE_WAIT_MS = 4 * 60 * 1000; // how long a one-time code or Authenticator approval request remains valid
 
 // Allowlist: only these shapes can leave the job.
 export function safeResult(r) {
@@ -15,8 +15,8 @@ export function safeResult(r) {
   return out;
 }
 
-// Hub relay: plain docs under users/{uid}/cloudscan/{status,code,result} in his own Firebase project. No names, no secrets except the
-// one-time code, which is deleted right after it is read and is never printed.
+// Hub relay: private docs under users/{uid}/cloudscan/{status,code,result} in the user's Firebase project. No names are sent.
+// Codes are deleted after use and the temporary match number is cleared after approval; neither is printed.
 let HUB = null;
 async function hub() {
   if (HUB) return HUB;
@@ -45,6 +45,13 @@ async function codeFromHub() {
   await H.del('code'); await H.put('status', { state: 'expired', at: Date.now() });
   throw new Error('no code arrived in time');
 }
+async function numberMatchStatus(number) {
+  const H = await hub();
+  if (number == null) { await H.put('status', { state: 'working', at: Date.now() }); return; }
+  if (!/^\d{2}$/.test(String(number))) throw new Error('invalid Authenticator match number');
+  const at = Date.now();
+  await H.put('status', { state: 'need-approval', number: String(number), at, expiresAt: at + CODE_WAIT_MS });
+}
 async function hubPublish(result) { const H = await hub(); await H.put('result', result); await H.put('status', { state: result.state, at: Date.now() }); await H.del('code'); }
 
 async function main() {
@@ -56,14 +63,17 @@ async function main() {
   const { chromium } = await import('playwright-core');
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox'] });
   let result = { property: '', state: 'failed', lists: {} };
+  let stage = 'open-page';
   try {
     const page = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage(); page.setDefaultTimeout(20000);
     await page.goto(process.env.OPERA_URL, { waitUntil: 'domcontentloaded' });
+    stage = 'sign-in';
     const { signIn } = await import('./opera-signin.mjs');
-    await signIn(page, process.env.OPERA_USER, process.env.OPERA_PASS, codeFromHub);
+    await signIn(page, process.env.OPERA_USER, process.env.OPERA_PASS, codeFromHub, numberMatchStatus);
+    stage = 'read-arrivals';
     const { readLists } = await import('./opera-read.mjs');
     result = { ...result, ...(await readLists(page)) };
-  } catch (e) { console.log('Scan failed at: ' + String(e?.message || e).replace(/[^\w .:,-]/g, '').slice(0, 120)); }
+  } catch { console.log('Scan failed during ' + stage + '. Details are withheld to protect report data.'); }
   finally { await b.close(); if (HUB) await HUB.del('code').catch(() => {}); }
   const safe = safeResult(result);
   await hubPublish(safe);
