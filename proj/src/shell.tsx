@@ -348,6 +348,21 @@ import { LookHotspot, ExitHotspot } from './look';
 import './sync2';
 // Hub 3.0.0: the Personal / Team workspace switch. Team mode swaps the whole
 // Hub tab for the team workspace (teamview.tsx); personal data is untouched.
+
+// Hub 3.3.0 prototype design: light/dark + compact/comfortable toggles.
+// Preference only, stored on this device; body data attributes drive
+// design330.css. No guest data involved.
+function DesignToggles() {
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('hub.design.theme') || 'dark'; } catch (e) { return 'dark'; } });
+  const [density, setDensity] = useState(() => { try { return localStorage.getItem('hub.design.density') || 'comfortable'; } catch (e) { return 'comfortable'; } });
+  useEffect(() => { document.body.dataset.hubTheme = theme; try { localStorage.setItem('hub.design.theme', theme); } catch (e) {} }, [theme]);
+  useEffect(() => { document.body.dataset.hubDensity = density; try { localStorage.setItem('hub.design.density', density); } catch (e) {} }, [density]);
+  return <>
+    <button type="button" className="hub-design-btn" aria-pressed={theme === 'light'} aria-label="Toggle light mode" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? 'Dark' : 'Light'}</button>
+    <button type="button" className="hub-design-btn" aria-pressed={density === 'compact'} aria-label="Toggle compact density" onClick={() => setDensity(density === 'compact' ? 'comfortable' : 'compact')}>{density === 'compact' ? 'Comfortable' : 'Compact'}</button>
+  </>;
+}
+
 function TeamSwitcher() {
   const mode = useTeamMode();
   const t = useTeam();
@@ -399,7 +414,7 @@ export function Shell() {
   return <div className="shg-wrap">
     <div className="shg-top"><div className="lg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0a1730" stroke="#d6a84a" strokeWidth="2.5" /><path d="M16 31a8 8 0 0 1 16 0M24 19v-3M21 16h6" fill="none" stroke="#d6a84a" strokeWidth="2.4" strokeLinecap="round" /><path d="M13 35h22" stroke="#f1d58b" strokeWidth="2.4" strokeLinecap="round" /></svg></div><div><b>{TABS[S.tab] === 'Hub' ? 'Front Desk Hub' : LABELS[S.tab]}</b><small>{TABS[S.tab] === 'Hub' ? 'PLAN · OPERATE · DELIGHT' : SUBT[S.tab]}</small></div></div>
     <div className="shg-prof"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span><div><b>Front Office</b><small>Desk shift</small></div></div>
-    <div className="shg-tb"><button type="button" aria-label="Full screen" onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} }}><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button><button type="button" aria-label="To do" onClick={() => openView('todo')}><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></svg>{ovs.todoTot - ovs.todoDone > 0 ? <em>{ovs.todoTot - ovs.todoDone}</em> : null}</button><button type="button" aria-label="Notes" onClick={() => upd((s) => ({ ...s, tab: 2 }))}><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></button><span className="shg-tb-u"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span>admin</span></div>
+    <div className="shg-tb"><DesignToggles /><button type="button" aria-label="Full screen" onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} }}><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button><button type="button" aria-label="To do" onClick={() => openView('todo')}><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></svg>{ovs.todoTot - ovs.todoDone > 0 ? <em>{ovs.todoTot - ovs.todoDone}</em> : null}</button><button type="button" aria-label="Notes" onClick={() => upd((s) => ({ ...s, tab: 2 }))}><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></button><span className="shg-tb-u"><span className="shg-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></svg></span>admin</span></div>
     <nav className="shg-bar" aria-label="Shoghli sections">{TABS.map((t, i) => <button key={t} type="button" style={{ order: NAVORD[i] }} aria-pressed={S.tab === i} onClick={() => upd((s) => ({ ...s, tab: i }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[i]} /></svg><span>{LABELS[i]}</span>{i === 0 ? <AlertsBadge /> : null}{i === 0 ? <svg className="shg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg> : null}</button>)}</nav>
     {saved.message ? <Caption>{saved.message}</Caption> : null}
     <DemoBanner />

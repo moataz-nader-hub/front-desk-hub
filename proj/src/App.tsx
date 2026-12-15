@@ -9,7 +9,7 @@ import { ReportsChecklist, recordReport, recordUnknown } from './reports';
 import { CheckedInToday, evStore } from './cievents';
 import { WarningsCard, computeWarnings } from './warnings';
 import { GuestReply } from './guestreply';
-import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, VipToday, ExtensionsCard, canonCounts, cardStatus, StatusPill, guestSheetCount } from './opera';
+import { takePendingList, saveList, lists, mergeFile, inhouseKeys, overviewStats, openView, openAsk, chatData, isPM, dubaiDay, NeedsCard, AlertsCard, VipToday, ExtensionsCard, wakeupCount, wakeupDue, canonCounts, cardStatus, StatusPill, guestSheetCount } from './opera';
 import { nav } from './desk';
 import { mergeDay, recKey, dayOf, hashed, daysOf, todayIso, useHubStore } from './store';
 import { homeRows } from './unified';
@@ -341,6 +341,8 @@ function OvBoard({ st, go, arrT, depT, up, checkedIn, ik, inH, uniA, uniD }) {
   </div></div></>;
 }
 function Dashboard({ st, go }) {
+  const [sel, setSel] = useState(null);
+  useEffect(() => { if (!sel) return; const f = (e) => { if (e.key === 'Escape') setSel(null); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [sel]);
   const [, hb] = useState(0); useEffect(() => { const f = () => hb((n) => n + 1); window.addEventListener('hub-page', f); return () => window.removeEventListener('hub-page', f); }, []);
   const ik = inhouseKeys(); const nr = (v) => String(v || '').replace(/^0+(?=\d)/, '');
   const inH = (r) => { const c = String(r.conf || '').replace(/\D/g, ''); return (c && ik.conf.has(c)) || (!c && r.room && ik.room.has(nr(r.room))); };
@@ -358,29 +360,58 @@ function Dashboard({ st, go }) {
     const time = kind === 'dep' ? r.depTime : r.arrTime;
     const g = (+r.adl || 0) + (+r.chl || 0);
     const meta = [r.room ? 'Room ' + String(r.room).replace(/^0+(?=\d)/, '') : (r.lastRoom ? 'Was room ' + r.lastRoom : 'No room yet'), time, g ? g + ' guest' + (g > 1 ? 's' : '') : '', kind === 'book' ? show(r.arr) : ''].filter(Boolean).join(' · ');
-    return <div className="hub-lcard" key={i}>
+    return <button type="button" className="hub-lcard" key={i} aria-label={'Open room ' + (r.room || 'details')} onClick={() => setSel({ r, kind })}>
       <div className={'hub-ava a' + (i % 3)}>{dInitials(r.name || r.nameRaw)}</div>
       <div className="hub-ltx"><b>{who(r)}</b><span>{meta}</span></div>
       <span className={'hub-st-pill k-' + kind}>{kind === 'arr' && inH(r) ? 'Checked in' : r.status || (kind === 'arr' ? 'Arriving' : kind === 'dep' ? 'Departed' : 'Confirmed')}</span>
-    </div>;
+    </button>;
   };
   const sec = (title, list, kind, emptyMsg, srcLabel) => <div className="hub-dsec" key={kind}>
     <div className="hub-dsec-h"><h3>{title} · {list.length} {kind === 'book' ? 'upcoming' : 'today'}{srcLabel ? <span className="hub-src-lab">{srcLabel}</span> : null}</h3>{list.length > 0 && <button type="button" className="hub-seeall" onClick={() => go('Details')}>See all</button>}</div>
     {list.length === 0 ? <div className="hub-dempty">{emptyMsg}</div> : list.slice(0, 3).map((r, i) => row(r, i, kind))}
   </div>;
+  const drawer = sel ? (() => { const r = sel.r; const g = (+r.adl || 0) + (+r.chl || 0);
+    const kv = (k, v) => (v === undefined || v === null || v === '' ? null : <div className="hub-drawer-kv" key={k}><span>{k}</span><b>{String(v)}</b></div>);
+    return <><div className="hub-drawer-back" onClick={() => setSel(null)} />
+    <aside className="hub-drawer" role="dialog" aria-label={'Room ' + (r.room || '') + ' details'}>
+      <div className="hub-drawer-head"><div><div className="hub-drawer-room">{r.room ? String(r.room).replace(/^0+(?=\d)/, '') : '—'}</div>
+        <small>{sel.kind === 'arr' ? 'Arrival' : sel.kind === 'dep' ? 'Departure' : 'Booking'}{r.status ? ' · ' + r.status : ''}</small></div>
+        <button type="button" className="hub-drawer-close" aria-label="Close room details" onClick={() => setSel(null)}>×</button></div>
+      <div className="hub-drawer-sec"><h4>Stay</h4>
+        {kv('Guest', who(r))}{kv('Arrival', [r.arr && show(r.arr), r.arrTime].filter(Boolean).join(' · '))}
+        {kv('Departure', [r.dep && show(r.dep), r.depTime].filter(Boolean).join(' · '))}
+        {kv('Nights', r.nts)}{kv('Guests', g || '')}{kv('Room type', r.roomType)}{kv('Rate', r.rate)}{kv('Pay', r.pay)}
+        {kv('Company', r.company)}{kv('Block', r.block)}{kv('Confirmation', r.conf)}</div>
+      {(r.notes || []).length ? <div className="hub-drawer-sec"><h4>Notes</h4><p className="st-m">{r.notes.join('. ')}</p></div> : null}
+      <div className="hub-drawer-acts">
+        <button type="button" className="pri" onClick={() => { setSel(null); go('Details'); }}>Open in Details</button>
+        <button type="button" onClick={() => { setSel(null); openView(sel.kind === 'dep' ? 'departures' : 'arrivals'); }}>Open OPERA list</button>
+        <button type="button" onClick={() => setSel(null)}>Close</button>
+      </div>
+    </aside></>; })() : null;
   return <Group label="Today at a glance">
     <OvBoard st={st} go={go} arrT={arrT} depT={depT} up={up} checkedIn={checkedIn} ik={ik} inH={inH} uniA={uniA} uniD={uniD} />
     <NeedsCard />
     <AlertsCard />
-    <ExtensionsCard />
-    <VipToday />
+    <div className="hub-home-grid">
+      <div className="hub-home-main">
+        {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
+          : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.', uniA.sourceLabel)}{sec('Departures', depT, 'dep', 'No departures saved for today.', uniD.sourceLabel)}{sec('Bookings', up, 'book', 'No upcoming bookings saved.', 'from the Arrivals report')}</>}
+      </div>
+      <div className="hub-home-rail">
+        <VipToday />
+        <div className="d-card al-card"><h3>Wake-up calls <span className="al-n">{wakeupCount()}</span></h3>
+          <p className="st-m">{wakeupDue().length ? wakeupDue().length + ' due now. ' : ''}Today's calls, kept on this device only.</p>
+          <div className="st-btns"><button type="button" className="pri" onClick={() => openView('wakeup')}>Open wake-up calls</button></div></div>
+        <ExtensionsCard />
+      </div>
+    </div>
     <ReportsChecklist />
     <RoomNotesCard />
     <CheckedInToday />
     <WarningsCard />
-    {empty ? <div className="hub-dempty">Nothing saved yet. Drop today's Arrivals and Departures reports in the box above and your day shows up here.</div>
-      : <>{sec('Arrivals', arrT, 'arr', 'No arrivals saved for today.', uniA.sourceLabel)}{sec('Departures', depT, 'dep', 'No departures saved for today.', uniD.sourceLabel)}{sec('Bookings', up, 'book', 'No upcoming bookings saved.', 'from the Arrivals report')}</>}
     <p className="hub-ver">Front Desk Hub v{String(window.__HUB_VERSION__ || '-')}</p>
+    {drawer}
   </Group>;
 }
 
