@@ -18,12 +18,23 @@ export function safeResult(r) {
 // Hub relay: private docs under users/{uid}/cloudscan/{status,code,result} in the user's Firebase project. No names are sent.
 // Codes are deleted after use and the temporary match number is cleared after approval; neither is printed.
 let HUB = null;
+export class HubSignInError extends Error {
+  constructor(status) {
+    super('Hub sign-in failed');
+    this.status = Number.isInteger(status) && status >= 100 && status <= 599 ? status : null;
+  }
+}
+export function hubAuthKey(config, serverKey = process.env.HUB_SERVER_API_KEY) {
+  return serverKey || /apiKey:\s*'([^']+)'/.exec(config)?.[1];
+}
 async function hub() {
   if (HUB) return HUB;
   const fs = await import('node:fs'); const cfg = fs.readFileSync(new URL('../proj/src/firebase-config.ts', import.meta.url), 'utf8');
-  const key = /apiKey:\s*'([^']+)'/.exec(cfg)?.[1], proj = /projectId:\s*'([^']+)'/.exec(cfg)?.[1];
-  const a = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + key, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: process.env.HUB_EMAIL, password: process.env.HUB_PASS, returnSecureToken: true }) })).json();
-  if (!a.idToken) throw new Error('Hub sign-in failed');
+  const key = hubAuthKey(cfg), proj = /projectId:\s*'([^']+)'/.exec(cfg)?.[1];
+  const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + key, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: process.env.HUB_EMAIL, password: process.env.HUB_PASS, returnSecureToken: true }) });
+  if (!response.ok) throw new HubSignInError(response.status);
+  const a = await response.json();
+  if (!a.idToken) throw new HubSignInError();
   const base = `https://firestore.googleapis.com/v1/projects/${proj}/databases/(default)/documents/users/${a.localId}/cloudscan/`;
   const h = { authorization: 'Bearer ' + a.idToken, 'content-type': 'application/json' };
   HUB = {
@@ -32,6 +43,16 @@ async function hub() {
     del: async (name) => { await fetch(base + name, { method: 'DELETE', headers: h }); },
   };
   return HUB;
+}
+
+// The Hub carries MFA prompts. Verify its authentication before opening OPERA;
+// expose only a known-safe HTTP status, never an arbitrary error or response body.
+export async function checkHubSignIn(connect = hub) {
+  try { await connect(); return null; }
+  catch (e) {
+    const status = e instanceof HubSignInError ? e.status : null;
+    return 'Cloud scan stopped: Hub sign-in failed' + (status ? ' (HTTP ' + status + ')' : '') + '.';
+  }
 }
 // Waits for a six-digit code typed in the Hub after the worker asked for it. A code is accepted once, only if it was typed after the ask and is under 2 minutes old.
 async function codeFromHub() {
@@ -60,6 +81,8 @@ async function main() {
   // The link is typed per run, so check it before any credential is typed into a page: https, and a known OPERA/Accor/Microsoft sign-in host.
   let u; try { u = new URL(process.env.OPERA_URL); } catch { u = null; }
   if (!u || u.protocol !== 'https:' || !/(^|\.)(oraclecloud\.com|oraclehospitality\.[a-z.]+|accor\.com)$/i.test(u.hostname)) { console.log('Scan stopped: the link is not an https OPERA Cloud address. Nothing was run.'); return; }
+  const hubError = await checkHubSignIn();
+  if (hubError) { console.log(hubError); process.exitCode = 1; return; }
   const { chromium } = await import('playwright-core');
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox'] });
   let result = { property: '', state: 'failed', lists: {} };
@@ -76,7 +99,8 @@ async function main() {
   } catch { console.log('Scan failed during ' + stage + '. Details are withheld to protect report data.'); }
   finally { await b.close(); if (HUB) await HUB.del('code').catch(() => {}); }
   const safe = safeResult(result);
-  await hubPublish(safe);
+  try { await hubPublish(safe); }
+  catch { console.log('Cloud scan failed while publishing its result to the Hub.'); process.exitCode = 1; return; }
   console.log('Scan ' + safe.state + '. ' + Object.entries(safe.lists).map(([k, l]) => k + ' ' + l.read + '/' + l.total).join(', '));
 }
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) main().catch((e) => { console.log('Scan stopped.'); process.exit(1); });

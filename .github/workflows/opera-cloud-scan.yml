@@ -38,3 +38,4 @@ jobs:
           OPERA_PASS: ${{ inputs.account == 'second' && secrets.OPERA_PASS_2 || secrets.OPERA_PASS }}
           HUB_EMAIL: ${{ secrets.HUB_EMAIL }}
           HUB_PASS: ${{ secrets.HUB_PASS }}
+          HUB_SERVER_API_KEY: ${{ secrets.HUB_SERVER_API_KEY }}
