@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { checkHubSignIn, HubSignInError, hubAuthKey } from './opera-cloud-scan.mjs';
+import { checkHubSignIn, HubSignInError, hubAuthKey, safeFirebaseAuthErrorCode } from './opera-cloud-scan.mjs';
+
+test('Firebase auth diagnostic preserves only allowlisted error identifiers', () => {
+  assert.equal(safeFirebaseAuthErrorCode({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }), 'INVALID_LOGIN_CREDENTIALS');
+  assert.equal(safeFirebaseAuthErrorCode('{"error":{"message":"API_KEY_SERVICE_BLOCKED"}}'), 'API_KEY_SERVICE_BLOCKED');
+});
+
+test('Firebase auth diagnostic reduces unknown and malformed error responses to UNKNOWN', () => {
+  const privateText = 'user@example.com private-password api-key-token';
+  for (const body of [
+    { error: { message: privateText } },
+    { error: { message: 'SOME_UNLISTED_CODE' } },
+    { error: { message: 'EMAIL_NOT_FOUND' } },
+    { error: { message: 'USER_DISABLED' } },
+    'not-json',
+    null,
+  ]) {
+    assert.equal(safeFirebaseAuthErrorCode(body), 'UNKNOWN');
+  }
+});
 
 test('Hub uses a supplied server key before the browser key', () => {
   assert.equal(hubAuthKey("apiKey: 'browser-key'", 'server-key'), 'server-key');
@@ -15,19 +34,22 @@ test('Hub preflight succeeds when authentication succeeds', async () => {
   assert.equal(await checkHubSignIn(async () => ({})), null);
 });
 
-test('Hub preflight reports only a safe HTTP status on authentication failure', async () => {
-  const result = await checkHubSignIn(async () => { throw new HubSignInError(403); });
-  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed (HTTP 403).');
+test('Hub preflight reports HTTP status and an allowlisted Firebase error code', async () => {
+  const code = safeFirebaseAuthErrorCode({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } });
+  const result = await checkHubSignIn(async () => { throw new HubSignInError(400, code); });
+  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed (HTTP 400, Firebase code INVALID_LOGIN_CREDENTIALS).');
 });
 
 test('Hub preflight withholds arbitrary error details', async () => {
-  const result = await checkHubSignIn(async () => { throw new Error('private account or network details'); });
-  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed.');
+  const privateText = 'private account or network details';
+  const result = await checkHubSignIn(async () => { throw new Error(privateText); });
+  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed (Firebase code UNKNOWN).');
+  assert.equal(result.includes(privateText), false);
 });
 
 test('Hub preflight rejects non-HTTP status values', async () => {
   const result = await checkHubSignIn(async () => { throw new HubSignInError('private details'); });
-  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed.');
+  assert.equal(result, 'Cloud scan stopped: Hub sign-in failed (Firebase code UNKNOWN).');
 });
 
 test('manual workflow passes the dedicated Hub server key', async () => {

@@ -18,10 +18,25 @@ export function safeResult(r) {
 // Hub relay: private docs under users/{uid}/cloudscan/{status,code,result} in the user's Firebase project. No names are sent.
 // Codes are deleted after use and the temporary match number is cleared after approval; neither is printed.
 let HUB = null;
+const HUB_AUTH_ERROR_CODES = new Set([
+  'API_KEY_INVALID', 'API_KEY_SERVICE_BLOCKED', 'CONFIGURATION_NOT_FOUND',
+  'INVALID_EMAIL', 'INVALID_LOGIN_CREDENTIALS', 'MISSING_EMAIL', 'MISSING_PASSWORD',
+  'OPERATION_NOT_ALLOWED', 'PASSWORD_LOGIN_DISABLED', 'PROJECT_NOT_FOUND',
+]);
+const UNKNOWN_HUB_AUTH_ERROR_CODE = 'UNKNOWN';
+export function safeFirebaseAuthErrorCode(body) {
+  let payload = body;
+  if (typeof body === 'string') {
+    try { payload = JSON.parse(body); } catch { payload = null; }
+  }
+  const code = payload?.error?.message;
+  return typeof code === 'string' && HUB_AUTH_ERROR_CODES.has(code) ? code : UNKNOWN_HUB_AUTH_ERROR_CODE;
+}
 export class HubSignInError extends Error {
-  constructor(status) {
+  constructor(status, code = UNKNOWN_HUB_AUTH_ERROR_CODE) {
     super('Hub sign-in failed');
     this.status = Number.isInteger(status) && status >= 100 && status <= 599 ? status : null;
+    this.code = HUB_AUTH_ERROR_CODES.has(code) ? code : UNKNOWN_HUB_AUTH_ERROR_CODE;
   }
 }
 export function hubAuthKey(config, serverKey = process.env.HUB_SERVER_API_KEY) {
@@ -32,7 +47,11 @@ async function hub() {
   const fs = await import('node:fs'); const cfg = fs.readFileSync(new URL('../proj/src/firebase-config.ts', import.meta.url), 'utf8');
   const key = hubAuthKey(cfg), proj = /projectId:\s*'([^']+)'/.exec(cfg)?.[1];
   const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + key, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: process.env.HUB_EMAIL, password: process.env.HUB_PASS, returnSecureToken: true }) });
-  if (!response.ok) throw new HubSignInError(response.status);
+  if (!response.ok) {
+    let body = null;
+    try { body = await response.json(); } catch {}
+    throw new HubSignInError(response.status, safeFirebaseAuthErrorCode(body));
+  }
   const a = await response.json();
   if (!a.idToken) throw new HubSignInError();
   const base = `https://firestore.googleapis.com/v1/projects/${proj}/databases/(default)/documents/users/${a.localId}/cloudscan/`;
@@ -51,7 +70,8 @@ export async function checkHubSignIn(connect = hub) {
   try { await connect(); return null; }
   catch (e) {
     const status = e instanceof HubSignInError ? e.status : null;
-    return 'Cloud scan stopped: Hub sign-in failed' + (status ? ' (HTTP ' + status + ')' : '') + '.';
+    const code = e instanceof HubSignInError ? e.code : UNKNOWN_HUB_AUTH_ERROR_CODE;
+    return 'Cloud scan stopped: Hub sign-in failed' + (status ? ' (HTTP ' + status + ', Firebase code ' + code + ')' : ' (Firebase code ' + code + ')') + '.';
   }
 }
 // Waits for a six-digit code typed in the Hub after the worker asked for it. A code is accepted once, only if it was typed after the ask and is under 2 minutes old.
