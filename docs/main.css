@@ -11650,6 +11650,23 @@ html body[data-hub-theme=light][data-look=modern]:has(.hubx) .ov-tile svg {
       #17243a,
       #111927) !important;
 }
+.hub-scan-v2 .hub-scan-source-group {
+  display: grid;
+  gap: 12px;
+}
+.hub-scan-v2 .hub-scan-source-heading {
+  padding: 2px 3px 0;
+}
+.hub-scan-v2 .hub-scan-source-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.hub-scan-v2 .hub-scan-source-heading p:last-child {
+  max-width: 760px;
+  margin: 6px 0 0;
+  color: var(--scan-muted);
+  font-size: 13px;
+}
 .hub-scan-v2 .hub-scan-live-head,
 .hub-scan-v2 .hub-scan-section-head,
 .hub-scan-v2 .hub-cloudscan-heading,

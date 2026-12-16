@@ -51,6 +51,10 @@
 .hub-scan-v2 .hub-scan-scope-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid rgba(85, 209, 160, .4); border-radius: 999px; background: rgba(85, 209, 160, .09); color: #9ae9cb; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
 .hub-scan-v2 .hub-scan-scope-pill i, .hub-scan-v2 .hub-scan-state i, .hub-scan-v2 .hub-scan-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--scan-green); box-shadow: 0 0 0 4px rgba(85, 209, 160, .12); }
 .hub-scan-v2 .hub-scan-live { background: radial-gradient(circle at 100% 0, rgba(142, 184, 255, .10), transparent 34%), linear-gradient(145deg, #17243a, #111927) !important; }
+.hub-scan-v2 .hub-scan-source-group { display: grid; gap: 12px; }
+.hub-scan-v2 .hub-scan-source-heading { padding: 2px 3px 0; }
+.hub-scan-v2 .hub-scan-source-heading h3 { margin: 0; font-size: 17px; }
+.hub-scan-v2 .hub-scan-source-heading p:last-child { max-width: 760px; margin: 6px 0 0; color: var(--scan-muted); font-size: 13px; }
 .hub-scan-v2 .hub-scan-live-head, .hub-scan-v2 .hub-scan-section-head, .hub-scan-v2 .hub-cloudscan-heading, .hub-scan-v2 .hub-scan-result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .hub-scan-v2 .hub-scan-live-head h3 { margin: 2px 0 6px; }
 .hub-scan-v2 .hub-scan-live-head .st-m { max-width: 690px; margin: 0; }

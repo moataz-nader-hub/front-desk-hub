@@ -175,7 +175,7 @@ export function OperaReportProcessor() {
   return <section className="d-card arrp-card" aria-labelledby="arrp-title" aria-busy={busy}>
     <div className="hub-card-top" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
       <h3 id="arrp-title" style={{ margin: 0 }}>OPERA Cloud report processor</h3>
-      <span className="hub-tag">Local report · separate from Cloud Scan</span>
+      <span className="hub-tag">Local report · browser only</span>
     </div>
     <p className="st-m">Import an arrivals report, review its columns and package codes, then build a daily breakdown. The report is processed in this browser; it is not uploaded, saved with your profile, or used to start a Cloud Scan.</p>
 
