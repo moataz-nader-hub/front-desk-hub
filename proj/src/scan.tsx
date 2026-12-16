@@ -6,7 +6,8 @@
 // Nothing here stores guest names. The scan log keeps counts and room numbers only.
 // Held reads live in memory only. No OPERA password is handled anywhere in this file.
 import React, { useEffect, useState } from 'react';
-import { scanGet, scanSendCode } from './fb';
+import { auth, onUser, scanGet, scanSendCode } from './fb';
+import { dispatchOperaScan, OPERA_OWNER_EMAIL, OPERA_OWNER_UID } from './opera-dispatch';
 import { lists, sfAsk, sfLoad, sfStop, loadDash, dubaiDay, saveList, persistNames, scanHook, enqueueApproved } from './opera';
 import { OperaReportProcessor } from './opera-report';
 
@@ -105,62 +106,90 @@ function CheckRows({ v }: { v: Verdict }) {
 function Badge({ v }: { v: string }) { const c = v === 'Complete' ? '#1a7f37' : v === 'Partial' ? '#b26a00' : '#b3261e'; return <span style={{ background: c, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>{v}</span>; }
 
 const NOANS = 'No answer from OPERA. Make sure the feed is running in the OPERA tab (click the Hub bookmarklet there), then try Read current session again.';
+export function scanDataIsNewer(data: any, startedAt: number): boolean {
+  return !startedAt || (Number.isFinite(Number(data?.at)) && Number(data.at) > startedAt);
+}
 function CloudCard() {
+  const [user, setUser] = useState<any>(() => auth.currentUser);
   const [st, setSt] = useState<any>(null); const [res, setRes] = useState<any>(null); const [code, setCode] = useState(''); const [msg, setMsg] = useState('');
+  const [dispatching, setDispatching] = useState(false);
+  const [dispatchStartedAt, setDispatchStartedAt] = useState(0);
+  useEffect(() => onUser(setUser), []);
+  const accountReady = !!user && user.uid === OPERA_OWNER_UID;
   useEffect(() => {
     let on = true;
-    const refresh = async () => { const s = await scanGet('status'); const r = await scanGet('result'); if (on) { setSt(s); setRes(r); } };
+    if (!accountReady) { setSt(null); setRes(null); return () => { on = false; }; }
+    const refresh = async () => { const nextSt = await scanGet('status'); const nextRes = await scanGet('result'); if (on) { setSt(nextSt); setRes(nextRes); } };
     refresh(); const t = setInterval(refresh, 4000);
     return () => { on = false; clearInterval(t); };
-  }, []);
-  const needCode = st && st.state === 'need-code' && st.expiresAt > Date.now();
-  const needApproval = st && st.state === 'need-approval' && st.expiresAt > Date.now();
-  const approvalExpired = st && st.state === 'need-approval' && st.expiresAt <= Date.now();
+  }, [accountReady, user?.uid]);
+  const statusIsNewer = scanDataIsNewer(st, dispatchStartedAt);
+  const resultIsNewer = scanDataIsNewer(res, dispatchStartedAt);
+  const needCode = statusIsNewer && st && st.state === 'need-code' && st.expiresAt > Date.now();
+  const needApproval = statusIsNewer && st && st.state === 'need-approval' && st.expiresAt > Date.now();
+  const approvalExpired = statusIsNewer && st && st.state === 'need-approval' && st.expiresAt <= Date.now();
   const matchNumber = st && /^\d{2}$/.test(String(st.number || '')) ? String(st.number) : '';
   const send = async () => { const ok = await scanSendCode(code.trim()); setMsg(ok ? 'Code sent. It is used once and deleted.' : 'Could not send the code. Check the six digits and that you are signed in.'); if (ok) setCode(''); };
+  const dispatch = async () => {
+    if (dispatching) return;
+    const startedAt = Date.now();
+    setDispatchStartedAt(startedAt); setDispatching(true); setMsg('Sending dispatch request…');
+    const outcome = await dispatchOperaScan(auth.currentUser);
+    if (outcome.kind === 'not-signed-in' || outcome.kind === 'wrong-account' || outcome.kind === 'duplicate' || (outcome.kind === 'failed' && outcome.status && outcome.status < 500)) setDispatchStartedAt(dispatchStartedAt);
+    if (outcome.kind === 'accepted') setMsg('Dispatch accepted. The cloud workflow was requested; this is not a scan result yet. Waiting for a newer status/result.');
+    else if (outcome.kind === 'not-signed-in') setMsg('You are not signed in. Sign in to the Hub account ' + OPERA_OWNER_EMAIL + ' before dispatching.');
+    else if (outcome.kind === 'wrong-account') setMsg('This Hub session is ' + (outcome.email || 'signed in with another account') + '. Sign out and sign in to ' + OPERA_OWNER_EMAIL + ' to match the Cloud Scan status/result.');
+    else if (outcome.kind === 'duplicate') setMsg('A dispatch is already pending or was requested recently. Wait for its status instead of sending again.');
+    else if (outcome.kind === 'timeout' || outcome.status >= 500 || outcome.code === 'network') setMsg('Dispatch outcome is uncertain. Check the workflow and status; wait at least 21 minutes before trying again.');
+    else setMsg(outcome.status === 401 || outcome.status === 403 ? 'Dispatch was rejected because this signed-in account is not authorized. Sign in to ' + OPERA_OWNER_EMAIL + '.' : 'Dispatch failed' + (outcome.status ? ' (' + outcome.status + ')' : '') + '. Check your connection and try again.');
+    setDispatching(false);
+  };
   const resultLists = res && res.lists ? Object.entries(res.lists).filter(([k]) => k === 'arrivals') : [];
   const names: any = { arrivals: 'Arrivals' };
   const statusLabel = !st ? 'Ready' : needCode ? 'Code needed' : needApproval ? 'Approve sign-in' : approvalExpired ? 'Approval expired' : st.state === 'working' ? 'Scanning' : st.state === 'expired' ? 'Timed out' : st.state === 'done' ? 'Complete' : st.state === 'partial' ? 'Partial' : st.state === 'failed' ? 'Failed' : String(st.state);
   const statusTone = needCode || needApproval ? 'attention' : st?.state === 'working' ? 'working' : st?.state === 'done' || st?.state === 'partial' ? 'complete' : st?.state === 'failed' || st?.state === 'expired' ? 'stopped' : 'ready';
-  const statusDetail = !st ? 'No run yet. Open the manual workflow above to launch one.'
+  const waitingForUpdate = !!dispatchStartedAt && !statusIsNewer;
+  const statusDetail = waitingForUpdate ? 'Waiting for a status newer than the request. Previous sign-in prompts are hidden.' : !st ? 'No cloud run has been requested yet.'
     : needCode ? 'Waiting for your six-digit sign-in code. Enter it below.'
     : needApproval ? 'Waiting for Microsoft Authenticator number matching.'
-    : approvalExpired ? 'The Authenticator request expired. Start a new manual run if needed.'
+    : approvalExpired ? 'The Authenticator request expired. Start a new dispatch if needed.'
     : st.state === 'working' ? 'Sign-in is complete; the counts-only arrivals scan is running.'
-    : st.state === 'expired' ? 'The sign-in code expired. Start a new manual run if needed.'
+    : st.state === 'expired' ? 'The sign-in code expired. Start a new dispatch if needed.'
     : st.state === 'done' ? 'The latest workflow finished.'
     : st.state === 'partial' ? 'The latest workflow returned a partial result.'
-    : st.state === 'failed' ? 'The latest workflow failed. Check its status in GitHub Actions.'
+    : st.state === 'failed' ? 'The latest workflow failed. Check its status.'
     : 'Workflow status: ' + String(st.state) + '.';
   const openWorkflow = () => window.open('https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml', '_blank', 'noopener,noreferrer');
   return <section className="d-card hub-cloudscan" aria-labelledby="cloud-scan-title">
     <div className="hub-cloudscan-heading">
-      <div><p className="hub-scan-eyebrow">CLOUD · MANUAL WORKFLOW</p><div className="hub-card-top hub-cloudscan-title"><h3 id="cloud-scan-title">Manual Cloud Scan</h3><span className="hub-tag">Read-only · counts only</span></div>
-        <p className="st-m">A separate GitHub Actions run. Guest names and room numbers are not shown or stored in its result.</p></div>
-      <span className={'hub-scan-state hub-scan-state--' + statusTone}><i />{statusLabel}</span>
+      <div><p className="hub-scan-eyebrow">CLOUD · DISPATCH + MANUAL FALLBACK</p><div className="hub-card-top hub-cloudscan-title"><h3 id="cloud-scan-title">Cloud Scan</h3><span className="hub-tag">Read-only · counts only</span></div>
+        <p className="st-m">Request the fixed read-only workflow from this Hub. Guest names, room numbers, OPERA inputs and GitHub credentials are never sent by this button.</p></div>
+      <span className={'hub-scan-state hub-scan-state--' + (waitingForUpdate ? 'working' : statusTone)}><i />{waitingForUpdate ? 'Waiting for update' : statusLabel}</span>
     </div>
+    {!accountReady ? <p className="hub-scan-callout hub-meta" role="alert">{!user ? 'You are not signed in. Sign in to ' + OPERA_OWNER_EMAIL + ' to use Cloud Scan.' : 'This Hub session is ' + (user.email || 'using another Firebase account') + '. Sign out and sign in to ' + OPERA_OWNER_EMAIL + ' so status, result and code match the Cloud Scan account.'}</p> : null}
     <div className="hub-cloudscan-grid">
       <article className="hub-cloud-step">
         <div className="hub-cloud-step-index">01</div>
-        <div className="hub-card-top"><span className="hub-card-name">1. Start a manual run</span><span className="hub-tag">GitHub Actions</span></div>
-        <p className="hub-meta">In the workflow, select the saved OPERA URL and account second, then start the read-only run. This button opens the workflow; it does not dispatch a scan.</p>
-        <div className="st-btns"><button type="button" className="pri" onClick={openWorkflow}>Open Cloud Scan workflow</button></div>
+        <div className="hub-card-top"><span className="hub-card-name">1. Request a cloud run</span><span className="hub-tag">Direct dispatch</span></div>
+        <p className="hub-meta">The button sends only a Firebase ID token in Authorization. The request has no body, OPERA URL, account, or GitHub secret.</p>
+        <div className="st-btns"><button type="button" className="pri" disabled={!accountReady || dispatching} onClick={dispatch}>{dispatching ? 'Sending…' : 'Request Cloud Scan'}</button><button type="button" onClick={openWorkflow}>Open workflow manually</button></div>
+        {msg ? <p className="hub-meta" role="status" aria-live="polite">{msg}</p> : null}
       </article>
       <article className="hub-cloud-step">
         <div className="hub-cloud-step-index">02</div>
-        <div className="hub-card-top"><span className="hub-card-name">2. Complete sign-in</span><span className="hub-tag">{statusLabel}</span></div>
+        <div className="hub-card-top"><span className="hub-card-name">2. Complete sign-in</span><span className="hub-tag">{waitingForUpdate ? 'Waiting for update' : statusLabel}</span></div>
         <p className="hub-meta">{statusDetail}</p>
-        {needApproval ? (matchNumber ? <div className="hub-scan-callout" aria-live="polite"><div className="hub-card-top"><span className="hub-card-name">Authenticator match number</span><span className="hub-scan-match-number">{matchNumber}</span></div><p className="hub-meta">Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub.</p></div> : <p className="hub-scan-callout hub-meta" role="status">An Authenticator request is pending, but its match number is unavailable. Do not approve a different request.</p>) : null}
+        {needApproval ? (matchNumber ? <div className="hub-scan-callout" aria-live="polite"><div className="hub-card-top"><span className="hub-card-name">Authenticator match number</span><span className="hub-scan-match-number">{matchNumber}</span></div><p className="hub-meta">Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request.</p></div> : <p className="hub-scan-callout hub-meta" role="status">An Authenticator request is pending, but its match number is unavailable. Do not approve a different request.</p>) : null}
         {needCode ? <div className="hub-scan-code-entry"><p className="hub-meta">If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared.</p><div className="st-btns"><input aria-label="Six-digit sign-in code" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} placeholder="6-digit code" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /><button type="button" className="pri" disabled={code.length !== 6} onClick={send}>Send code</button></div></div> : null}
-        {msg ? <p className="hub-meta" role="status">{msg}</p> : null}
       </article>
       <article className="hub-cloud-step">
         <div className="hub-cloud-step-index">03</div>
         <div className="hub-card-top"><span className="hub-card-name">3. Review counts</span><span className="hub-tag">Private result</span></div>
-        {resultLists.length ? <><p className="hub-meta">Most recent result{res.at ? ' · ' + hm(res.at) + ' Dubai' : ''} · {res.state === 'done' ? 'Complete' : res.state === 'partial' ? 'Partial' : res.state === 'failed' ? 'Failed' : String(res.state || 'Available')}</p>{resultLists.map(([k, l]: any) => <div className="hub-cloud-result" key={k}>
+        {resultLists.length ? <><p className="hub-meta">{resultIsNewer ? 'Most recent result' : 'Previous result — before this request'}{res.at ? ' · ' + hm(res.at) + ' Dubai' : ''} · {res.state === 'done' ? 'Complete' : res.state === 'partial' ? 'Partial' : res.state === 'failed' ? 'Failed' : String(res.state || 'Available')}</p>{resultLists.map(([k, l]: any) => <div className="hub-cloud-result" key={k}>
           <div className="hub-card-top"><span className="hub-card-name">{names[k]}</span><span className="hub-tag">{l.read || 0} of {l.total || 0} rows</span></div>
           <div className="hub-cloud-counts"><div><b>{l.read || 0}</b><span>Read</span></div><div><b>{l.total || 0}</b><span>Total</span></div><div><b>{l.withRoom || 0}</b><span>With room</span></div><div><b>{l.noRoom || 0}</b><span>Without room</span></div></div>
-        </div>)}</> : <p className="hub-meta">After a manual run completes, arrivals counts and room-presence totals will appear here.</p>}
+        </div>)}</> : <p className="hub-meta">After an accepted dispatch and workflow completion, arrivals counts and room-presence totals will appear here.</p>}
+        {dispatchStartedAt ? <p className="hub-meta">Times indicate when data was updated; they do not identify a specific GitHub run.</p> : null}
       </article>
     </div>
   </section>;
@@ -191,11 +220,11 @@ export function ScanPane() {
   const kinds = ['arrivals', 'departures', 'inhouse'];
   return <div dir="ltr" className="hub-scan-v2">
     <section className="hub-scan-intro">
-      <div><p className="hub-scan-eyebrow">FRONT OFFICE · OPERA CLOUD</p><h2>OPERA Workspace</h2><p>Live-session reads, manual Cloud Scan, and the local arrivals report flow in one place.</p></div>
+      <div><p className="hub-scan-eyebrow">FRONT OFFICE · OPERA CLOUD</p><h2>OPERA Workspace</h2><p>Live-session reads, direct Cloud Scan, and the local arrivals report flow in one place.</p></div>
       <div className="hub-scan-scope"><span className="hub-scan-scope-pill"><i />READ-ONLY</span><span>OPERA records are never edited.</span></div>
     </section>
     <section className="hub-scan-source-group" aria-labelledby="hub-scan-source-title">
-      <div className="hub-scan-source-heading"><div><p className="hub-scan-eyebrow">SCAN OPTIONS</p><h3 id="hub-scan-source-title">Choose a read-only scan path</h3><p>Read the current signed-in OPERA tab, or open the manual counts-only workflow. These are distinct paths; neither edits OPERA records.</p></div></div>
+      <div className="hub-scan-source-heading"><div><p className="hub-scan-eyebrow">SCAN OPTIONS</p><h3 id="hub-scan-source-title">Choose a read-only scan path</h3><p>Read the current signed-in OPERA tab, or request the counts-only cloud workflow. These are distinct paths; neither edits OPERA records.</p></div></div>
     <section className="d-card hub-scan-live" aria-labelledby="hub-scan-live-title">
       <div className="hub-scan-live-head"><div><p className="hub-scan-eyebrow">LIVE SESSION · OPEN OPERA TAB</p><h3 id="hub-scan-live-title">Read the open OPERA session</h3><p className="st-m">The feed reads Arrivals, Departures and In House from your open OPERA tab, then checks the lists below. Nothing is typed into OPERA.</p></div><span className={'hub-scan-state hub-scan-state--' + liveTone}><i />{liveLabel}</span></div>
       <div className="hub-scan-facts"><div><span>Hotel code</span><b>{cfg.property || 'Not set'}</b></div><div><span>Review mode</span><b>{reviewMode}</b></div><div><span>Lists</span><b>Arrivals · Departures · In House</b></div></div>

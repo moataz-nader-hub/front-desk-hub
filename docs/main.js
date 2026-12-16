@@ -112273,6 +112273,45 @@ ${note.trim()}`].filter(Boolean).join("\n");
   // src/scan.tsx
   var import_react30 = __toESM(require_react(), 1);
 
+  // src/opera-dispatch.ts
+  var OPERA_DISPATCH_URL = "https://front-desk-hub-opera-dispatch.shoghli-relay.workers.dev/api/opera/dispatch";
+  var OPERA_OWNER_UID = "xt8h1izNJuSTURcIwzxABw2EJfh2";
+  var OPERA_OWNER_EMAIL = "motaznader28@gmail.com";
+  var OPERA_DISPATCH_TIMEOUT_MS = 15e3;
+  async function dispatchOperaScan(user, fetchImpl = fetch, timeoutMs = OPERA_DISPATCH_TIMEOUT_MS) {
+    if (!user) return { kind: "not-signed-in" };
+    if (user.uid !== OPERA_OWNER_UID) return { kind: "wrong-account", uid: String(user.uid || ""), email: String(user.email || "") };
+    if (typeof user.getIdToken !== "function") return { kind: "failed", code: "missing_token_provider" };
+    let token;
+    try {
+      token = await user.getIdToken(true);
+    } catch {
+      return { kind: "failed", code: "token_unavailable" };
+    }
+    if (!token) return { kind: "failed", code: "token_unavailable" };
+    const controller = new AbortController();
+    const timer2 = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchImpl(OPERA_DISPATCH_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal
+      });
+      if (response.status === 202) return { kind: "accepted" };
+      if (response.status === 409) return { kind: "duplicate" };
+      let code = "";
+      try {
+        code = String((await response.json())?.error || "");
+      } catch {
+      }
+      return { kind: "failed", status: response.status, code: code || void 0 };
+    } catch (error) {
+      return { kind: error?.name === "AbortError" ? "timeout" : "failed", code: error?.name === "AbortError" ? void 0 : "network" };
+    } finally {
+      clearTimeout(timer2);
+    }
+  }
+
   // src/opera-report.tsx
   var import_react29 = __toESM(require_react(), 1);
 
@@ -113282,19 +113321,34 @@ ${note.trim()}`].filter(Boolean).join("\n");
     return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { style: { background: c, color: "#fff", borderRadius: 999, padding: "2px 10px", fontSize: 12, fontWeight: 700 }, children: v });
   }
   var NOANS = "No answer from OPERA. Make sure the feed is running in the OPERA tab (click the Hub bookmarklet there), then try Read current session again.";
+  function scanDataIsNewer(data, startedAt) {
+    return !startedAt || Number.isFinite(Number(data?.at)) && Number(data.at) > startedAt;
+  }
   function CloudCard() {
+    const [user, setUser] = (0, import_react30.useState)(() => auth.currentUser);
     const [st4, setSt] = (0, import_react30.useState)(null);
     const [res, setRes] = (0, import_react30.useState)(null);
     const [code, setCode] = (0, import_react30.useState)("");
     const [msg, setMsg] = (0, import_react30.useState)("");
+    const [dispatching, setDispatching] = (0, import_react30.useState)(false);
+    const [dispatchStartedAt, setDispatchStartedAt] = (0, import_react30.useState)(0);
+    (0, import_react30.useEffect)(() => onUser(setUser), []);
+    const accountReady = !!user && user.uid === OPERA_OWNER_UID;
     (0, import_react30.useEffect)(() => {
       let on2 = true;
+      if (!accountReady) {
+        setSt(null);
+        setRes(null);
+        return () => {
+          on2 = false;
+        };
+      }
       const refresh = async () => {
-        const s6 = await scanGet("status");
-        const r = await scanGet("result");
+        const nextSt = await scanGet("status");
+        const nextRes = await scanGet("result");
         if (on2) {
-          setSt(s6);
-          setRes(r);
+          setSt(nextSt);
+          setRes(nextRes);
         }
       };
       refresh();
@@ -113303,52 +113357,76 @@ ${note.trim()}`].filter(Boolean).join("\n");
         on2 = false;
         clearInterval(t);
       };
-    }, []);
-    const needCode = st4 && st4.state === "need-code" && st4.expiresAt > Date.now();
-    const needApproval = st4 && st4.state === "need-approval" && st4.expiresAt > Date.now();
-    const approvalExpired = st4 && st4.state === "need-approval" && st4.expiresAt <= Date.now();
+    }, [accountReady, user?.uid]);
+    const statusIsNewer = scanDataIsNewer(st4, dispatchStartedAt);
+    const resultIsNewer = scanDataIsNewer(res, dispatchStartedAt);
+    const needCode = statusIsNewer && st4 && st4.state === "need-code" && st4.expiresAt > Date.now();
+    const needApproval = statusIsNewer && st4 && st4.state === "need-approval" && st4.expiresAt > Date.now();
+    const approvalExpired = statusIsNewer && st4 && st4.state === "need-approval" && st4.expiresAt <= Date.now();
     const matchNumber = st4 && /^\d{2}$/.test(String(st4.number || "")) ? String(st4.number) : "";
     const send = async () => {
       const ok = await scanSendCode(code.trim());
       setMsg(ok ? "Code sent. It is used once and deleted." : "Could not send the code. Check the six digits and that you are signed in.");
       if (ok) setCode("");
     };
+    const dispatch = async () => {
+      if (dispatching) return;
+      const startedAt = Date.now();
+      setDispatchStartedAt(startedAt);
+      setDispatching(true);
+      setMsg("Sending dispatch request\u2026");
+      const outcome = await dispatchOperaScan(auth.currentUser);
+      if (outcome.kind === "not-signed-in" || outcome.kind === "wrong-account" || outcome.kind === "duplicate" || outcome.kind === "failed" && outcome.status && outcome.status < 500) setDispatchStartedAt(dispatchStartedAt);
+      if (outcome.kind === "accepted") setMsg("Dispatch accepted. The cloud workflow was requested; this is not a scan result yet. Waiting for a newer status/result.");
+      else if (outcome.kind === "not-signed-in") setMsg("You are not signed in. Sign in to the Hub account " + OPERA_OWNER_EMAIL + " before dispatching.");
+      else if (outcome.kind === "wrong-account") setMsg("This Hub session is " + (outcome.email || "signed in with another account") + ". Sign out and sign in to " + OPERA_OWNER_EMAIL + " to match the Cloud Scan status/result.");
+      else if (outcome.kind === "duplicate") setMsg("A dispatch is already pending or was requested recently. Wait for its status instead of sending again.");
+      else if (outcome.kind === "timeout" || outcome.status >= 500 || outcome.code === "network") setMsg("Dispatch outcome is uncertain. Check the workflow and status; wait at least 21 minutes before trying again.");
+      else setMsg(outcome.status === 401 || outcome.status === 403 ? "Dispatch was rejected because this signed-in account is not authorized. Sign in to " + OPERA_OWNER_EMAIL + "." : "Dispatch failed" + (outcome.status ? " (" + outcome.status + ")" : "") + ". Check your connection and try again.");
+      setDispatching(false);
+    };
     const resultLists = res && res.lists ? Object.entries(res.lists).filter(([k3]) => k3 === "arrivals") : [];
     const names = { arrivals: "Arrivals" };
     const statusLabel = !st4 ? "Ready" : needCode ? "Code needed" : needApproval ? "Approve sign-in" : approvalExpired ? "Approval expired" : st4.state === "working" ? "Scanning" : st4.state === "expired" ? "Timed out" : st4.state === "done" ? "Complete" : st4.state === "partial" ? "Partial" : st4.state === "failed" ? "Failed" : String(st4.state);
     const statusTone = needCode || needApproval ? "attention" : st4?.state === "working" ? "working" : st4?.state === "done" || st4?.state === "partial" ? "complete" : st4?.state === "failed" || st4?.state === "expired" ? "stopped" : "ready";
-    const statusDetail = !st4 ? "No run yet. Open the manual workflow above to launch one." : needCode ? "Waiting for your six-digit sign-in code. Enter it below." : needApproval ? "Waiting for Microsoft Authenticator number matching." : approvalExpired ? "The Authenticator request expired. Start a new manual run if needed." : st4.state === "working" ? "Sign-in is complete; the counts-only arrivals scan is running." : st4.state === "expired" ? "The sign-in code expired. Start a new manual run if needed." : st4.state === "done" ? "The latest workflow finished." : st4.state === "partial" ? "The latest workflow returned a partial result." : st4.state === "failed" ? "The latest workflow failed. Check its status in GitHub Actions." : "Workflow status: " + String(st4.state) + ".";
+    const waitingForUpdate = !!dispatchStartedAt && !statusIsNewer;
+    const statusDetail = waitingForUpdate ? "Waiting for a status newer than the request. Previous sign-in prompts are hidden." : !st4 ? "No cloud run has been requested yet." : needCode ? "Waiting for your six-digit sign-in code. Enter it below." : needApproval ? "Waiting for Microsoft Authenticator number matching." : approvalExpired ? "The Authenticator request expired. Start a new dispatch if needed." : st4.state === "working" ? "Sign-in is complete; the counts-only arrivals scan is running." : st4.state === "expired" ? "The sign-in code expired. Start a new dispatch if needed." : st4.state === "done" ? "The latest workflow finished." : st4.state === "partial" ? "The latest workflow returned a partial result." : st4.state === "failed" ? "The latest workflow failed. Check its status." : "Workflow status: " + String(st4.state) + ".";
     const openWorkflow = () => window.open("https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml", "_blank", "noopener,noreferrer");
     return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-cloudscan", "aria-labelledby": "cloud-scan-title", children: [
       /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloudscan-heading", children: [
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "CLOUD \xB7 MANUAL WORKFLOW" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "CLOUD \xB7 DISPATCH + MANUAL FALLBACK" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top hub-cloudscan-title", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "cloud-scan-title", children: "Manual Cloud Scan" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "cloud-scan-title", children: "Cloud Scan" }),
             /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Read-only \xB7 counts only" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "A separate GitHub Actions run. Guest names and room numbers are not shown or stored in its result." })
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Request the fixed read-only workflow from this Hub. Guest names, room numbers, OPERA inputs and GitHub credentials are never sent by this button." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-state hub-scan-state--" + statusTone, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-state hub-scan-state--" + (waitingForUpdate ? "working" : statusTone), children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("i", {}),
-          statusLabel
+          waitingForUpdate ? "Waiting for update" : statusLabel
         ] })
       ] }),
+      !accountReady ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-callout hub-meta", role: "alert", children: !user ? "You are not signed in. Sign in to " + OPERA_OWNER_EMAIL + " to use Cloud Scan." : "This Hub session is " + (user.email || "using another Firebase account") + ". Sign out and sign in to " + OPERA_OWNER_EMAIL + " so status, result and code match the Cloud Scan account." }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloudscan-grid", children: [
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "01" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "1. Start a manual run" }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "GitHub Actions" })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "1. Request a cloud run" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Direct dispatch" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "In the workflow, select the saved OPERA URL and account second, then start the read-only run. This button opens the workflow; it does not dispatch a scan." }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", onClick: openWorkflow, children: "Open Cloud Scan workflow" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "The button sends only a Firebase ID token in Authorization. The request has no body, OPERA URL, account, or GitHub secret." }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "st-btns", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", disabled: !accountReady || dispatching, onClick: dispatch, children: dispatching ? "Sending\u2026" : "Request Cloud Scan" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", onClick: openWorkflow, children: "Open workflow manually" })
+          ] }),
+          msg ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", role: "status", "aria-live": "polite", children: msg }) : null
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "02" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
             /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "2. Complete sign-in" }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: statusLabel })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: waitingForUpdate ? "Waiting for update" : statusLabel })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: statusDetail }),
           needApproval ? matchNumber ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-callout", "aria-live": "polite", children: [
@@ -113356,7 +113434,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
               /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "Authenticator match number" }),
               /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-scan-match-number", children: matchNumber })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub." })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request." })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-callout hub-meta", role: "status", children: "An Authenticator request is pending, but its match number is unavailable. Do not approve a different request." }) : null,
           needCode ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-code-entry", children: [
             /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared." }),
@@ -113364,8 +113442,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
               /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { "aria-label": "Six-digit sign-in code", autoComplete: "one-time-code", inputMode: "numeric", maxLength: 6, value: code, placeholder: "6-digit code", onChange: (e6) => setCode(e6.target.value.replace(/\D/g, "")) }),
               /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", disabled: code.length !== 6, onClick: send, children: "Send code" })
             ] })
-          ] }) : null,
-          msg ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", role: "status", children: msg }) : null
+          ] }) : null
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "03" }),
@@ -113375,7 +113452,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
           ] }),
           resultLists.length ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "hub-meta", children: [
-              "Most recent result",
+              resultIsNewer ? "Most recent result" : "Previous result \u2014 before this request",
               res.at ? " \xB7 " + hm3(res.at) + " Dubai" : "",
               " \xB7 ",
               res.state === "done" ? "Complete" : res.state === "partial" ? "Partial" : res.state === "failed" ? "Failed" : String(res.state || "Available")
@@ -113409,7 +113486,8 @@ ${note.trim()}`].filter(Boolean).join("\n");
                 ] })
               ] })
             ] }, k3))
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "After a manual run completes, arrivals counts and room-presence totals will appear here." })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "After an accepted dispatch and workflow completion, arrivals counts and room-presence totals will appear here." }),
+          dispatchStartedAt ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "Times indicate when data was updated; they do not identify a specific GitHub run." }) : null
         ] })
       ] })
     ] });
@@ -113444,7 +113522,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "FRONT OFFICE \xB7 OPERA CLOUD" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h2", { children: "OPERA Workspace" }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { children: "Live-session reads, manual Cloud Scan, and the local arrivals report flow in one place." })
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { children: "Live-session reads, direct Cloud Scan, and the local arrivals report flow in one place." })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-scope", children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-scope-pill", children: [
@@ -113458,7 +113536,7 @@ ${note.trim()}`].filter(Boolean).join("\n");
         /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-source-heading", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "SCAN OPTIONS" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "hub-scan-source-title", children: "Choose a read-only scan path" }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { children: "Read the current signed-in OPERA tab, or open the manual counts-only workflow. These are distinct paths; neither edits OPERA records." })
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { children: "Read the current signed-in OPERA tab, or request the counts-only cloud workflow. These are distinct paths; neither edits OPERA records." })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-scan-live", "aria-labelledby": "hub-scan-live-title", children: [
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-live-head", children: [

@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "front-desk-hub-opera-dispatch",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "vars": {
+    "HUB_ORIGIN": "https://moataz-nader-hub.github.io",
+    "FIREBASE_PROJECT_ID": "front-desk-hub-9cbfa",
+    "HUB_OWNER_EMAIL": "motaznader28@gmail.com",
+    "HUB_OWNER_UID": "xt8h1izNJuSTURcIwzxABw2EJfh2"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "OPERA_LAUNCH_GUARD",
+        "class_name": "OperaLaunchGuard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["OperaLaunchGuard"]
+    }
+  ],
+  "secrets": {
+    "required": ["GITHUB_ACTIONS_TOKEN"]
+  }
+}

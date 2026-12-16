@@ -53,11 +53,12 @@ fs.writeFileSync(tmpTs, [
   extract('toDay'),
   extractConst('ukey'),
   extract('verify'),
+  extract('scanDataIsNewer'),
   '',
 ].join('\n'));
 const esbuild = path.join(here, '..', '..', 'node_modules', '.bin', 'esbuild');
 execFileSync(esbuild, [tmpTs, '--format=esm', '--outfile=' + tmpMjs], { stdio: 'inherit' });
-const { verify, dubaiDay } = await import(tmpMjs);
+const { verify, dubaiDay, scanDataIsNewer } = await import(tmpMjs);
 
 // 08 Dec 2026, 01:42 in Dubai — after midnight, before the night audit.
 const NOW = Date.UTC(2026, 11, 7, 21, 42);
@@ -105,18 +106,23 @@ eq('scan pane has the Stop button and the no-answer copy', scanSrc.includes('Sto
 eq('scan pane intro says the feed reads (not the extension)', scanSrc.includes('The feed reads Arrivals, Departures and In House from your open OPERA tab'));
 const cloudCardSrc = scanSrc.slice(scanSrc.indexOf('function CloudCard()'), scanSrc.indexOf('export function ScanPane()'));
 const cloudWorkerSrc = fs.readFileSync(path.join(here, '..', '..', 'scripts', 'opera-cloud-scan.mjs'), 'utf8');
-eq('Cloud Scan is runnable through the manual workflow link', cloudCardSrc.includes('Open manual workflow') && cloudCardSrc.includes('actions/workflows/opera-cloud-scan.yml'));
-eq('Cloud Scan presents the three Hub-style steps', ['1. Start a manual run', '2. Complete sign-in', '3. Review counts'].every((s) => cloudCardSrc.includes(s)));
-eq('Cloud Scan opens the workflow but never dispatches a run', cloudCardSrc.includes("window.open('https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml'") && cloudCardSrc.includes('This Hub card never starts a run by itself') && !cloudCardSrc.includes('workflow_dispatch'));
+eq('Cloud Scan keeps the manual workflow as a fallback', cloudCardSrc.includes('Open workflow manually') && cloudCardSrc.includes('actions/workflows/opera-cloud-scan.yml'));
+eq('Cloud Scan presents the three Hub-style steps', ['1. Request a cloud run', '2. Complete sign-in', '3. Review counts'].every((s) => cloudCardSrc.includes(s)));
+eq('Cloud Scan dispatches only through the client relay', cloudCardSrc.includes('dispatchOperaScan(auth.currentUser)') && cloudCardSrc.includes('Request Cloud Scan') && !cloudCardSrc.includes('workflow_dispatch'));
 eq('Cloud Scan results show only list and room-presence counts', cloudCardSrc.includes('resultLists.map') && cloudCardSrc.includes('l.read') && cloudCardSrc.includes('l.total') && cloudCardSrc.includes('l.withRoom') && cloudCardSrc.includes('l.noRoom'));
 eq('Cloud Scan UI accurately promises arrivals only', cloudCardSrc.includes("filter(([k]) => k === 'arrivals')") && cloudCardSrc.includes('arrivals counts and room-presence totals will appear here'));
 eq('Cloud Scan failure logs include only safe sign-in categories', cloudWorkerSrc.includes('scanFailureMessage(stage, e)') && cloudWorkerSrc.includes('safeSignInFailureCategory(error)') && !/console\.log\([^\n]*\.message/.test(cloudWorkerSrc));
 eq('Authenticator challenge and one-time code stay in the signed-in Hub', cloudCardSrc.includes("scanGet('status')") && cloudCardSrc.includes("st.state === 'need-approval'") && cloudCardSrc.includes('scanSendCode'));
-eq('Hub card does not start a workflow by itself', scanSrc.includes('This Hub card never starts a run by itself') && !scanSrc.includes('workflow_dispatch'));
+eq('Hub card prevents duplicate dispatch and distinguishes acceptance', cloudCardSrc.includes('dispatching') && cloudCardSrc.includes('not a scan result yet') && cloudCardSrc.includes('A dispatch is already pending'));
+eq('status and result freshness are checked independently', cloudCardSrc.includes('scanDataIsNewer(st, dispatchStartedAt)') && cloudCardSrc.includes('scanDataIsNewer(res, dispatchStartedAt)') && !cloudCardSrc.includes('Math.max(nextSt?.at'));
+eq('older MFA prompts are hidden and older results remain labeled', cloudCardSrc.includes("statusIsNewer && st && st.state === 'need-approval'") && cloudCardSrc.includes('Previous result — before this request'));
+eq('a new status does not make an old result new', scanDataIsNewer({ at: 1001 }, 1000) && !scanDataIsNewer({ at: 999 }, 1000));
+eq('missing or equal timestamps are not new', !scanDataIsNewer(null, 1000) && !scanDataIsNewer({ at: 1000 }, 1000));
+eq('ambiguous dispatch warns against a quick retry', cloudCardSrc.includes('Dispatch outcome is uncertain') && cloudCardSrc.includes('wait at least 21 minutes'));
 
 // ---- local arrivals report processor is separate and aggregate-only ----
 const reportSrc = fs.readFileSync(path.join(srcDir, 'opera-report.tsx'), 'utf8');
-eq('local report processor is mounted separately from Cloud Scan', scanSrc.includes('OperaReportProcessor') && reportSrc.includes('Local report · separate from Cloud Scan'));
+eq('local report processor is mounted separately from Cloud Scan', scanSrc.includes('OperaReportProcessor') && reportSrc.includes('not uploaded, saved with your profile, or used to start a Cloud Scan'));
 eq('imported filename is not shown as the report source', !reportSrc.includes('sourceName: file.name') && !reportSrc.includes('parseAndAnalyzeText(text, file.name'));
 eq('Package room/Pax modes are reflected in UI and export labels', reportSrc.includes("profile.counts[key] === 'pax' ? 'pax' : 'rooms'") && reportSrc.includes('key === \'upsell\' ? `Upsell ${countUnit(key)}`') && reportSrc.includes("const headers = ['Date', 'Arrival Rooms', upsellLabel, 'Arrival Pax', fbWithLabel, fbWithoutLabel, foLabel]"));
 eq('daily results table has an aggregate caption and scoped headers', reportSrc.includes('caption className="arrp-caption"') && reportSrc.includes('th scope="col"') && reportSrc.includes('th scope="row"'));
