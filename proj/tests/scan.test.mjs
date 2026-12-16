@@ -110,7 +110,7 @@ eq('Cloud Scan presents the three Hub-style steps', ['1. Start a manual run', '2
 eq('Cloud Scan opens the workflow but never dispatches a run', cloudCardSrc.includes("window.open('https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml'") && cloudCardSrc.includes('This Hub card never starts a run by itself') && !cloudCardSrc.includes('workflow_dispatch'));
 eq('Cloud Scan results show only list and room-presence counts', cloudCardSrc.includes('resultLists.map') && cloudCardSrc.includes('l.read') && cloudCardSrc.includes('l.total') && cloudCardSrc.includes('l.withRoom') && cloudCardSrc.includes('l.noRoom'));
 eq('Cloud Scan UI accurately promises arrivals only', cloudCardSrc.includes("filter(([k]) => k === 'arrivals')") && cloudCardSrc.includes('arrivals counts and room-presence totals will appear here'));
-eq('Cloud Scan failure logs withhold raw exception text', cloudWorkerSrc.includes("catch { console.log('Scan failed during ' + stage") && !cloudWorkerSrc.includes('String(e?.message'));
+eq('Cloud Scan failure logs include only safe sign-in categories', cloudWorkerSrc.includes('scanFailureMessage(stage, e)') && cloudWorkerSrc.includes('safeSignInFailureCategory(error)') && !/console\.log\([^\n]*\.message/.test(cloudWorkerSrc));
 eq('Authenticator challenge and one-time code stay in the signed-in Hub', cloudCardSrc.includes("scanGet('status')") && cloudCardSrc.includes("st.state === 'need-approval'") && cloudCardSrc.includes('scanSendCode'));
 eq('Hub card does not start a workflow by itself', scanSrc.includes('This Hub card never starts a run by itself') && !scanSrc.includes('workflow_dispatch'));
 

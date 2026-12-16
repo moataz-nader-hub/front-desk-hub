@@ -2,6 +2,7 @@
 // Passwords, keys and guest names are never written in this repo, in logs, or in artifacts.
 // Output is an allowlist: counts only (no names, no room numbers). Anything else is dropped before it leaves this file.
 // A one-time code is typed in the Hub if requested; Authenticator match numbers are shown there for manual approval. No stored TOTP secret.
+import { safeSignInFailureCategory } from './opera-signin.mjs';
 
 const REQUIRED = ['OPERA_URL', 'OPERA_USER', 'OPERA_PASS', 'HUB_EMAIL', 'HUB_PASS'];
 const CODE_WAIT_MS = 4 * 60 * 1000; // how long a one-time code or Authenticator approval request remains valid
@@ -74,6 +75,10 @@ export async function checkHubSignIn(connect = hub) {
     return 'Cloud scan stopped: Hub sign-in failed' + (status ? ' (HTTP ' + status + ', Firebase code ' + code + ')' : ' (Firebase code ' + code + ')') + '.';
   }
 }
+export function scanFailureMessage(stage, error) {
+  if (stage === 'sign-in') return 'Scan failed during sign-in (' + safeSignInFailureCategory(error) + '). Details are withheld to protect report data.';
+  return 'Scan failed during ' + stage + '. Details are withheld to protect report data.';
+}
 // Waits for a six-digit code typed in the Hub after the worker asked for it. A code is accepted once, only if it was typed after the ask and is under 2 minutes old.
 async function codeFromHub() {
   const H = await hub(); const asked = Date.now();
@@ -116,7 +121,7 @@ async function main() {
     stage = 'read-arrivals';
     const { readLists } = await import('./opera-read.mjs');
     result = { ...result, ...(await readLists(page)) };
-  } catch { console.log('Scan failed during ' + stage + '. Details are withheld to protect report data.'); }
+  } catch (e) { console.log(scanFailureMessage(stage, e)); }
   finally { await b.close(); if (HUB) await HUB.del('code').catch(() => {}); }
   const safe = safeResult(result);
   try { await hubPublish(safe); }

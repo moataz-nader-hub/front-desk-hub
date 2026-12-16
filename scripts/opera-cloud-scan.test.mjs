@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { checkHubSignIn, HubSignInError, hubAuthKey, safeFirebaseAuthErrorCode } from './opera-cloud-scan.mjs';
+import { checkHubSignIn, HubSignInError, hubAuthKey, safeFirebaseAuthErrorCode, scanFailureMessage } from './opera-cloud-scan.mjs';
+import { SignInDiagnosticError } from './opera-signin.mjs';
 
 test('Firebase auth diagnostic preserves only allowlisted error identifiers', () => {
   assert.equal(safeFirebaseAuthErrorCode({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }), 'INVALID_LOGIN_CREDENTIALS');
@@ -50,6 +51,15 @@ test('Hub preflight withholds arbitrary error details', async () => {
 test('Hub preflight rejects non-HTTP status values', async () => {
   const result = await checkHubSignIn(async () => { throw new HubSignInError('private details'); });
   assert.equal(result, 'Cloud scan stopped: Hub sign-in failed (Firebase code UNKNOWN).');
+});
+
+test('scan failure logs only safe sign-in categories and suppresses arbitrary exception text', () => {
+  assert.equal(scanFailureMessage('sign-in', new SignInDiagnosticError('MFA_APPROVAL_TIMEOUT')), 'Scan failed during sign-in (MFA_APPROVAL_TIMEOUT). Details are withheld to protect report data.');
+  const privateText = 'password, page body, and private report details';
+  const result = scanFailureMessage('sign-in', new Error(privateText));
+  assert.equal(result, 'Scan failed during sign-in (UNKNOWN). Details are withheld to protect report data.');
+  assert.equal(result.includes(privateText), false);
+  assert.equal(scanFailureMessage('read-arrivals', new Error(privateText)), 'Scan failed during read-arrivals. Details are withheld to protect report data.');
 });
 
 test('manual workflow passes the dedicated Hub server key', async () => {
