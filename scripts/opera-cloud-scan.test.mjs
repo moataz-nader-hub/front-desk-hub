@@ -75,3 +75,22 @@ test('Hub authentication is checked before importing or launching the browser', 
   assert.ok(preflight >= 0 && preflight < browserImport && browserImport < browserLaunch);
   assert.match(source.slice(preflight, browserImport), /if \(hubError\).*return;/);
 });
+
+test('OPERA dispatch stays manual, owner-gated, and pinned to the repository default branch', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/opera-cloud-scan.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\s{2}(?:pull_request|schedule):/m);
+  assert.match(workflow, /github\.repository == 'moataz-nader-hub\/front-desk-hub'/);
+  assert.match(workflow, /github\.actor == 'moataz-nader-hub'/);
+  assert.match(workflow, /github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
+  assert.match(workflow, /runs-on:\s*\[self-hosted, windows, x64, opera-uae\]/);
+});
+
+test('Windows workflow locates Chrome and scan startup uses platform-safe file URLs', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/opera-cloud-scan.yml', import.meta.url), 'utf8');
+  const source = await readFile(new URL('./opera-cloud-scan.mjs', import.meta.url), 'utf8');
+  assert.match(workflow, /name: Locate installed Chrome/);
+  assert.match(workflow, /CHROME_PATH=\$\(\$paths\[0\]\)/);
+  assert.match(source, /pathToFileURL\(process\.argv\[1\]\)\.href/);
+  assert.match(source, /process\.platform === 'linux'/);
+});

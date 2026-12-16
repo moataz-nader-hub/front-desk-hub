@@ -2,6 +2,7 @@
 // Passwords, keys and guest names are never written in this repo, in logs, or in artifacts.
 // Output is an allowlist: counts only (no names, no room numbers). Anything else is dropped before it leaves this file.
 // A one-time code is typed in the Hub if requested; Authenticator match numbers are shown there for manual approval. No stored TOTP secret.
+import { pathToFileURL } from 'node:url';
 import { safeSignInFailureCategory } from './opera-signin.mjs';
 
 const REQUIRED = ['OPERA_URL', 'OPERA_USER', 'OPERA_PASS', 'HUB_EMAIL', 'HUB_PASS'];
@@ -109,7 +110,9 @@ async function main() {
   const hubError = await checkHubSignIn();
   if (hubError) { console.log(hubError); process.exitCode = 1; return; }
   const { chromium } = await import('playwright-core');
-  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox'] });
+  const launchOptions = { executablePath: process.env.CHROME_PATH, headless: true };
+  if (process.platform === 'linux') launchOptions.args = ['--no-sandbox'];
+  const b = await chromium.launch(launchOptions);
   let result = { property: '', state: 'failed', lists: {} };
   let stage = 'open-page';
   try {
@@ -128,4 +131,4 @@ async function main() {
   catch { console.log('Cloud scan failed while publishing its result to the Hub.'); process.exitCode = 1; return; }
   console.log('Scan ' + safe.state + '. ' + Object.entries(safe.lists).map(([k, l]) => k + ' ' + l.read + '/' + l.total).join(', '));
 }
-if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) main().catch((e) => { console.log('Scan stopped.'); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.log('Scan stopped.'); process.exit(1); });
