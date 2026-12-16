@@ -8,6 +8,7 @@ import { startOperaReceiver } from './opera';
 import './style.css';
 import './theme.css';
 import './design330.css';
+import './scan-redesign.css';
 // Small fills for older browsers
 const G: any = globalThis;
 if (!G.structuredClone) G.structuredClone = (v: any) => JSON.parse(JSON.stringify(v));

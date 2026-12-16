@@ -99,9 +99,8 @@ function undo(lt: string) {
 }
 
 const ICON = { pass: '\u2714', fail: '\u2716', na: '\u2022' };
-const COL = { pass: '#1a7f37', fail: '#b3261e', na: '#6b7280' };
 function CheckRows({ v }: { v: Verdict }) {
-  return <div>{v.checks.map((c) => <div key={c.id} style={{ display: 'flex', gap: 8, padding: '5px 0', borderTop: '1px solid #e1e6f0', fontSize: 13 }}><b style={{ color: COL[c.state], width: 16 }}>{ICON[c.state]}</b><div><b>{c.label}</b><div style={{ color: '#5a6480' }}>{c.note}</div></div></div>)}</div>;
+  return <div className="hub-scan-check-list">{v.checks.map((c) => <div className="hub-scan-check-row" data-state={c.state} key={c.id}><b aria-hidden="true">{ICON[c.state]}</b><div><b>{c.label}</b><div className="hub-scan-check-note">{c.note}</div></div></div>)}</div>;
 }
 function Badge({ v }: { v: string }) { const c = v === 'Complete' ? '#1a7f37' : v === 'Partial' ? '#b26a00' : '#b3261e'; return <span style={{ background: c, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>{v}</span>; }
 
@@ -122,6 +121,7 @@ function CloudCard() {
   const resultLists = res && res.lists ? Object.entries(res.lists).filter(([k]) => k === 'arrivals') : [];
   const names: any = { arrivals: 'Arrivals' };
   const statusLabel = !st ? 'Ready' : needCode ? 'Code needed' : needApproval ? 'Approve sign-in' : approvalExpired ? 'Approval expired' : st.state === 'working' ? 'Scanning' : st.state === 'expired' ? 'Timed out' : st.state === 'done' ? 'Complete' : st.state === 'partial' ? 'Partial' : st.state === 'failed' ? 'Failed' : String(st.state);
+  const statusTone = needCode || needApproval ? 'attention' : st?.state === 'working' ? 'working' : st?.state === 'done' || st?.state === 'partial' ? 'complete' : st?.state === 'failed' || st?.state === 'expired' ? 'stopped' : 'ready';
   const statusDetail = !st ? 'No run yet. Start one in Step 1; any sign-in prompt will appear here.'
     : needCode ? 'Waiting for your six-digit sign-in code. Enter it below.'
     : needApproval ? 'Waiting for Microsoft Authenticator number matching.'
@@ -133,24 +133,35 @@ function CloudCard() {
     : st.state === 'failed' ? 'The latest workflow failed. Check its status in GitHub Actions.'
     : 'Workflow status: ' + String(st.state) + '.';
   const openWorkflow = () => window.open('https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml', '_blank', 'noopener,noreferrer');
-  return <section className="d-card" aria-labelledby="cloud-scan-title">
-    <div className="hub-card-top" style={{ alignItems: 'center' }}><h3 id="cloud-scan-title" style={{ margin: 0 }}>Cloud Scan</h3><span className="hub-tag">Read-only · counts only</span></div>
-    <p className="st-m">Use the three steps below. Guest names and room numbers are not shown or stored in the result.</p>
-    <div className="hub-card">
-      <div className="hub-card-top"><span className="hub-card-name">1. Start a manual run</span><span className="hub-tag">GitHub Actions</span></div>
-      <div className="hub-meta">Open the workflow, choose the OPERA URL and saved login (first or second), then start it there. This Hub card never starts a run by itself.</div>
-      <div className="st-btns"><button type="button" className="pri" onClick={openWorkflow}>Open manual workflow</button></div>
+  return <section className="d-card hub-cloudscan" aria-labelledby="cloud-scan-title">
+    <div className="hub-cloudscan-heading">
+      <div><p className="hub-scan-eyebrow">REMOTE WORKFLOW · MANUAL ONLY</p><div className="hub-card-top hub-cloudscan-title"><h3 id="cloud-scan-title">Cloud Scan</h3><span className="hub-tag">Read-only · counts only</span></div>
+        <p className="st-m">A separate GitHub Actions run. Guest names and room numbers are not shown or stored in its result.</p></div>
+      <span className={'hub-scan-state hub-scan-state--' + statusTone}><i />{statusLabel}</span>
     </div>
-    <div className="hub-card">
-      <div className="hub-card-top"><span className="hub-card-name">2. Complete sign-in</span><span className="hub-tag">{statusLabel}</span></div>
-      <div className="hub-meta">{statusDetail}</div>
-      {needApproval ? (matchNumber ? <div aria-live="polite" style={{ border: '1px solid var(--ds-hairline)', borderRadius: 12, padding: 12, margin: '8px 0', background: 'var(--ds-raised)' }}><div className="hub-card-top"><span className="hub-card-name">Authenticator match number</span><span className="hub-tag" style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{matchNumber}</span></div><div className="hub-meta">Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub.</div></div> : <p className="hub-meta">An Authenticator request is pending, but its match number is unavailable. Do not approve a different request.</p>) : null}
-      {needCode ? <><p className="hub-meta">If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared.</p><div className="st-btns"><input aria-label="Six-digit sign-in code" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} placeholder="6-digit code" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} style={{ flex: '1 1 150px', minWidth: 0, minHeight: 44, border: '1px solid var(--ds-hairline)', borderRadius: 12, background: 'var(--ds-page)', color: 'var(--ds-ink)', padding: '0 12px', font: 'inherit' }} /><button type="button" className="pri" disabled={code.length !== 6} onClick={send}>Send code</button></div></> : null}
-      {msg ? <p className="hub-meta" role="status">{msg}</p> : null}
-    </div>
-    <div className="hub-card">
-      <div className="hub-card-top"><span className="hub-card-name">3. Review counts</span><span className="hub-tag">Private result</span></div>
-      {resultLists.length ? <><div className="hub-meta">Most recent result{res.at ? ' · ' + hm(res.at) + ' Dubai' : ''} · {res.state === 'done' ? 'Complete' : res.state === 'partial' ? 'Partial' : res.state === 'failed' ? 'Failed' : String(res.state || 'Available')}</div>{resultLists.map(([k, l]: any) => <div className="hub-card" key={k}><div className="hub-card-top"><span className="hub-card-name">{names[k]}</span><span className="hub-tag">{l.read || 0} of {l.total || 0} rows</span></div><div className="hub-meta">With room: {l.withRoom || 0} · Without room: {l.noRoom || 0}</div></div>)}</> : <p className="hub-meta">After a manual run completes, arrivals counts and room-presence totals will appear here.</p>}
+    <div className="hub-cloudscan-grid">
+      <article className="hub-cloud-step">
+        <div className="hub-cloud-step-index">01</div>
+        <div className="hub-card-top"><span className="hub-card-name">1. Start a manual run</span><span className="hub-tag">GitHub Actions</span></div>
+        <p className="hub-meta">Choose the OPERA URL and saved login in the workflow. This Hub card never starts a run by itself.</p>
+        <div className="st-btns"><button type="button" className="pri" onClick={openWorkflow}>Open manual workflow</button></div>
+      </article>
+      <article className="hub-cloud-step">
+        <div className="hub-cloud-step-index">02</div>
+        <div className="hub-card-top"><span className="hub-card-name">2. Complete sign-in</span><span className="hub-tag">{statusLabel}</span></div>
+        <p className="hub-meta">{statusDetail}</p>
+        {needApproval ? (matchNumber ? <div className="hub-scan-callout" aria-live="polite"><div className="hub-card-top"><span className="hub-card-name">Authenticator match number</span><span className="hub-scan-match-number">{matchNumber}</span></div><p className="hub-meta">Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub.</p></div> : <p className="hub-scan-callout hub-meta" role="status">An Authenticator request is pending, but its match number is unavailable. Do not approve a different request.</p>) : null}
+        {needCode ? <div className="hub-scan-code-entry"><p className="hub-meta">If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared.</p><div className="st-btns"><input aria-label="Six-digit sign-in code" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code} placeholder="6-digit code" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /><button type="button" className="pri" disabled={code.length !== 6} onClick={send}>Send code</button></div></div> : null}
+        {msg ? <p className="hub-meta" role="status">{msg}</p> : null}
+      </article>
+      <article className="hub-cloud-step">
+        <div className="hub-cloud-step-index">03</div>
+        <div className="hub-card-top"><span className="hub-card-name">3. Review counts</span><span className="hub-tag">Private result</span></div>
+        {resultLists.length ? <><p className="hub-meta">Most recent result{res.at ? ' · ' + hm(res.at) + ' Dubai' : ''} · {res.state === 'done' ? 'Complete' : res.state === 'partial' ? 'Partial' : res.state === 'failed' ? 'Failed' : String(res.state || 'Available')}</p>{resultLists.map(([k, l]: any) => <div className="hub-cloud-result" key={k}>
+          <div className="hub-card-top"><span className="hub-card-name">{names[k]}</span><span className="hub-tag">{l.read || 0} of {l.total || 0} rows</span></div>
+          <div className="hub-cloud-counts"><div><b>{l.read || 0}</b><span>Read</span></div><div><b>{l.total || 0}</b><span>Total</span></div><div><b>{l.withRoom || 0}</b><span>With room</span></div><div><b>{l.noRoom || 0}</b><span>Without room</span></div></div>
+        </div>)}</> : <p className="hub-meta">After a manual run completes, arrivals counts and room-presence totals will appear here.</p>}
+      </article>
     </div>
   </section>;
 }
@@ -174,27 +185,36 @@ export function ScanPane() {
     : sf.state === 'no-bridge' ? NOANS + (sf.msg ? ' (Relay: ' + sf.msg + ')' : '')
     : sf.state === 'bridge' ? 'Feed connected' + (sf.v ? ' (v ' + sf.v + ')' : '') + '.'
     : 'Stopped: ' + (sf.reason || '');
+  const liveLabel = !sf ? 'Standby' : noReply ? 'No response' : active ? (sf.state === 'requested' ? 'Request sent' : 'Reading') : sf.state === 'bridge' ? 'Feed connected' : sf.state === 'finished' ? 'Last read complete' : sf.state === 'no-bridge' ? 'Feed offline' : sf.state === 'stopped' ? 'Stopped' : 'Ready';
+  const liveTone = active && !noReply ? 'working' : sf?.state === 'bridge' ? 'connected' : noReply || sf?.state === 'no-bridge' ? 'attention' : 'ready';
+  const reviewMode = cfg.mode === 'off' ? 'Apply directly' : cfg.mode === 'problems' ? 'Hold issues' : 'Hold every read';
   const kinds = ['arrivals', 'departures', 'inhouse'];
-  return <div dir="ltr" style={{ display: 'grid', gap: 12 }}>
-    <section className="d-card"><h3>Scan OPERA</h3>
-      <p className="st-m">One button. The feed reads Arrivals, Departures and In House from your open OPERA tab, then every list is checked below. Read-only: nothing is typed into OPERA.</p>
-      <div className="st-btns"><button className="pri" disabled={active && !noReply} onClick={() => sfAsk('refresh')}>{active && !noReply ? 'Scanning...' : 'Scan now'}</button>{active ? <button onClick={() => sfStop()}>Stop scan</button> : null}</div>
-      <p className="st-m"><b>Progress:</b> {stTxt}</p>
+  return <div dir="ltr" className="hub-scan-v2">
+    <section className="hub-scan-intro">
+      <div><p className="hub-scan-eyebrow">FRONT OFFICE · OPERA CLOUD</p><h2>OPERA Scan</h2><p>Live tab reads, report import and a clear review before action.</p></div>
+      <div className="hub-scan-scope"><span className="hub-scan-scope-pill"><i />READ-ONLY</span><span>OPERA records are never edited.</span></div>
     </section>
-    <section className="d-card"><h3>Settings</h3>
-      <label style={{ display: 'block', fontSize: 13 }}>Hotel code (as OPERA shows it)<br /><input value={cfg.property} placeholder="Hotel code, default HC474" onChange={(e) => saveCfg({ ...cfg, property: e.target.value.toUpperCase() })} style={{ marginTop: 4, padding: 6, width: 180 }} /></label>
-      <p style={{ margin: '10px 0 4px', fontSize: 13 }}>Review before apply</p>
-      <div className="st-btns">{[['off', 'Off (apply directly)'], ['problems', 'Hold problems only'], ['all', 'Hold every read']].map(([k, l]) => <button key={k} className={cfg.mode === k ? 'pri' : ''} aria-pressed={cfg.mode === k} onClick={() => saveCfg({ ...cfg, mode: k as any })}>{cfg.mode === k ? '\u2714 ' : ''}{l}</button>)}</div>
-      <p className="st-m">Held reads wait in memory only until you press Apply or Discard. After Apply you can Undo and the previous list comes back.</p>
+    <section className="d-card hub-scan-live" aria-labelledby="hub-scan-live-title">
+      <div className="hub-scan-live-head"><div><p className="hub-scan-eyebrow">LIVE TAB SCAN</p><h3 id="hub-scan-live-title">Read from the open OPERA session</h3><p className="st-m">The feed reads Arrivals, Departures and In House from your open OPERA tab, then checks the lists below. Nothing is typed into OPERA.</p></div><span className={'hub-scan-state hub-scan-state--' + liveTone}><i />{liveLabel}</span></div>
+      <div className="hub-scan-facts"><div><span>Hotel code</span><b>{cfg.property || 'Not set'}</b></div><div><span>Review mode</span><b>{reviewMode}</b></div><div><span>Lists</span><b>Arrivals · Departures · In House</b></div></div>
+      <div className="hub-scan-steps"><div><span>01</span><b>Open OPERA</b><small>Keep the signed-in tab available.</small></div><div><span>02</span><b>Read lists</b><small>Three lists, no record edits.</small></div><div><span>03</span><b>Review checks</b><small>Property, date, totals and duplicates.</small></div></div>
+      <div className="hub-scan-live-bottom"><p className="hub-scan-progress"><i className={'hub-scan-dot hub-scan-dot--' + liveTone} /><b>Progress</b><span>{stTxt}</span></p><div className="hub-scan-actions"><button className="pri" disabled={active && !noReply} onClick={() => sfAsk('refresh')}>{active && !noReply ? 'Scanning…' : 'Scan now'}</button>{active ? <button onClick={() => sfStop()}>Stop scan</button> : null}</div></div>
+      <p className="hub-scan-footnote">Held reads stay in memory until you apply or discard them. Scan receipts keep counts only.</p>
     </section>
-    {kinds.map((lt) => { const L = lists[lt]; const h = held[lt]; const v = h ? h.v : L ? verify(lt, { rows: L.baseRows || L.rows || [], totalResults: L.rawTotal, read: L.read, at: L.at, todayGuess: L.todayGuess || '', bizDate: dashBiz() }, cfg) : null;
-      return <section key={lt} className="d-card"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h3 style={{ margin: 0 }}>{NAMES[lt]}</h3>{v ? <Badge v={v.verdict} /> : <span className="st-m">No read yet</span>}</div>
-        {v ? <><p className="st-m">{h ? 'Held for review, read ' + hm(h.at) + ' Dubai. Not applied.' : 'Applied list, read ' + hm(L.at) + ' Dubai'} · {v.read}{v.total ? ' of ' + v.total : ''} rows</p><CheckRows v={v} />
+    <section className="d-card hub-scan-settings">
+      <div className="hub-scan-section-head"><div><p className="hub-scan-eyebrow">SETUP</p><h3>Hotel & review rules</h3></div><span className="hub-tag">Saved on this device</span></div>
+      <div className="hub-scan-setting-grid"><label>Hotel code <small>As it appears in OPERA</small><input value={cfg.property} placeholder="Hotel code, default HC474" onChange={(e) => saveCfg({ ...cfg, property: e.target.value.toUpperCase() })} /></label>
+        <div className="hub-scan-review"><b>Review before apply</b><div className="st-btns">{[['off', 'Off (apply directly)'], ['problems', 'Hold problems only'], ['all', 'Hold every read']].map(([k, l]) => <button key={k} className={cfg.mode === k ? 'pri' : ''} aria-pressed={cfg.mode === k} onClick={() => saveCfg({ ...cfg, mode: k as any })}>{cfg.mode === k ? '\u2714 ' : ''}{l}</button>)}</div><p className="st-m">Held reads stay in memory until you press Apply or Discard. After Apply you can Undo the previous list.</p></div>
+      </div>
+    </section>
+    <div className="hub-scan-results" aria-label="OPERA list checks">{kinds.map((lt) => { const L = lists[lt]; const h = held[lt]; const v = h ? h.v : L ? verify(lt, { rows: L.baseRows || L.rows || [], totalResults: L.rawTotal, read: L.read, at: L.at, todayGuess: L.todayGuess || '', bizDate: dashBiz() }, cfg) : null;
+      return <section key={lt} className="d-card hub-scan-result-card"><div className="hub-scan-result-head"><div><p className="hub-scan-eyebrow">LIST CHECK</p><h3>{NAMES[lt]}</h3></div>{v ? <Badge v={v.verdict} /> : <span className="hub-scan-muted">No read yet</span>}</div>
+        {v ? <><p className="hub-scan-result-meta">{h ? 'Held for review · ' + hm(h.at) + ' Dubai · not applied' : 'Applied list · ' + hm(L.at) + ' Dubai'} · {v.read}{v.total ? ' of ' + v.total : ''} rows</p><div className="hub-scan-checks"><CheckRows v={v} /></div>
           {h ? <div className="st-btns"><button className="pri" onClick={() => apply(lt)}>Apply{v.verdict !== 'Complete' ? ' anyway (marked ' + v.verdict.toLowerCase() + ')' : ''}</button><button onClick={() => discard(lt)}>Discard</button></div> : null}
           {!h && undoSnap[lt] ? <div className="st-btns"><button onClick={() => undo(lt)}>Undo last apply</button></div> : null}</> : <p className="st-m">Press Scan now with OPERA open.</p>}
-      </section>; })}
-    <section className="d-card"><h3>Scan receipts</h3><p className="st-m">Counts only, kept on this device. No names.</p>
-      {log.length ? log.map((e, i) => <div key={i} style={{ fontSize: 13, borderTop: '1px solid #e1e6f0', padding: '4px 0' }}>{hm(e.at)} · {NAMES[e.list] || e.list} · {e.total ? e.read + ' of ' + e.total : e.read ? e.read + ' rows' : ''} · {e.verdict} · {e.action}{e.fails && e.fails.length ? ' (' + e.fails.join(', ') + ')' : ''}</div>) : <p className="st-m">No scans yet.</p>}
+      </section>; })}</div>
+    <section className="d-card hub-scan-receipts"><div className="hub-scan-section-head"><div><p className="hub-scan-eyebrow">LOCAL HISTORY</p><h3>Scan receipts</h3></div><span className="hub-tag">Counts only · this device</span></div>
+      {log.length ? <div className="hub-scan-receipt-list">{log.map((e, i) => <div key={i} className="hub-scan-receipt-row"><b>{hm(e.at)} Dubai</b><span>{NAMES[e.list] || e.list}</span><span>{e.total ? e.read + ' of ' + e.total : e.read ? e.read + ' rows' : ''}</span><span>{e.verdict}</span><small>{e.action}{e.fails && e.fails.length ? ' · ' + e.fails.join(', ') : ''}</small></div>)}</div> : <p className="st-m">No scans yet.</p>}
     </section>
     <OperaReportProcessor />
     <CloudCard />

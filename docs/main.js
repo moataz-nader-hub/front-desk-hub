@@ -113268,13 +113268,12 @@ ${note.trim()}`].filter(Boolean).join("\n");
     pushLog({ at: Date.now(), list: lt3, read: 0, total: 0, verdict: "-", fails: [], action: "undone" });
   }
   var ICON = { pass: "\u2714", fail: "\u2716", na: "\u2022" };
-  var COL = { pass: "#1a7f37", fail: "#b3261e", na: "#6b7280" };
   function CheckRows({ v }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { children: v.checks.map((c) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { style: { display: "flex", gap: 8, padding: "5px 0", borderTop: "1px solid #e1e6f0", fontSize: 13 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { style: { color: COL[c.state], width: 16 }, children: ICON[c.state] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-check-list", children: v.checks.map((c) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-check-row", "data-state": c.state, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { "aria-hidden": "true", children: ICON[c.state] }),
       /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: c.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { style: { color: "#5a6480" }, children: c.note })
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-check-note", children: c.note })
       ] })
     ] }, c.id)) });
   }
@@ -113317,74 +113316,101 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const resultLists = res && res.lists ? Object.entries(res.lists).filter(([k3]) => k3 === "arrivals") : [];
     const names = { arrivals: "Arrivals" };
     const statusLabel = !st4 ? "Ready" : needCode ? "Code needed" : needApproval ? "Approve sign-in" : approvalExpired ? "Approval expired" : st4.state === "working" ? "Scanning" : st4.state === "expired" ? "Timed out" : st4.state === "done" ? "Complete" : st4.state === "partial" ? "Partial" : st4.state === "failed" ? "Failed" : String(st4.state);
+    const statusTone = needCode || needApproval ? "attention" : st4?.state === "working" ? "working" : st4?.state === "done" || st4?.state === "partial" ? "complete" : st4?.state === "failed" || st4?.state === "expired" ? "stopped" : "ready";
     const statusDetail = !st4 ? "No run yet. Start one in Step 1; any sign-in prompt will appear here." : needCode ? "Waiting for your six-digit sign-in code. Enter it below." : needApproval ? "Waiting for Microsoft Authenticator number matching." : approvalExpired ? "The Authenticator request expired. Start a new manual run if needed." : st4.state === "working" ? "Sign-in is complete; the counts-only arrivals scan is running." : st4.state === "expired" ? "The sign-in code expired. Start a new manual run if needed." : st4.state === "done" ? "The latest workflow finished." : st4.state === "partial" ? "The latest workflow returned a partial result." : st4.state === "failed" ? "The latest workflow failed. Check its status in GitHub Actions." : "Workflow status: " + String(st4.state) + ".";
     const openWorkflow = () => window.open("https://github.com/moataz-nader-hub/front-desk-hub/actions/workflows/opera-cloud-scan.yml", "_blank", "noopener,noreferrer");
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card", "aria-labelledby": "cloud-scan-title", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", style: { alignItems: "center" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "cloud-scan-title", style: { margin: 0 }, children: "Cloud Scan" }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Read-only \xB7 counts only" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Use the three steps below. Guest names and room numbers are not shown or stored in the result." }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "1. Start a manual run" }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "GitHub Actions" })
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-cloudscan", "aria-labelledby": "cloud-scan-title", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloudscan-heading", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "REMOTE WORKFLOW \xB7 MANUAL ONLY" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top hub-cloudscan-title", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "cloud-scan-title", children: "Cloud Scan" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Read-only \xB7 counts only" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "A separate GitHub Actions run. Guest names and room numbers are not shown or stored in its result." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-meta", children: "Open the workflow, choose the OPERA URL and saved login (first or second), then start it there. This Hub card never starts a run by itself." }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", onClick: openWorkflow, children: "Open manual workflow" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-state hub-scan-state--" + statusTone, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("i", {}),
+          statusLabel
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "2. Complete sign-in" }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: statusLabel })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-meta", children: statusDetail }),
-        needApproval ? matchNumber ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { "aria-live": "polite", style: { border: "1px solid var(--ds-hairline)", borderRadius: 12, padding: 12, margin: "8px 0", background: "var(--ds-raised)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloudscan-grid", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "01" }),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "Authenticator match number" }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", style: { fontSize: 18, fontVariantNumeric: "tabular-nums" }, children: matchNumber })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "1. Start a manual run" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "GitHub Actions" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-meta", children: "Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub." })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "An Authenticator request is pending, but its match number is unavailable. Do not approve a different request." }) : null,
-        needCode ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared." }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "st-btns", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { "aria-label": "Six-digit sign-in code", autoComplete: "one-time-code", inputMode: "numeric", maxLength: 6, value: code, placeholder: "6-digit code", onChange: (e6) => setCode(e6.target.value.replace(/\D/g, "")), style: { flex: "1 1 150px", minWidth: 0, minHeight: 44, border: "1px solid var(--ds-hairline)", borderRadius: 12, background: "var(--ds-page)", color: "var(--ds-ink)", padding: "0 12px", font: "inherit" } }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", disabled: code.length !== 6, onClick: send, children: "Send code" })
-          ] })
-        ] }) : null,
-        msg ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", role: "status", children: msg }) : null
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "3. Review counts" }),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Private result" })
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "Choose the OPERA URL and saved login in the workflow. This Hub card never starts a run by itself." }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", onClick: openWorkflow, children: "Open manual workflow" }) })
         ] }),
-        resultLists.length ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-meta", children: [
-            "Most recent result",
-            res.at ? " \xB7 " + hm3(res.at) + " Dubai" : "",
-            " \xB7 ",
-            res.state === "done" ? "Complete" : res.state === "partial" ? "Partial" : res.state === "failed" ? "Failed" : String(res.state || "Available")
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "02" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "2. Complete sign-in" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: statusLabel })
           ] }),
-          resultLists.map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: statusDetail }),
+          needApproval ? matchNumber ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-callout", "aria-live": "polite", children: [
             /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: names[k3] }),
-              /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-tag", children: [
-                l.read || 0,
-                " of ",
-                l.total || 0,
-                " rows"
-              ] })
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "Authenticator match number" }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-scan-match-number", children: matchNumber })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-meta", children: [
-              "With room: ",
-              l.withRoom || 0,
-              " \xB7 Without room: ",
-              l.noRoom || 0
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "Enter this number in Microsoft Authenticator only for the OPERA sign-in you started. Do not approve an unexpected request. The temporary number stays in this signed-in Hub." })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-callout hub-meta", role: "status", children: "An Authenticator request is pending, but its match number is unavailable. Do not approve a different request." }) : null,
+          needCode ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-code-entry", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "If OPERA asks for a one-time code instead, enter it here. It is used once and then cleared." }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "st-btns", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { "aria-label": "Six-digit sign-in code", autoComplete: "one-time-code", inputMode: "numeric", maxLength: 6, value: code, placeholder: "6-digit code", onChange: (e6) => setCode(e6.target.value.replace(/\D/g, "")) }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { type: "button", className: "pri", disabled: code.length !== 6, onClick: send, children: "Send code" })
             ] })
-          ] }, k3))
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "After a manual run completes, arrivals counts and room-presence totals will appear here." })
+          ] }) : null,
+          msg ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", role: "status", children: msg }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("article", { className: "hub-cloud-step", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-cloud-step-index", children: "03" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: "3. Review counts" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Private result" })
+          ] }),
+          resultLists.length ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "hub-meta", children: [
+              "Most recent result",
+              res.at ? " \xB7 " + hm3(res.at) + " Dubai" : "",
+              " \xB7 ",
+              res.state === "done" ? "Complete" : res.state === "partial" ? "Partial" : res.state === "failed" ? "Failed" : String(res.state || "Available")
+            ] }),
+            resultLists.map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloud-result", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-card-top", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-card-name", children: names[k3] }),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-tag", children: [
+                  l.read || 0,
+                  " of ",
+                  l.total || 0,
+                  " rows"
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-cloud-counts", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: l.read || 0 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Read" })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: l.total || 0 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Total" })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: l.withRoom || 0 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "With room" })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: l.noRoom || 0 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Without room" })
+                ] })
+              ] })
+            ] }, k3))
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-meta", children: "After a manual run completes, arrivals counts and room-presence totals will appear here." })
+        ] })
       ] })
     ] });
   }
@@ -113409,53 +113435,126 @@ ${note.trim()}`].filter(Boolean).join("\n");
     const elapsed = sf ? Math.max(0, Math.round((Date.now() - (sf.since || sf.at || Date.now())) / 1e3)) : 0;
     const wait = elapsed < 60 ? elapsed + "s" : Math.floor(elapsed / 60) + "m " + String(elapsed % 60).padStart(2, "0") + "s";
     const stTxt = !sf ? "Idle. Nothing requested yet." : sf.state === "requested" ? "Asked the OPERA tab to read... waiting " + wait : sf.state === "sent-relay" ? noReply ? NOANS : "Sent through the relay, waiting for the feed... waiting " + wait : sf.state === "running" ? "Reading OPERA" + (sf.done != null ? " (" + sf.done + (sf.of ? " of " + sf.of : "") + ")" : "...") + " waiting " + wait : sf.state === "finished" ? "Finished at " + hm3(sf.at) + " Dubai" : sf.state === "no-bridge" ? NOANS + (sf.msg ? " (Relay: " + sf.msg + ")" : "") : sf.state === "bridge" ? "Feed connected" + (sf.v ? " (v " + sf.v + ")" : "") + "." : "Stopped: " + (sf.reason || "");
+    const liveLabel = !sf ? "Standby" : noReply ? "No response" : active ? sf.state === "requested" ? "Request sent" : "Reading" : sf.state === "bridge" ? "Feed connected" : sf.state === "finished" ? "Last read complete" : sf.state === "no-bridge" ? "Feed offline" : sf.state === "stopped" ? "Stopped" : "Ready";
+    const liveTone = active && !noReply ? "working" : sf?.state === "bridge" ? "connected" : noReply || sf?.state === "no-bridge" ? "attention" : "ready";
+    const reviewMode = cfg2.mode === "off" ? "Apply directly" : cfg2.mode === "problems" ? "Hold issues" : "Hold every read";
     const kinds = ["arrivals", "departures", "inhouse"];
-    return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { dir: "ltr", style: { display: "grid", gap: 12 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: "Scan OPERA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "One button. The feed reads Arrivals, Departures and In House from your open OPERA tab, then every list is checked below. Read-only: nothing is typed into OPERA." }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "st-btns", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { className: "pri", disabled: active && !noReply, onClick: () => sfAsk("refresh"), children: active && !noReply ? "Scanning..." : "Scan now" }),
-          active ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { onClick: () => sfStop(), children: "Stop scan" }) : null
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { dir: "ltr", className: "hub-scan-v2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "hub-scan-intro", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "FRONT OFFICE \xB7 OPERA CLOUD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h2", { children: "OPERA Scan" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { children: "Live tab reads, report import and a clear review before action." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "st-m", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Progress:" }),
-          " ",
-          stTxt
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-scope", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-scope-pill", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("i", {}),
+            "READ-ONLY"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "OPERA records are never edited." })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: "Settings" }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("label", { style: { display: "block", fontSize: 13 }, children: [
-          "Hotel code (as OPERA shows it)",
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("br", {}),
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { value: cfg2.property, placeholder: "Hotel code, default HC474", onChange: (e6) => saveCfg({ ...cfg2, property: e6.target.value.toUpperCase() }), style: { marginTop: 4, padding: 6, width: 180 } })
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-scan-live", "aria-labelledby": "hub-scan-live-title", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-live-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "LIVE TAB SCAN" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { id: "hub-scan-live-title", children: "Read from the open OPERA session" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "The feed reads Arrivals, Departures and In House from your open OPERA tab, then checks the lists below. Nothing is typed into OPERA." })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { className: "hub-scan-state hub-scan-state--" + liveTone, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("i", {}),
+            liveLabel
+          ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { style: { margin: "10px 0 4px", fontSize: 13 }, children: "Review before apply" }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: [["off", "Off (apply directly)"], ["problems", "Hold problems only"], ["all", "Hold every read"]].map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("button", { className: cfg2.mode === k3 ? "pri" : "", "aria-pressed": cfg2.mode === k3, onClick: () => saveCfg({ ...cfg2, mode: k3 }), children: [
-          cfg2.mode === k3 ? "\u2714 " : "",
-          l
-        ] }, k3)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Held reads wait in memory only until you press Apply or Discard. After Apply you can Undo and the previous list comes back." })
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-facts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Hotel code" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: cfg2.property || "Not set" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Review mode" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: reviewMode })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "Lists" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Arrivals \xB7 Departures \xB7 In House" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-steps", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "01" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Open OPERA" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: "Keep the signed-in tab available." })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "02" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Read lists" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: "Three lists, no record edits." })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: "03" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Review checks" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: "Property, date, totals and duplicates." })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-live-bottom", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "hub-scan-progress", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("i", { className: "hub-scan-dot hub-scan-dot--" + liveTone }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Progress" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: stTxt })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { className: "pri", disabled: active && !noReply, onClick: () => sfAsk("refresh"), children: active && !noReply ? "Scanning\u2026" : "Scan now" }),
+            active ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { onClick: () => sfStop(), children: "Stop scan" }) : null
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-footnote", children: "Held reads stay in memory until you apply or discard them. Scan receipts keep counts only." })
       ] }),
-      kinds.map((lt3) => {
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-scan-settings", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-section-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "SETUP" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: "Hotel & review rules" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Saved on this device" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-setting-grid", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("label", { children: [
+            "Hotel code ",
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: "As it appears in OPERA" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { value: cfg2.property, placeholder: "Hotel code, default HC474", onChange: (e6) => saveCfg({ ...cfg2, property: e6.target.value.toUpperCase() }) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-review", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("b", { children: "Review before apply" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: [["off", "Off (apply directly)"], ["problems", "Hold problems only"], ["all", "Hold every read"]].map(([k3, l]) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("button", { className: cfg2.mode === k3 ? "pri" : "", "aria-pressed": cfg2.mode === k3, onClick: () => saveCfg({ ...cfg2, mode: k3 }), children: [
+              cfg2.mode === k3 ? "\u2714 " : "",
+              l
+            ] }, k3)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Held reads stay in memory until you press Apply or Discard. After Apply you can Undo the previous list." })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-results", "aria-label": "OPERA list checks", children: kinds.map((lt3) => {
         const L3 = lists[lt3];
         const h = held[lt3];
         const v = h ? h.v : L3 ? verify(lt3, { rows: L3.baseRows || L3.rows || [], totalResults: L3.rawTotal, read: L3.read, at: L3.at, todayGuess: L3.todayGuess || "", bizDate: dashBiz() }, cfg2) : null;
-        return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { style: { margin: 0 }, children: NAMES2[lt3] }),
-            v ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Badge, { v: v.verdict }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "st-m", children: "No read yet" })
+        return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-scan-result-card", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-result-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "LIST CHECK" }),
+              /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: NAMES2[lt3] })
+            ] }),
+            v ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Badge, { v: v.verdict }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-scan-muted", children: "No read yet" })
           ] }),
           v ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "st-m", children: [
-              h ? "Held for review, read " + hm3(h.at) + " Dubai. Not applied." : "Applied list, read " + hm3(L3.at) + " Dubai",
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("p", { className: "hub-scan-result-meta", children: [
+              h ? "Held for review \xB7 " + hm3(h.at) + " Dubai \xB7 not applied" : "Applied list \xB7 " + hm3(L3.at) + " Dubai",
               " \xB7 ",
               v.read,
               v.total ? " of " + v.total : "",
               " rows"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CheckRows, { v }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-checks", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CheckRows, { v }) }),
             h ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "st-btns", children: [
               /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("button", { className: "pri", onClick: () => apply2(lt3), children: [
                 "Apply",
@@ -113466,22 +113565,28 @@ ${note.trim()}`].filter(Boolean).join("\n");
             !h && undoSnap[lt3] ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "st-btns", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("button", { onClick: () => undo(lt3), children: "Undo last apply" }) }) : null
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Press Scan now with OPERA open." })
         ] }, lt3);
-      }),
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: "Scan receipts" }),
-        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "Counts only, kept on this device. No names." }),
-        log.length ? log.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { style: { fontSize: 13, borderTop: "1px solid #e1e6f0", padding: "4px 0" }, children: [
-          hm3(e6.at),
-          " \xB7 ",
-          NAMES2[e6.list] || e6.list,
-          " \xB7 ",
-          e6.total ? e6.read + " of " + e6.total : e6.read ? e6.read + " rows" : "",
-          " \xB7 ",
-          e6.verdict,
-          " \xB7 ",
-          e6.action,
-          e6.fails && e6.fails.length ? " (" + e6.fails.join(", ") + ")" : ""
-        ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "No scans yet." })
+      }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("section", { className: "d-card hub-scan-receipts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-section-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "hub-scan-eyebrow", children: "LOCAL HISTORY" }),
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("h3", { children: "Scan receipts" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "hub-tag", children: "Counts only \xB7 this device" })
+        ] }),
+        log.length ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { className: "hub-scan-receipt-list", children: log.map((e6, i) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "hub-scan-receipt-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("b", { children: [
+            hm3(e6.at),
+            " Dubai"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: NAMES2[e6.list] || e6.list }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: e6.total ? e6.read + " of " + e6.total : e6.read ? e6.read + " rows" : "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: e6.verdict }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("small", { children: [
+            e6.action,
+            e6.fails && e6.fails.length ? " \xB7 " + e6.fails.join(", ") : ""
+          ] })
+        ] }, i)) }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "st-m", children: "No scans yet." })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(OperaReportProcessor, {}),
       /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(CloudCard, {})
