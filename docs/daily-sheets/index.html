@@ -151,8 +151,8 @@
     .diff-pos{color:var(--red);font-weight:700}.diff-neg{color:var(--amber);font-weight:700}
     .badge.nine{background:var(--violet-soft);color:var(--violet);border-color:var(--violet)}
     .badge.transfer{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
-    .badge.change-room{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
-    tbody tr.change-room-row{background:var(--teal-soft)}
+    .badge.netted{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
+    tbody tr.netted-row{background:var(--teal-soft)}
     .badge.name-ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
     .badge.name-diff{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
     .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber);margin-inline-start:6px;vertical-align:middle}
@@ -205,10 +205,10 @@
     table.sheet-table tr.transferred-row td.blank-side{background:repeating-linear-gradient(45deg,var(--red-soft),var(--red-soft) 6px,var(--surface) 6px,var(--surface) 12px)}
     table.sheet-table tr.transferred-row td.diff-amount{background:var(--amber-soft)}
     table.sheet-table tr.transferred-row td.matched-amount{background:var(--green-soft)}
-    table.sheet-table tr.change-room-row td{background:var(--teal-soft)}
-    table.sheet-table tr.change-room-row td.spacer{background:var(--teal)}
-    table.sheet-table tr.change-room-row td.diff-amount{background:var(--amber-soft)}
-    table.sheet-table tr.change-room-row td.matched-amount{background:var(--green-soft)}
+    table.sheet-table tr.netted-row td{background:var(--teal-soft)}
+    table.sheet-table tr.netted-row td.spacer{background:var(--teal)}
+    table.sheet-table tr.netted-row td.diff-amount{background:var(--amber-soft)}
+    table.sheet-table tr.netted-row td.matched-amount{background:var(--green-soft)}
     table.sheet-table .badge{font-size:11px;line-height:1.4;margin:4px 0 0;white-space:normal}
     .sheet-empty{padding:18px;color:var(--muted);text-align:center}
     footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
@@ -1616,7 +1616,7 @@
   <div class="hero">
     <div>
       <h1>قارن رسوم TD بين OPERA والبورتال</h1>
-      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> أو <span dir="ltr">Change Room</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف — لأن النزيل خرج أو نقل لأوضة تانية والرسوم على معاملة الأوضة الجديدة. ولو نفس نزيل الـ<span dir="ltr">Change Room</span> ظاهر في OPERA على أوضة تانية ولسه مش مربوط بمعاملة بورتال على الأوضة الجديدة، صف الصفر بتاع الأوضة القديمة بيتربط بيه هناك ويظهر فرق مبلغ (أو متطابق لو المبلغين زي بعض) بدل ما يتحذف، ورقمين الأوض باينين في ناحيتهم. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
+      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف. وصف الصفر اللي جنبه <span dir="ltr">Change Room</span> بيتحذف دايماً ومش بيتربط بأي أوضة تانية — النزيل نقل، والرسوم على معاملة الأوضة الجديدة نفسها، وهي بتيجي بنفس <span dir="ltr">Transaction ID</span> بتاع صف الأوضة القديمة والصفين بيتحسبوا الاتنين، فصف الأوضة الجديدة مش بيتحذف كمكرر وبيتطابق مع OPERA لوحده، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية دايماً. ومعاملات OPERA لنفس الأوضة والنزيل بتتصفّى قبل المقارنة: +15 و-15 صافيهم صفر وبيتقارنوا بالبورتال كصفر، وصفوف OPERA المكررة تماماً (نفس الأوضة والنزيل والمبلغ، زيادة عن اللي في البورتال) بتتدمج في صف واحد. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
     </div>
     <div class="privacy">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -1702,7 +1702,7 @@
     <div id="sections"></div>
   </section>
 
-  <footer>المقارنة برقم الغرفة والاسم والمبلغ، والاسم بيتقارن من غير ترتيب: «أحمد عمر» و«عمر أحمد» و«Omar,Ahmed,Mr.» كلهم نفس الاسم وصح، وبيتعلم عليه «الاسم مطابق»، والاسم الأوسط الزيادة في ناحية واحدة (زي «أحمد محمد عمر» قصاد «عمر، أحمد») برضه نفس النزيل. الاسم المختلف فعلاً (كلمات مختلفة) مع نفس المبلغ بيظهر في قايمة «اختلاف الاسم» عشان تراجعه بعينك، من غير ما يتحسب غلطة مبلغ أو ناقص. أما لو نفس الأوضة فيها اسمين مختلفين فعلاً والمبلغين كمان مختلفين — نزيل خرج ونزيل دخل بعده — فالصفين مش بيتربطوا ببعض: كل صف بيظهر ناقص في ناحيته، وبكده صف الصفر Checked Out بتاع النزيل اللي خرج بيتحذف بدل ما يظهر فرق مبلغ وهمي قصاد النزيل الجديد، ومعاملة النزيل الجديد بتفضل ظاهرة في «في OPERA ومش في البورتال» لو مش موجودة في ملف البورتال. غرف 9xxx بتفضل في المقارنة والشيت، بس مظللة بالبنفسجي ومفصولة في عدّها وقايمتها، ومش بتتحسب في الناقص العادي من البورتال. المعاملة المحولة بتتعرف من أرقام الغرف اللي بعد # في REFERENCE: أول رقم هو الغرفة الأصلية، فبتتحط جنبها في المكان الصح مع إظهار غرفة OPERA الفعلية وعلامة «محولة» — ولو طابقت غرفتها الأصلية مش بتتحسب ناقصة ولا ضمن 9xxx الناقصة. وصف البورتال اللي مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه Checked Out أو Change Room بيتحذف من الشيت والقوائم والملخص وExcel، وبيفضل بس تنبيه صغير بعدد اللي اتحذف وقايمة مطوية للمراجعة — وده محتاج ملف البورتال الأصلي اللي فيه عمود Action؛ النسخة المعدّلة (4 أعمدة) مفيهاش Action فمش بيتحذف منها حاجة. الـChange Room معناه النزيل نقل لأوضة تانية، فصف الصفر على الأوضة القديمة مش فرق ولا ناقص: لو معاملته على الأوضة الجديدة موجودة في البورتال ومتطابقة مع OPERA، صف الصفر القديم بيتحذف ومش بيخطف الربط منها؛ ولو نفس النزيل ظاهر في OPERA على أوضة تانية ولسه مش مربوط، صف الصفر بيتربط بيه هناك ويظهر في فروق المبالغ بعلامة Change Room ورقمين الأوض، عشان تراجع إن رسوم الأوضة الجديدة لسه ما ظهرتش في البورتال. الصفر اللي اتربط بصف في OPERA (نفس النزيل، أو نفس المبلغ) بيبقى، والصفر اللي مش في OPERA وAction بتاعه فاضي أو حاجة تانية بيبقى ناقص زي ما هو. ترويسة البورتال بتتاخد من ملفك زي ما هي: بانر الشعارات في صف 2 لو الصورة مدمجة في الملف (وبتتنقل لملف Excel الرئيسي)، والعنوان في صف 4، وبيانات الفندق والتسجيل وFrom / To في صف 6، وعناوين الأعمدة في صف 9 والبيانات من صف 10 — والتاريخ دايماً تاريخ الملف نفسه، مش تاريخ النهاردة. لو الملف مفيهوش صورة شعار مدمجة، الترويسة بتطلع نص بس من غير ما نخترع شعارات رسمية، ولو النسخة المعدّلة ناقصها جزء من الترويسة بيطلع اللي موجود فيها بس.</footer>
+  <footer>المقارنة برقم الغرفة والاسم والمبلغ، والاسم بيتقارن من غير ترتيب: «أحمد عمر» و«عمر أحمد» و«Omar,Ahmed,Mr.» كلهم نفس الاسم وصح، وبيتعلم عليه «الاسم مطابق»، والاسم الأوسط الزيادة في ناحية واحدة (زي «أحمد محمد عمر» قصاد «عمر، أحمد») برضه نفس النزيل. الاسم المختلف فعلاً (كلمات مختلفة) مع نفس المبلغ بيظهر في قايمة «اختلاف الاسم» عشان تراجعه بعينك، من غير ما يتحسب غلطة مبلغ أو ناقص. أما لو نفس الأوضة فيها اسمين مختلفين فعلاً والمبلغين كمان مختلفين — نزيل خرج ونزيل دخل بعده — فالصفين مش بيتربطوا ببعض: كل صف بيظهر ناقص في ناحيته، وبكده صف الصفر Checked Out بتاع النزيل اللي خرج بيتحذف بدل ما يظهر فرق مبلغ وهمي قصاد النزيل الجديد، ومعاملة النزيل الجديد بتفضل ظاهرة في «في OPERA ومش في البورتال» لو مش موجودة في ملف البورتال. غرف 9xxx بتفضل في المقارنة والشيت، بس مظللة بالبنفسجي ومفصولة في عدّها وقايمتها، ومش بتتحسب في الناقص العادي من البورتال. المعاملة المحولة بتتعرف من أرقام الغرف اللي بعد # في REFERENCE: أول رقم هو الغرفة الأصلية، فبتتحط جنبها في المكان الصح مع إظهار غرفة OPERA الفعلية وعلامة «محولة» — ولو طابقت غرفتها الأصلية مش بتتحسب ناقصة ولا ضمن 9xxx الناقصة. وصف البورتال اللي مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه Checked Out بيتحذف من الشيت والقوائم والملخص وExcel، وبيفضل بس تنبيه صغير بعدد اللي اتحذف وقايمة مطوية للمراجعة — وده محتاج ملف البورتال الأصلي اللي فيه عمود Action؛ النسخة المعدّلة (4 أعمدة) مفيهاش Action فمش بيتحذف منها حاجة. والـChange Room معناه النزيل نقل لأوضة تانية، فصف الصفر على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية أبداً — لا فرق ولا ناقص — لأن الرسوم موجودة على معاملة الأوضة الجديدة أصلاً: وهي بتيجي بنفس Transaction ID بتاع صف الأوضة القديمة، والصفين بيتحسبوا الاتنين ومفيش واحد فيهم بيتحذف كمكرر، ومعاملة الأوضة الجديدة بتتطابق مع OPERA لوحدها، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية قبل أي ربط تاني. ولو رسوم الأوضة الجديدة موجودة في OPERA ولسه ما ظهرتش في البورتال، هتظهر لوحدها في «في OPERA ومش في البورتال» عشان تراجعها، من غير ما تتلزق في صف الصفر القديم. ومعاملات OPERA لنفس الأوضة والنزيل بتتجمع وتتصفّى قبل المقارنة: الرسوم اللي اتسجلت وبعدين اتعكست (+15 و-15) صافيها صفر وبتتقارن بالبورتال كصفر، ولو الصافي صفر ومفيش صف بورتال قصاده مش بيتحسب ناقص. وصفوف OPERA المكررة تماماً — نفس الأوضة والنزيل والمبلغ، وعددها زيادة عن صفوف البورتال المقابلة — بتتدمج في صف واحد، وصف بورتال لأوضة تانية واسم مختلف مش بيتربط بيها لمجرد إن رقم الأوضة قريب. الصفر Checked Out اللي اتربط بصف في OPERA (نفس النزيل، أو نفس المبلغ) بيبقى، والصفر اللي مش في OPERA وAction بتاعه فاضي أو حاجة تانية بيبقى ناقص زي ما هو. ترويسة البورتال بتتاخد من ملفك زي ما هي: بانر الشعارات في صف 2 لو الصورة مدمجة في الملف (وبتتنقل لملف Excel الرئيسي)، والعنوان في صف 4، وبيانات الفندق والتسجيل وFrom / To في صف 6، وعناوين الأعمدة في صف 9 والبيانات من صف 10 — والتاريخ دايماً تاريخ الملف نفسه، مش تاريخ النهاردة. لو الملف مفيهوش صورة شعار مدمجة، الترويسة بتطلع نص بس من غير ما نخترع شعارات رسمية، ولو النسخة المعدّلة ناقصها جزء من الترويسة بيطلع اللي موجود فيها بس.</footer>
   </section>
 
   <section id="tabPos" hidden aria-labelledby="posTitle">
@@ -2162,12 +2162,13 @@
   function isNineRoom(room){ return /^9\d{3,}$/.test(room || ""); }
   /* Rulings: a portal row with TD Fees = 0, NOT present in OPERA for the
      same guest, with Action "Checked Out" beside it is deleted from the
-     result entirely. Same for "Change Room": the guest moved to another
-     room, so the zero row on the OLD room is a leftover, not a missing
-     fee or an amount difference — the real fee sits on the new room's
-     transaction. The one exception is in compareRows: if that same
-     guest is in OPERA on another room and still unpaired there, the
-     zero Change Room row links to that OPERA row instead of deleting.
+     result entirely. A zero "Change Room" row is ALWAYS deleted and
+     never paired with anything: the guest moved to another room, so the
+     zero row on the OLD room is a leftover, not a missing fee or an
+     amount difference — the real fee sits on the new room's own portal
+     transaction (same Transaction ID, kept as its own segment) and
+     matches OPERA there by itself. Linking the zero old-room row to
+     the new room only manufactured fake 0-vs-fee differences.
      This needs the original portal file (Action column); the edited
      4-column file has no Action, so nothing is ever deleted from it. */
   function normalizeAction(action){
@@ -2726,6 +2727,101 @@
 
   /* ---------- comparison ---------- */
   function compareRows(portalRows, operaRows){
+    /* --- Pre-cleaning, before any pairing ---
+       1) Zero Change Room portal rows (old room) are always deleted and
+          never paired — not same-room, not cross-room. The new room's
+          own portal transaction carries the fee and matches OPERA by
+          itself; the exact same-room/same-guest/same-amount match below
+          therefore always wins and nothing can steal its pairing.
+       2) OPERA reversals net out per room + guest: +15 and -15 for the
+          same guest in the same room are one net 0 charge compared
+          against the portal as 0 — not a 0-vs-15 difference plus a
+          stray -15. Only groups containing a negative are netted, so
+          legitimate repeated charges (two nights, 15 + 15) stay apart.
+       3) Surplus exact OPERA duplicates merge: identical room + guest +
+          amount rows beyond what the portal corroborates (at least one
+          always kept) are one charge written twice, not an extra
+          missing fee — and a neighbouring room's portal row is never
+          paired with the duplicate. If the portal has two matching
+          rows, both OPERA rows stay. */
+    var deletedZeroChangeRoom = [];
+    var livePortalRows = [];
+    portalRows.forEach(function(p){
+      if (isZeroChangeRoom(p))
+        deletedZeroChangeRoom.push({ room:p.room, portal:p, opera:null, diff:null, name:"" });
+      else livePortalRows.push(p);
+    });
+
+    function operaGuestKey(o){
+      var tokens = nameTokens(o.guest);
+      return tokens.length ? tokens.join(" ") : "";
+    }
+    var nettedGroups = 0, nettedRowsAbsorbed = 0;
+    var operaAfterNetting = [];
+    (function(){
+      var groups = {}, order = [];
+      operaRows.forEach(function(o){
+        var gk = operaGuestKey(o);
+        if (!gk){ operaAfterNetting.push(o); return; }
+        var key = [o.room, o.actualRoom || o.room, gk].join("|");
+        if (!groups[key]){ groups[key] = []; order.push(key); }
+        groups[key].push(o);
+      });
+      order.forEach(function(key){
+        var rows = groups[key];
+        var hasNeg = rows.some(function(r){ return r.amount < -0.005; });
+        var hasPos = rows.some(function(r){ return r.amount > 0.005; });
+        if (rows.length < 2 || !hasNeg || !hasPos){
+          rows.forEach(function(r){ operaAfterNetting.push(r); });
+          return;
+        }
+        var net = Math.round(sum(rows) * 100) / 100;
+        var base = rows.filter(function(r){ return r.amount > 0.005; })[0] || rows[0];
+        var copy = {};
+        Object.keys(base).forEach(function(k){ copy[k] = base[k]; });
+        copy.amount = net;
+        copy.debit = net > 0 ? net : 0;
+        copy.credit = net < 0 ? -net : 0;
+        copy.nettedReversal = true;
+        copy.nettedCount = rows.length;
+        copy.nettedAmounts = rows.map(function(r){ return r.amount; });
+        nettedGroups++;
+        nettedRowsAbsorbed += rows.length - 1;
+        operaAfterNetting.push(copy);
+      });
+      operaAfterNetting.sort(function(a,b){ return a.index - b.index; });
+    })();
+
+    var mergedOperaDuplicates = 0;
+    var liveOperaRows = [];
+    (function(){
+      var groups = {}, order = [];
+      operaAfterNetting.forEach(function(o){
+        var gk = operaGuestKey(o);
+        if (!gk){ liveOperaRows.push(o); return; }
+        var key = [o.room, o.actualRoom || o.room, gk,
+          Math.round(o.amount * 100)].join("|");
+        if (!groups[key]){ groups[key] = []; order.push(key); }
+        groups[key].push(o);
+      });
+      order.forEach(function(key){
+        var rows = groups[key];
+        if (rows.length < 2){ liveOperaRows.push(rows[0]); return; }
+        var sample = rows[0];
+        var corroborated = livePortalRows.filter(function(p){
+          return p.room === sample.room &&
+            Math.abs(p.amount - sample.amount) < 0.005 &&
+            namePairScore(p.guest, sample.guest) >= 2;
+        }).length;
+        var keep = Math.max(1, Math.min(rows.length, corroborated));
+        rows.forEach(function(r, i){
+          if (i < keep) liveOperaRows.push(r);
+          else mergedOperaDuplicates++;
+        });
+      });
+      liveOperaRows.sort(function(a,b){ return a.index - b.index; });
+    })();
+
     function group(rows){
       var map = {};
       rows.forEach(function(r){
@@ -2734,7 +2830,7 @@
       });
       return map;
     }
-    var pByRoom = group(portalRows), oByRoom = group(operaRows);
+    var pByRoom = group(livePortalRows), oByRoom = group(liveOperaRows);
     var rooms = {};
     Object.keys(pByRoom).forEach(function(k){ rooms[k]=1; });
     Object.keys(oByRoom).forEach(function(k){ rooms[k]=1; });
@@ -2748,8 +2844,10 @@
 
       /* Pairing within the room is by room AND guest, not room alone, so
          duplicate-room rows line up with the right person:
-         1) exact amount, strongest name match first ("Ahmed Omar" pairs
-            with "Omar,Ahmed,Mr.", an extra middle name still counts).
+         1) exact amount first, strongest name match first — an exact
+            same-room/same-guest/same-amount match always takes priority
+            over every looser pairing ("Ahmed Omar" pairs with
+            "Omar,Ahmed,Mr.", an extra middle name still counts).
             Same amount with a genuinely different name still pairs and
             is flagged in the name-difference list, as before.
          2) the rest pair as amount diffs ONLY when the names can be the
@@ -2757,8 +2855,9 @@
             same room with different amounts — the guest who checked out
             and the next guest who checked in — are never paired into a
             fake amount difference: each side stays missing on its own
-            side, which also lets the zero Checked Out / Change Room
-            deletion below apply to the departed guest's portal row. */
+            side, which also lets the zero Checked Out deletion below
+            apply to the departed guest's portal row. (Zero Change Room
+            rows never reach pairing at all — deleted up front.) */
       function pairUp(p, o, list, diff){
         list.push({ room:room, portal:p, opera:o, diff:diff,
           name:nameStatus(p.guest, o.guest) });
@@ -2812,80 +2911,39 @@
     }
     matched.sort(byRoom); diffs.sort(byRoom); missingOpera.sort(byRoom); missingPortal.sort(byRoom);
 
-    /* Change Room, cross-room link first: an unpaired zero Change Room
-       portal row (old room) whose SAME guest (strong name match) is in
-       OPERA on a DIFFERENT room and still unpaired there links to that
-       OPERA row instead of being deleted — it shows as an amount
-       difference (0 vs the OPERA fee), or matched if both are 0, with
-       both room numbers visible, so the missing new-room portal fee is
-       still reviewed. If the guest's new-room OPERA charge already
-       paired with a portal row on the new room, it is not in
-       missingPortal, so the old-room zero never steals that pairing and
-       falls through to deletion below. 9xxx and transferred OPERA rows
-       are not link targets: they keep their own separate handling. */
-    var changeRoomCandidates = [];
-    missingOpera.forEach(function(pit){
-      if (!isZeroChangeRoom(pit.portal)) return;
-      missingPortal.forEach(function(oit){
-        if (oit.room === pit.room) return;
-        if (isNineRoom(oit.room)) return;
-        if (oit.opera.transferred || oit.opera.movedAndBack) return;
-        var score = namePairScore(pit.portal.guest, oit.opera.guest);
-        if (score < 2) return;
-        changeRoomCandidates.push({ pit:pit, oit:oit, score:score,
-          gap:Math.abs(pit.portal.amount - oit.opera.amount) });
+    /* A fully reversed OPERA charge (netted to 0 above) with no portal
+       counterpart is not a missing fee: nothing is owed on either side,
+       so it leaves the missing-in-portal list and is only counted. A
+       netted 0 that DID pair with a portal 0 stays visible as matched. */
+    var nettedZeroOpera = missingPortal.filter(function(it){
+      return it.opera.nettedReversal && Math.abs(it.opera.amount) < 0.005;
+    });
+    if (nettedZeroOpera.length){
+      missingPortal = missingPortal.filter(function(it){
+        return !(it.opera.nettedReversal && Math.abs(it.opera.amount) < 0.005);
       });
-    });
-    changeRoomCandidates.sort(function(a, b){
-      if (b.score !== a.score) return b.score - a.score;
-      if (a.gap !== b.gap) return a.gap - b.gap;
-      if (a.pit.portal.index !== b.pit.portal.index)
-        return a.pit.portal.index - b.pit.portal.index;
-      return a.oit.opera.index - b.oit.opera.index;
-    });
-    var changeRoomLinked = [], linkedPortal = {}, linkedOpera = {};
-    changeRoomCandidates.forEach(function(c){
-      if (linkedPortal[c.pit.portal.index] || linkedOpera[c.oit.opera.index]) return;
-      linkedPortal[c.pit.portal.index] = 1;
-      linkedOpera[c.oit.opera.index] = 1;
-      var diff = c.pit.portal.amount - c.oit.opera.amount;
-      var item = { room:c.oit.room, portal:c.pit.portal, opera:c.oit.opera,
-        diff:diff, name:nameStatus(c.pit.portal.guest, c.oit.opera.guest),
-        changeRoomLinked:true, portalRoom:c.pit.room, operaRoom:c.oit.room };
-      changeRoomLinked.push(item);
-      if (Math.abs(diff) < 0.005) matched.push(item); else diffs.push(item);
-    });
-    if (changeRoomLinked.length){
-      missingOpera = missingOpera.filter(function(it){ return !linkedPortal[it.portal.index]; });
-      missingPortal = missingPortal.filter(function(it){ return !linkedOpera[it.opera.index]; });
-      matched.sort(byRoom); diffs.sort(byRoom);
-      changeRoomLinked.sort(byRoom);
     }
 
-    /* Delete zero Checked Out / Change Room portal rows that are not in
-       OPERA for the same guest: they are exactly the unpaired
-       (missing-in-OPERA) portal rows with amount 0 and Action
-       "Checked Out" or "Change Room" (after the cross-room link above
-       has claimed any Change Room row whose guest is unpaired in OPERA
-       on another room). "Not in OPERA" is per guest, not per room: a
-       departed/moved guest's zero row beside the NEXT guest's OPERA
-       charge in the same room is unpaired (different names, different
-       amounts), so it is deleted instead of showing as a fake amount
-       difference, and the next guest's charge stays missing-in-portal
-       for review. A zero row paired with an OPERA row (matched or
-       amount diff, same room or Change Room cross-room) stays, and a
-       zero missing row whose Action is blank/other stays as missing.
-       Deleted rows leave the sheet, the missing list, every count, the
-       copied summary and the Excel export; only their count (and a
-       collapsed audit list) is shown. */
+    /* Delete zero Checked Out portal rows that are not in OPERA for the
+       same guest: they are exactly the unpaired (missing-in-OPERA)
+       portal rows with amount 0 and Action "Checked Out". "Not in
+       OPERA" is per guest, not per room: a departed guest's zero row
+       beside the NEXT guest's OPERA charge in the same room is unpaired
+       (different names, different amounts), so it is deleted instead of
+       showing as a fake amount difference, and the next guest's charge
+       stays missing-in-portal for review. A zero Checked Out row paired
+       with an OPERA row stays, and a zero missing row whose Action is
+       blank/other stays as missing. Zero Change Room rows were already
+       deleted before pairing, unconditionally. Deleted rows leave the
+       sheet, the missing list, every count, the copied summary and the
+       Excel export; only their count (and a collapsed audit list) is
+       shown. */
     var deletedZeroCheckedOut = missingOpera.filter(function(it){ return isZeroCheckedOut(it.portal); });
-    var deletedZeroChangeRoom = missingOpera.filter(function(it){ return isZeroChangeRoom(it.portal); });
-    var deletedZeroRows = deletedZeroCheckedOut.concat(deletedZeroChangeRoom).sort(byRoom);
-    if (deletedZeroRows.length){
-      missingOpera = missingOpera.filter(function(it){
-        return !isZeroCheckedOut(it.portal) && !isZeroChangeRoom(it.portal);
-      });
+    if (deletedZeroCheckedOut.length){
+      missingOpera = missingOpera.filter(function(it){ return !isZeroCheckedOut(it.portal); });
     }
+    deletedZeroChangeRoom.sort(byRoom);
+    var deletedZeroRows = deletedZeroCheckedOut.concat(deletedZeroChangeRoom).sort(byRoom);
     var deletedPortalRows = {};
     deletedZeroRows.forEach(function(it){ deletedPortalRows[it.portal.index] = it.portal; });
     var keptPortalRows = portalRows.filter(function(r){ return deletedPortalRows[r.index] !== r; });
@@ -2905,13 +2963,13 @@
        9xxx (e.g. ROOM=9005, REFERENCE #0321) is matched and placed beside
        its original portal room 321: it is neither missing-in-portal nor
        part of the separate 9xxx counts, and is flagged as transferred. */
-    var nineOperaRows = operaRows.filter(function(r){ return isNineRoom(r.room); });
+    var nineOperaRows = liveOperaRows.filter(function(r){ return isNineRoom(r.room); });
     var ninePortalRows = keptPortalRows.filter(function(r){ return isNineRoom(r.room); });
     var missingPortalOrdinary = missingPortal.filter(function(it){ return !isNineRoom(it.room); });
     var missingPortalNine = missingPortal.filter(function(it){ return isNineRoom(it.room); });
 
-    var transferredRows = operaRows.filter(function(r){ return r.transferred; });
-    var movedBackRows = operaRows.filter(function(r){ return r.movedAndBack; });
+    var transferredRows = liveOperaRows.filter(function(r){ return r.transferred; });
+    var movedBackRows = liveOperaRows.filter(function(r){ return r.movedAndBack; });
 
     return {
       matched: matched, diffs: diffs,
@@ -2937,11 +2995,14 @@
       deletedZeroRows: deletedZeroRows,
       deletedCheckedOutCount: deletedZeroCheckedOut.length,
       deletedChangeRoomCount: deletedZeroChangeRoom.length,
-      changeRoomLinked: changeRoomLinked,
-      changeRoomLinkedCount: changeRoomLinked.length,
+      nettedGroups: nettedGroups,
+      nettedRowsAbsorbed: nettedRowsAbsorbed,
+      nettedZeroOperaCount: nettedZeroOpera.length,
+      mergedOperaDuplicates: mergedOperaDuplicates,
       deletedCount: deletedZeroRows.length,
       portalKeptCount: keptPortalRows.length,
-      portalTotal: sum(keptPortalRows), operaTotal: sum(operaRows),
+      operaKeptCount: liveOperaRows.length,
+      portalTotal: sum(keptPortalRows), operaTotal: sum(liveOperaRows),
       issueCount: diffs.length + missingOpera.length + missingPortalOrdinary.length
     };
   }
@@ -2968,19 +3029,21 @@
     var note = transferNoteText(o);
     return note ? '<span class="badge transfer">' + esc(note) + "</span>" : "";
   }
-  function changeRoomNoteText(it){
-    if (!it || !it.changeRoomLinked) return "";
-    return "Change Room · البورتال على " + (it.portalRoom || (it.portal && it.portal.room) || "—") +
-      " وOPERA على " + (it.operaRoom || it.room || "—");
+  function nettedNoteText(o){
+    if (!o || !o.nettedReversal) return "";
+    return "عكسات OPERA اتصفّت: " +
+      (o.nettedAmounts || []).map(function(a){ return money(a); }).join(" و") +
+      " = " + money(o.amount);
   }
-  function exportChangeRoomNoteText(it){
-    if (!it || !it.changeRoomLinked) return "";
-    return "Change Room - portal room " + (it.portalRoom || (it.portal && it.portal.room) || "-") +
-      " - OPERA room " + (it.operaRoom || it.room || "-");
+  function exportNettedNoteText(o){
+    if (!o || !o.nettedReversal) return "";
+    return "OPERA reversal netted (" +
+      (o.nettedAmounts || []).map(function(a){ return money(a); }).join(", ") +
+      " = " + money(o.amount) + ")";
   }
-  function changeRoomBadge(it){
-    var note = changeRoomNoteText(it);
-    return note ? '<span class="badge change-room">' + esc(note) + "</span>" : "";
+  function nettedBadge(o){
+    var note = nettedNoteText(o);
+    return note ? '<span class="badge netted">' + esc(note) + "</span>" : "";
   }
   function nameBadge(it){
     if (!it || !it.portal || !it.opera) return "";
@@ -3048,15 +3111,15 @@
         (item.opera.actualRoom || "") + " " + (item.opera.originalRoom || "") + " " +
         (item.opera.transferred ? "محولة transferred" : "") + (item.opera.movedAndBack ? "اتحولت ورجعت" : "") : "",
       item.name === "diff" ? "الاسم مختلف name different" : (item.name === "reordered" ? "الاسم مطابق name match" : ""),
-      item.changeRoomLinked ? "change room نقل غرفة " + (item.portalRoom || "") + " " + (item.operaRoom || "") : ""
+      item.opera && item.opera.nettedReversal ? "netted reversal عكسات اتصفت" : ""
     ].join(" ").toLowerCase();
     return hay.indexOf(q) >= 0;
   }
 
   function alignedItems(res){
     var items = [];
-    res.matched.forEach(function(it){ items.push({ status:"matched", room:it.room, portal:it.portal, opera:it.opera, diff:0, name:it.name, nine:isNineRoom(it.room), changeRoomLinked:!!it.changeRoomLinked, portalRoom:it.portalRoom || "", operaRoom:it.operaRoom || "" }); });
-    res.diffs.forEach(function(it){ items.push({ status:"diff", room:it.room, portal:it.portal, opera:it.opera, diff:it.diff, name:it.name, nine:isNineRoom(it.room), changeRoomLinked:!!it.changeRoomLinked, portalRoom:it.portalRoom || "", operaRoom:it.operaRoom || "" }); });
+    res.matched.forEach(function(it){ items.push({ status:"matched", room:it.room, portal:it.portal, opera:it.opera, diff:0, name:it.name, nine:isNineRoom(it.room) }); });
+    res.diffs.forEach(function(it){ items.push({ status:"diff", room:it.room, portal:it.portal, opera:it.opera, diff:it.diff, name:it.name, nine:isNineRoom(it.room) }); });
     res.missingOpera.forEach(function(it){ items.push({ status:"missingOpera", room:it.room, portal:it.portal, opera:null, diff:null, name:"", nine:isNineRoom(it.room) }); });
     res.missingPortal.forEach(function(it){ items.push({ status:"missingPortal", room:it.room, portal:null, opera:it.opera, diff:null, name:"", nine:isNineRoom(it.room) }); });
     items.sort(function(a,b){
@@ -3104,7 +3167,7 @@
          cards and the lists below the sheet, with row colours kept here. */
       var rowCls = [isNineRoom(it.room) ? "nine-row" : "",
         (o && (o.transferred || o.movedAndBack)) ? "transferred-row" : "",
-        it.changeRoomLinked ? "change-room-row" : ""].filter(Boolean).join(" ");
+        (o && o.nettedReversal) ? "netted-row" : ""].filter(Boolean).join(" ");
       return '<tr' + (rowCls ? ' class="' + rowCls + '"' : "") + ">" +
         '<td class="' + pCls + '"><span class="num">' + esc(p ? p.transactionId : "") + "</span></td>" +
         '<td class="' + pCls + ' room"><span class="num">' + esc(p ? (p.roomRaw || p.room) : "") + "</span></td>" +
@@ -3136,7 +3199,7 @@
       '<span class="legend-item"><span class="swatch green"></span> متطابق</span>' +
       '<span class="legend-item"><span class="swatch violet"></span> غرف 9xxx — مفصولة لوحدها</span>' +
       '<span class="legend-item"><span class="swatch teal"></span> محولة — محطوطة جنب غرفتها الأصلية من REFERENCE</span>' +
-      '<span class="legend-item"><span class="swatch teal"></span> Change Room — صف الصفر على الأوضة القديمة مربوط بنفس النزيل في OPERA على أوضته الجديدة، ورقمين الأوض باينين في ناحيتهم</span>' +
+      '<span class="legend-item"><span class="swatch teal"></span> عكسات OPERA اتصفّت — +15 و-15 لنفس النزيل والأوضة بيتحسبوا صافي واحد قبل المقارنة، وصفوف OPERA المكررة تماماً بتتدمج، وصف صفر Change Room على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية</span>' +
       '<span class="legend-item">خانة ROOM فيها رقم الـ PM بس من غير أي كلام — تفاصيل المحولة و9xxx واختلاف الاسم في القوائم اللي تحت الشيت</span>' +
       '<span class="legend-item">الترويسة اللي فوق الشيت بنفس شكلها وتاريخها من ملف البورتال' +
       ((state.portal && state.portal.headerImage)
@@ -3179,19 +3242,21 @@
         (res.nameDiffs.length ? res.nameDiffs.length + " اسم مختلف فعلاً محتاج مراجعة بالعين في قايمة «اختلاف الاسم»" : "") + "."
       : "";
     var deletedParts = [];
-    if (res.deletedCheckedOutCount) deletedParts.push(res.deletedCheckedOutCount + " صفر Checked Out");
-    if (res.deletedChangeRoomCount) deletedParts.push(res.deletedChangeRoomCount + " صفر Change Room");
+    if (res.deletedCheckedOutCount) deletedParts.push(res.deletedCheckedOutCount + " صفر Checked Out مش في OPERA");
+    if (res.deletedChangeRoomCount) deletedParts.push(res.deletedChangeRoomCount + " صفر Change Room على الأوضة القديمة");
     var deletedBreakdown = deletedParts.join(" و");
     var deletedNoteText = res.deletedCount
-      ? " اتحذف " + res.deletedCount + " صف (" + deletedBreakdown + ") مش موجود لنفس النزيل في OPERA، ومش محسوب في النتيجة."
+      ? " اتحذف " + res.deletedCount + " صف (" + deletedBreakdown + ")، ومش محسوب في النتيجة — صف Change Room الصفر بيتحذف دايماً ومش بيتربط بالأوضة الجديدة، لأن الرسوم على معاملة الأوضة الجديدة نفسها."
       : "";
-    var changeRoomNoteText = res.changeRoomLinkedCount
-      ? " وفيه " + res.changeRoomLinkedCount + " صف صفر Change Room اتربط بنفس النزيل في OPERA على أوضته الجديدة بدل ما يتحذف، وباين في فروق المبالغ بعلامة Change Room ورقمين الأوض."
-      : "";
+    var cleanupParts = [];
+    if (res.nettedGroups) cleanupParts.push(res.nettedGroups + " مجموعة عكسات في OPERA اتصفّت لنفس النزيل والأوضة قبل المقارنة (زي +15 و-15 = 0)" +
+      (res.nettedZeroOperaCount ? "، منها " + res.nettedZeroOperaCount + " صافيها صفر ومش في البورتال فمش محسوبة ناقصة" : ""));
+    if (res.mergedOperaDuplicates) cleanupParts.push(res.mergedOperaDuplicates + " صف OPERA مكرر تماماً اتدمج (نفس الأوضة والنزيل والمبلغ، زيادة عن اللي في البورتال)");
+    var operaCleanupNote = cleanupParts.length ? " و" + cleanupParts.join("، و") + "." : "";
     var deletedNoteEl = $("deletedNote");
     if (res.deletedCount){
       deletedNoteEl.className = "deleted-note show";
-      deletedNoteEl.innerHTML = "<strong>اتحذف " + res.deletedCount + " صف</strong> (" + esc(deletedBreakdown) + ") — صفر في البورتال ومش موجود لنفس النزيل في OPERA، فاتشال من الشيت والقوائم والملخص وExcel ومش محسوب مشكلة. هتلاقيهم في قايمة مطوية تحت لو عايز تراجعهم.";
+      deletedNoteEl.innerHTML = "<strong>اتحذف " + res.deletedCount + " صف</strong> (" + esc(deletedBreakdown) + ") — اتشال من الشيت والقوائم والملخص وExcel ومش محسوب مشكلة. هتلاقيهم في قايمة مطوية تحت لو عايز تراجعهم.";
     } else {
       deletedNoteEl.className = "deleted-note";
       deletedNoteEl.innerHTML = "";
@@ -3199,16 +3264,16 @@
     var verdict = $("verdict");
     if (res.issueCount === 0 && !ninePresent){
       verdict.className = "verdict ok";
-      verdict.innerHTML = "<h2>كله متطابق ✓</h2><p>كل صفوف البورتال موجودة في OPERA بنفس المبالغ، ومفيش حاجة ناقصة في أي ناحية." + transferNote + nameNote + deletedNoteText + changeRoomNoteText + "</p>";
+      verdict.innerHTML = "<h2>كله متطابق ✓</h2><p>كل صفوف البورتال موجودة في OPERA بنفس المبالغ، ومفيش حاجة ناقصة في أي ناحية." + transferNote + nameNote + deletedNoteText + operaCleanupNote + "</p>";
     } else if (res.issueCount === 0){
       verdict.className = "verdict nine";
-      verdict.innerHTML = "<h2>مفيش مشاكل عادية — بس فيه غرف 9xxx مفصولة</h2><p>كل الصفوف العادية متطابقة." + nineNote + transferNote + nameNote + deletedNoteText + changeRoomNoteText + "</p>";
+      verdict.innerHTML = "<h2>مفيش مشاكل عادية — بس فيه غرف 9xxx مفصولة</h2><p>كل الصفوف العادية متطابقة." + nineNote + transferNote + nameNote + deletedNoteText + operaCleanupNote + "</p>";
     } else {
       verdict.className = "verdict issues";
       verdict.innerHTML = "<h2>فيه " + res.issueCount + " حاجة محتاجة مراجعة</h2><p>" +
         res.missingOpera.length + " في البورتال ومش في OPERA · " +
         res.missingPortalOrdinary.length + " في OPERA ومش في البورتال (من غير 9xxx) · " +
-        res.diffs.length + " فرق مبلغ." + nineNote + transferNote + nameNote + deletedNoteText + changeRoomNoteText + " التفاصيل تحت.</p>";
+        res.diffs.length + " فرق مبلغ." + nineNote + transferNote + nameNote + deletedNoteText + operaCleanupNote + " التفاصيل تحت.</p>";
     }
 
     var totalDiff = res.portalTotal - res.operaTotal;
@@ -3216,8 +3281,10 @@
       card("البورتال", res.portalKeptCount + " صف",
         "الإجمالي " + money(res.portalTotal) + (nine.portalCount ? " (منه 9xxx: " + money(nine.portalTotal) + ")" : "") +
         (res.deletedCount ? " · اتحذف " + res.deletedCount + " (" + deletedBreakdown + ") مش في OPERA" : ""), "") +
-      card("OPERA", state.opera.rows.length + " صف",
-        "الإجمالي " + money(res.operaTotal) + (nine.operaCount ? " (منه 9xxx: " + money(nine.operaTotal) + ")" : ""), "") +
+      card("OPERA", res.operaKeptCount + " صف",
+        "الإجمالي " + money(res.operaTotal) + (nine.operaCount ? " (منه 9xxx: " + money(nine.operaTotal) + ")" : "") +
+        (res.operaKeptCount !== state.opera.rows.length
+          ? " · من أصل " + state.opera.rows.length + " صف في الملف بعد تصفية العكسات ودمج المكرر" : ""), "") +
       card("متطابق", res.matched.length, "نفس المبلغ ونفس النزيل", "green") +
       card("محتاج مراجعة", res.issueCount, "فرق الإجمالي (بورتال − OPERA): " + money(totalDiff) + " — من غير 9xxx الناقصة", res.issueCount ? "red" : "green") +
       (ninePresent
@@ -3235,9 +3302,12 @@
         ? card("اختلاف الاسم — للمراجعة", res.nameDiffs.length,
             "أسماء مختلفة فعلاً بين النظامين — الترتيب المختلف بس (أحمد عمر / عمر أحمد) بيتحسب مطابق ومش بيظهر هنا", "amber")
         : "") +
-      (res.changeRoomLinkedCount
-        ? card("Change Room — اتربطت بأوضة تانية", res.changeRoomLinkedCount,
-            "صف صفر على الأوضة القديمة مربوط بنفس النزيل في OPERA على أوضته الجديدة — باين في فروق المبالغ برقمين الأوض، مش محذوف", "teal")
+      ((res.nettedGroups || res.mergedOperaDuplicates)
+        ? card("تنضيف OPERA — عكسات ومكرر", res.nettedGroups + res.mergedOperaDuplicates,
+            (res.nettedGroups ? res.nettedGroups + " مجموعة عكسات اتصفّت لنفس النزيل والأوضة قبل المقارنة" : "") +
+            (res.nettedGroups && res.mergedOperaDuplicates ? " · " : "") +
+            (res.mergedOperaDuplicates ? res.mergedOperaDuplicates + " صف مكرر تماماً اتدمج" : "") +
+            " — مش محسوبة فروق ولا ناقصة", "teal")
         : "");
 
     var q = $("searchInput").value.trim().toLowerCase();
@@ -3371,7 +3441,7 @@
       html += sectionHtml({
         id:"diffs", color:"amber",
         title:"نفس النزيل بس المبلغ مختلف",
-        subtitle:"الفرق = البورتال − OPERA — ولو الاسمين مختلفين فعلاً والمبلغين مختلفين، الصفين مش بيتربطوا وكل واحد بيظهر ناقص في ناحيته. صف Change Room المربوط بأوضة تانية باين بعلامته ورقمين الأوض",
+        subtitle:"الفرق = البورتال − OPERA — ولو الاسمين مختلفين فعلاً والمبلغين مختلفين، الصفين مش بيتربطوا وكل واحد بيظهر ناقص في ناحيته، وصف صفر Change Room بيتحذف دايماً ومش بيتربط بأي أوضة تانية",
         total: res.diffs.length,
         items: filtered(res.diffs),
         emptyText: q ? "مفيش نتائج مطابقة للبحث هنا." : "مفيش فروق مبالغ.",
@@ -3379,8 +3449,8 @@
         row:function(it){
           var cls = it.diff > 0 ? "diff-pos" : "diff-neg";
           var sign = it.diff > 0 ? "+" : "";
-          return '<tr' + (it.changeRoomLinked ? ' class="change-room-row"' : (isNineRoom(it.room) ? ' class="nine-row"' : "")) + ">" +
-            td("الغرفة", '<span class="room">' + roomCell(it.room) + "</span><br>" + tdArrivalBadges(it) + transferBadge(it.opera) + changeRoomBadge(it)) +
+          return '<tr' + (it.opera.nettedReversal ? ' class="netted-row"' : (isNineRoom(it.room) ? ' class="nine-row"' : "")) + ">" +
+            td("الغرفة", '<span class="room">' + roomCell(it.room) + "</span><br>" + tdArrivalBadges(it) + transferBadge(it.opera) + nettedBadge(it.opera)) +
             td("الاسم (البورتال)", esc(it.portal.guest || "—")) +
             td("الاسم (OPERA)", esc(it.opera.guest || "—") + nameBadge(it)) +
             td("TD Fees (البورتال)", '<span class="num money">' + money(it.portal.amount) + "</span>") +
@@ -3420,8 +3490,8 @@
       var mBody = mItems.length
         ? tableHtml(["الغرفة","الاسم (البورتال)","الاسم (OPERA)","المبلغ","TRX_CODE / الوقت"],
             mItems.map(function(it){
-              return '<tr' + (it.changeRoomLinked ? ' class="change-room-row"' : (isNineRoom(it.room) ? ' class="nine-row"' : "")) + ">" +
-                td("الغرفة", '<span class="room">' + roomCell(it.room) + "</span><br>" + tdArrivalBadges(it) + transferBadge(it.opera) + changeRoomBadge(it)) +
+              return '<tr' + (it.opera.nettedReversal ? ' class="netted-row"' : (isNineRoom(it.room) ? ' class="nine-row"' : "")) + ">" +
+                td("الغرفة", '<span class="room">' + roomCell(it.room) + "</span><br>" + tdArrivalBadges(it) + transferBadge(it.opera) + nettedBadge(it.opera)) +
                 td("الاسم (البورتال)", esc(it.portal.guest || "—")) +
                 td("الاسم (OPERA)", esc(it.opera.guest || "—") + nameBadge(it)) +
                 td("المبلغ", '<span class="num money">' + money(it.portal.amount) + "</span>") +
@@ -3431,7 +3501,7 @@
         : '<div class="empty">' + (q ? "مفيش نتائج مطابقة للبحث هنا." : "مفيش صفوف متطابقة.") + "</div>";
       html += '<details class="section" data-section="matched"' + (filter === "matched" || q ? " open" : "") + ">" +
         '<summary><span class="dot green"></span><h3>المتطابق</h3>' +
-        '<span class="small">نفس المبلغ ونفس النزيل — الاسم المكتوب بترتيب مختلف (أحمد عمر / عمر أحمد) بيتحسب مطابق وبيتعلم عليه «الاسم مطابق»، وصف Change Room المربوط بأوضة تانية باين بعلامته</span>' +
+        '<span class="small">نفس المبلغ ونفس النزيل — الاسم المكتوب بترتيب مختلف (أحمد عمر / عمر أحمد) بيتحسب مطابق وبيتعلم عليه «الاسم مطابق»، وعكسات OPERA المتصفّية باينة بعلامتها</span>' +
         '<span class="count">' + res.matched.length + '</span>' +
         '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
         mBody + "</details>";
@@ -3455,7 +3525,7 @@
             }).join(""))
         : '<div class="empty">مفيش نتائج مطابقة للبحث هنا.</div>';
       html += '<details class="section" data-section="deletedZeroCheckedOut"' + (q ? " open" : "") + ">" +
-        '<summary><span class="dot grey"></span><h3>اتحذف تلقائياً — صفر Checked Out / Change Room مش في OPERA</h3>' +
+        '<summary><span class="dot grey"></span><h3>اتحذف تلقائياً — صفر Checked Out مش في OPERA / صفر Change Room</h3>' +
         '<span class="small">للمراجعة بس — مش في الشيت ولا القوائم ولا الملخص ولا Excel، ومش محسوب مشكلة</span>' +
         '<span class="count">' + res.deletedCount + '</span>' +
         '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
@@ -3555,7 +3625,7 @@
         transferred:exportTransferNoteText(it.opera), reference:it.opera.reference || "", name:exportNameLabel(it.name) });
     });
     res.diffs.forEach(function(it){
-      out.push({ kind:"diff", nine:isNineRoom(it.room) ? "9xxx" : "", status:"Amount difference" + (it.changeRoomLinked ? " - " + exportChangeRoomNoteText(it) : ""), room:it.changeRoomLinked ? (it.portalRoom + " -> " + it.operaRoom) : it.room, portalGuest:it.portal.guest, operaGuest:it.opera.guest,
+      out.push({ kind:"diff", nine:isNineRoom(it.room) ? "9xxx" : "", status:"Amount difference" + (it.opera.nettedReversal ? " - " + exportNettedNoteText(it.opera) : ""), room:it.room, portalGuest:it.portal.guest, operaGuest:it.opera.guest,
         portalAmount:it.portal.amount, operaAmount:it.opera.amount, diff:it.diff,
         tx:it.portal.transactionId, trx:it.opera.trxCode + " " + it.opera.time,
         checkIn:it.portal.checkIn || "", checkOut:it.portal.checkOut || "", action:it.portal.action || "",
@@ -3563,7 +3633,7 @@
         transferred:exportTransferNoteText(it.opera), reference:it.opera.reference || "", name:exportNameLabel(it.name) });
     });
     res.matched.forEach(function(it){
-      out.push({ kind:"matched", nine:isNineRoom(it.room) ? "9xxx" : "", status:"Matched" + (it.changeRoomLinked ? " - " + exportChangeRoomNoteText(it) : ""), room:it.changeRoomLinked ? (it.portalRoom + " -> " + it.operaRoom) : it.room, portalGuest:it.portal.guest, operaGuest:it.opera.guest,
+      out.push({ kind:"matched", nine:isNineRoom(it.room) ? "9xxx" : "", status:"Matched" + (it.opera.nettedReversal ? " - " + exportNettedNoteText(it.opera) : ""), room:it.room, portalGuest:it.portal.guest, operaGuest:it.opera.guest,
         portalAmount:it.portal.amount, operaAmount:it.opera.amount, diff:0,
         tx:it.portal.transactionId, trx:it.opera.trxCode + " " + it.opera.time,
         checkIn:it.portal.checkIn || "", checkOut:it.portal.checkOut || "", action:it.portal.action || "",
@@ -3629,9 +3699,12 @@
       ["", "Rows", "Total"],
       ["Portal", res.portalKeptCount, res.portalTotal],
       ["Auto-deleted - zero Checked Out not in OPERA (excluded from result)", res.deletedCheckedOutCount, 0],
-      ["Auto-deleted - zero Change Room not in OPERA for same guest (excluded from result)", res.deletedChangeRoomCount, 0],
-      ["Change Room zero rows linked to same guest in OPERA on another room (not deleted)", res.changeRoomLinkedCount, ""],
-      ["OPERA", state.opera.rows.length, res.operaTotal],
+      ["Auto-deleted - zero Change Room on old room, always deleted, never linked to the new room (excluded from result)", res.deletedChangeRoomCount, 0],
+      ["OPERA reversal groups netted per room + guest before comparison (e.g. +15 and -15 = 0)", res.nettedGroups, ""],
+      ["OPERA rows absorbed by reversal netting", res.nettedRowsAbsorbed, ""],
+      ["Netted-to-zero OPERA charges with no portal row (not counted missing)", res.nettedZeroOperaCount, 0],
+      ["Surplus exact OPERA duplicates merged (same room + guest + amount, beyond portal rows)", res.mergedOperaDuplicates, ""],
+      ["OPERA", res.operaKeptCount, res.operaTotal],
       ["Matched", res.matched.length, ""],
       ["In portal, not in OPERA", res.missingOpera.length, ""],
       ["In OPERA, not in portal (ordinary, excluding 9xxx)", res.missingPortalOrdinary.length, ""],
@@ -4189,20 +4262,18 @@
       h.lines.forEach(function(line){ lines.push(line); });
     }
     lines.push("Portal: " + res.portalKeptCount + " rows, total " + money(res.portalTotal));
-    lines.push("OPERA: " + state.opera.rows.length + " rows, total " + money(res.operaTotal));
+    lines.push("OPERA: " + res.operaKeptCount + " rows, total " + money(res.operaTotal));
     lines.push("Matched: " + res.matched.length);
     if (res.deletedCount){
-      lines.push("Deleted " + res.deletedCount + " zero rows not in OPERA for the same guest (" +
-        res.deletedCheckedOutCount + " Checked Out, " + res.deletedChangeRoomCount +
-        " Change Room) - excluded from the result.");
+      lines.push("Deleted " + res.deletedCount + " zero rows (" +
+        res.deletedCheckedOutCount + " Checked Out not in OPERA, " + res.deletedChangeRoomCount +
+        " Change Room on the old room, always deleted and never linked to the new room) - excluded from the result.");
     }
-    if (res.changeRoomLinkedCount){
-      lines.push("Change Room zero rows linked to the same guest in OPERA on another room: " +
-        res.changeRoomLinkedCount + " (shown in amount differences/matched, not deleted).");
-      res.changeRoomLinked.forEach(function(it){
-        lines.push("- " + exportChangeRoomNoteText(it) + " - " + (it.portal.guest || "") +
-          " - Portal " + money(it.portal.amount) + " / OPERA " + money(it.opera.amount));
-      });
+    if (res.nettedGroups || res.mergedOperaDuplicates){
+      lines.push("OPERA cleaned before comparison: " + res.nettedGroups +
+        " reversal group(s) netted per room + guest (e.g. +15 and -15 = 0), " +
+        res.nettedZeroOperaCount + " netted to zero with no portal row (not missing), " +
+        res.mergedOperaDuplicates + " surplus exact duplicate row(s) merged.");
     }
     if (res.transferred.count || res.transferred.movedAndBackCount){
       lines.push("Transferred and placed with original room: " + res.transferred.count +
@@ -4235,8 +4306,8 @@
     lines.push("");
     lines.push("Amount difference (" + res.diffs.length + "):");
     res.diffs.forEach(function(it){
-      lines.push("- Room " + (it.changeRoomLinked ? (it.portalRoom + " -> " + it.operaRoom) : it.room) +
-        (it.changeRoomLinked ? " - " + exportChangeRoomNoteText(it) : "") +
+      lines.push("- Room " + it.room +
+        (it.opera.nettedReversal ? " - " + exportNettedNoteText(it.opera) : "") +
         " - Portal " + money(it.portal.amount) +
         " / OPERA " + money(it.opera.amount) + " - Difference " + money(it.diff) +
         (exportPortalContext(it.portal) ? " - " + exportPortalContext(it.portal) : ""));
@@ -4315,12 +4386,27 @@
       /* zero + Change Room + guest not in OPERA -> deleted (old room) */
       { index:17, room:"616", roomRaw:"616", guest:"DEMO MOVED OUT", amount:0, transactionId:"TX-1018", checkIn:"19/12/2026 14:00", checkOut:"22/12/2026 11:00", action:"Change Room" },
       /* zero + Change Room, same guest unpaired in OPERA on new room
-         618 -> linked there as an amount difference, not deleted */
+         618 -> zero row always deleted, never linked cross-room; the
+         OPERA 618 charge shows on its own as missing-in-portal */
       { index:18, room:"617", roomRaw:"617", guest:"DEMO MOVED GUEST", amount:0, transactionId:"TX-1019", checkIn:"19/12/2026 15:00", checkOut:"22/12/2026 11:30", action:"Change Room" },
-      /* zero + Change Room on 619, but the new-room portal row 620
-         already matches OPERA 620 -> zero old-room row deleted */
+      /* zero + Change Room on 619, new-room portal row 620 matches
+         OPERA 620 -> zero old-room row deleted. Both rows carry the
+         SAME Transaction ID, exactly as the portal writes a room
+         change: both segments are kept (the 620 fee row is not dropped
+         as a duplicate), the exact 620 match wins, and the 619 zero
+         never links cross-room as a fake 0-vs-15 difference */
       { index:19, room:"619", roomRaw:"619", guest:"DEMO SETTLED GUEST", amount:0, transactionId:"TX-1020", checkIn:"19/12/2026 16:00", checkOut:"22/12/2026 12:00", action:"Change Room" },
-      { index:20, room:"620", roomRaw:"620", guest:"DEMO SETTLED GUEST", amount:15, transactionId:"TX-1021", checkIn:"22/12/2026 12:30", checkOut:"", action:"" }
+      { index:20, room:"620", roomRaw:"620", guest:"DEMO SETTLED GUEST", amount:15, transactionId:"TX-1020", checkIn:"22/12/2026 12:30", checkOut:"23/12/2026 12:00", action:"Checked Out" },
+      /* portal 0, OPERA +15 then -15 for the same guest/room -> the
+         reversal nets to 0 and matches, no fake difference, no stray
+         -15 left missing */
+      { index:21, room:"621", roomRaw:"621", guest:"DEMO REVERSED GUEST", amount:0, transactionId:"TX-1021", checkIn:"20/12/2026 12:00", checkOut:"", action:"" },
+      /* OPERA writes this charge twice (same room/guest/amount) ->
+         surplus duplicate merges, one matched row, nothing missing */
+      { index:22, room:"622", roomRaw:"622", guest:"DEMO DUPLICATE GUEST", amount:15, transactionId:"TX-1022", checkIn:"22/12/2026 13:00", checkOut:"", action:"" },
+      /* neighbouring room, different guest, no OPERA row -> missing in
+         OPERA on its own, never paired with the 622 duplicate */
+      { index:23, room:"623", roomRaw:"623", guest:"DEMO NEIGHBOUR GUEST", amount:15, transactionId:"TX-1023", checkIn:"22/12/2026 13:30", checkOut:"", action:"" }
     ];
     var opera = [
       { index:0, room:"1204", roomRaw:"1204", guest:"Samy, Ahmed", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"09:14", reference:"", remark:"" },
@@ -4340,7 +4426,11 @@
       { index:14, room:"714", roomRaw:"714", guest:"Arriving, Demo", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"13:45", reference:"", remark:"" },
       { index:15, room:"715", roomRaw:"715", guest:"Guest, May", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"13:50", reference:"", remark:"" },
       { index:16, room:"618", roomRaw:"618", guest:"Guest, Demo Moved", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"13:55", reference:"", remark:"" },
-      { index:17, room:"620", roomRaw:"620", guest:"Guest, Demo Settled", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:00", reference:"", remark:"" }
+      { index:17, room:"620", roomRaw:"620", guest:"Guest, Demo Settled", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:00", reference:"", remark:"" },
+      { index:18, room:"621", roomRaw:"621", guest:"Guest, Demo Reversed", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:05", reference:"", remark:"" },
+      { index:19, room:"621", roomRaw:"621", guest:"Guest, Demo Reversed", amount:-15, debit:0, credit:15, trxCode:"TD01", trxDesc:"", date:"", time:"14:06", reference:"", remark:"" },
+      { index:20, room:"622", roomRaw:"622", guest:"Guest, Demo Duplicate", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:10", reference:"", remark:"" },
+      { index:21, room:"622", roomRaw:"622", guest:"Guest, Demo Duplicate", amount:15, debit:15, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:11", reference:"", remark:"" }
     ];
     var demoDetail = "Name: DEMO HOTEL  Classification:Demo Stars\n" +
       "Registration ID:DEMO123 DED Lic No:000000\nFrom: 1/1/2026\nTo:1/1/2026";
@@ -10852,14 +10942,33 @@
       duplicatesRemoved:duplicates, sourceCount:(sources || []).length };
   }
   function mergePortalSources(sources){
-    var seenTx = {}, rows = [], duplicates = 0;
+    /* Duplicate removal is per stay SEGMENT, never per Transaction ID
+       alone: a room change keeps the SAME Transaction ID on both rows —
+       the old room (0, Change Room) and the new room (the real fee).
+       Deduping by Transaction ID alone dropped the new-room fee row,
+       leaving the new room's fee unmatched in OPERA. A row is a duplicate
+       only when the same Transaction ID already arrived for the same
+       room and the same check-in (a blank check-in, e.g. from the
+       edited 4-column sheet, matches any): exact repeats from
+       overlapping files still go, both room-change rows stay, and a
+       later move back to the first room (different check-in) is kept
+       as its own segment. */
+    var seenSeg = {}, rows = [], duplicates = 0;
     var headerSource = null, imageSource = null;
     (sources || []).forEach(function(entry){
       var data = entry.data || {};
       (data.rows || []).forEach(function(r){
         var tx = String(r.transactionId || "").trim();
-        if (tx && seenTx[tx]){ duplicates++; return; }
-        if (tx) seenTx[tx] = 1;
+        if (tx){
+          var segKey = tx + "|" + (r.room || "");
+          var checkIn = String(r.checkIn || "").trim();
+          var seenCheckIns = seenSeg[segKey] || (seenSeg[segKey] = []);
+          var isDup = seenCheckIns.some(function(c){
+            return !c || !checkIn || c === checkIn;
+          });
+          if (isDup){ duplicates++; return; }
+          seenCheckIns.push(checkIn);
+        }
         var copy = {};
         Object.keys(r).forEach(function(k){ copy[k] = r[k]; });
         copy.index = rows.length;
@@ -11359,7 +11468,7 @@
         money(sum(state.portal.rows)) +
         ((h.from || h.to) ? "، وترويسة التقرير بتاريخه (From: " + (h.from || "—") +
           " · To: " + (h.to || "—") + ")" : "") +
-        (portalDupNew > 0 ? "، واتشال " + portalDupNew + " صف مكرر بنفس Transaction ID" : "");
+        (portalDupNew > 0 ? "، واتشال " + portalDupNew + " صف مكرر (نفس Transaction ID والأوضة والدخول)" : "");
     }
     return { entry:entry, kind:parsed.kind, name:parsed.name,
       rowCount:entry.rowCount, summaryText:summaryText };
@@ -11634,7 +11743,7 @@
         esc(portalSources.map(function(e){ return e.name; }).join(" + ")) + "</strong>" +
         '<span class="meta">اتدمجوا — ' + state.portal.rows.length +
         " صف، إجمالي TD Fees ‏" + money(sum(state.portal.rows)) + "." + headerNote +
-        (state.portal.duplicatesRemoved ? " واتشال " + state.portal.duplicatesRemoved + " صف مكرر بنفس Transaction ID." : "") +
+        (state.portal.duplicatesRemoved ? " واتشال " + state.portal.duplicatesRemoved + " صف مكرر (نفس Transaction ID والأوضة والدخول)." : "") +
         " تقدر تضيف ملفات تانية وهيتدمجوا، أو تشيل ملف من قايمة الملفات اللي فوق.</span>");
     }
     updateActions();
