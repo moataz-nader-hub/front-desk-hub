@@ -1558,11 +1558,25 @@
           .money-copy,.file-remove,.pos-more-link){box-shadow:none;transform:none}
     }
   
-    /* language toggle */
+    /* language toggle: the platform (tabs, headings, buttons, toolbars,
+       explanations) flips language and direction with the toggle, but the
+       sheets themselves never change direction. The main TD sheet keeps
+       its left-to-right column order (see .sheet-doc), and every other
+       result sheet — TD difference sections, Purpose rows, Upgrades rows,
+       Money rows and the personal upsell entries — keeps the exact layout
+       direction it has in Arabic mode, whichever language is showing.
+       Only the words inside the sheets translate. Downloaded Excel/CSV
+       sheets are unaffected as before. */
     .safety-bar .lang-btn{font-weight:800;border:2px solid var(--teal);color:var(--teal);background:var(--teal-soft);border-radius:999px;padding:8px 18px}
     .safety-bar .lang-btn:hover{background:var(--teal);color:#fff}
     html[dir="ltr"] th,html[dir="ltr"] td{text-align:left}
     html[dir="ltr"] table.sheet-table td.sheet-total-label,html[dir="ltr"] table.sheet-table td.sheet-total-amount{text-align:right}
+    #sheetResult,#sections,#posList,
+    #upgSheetHead,#upgList,#upgOther,#upgRemoved,#upgUnmatched,
+    #moneySheetHead,#moneyList,
+    .myup-entries,.myup-day-head{direction:rtl}
+    #sheetResult .sheet-doc{direction:ltr;text-align:left}
+    #sections th,#sections td{text-align:right}
   </style>
 </head>
 <body>
