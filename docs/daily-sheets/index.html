@@ -209,6 +209,9 @@
     table.sheet-table tr.netted-row td.spacer{background:var(--teal)}
     table.sheet-table tr.netted-row td.diff-amount{background:var(--amber-soft)}
     table.sheet-table tr.netted-row td.matched-amount{background:var(--green-soft)}
+    table.sheet-table tfoot td{background:var(--surface2);font-weight:800;border-top:3px solid var(--navy)}
+    table.sheet-table td.sheet-total-label{text-align:right}
+    table.sheet-table td.sheet-total-amount{text-align:right;white-space:nowrap}
     table.sheet-table .badge{font-size:11px;line-height:1.4;margin:4px 0 0;white-space:normal}
     .sheet-empty{padding:18px;color:var(--muted);text-align:center}
     footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
@@ -241,6 +244,7 @@
       table.sheet-table{display:table;font-size:11px}
       table.sheet-table thead{display:table-header-group}
       table.sheet-table tbody{display:table-row-group}
+      table.sheet-table tfoot{display:table-footer-group}
       table.sheet-table tr{display:table-row;padding:0;border:0}
       table.sheet-table th,table.sheet-table td{display:table-cell;width:auto;padding:6px 4px}
       table.sheet-table td::before{content:none}
@@ -1616,7 +1620,7 @@
   <div class="hero">
     <div>
       <h1>قارن رسوم TD بين OPERA والبورتال</h1>
-      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف. وصف الصفر اللي جنبه <span dir="ltr">Change Room</span> بيتحذف دايماً ومش بيتربط بأي أوضة تانية — النزيل نقل، والرسوم على معاملة الأوضة الجديدة نفسها، وهي بتيجي بنفس <span dir="ltr">Transaction ID</span> بتاع صف الأوضة القديمة والصفين بيتحسبوا الاتنين، فصف الأوضة الجديدة مش بيتحذف كمكرر وبيتطابق مع OPERA لوحده، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية دايماً. ومعاملات OPERA لنفس الأوضة والنزيل بتتصفّى قبل المقارنة: +15 و-15 صافيهم صفر وبيتقارنوا بالبورتال كصفر، وصفوف OPERA المكررة تماماً (نفس الأوضة والنزيل والمبلغ، زيادة عن اللي في البورتال) بتتدمج في صف واحد. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
+      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف. وصف الصفر اللي جنبه <span dir="ltr">Change Room</span> بيتحذف دايماً ومش بيتربط بأي أوضة تانية — النزيل نقل، والرسوم على معاملة الأوضة الجديدة نفسها، وهي بتيجي بنفس <span dir="ltr">Transaction ID</span> بتاع صف الأوضة القديمة والصفين بيتحسبوا الاتنين، فصف الأوضة الجديدة مش بيتحذف كمكرر وبيتطابق مع OPERA لوحده، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية دايماً. ومعاملات OPERA لنفس الأوضة والنزيل بتتصفّى قبل المقارنة: +15 و-15 صافيهم صفر وبيتقارنوا بالبورتال كصفر، وصفوف OPERA المكررة بتفضل زي ما هي مكتوبة في الملف ومش بتتدمج — الصف الزيادة بيظهر زي ما كان بيظهر قبل كده. وفي آخر الشيت الرئيسي صف إجمالي تحت عمود TD Fees وعمود CASHIER_DEBIT بيجمع الصفوف اللي ظاهرة في الشيت بالظبط، عشان تشوف على طول الناحيتين متوازنين ولا لا، وبيطلع كمان في ملف Excel المنزّل. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
     </div>
     <div class="privacy">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -1702,7 +1706,7 @@
     <div id="sections"></div>
   </section>
 
-  <footer>المقارنة برقم الغرفة والاسم والمبلغ، والاسم بيتقارن من غير ترتيب: «أحمد عمر» و«عمر أحمد» و«Omar,Ahmed,Mr.» كلهم نفس الاسم وصح، وبيتعلم عليه «الاسم مطابق»، والاسم الأوسط الزيادة في ناحية واحدة (زي «أحمد محمد عمر» قصاد «عمر، أحمد») برضه نفس النزيل. الاسم المختلف فعلاً (كلمات مختلفة) مع نفس المبلغ بيظهر في قايمة «اختلاف الاسم» عشان تراجعه بعينك، من غير ما يتحسب غلطة مبلغ أو ناقص. أما لو نفس الأوضة فيها اسمين مختلفين فعلاً والمبلغين كمان مختلفين — نزيل خرج ونزيل دخل بعده — فالصفين مش بيتربطوا ببعض: كل صف بيظهر ناقص في ناحيته، وبكده صف الصفر Checked Out بتاع النزيل اللي خرج بيتحذف بدل ما يظهر فرق مبلغ وهمي قصاد النزيل الجديد، ومعاملة النزيل الجديد بتفضل ظاهرة في «في OPERA ومش في البورتال» لو مش موجودة في ملف البورتال. غرف 9xxx بتفضل في المقارنة والشيت، بس مظللة بالبنفسجي ومفصولة في عدّها وقايمتها، ومش بتتحسب في الناقص العادي من البورتال. المعاملة المحولة بتتعرف من أرقام الغرف اللي بعد # في REFERENCE: أول رقم هو الغرفة الأصلية، فبتتحط جنبها في المكان الصح مع إظهار غرفة OPERA الفعلية وعلامة «محولة» — ولو طابقت غرفتها الأصلية مش بتتحسب ناقصة ولا ضمن 9xxx الناقصة. وصف البورتال اللي مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه Checked Out بيتحذف من الشيت والقوائم والملخص وExcel، وبيفضل بس تنبيه صغير بعدد اللي اتحذف وقايمة مطوية للمراجعة — وده محتاج ملف البورتال الأصلي اللي فيه عمود Action؛ النسخة المعدّلة (4 أعمدة) مفيهاش Action فمش بيتحذف منها حاجة. والـChange Room معناه النزيل نقل لأوضة تانية، فصف الصفر على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية أبداً — لا فرق ولا ناقص — لأن الرسوم موجودة على معاملة الأوضة الجديدة أصلاً: وهي بتيجي بنفس Transaction ID بتاع صف الأوضة القديمة، والصفين بيتحسبوا الاتنين ومفيش واحد فيهم بيتحذف كمكرر، ومعاملة الأوضة الجديدة بتتطابق مع OPERA لوحدها، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية قبل أي ربط تاني. ولو رسوم الأوضة الجديدة موجودة في OPERA ولسه ما ظهرتش في البورتال، هتظهر لوحدها في «في OPERA ومش في البورتال» عشان تراجعها، من غير ما تتلزق في صف الصفر القديم. ومعاملات OPERA لنفس الأوضة والنزيل بتتجمع وتتصفّى قبل المقارنة: الرسوم اللي اتسجلت وبعدين اتعكست (+15 و-15) صافيها صفر وبتتقارن بالبورتال كصفر، ولو الصافي صفر ومفيش صف بورتال قصاده مش بيتحسب ناقص. وصفوف OPERA المكررة تماماً — نفس الأوضة والنزيل والمبلغ، وعددها زيادة عن صفوف البورتال المقابلة — بتتدمج في صف واحد، وصف بورتال لأوضة تانية واسم مختلف مش بيتربط بيها لمجرد إن رقم الأوضة قريب. الصفر Checked Out اللي اتربط بصف في OPERA (نفس النزيل، أو نفس المبلغ) بيبقى، والصفر اللي مش في OPERA وAction بتاعه فاضي أو حاجة تانية بيبقى ناقص زي ما هو. ترويسة البورتال بتتاخد من ملفك زي ما هي: بانر الشعارات في صف 2 لو الصورة مدمجة في الملف (وبتتنقل لملف Excel الرئيسي)، والعنوان في صف 4، وبيانات الفندق والتسجيل وFrom / To في صف 6، وعناوين الأعمدة في صف 9 والبيانات من صف 10 — والتاريخ دايماً تاريخ الملف نفسه، مش تاريخ النهاردة. لو الملف مفيهوش صورة شعار مدمجة، الترويسة بتطلع نص بس من غير ما نخترع شعارات رسمية، ولو النسخة المعدّلة ناقصها جزء من الترويسة بيطلع اللي موجود فيها بس.</footer>
+  <footer>المقارنة برقم الغرفة والاسم والمبلغ، والاسم بيتقارن من غير ترتيب: «أحمد عمر» و«عمر أحمد» و«Omar,Ahmed,Mr.» كلهم نفس الاسم وصح، وبيتعلم عليه «الاسم مطابق»، والاسم الأوسط الزيادة في ناحية واحدة (زي «أحمد محمد عمر» قصاد «عمر، أحمد») برضه نفس النزيل. الاسم المختلف فعلاً (كلمات مختلفة) مع نفس المبلغ بيظهر في قايمة «اختلاف الاسم» عشان تراجعه بعينك، من غير ما يتحسب غلطة مبلغ أو ناقص. أما لو نفس الأوضة فيها اسمين مختلفين فعلاً والمبلغين كمان مختلفين — نزيل خرج ونزيل دخل بعده — فالصفين مش بيتربطوا ببعض: كل صف بيظهر ناقص في ناحيته، وبكده صف الصفر Checked Out بتاع النزيل اللي خرج بيتحذف بدل ما يظهر فرق مبلغ وهمي قصاد النزيل الجديد، ومعاملة النزيل الجديد بتفضل ظاهرة في «في OPERA ومش في البورتال» لو مش موجودة في ملف البورتال. غرف 9xxx بتفضل في المقارنة والشيت، بس مظللة بالبنفسجي ومفصولة في عدّها وقايمتها، ومش بتتحسب في الناقص العادي من البورتال. المعاملة المحولة بتتعرف من أرقام الغرف اللي بعد # في REFERENCE: أول رقم هو الغرفة الأصلية، فبتتحط جنبها في المكان الصح مع إظهار غرفة OPERA الفعلية وعلامة «محولة» — ولو طابقت غرفتها الأصلية مش بتتحسب ناقصة ولا ضمن 9xxx الناقصة. وصف البورتال اللي مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه Checked Out بيتحذف من الشيت والقوائم والملخص وExcel، وبيفضل بس تنبيه صغير بعدد اللي اتحذف وقايمة مطوية للمراجعة — وده محتاج ملف البورتال الأصلي اللي فيه عمود Action؛ النسخة المعدّلة (4 أعمدة) مفيهاش Action فمش بيتحذف منها حاجة. والـChange Room معناه النزيل نقل لأوضة تانية، فصف الصفر على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية أبداً — لا فرق ولا ناقص — لأن الرسوم موجودة على معاملة الأوضة الجديدة أصلاً: وهي بتيجي بنفس Transaction ID بتاع صف الأوضة القديمة، والصفين بيتحسبوا الاتنين ومفيش واحد فيهم بيتحذف كمكرر، ومعاملة الأوضة الجديدة بتتطابق مع OPERA لوحدها، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية قبل أي ربط تاني. ولو رسوم الأوضة الجديدة موجودة في OPERA ولسه ما ظهرتش في البورتال، هتظهر لوحدها في «في OPERA ومش في البورتال» عشان تراجعها، من غير ما تتلزق في صف الصفر القديم. ومعاملات OPERA لنفس الأوضة والنزيل بتتجمع وتتصفّى قبل المقارنة: الرسوم اللي اتسجلت وبعدين اتعكست (+15 و-15) صافيها صفر وبتتقارن بالبورتال كصفر، ولو الصافي صفر ومفيش صف بورتال قصاده مش بيتحسب ناقص. وصفوف OPERA المكررة بتفضل زي ما هي في الملف ومش بتتدمج ولا بتتحذف — أي صف زيادة بيظهر في النتيجة زي ما كان بيظهر قبل كده عشان تراجعه بعينك. الصفر Checked Out اللي اتربط بصف في OPERA (نفس النزيل، أو نفس المبلغ) بيبقى، والصفر اللي مش في OPERA وAction بتاعه فاضي أو حاجة تانية بيبقى ناقص زي ما هو. ترويسة البورتال بتتاخد من ملفك زي ما هي: بانر الشعارات في صف 2 لو الصورة مدمجة في الملف (وبتتنقل لملف Excel الرئيسي)، والعنوان في صف 4، وبيانات الفندق والتسجيل وFrom / To في صف 6، وعناوين الأعمدة في صف 9 والبيانات من صف 10 — والتاريخ دايماً تاريخ الملف نفسه، مش تاريخ النهاردة. لو الملف مفيهوش صورة شعار مدمجة، الترويسة بتطلع نص بس من غير ما نخترع شعارات رسمية، ولو النسخة المعدّلة ناقصها جزء من الترويسة بيطلع اللي موجود فيها بس.</footer>
   </section>
 
   <section id="tabPos" hidden aria-labelledby="posTitle">
@@ -2738,12 +2742,11 @@
           against the portal as 0 — not a 0-vs-15 difference plus a
           stray -15. Only groups containing a negative are netted, so
           legitimate repeated charges (two nights, 15 + 15) stay apart.
-       3) Surplus exact OPERA duplicates merge: identical room + guest +
-          amount rows beyond what the portal corroborates (at least one
-          always kept) are one charge written twice, not an extra
-          missing fee — and a neighbouring room's portal row is never
-          paired with the duplicate. If the portal has two matching
-          rows, both OPERA rows stay. */
+       3) Duplicate OPERA rows are NOT merged: identical room + guest +
+          amount rows stay exactly as written in the file, as they did
+          before (the 1225 case) — an extra duplicate row pairs or
+          shows on its own side just as it used to, never silently
+          absorbed. */
     var deletedZeroChangeRoom = [];
     var livePortalRows = [];
     portalRows.forEach(function(p){
@@ -2792,35 +2795,10 @@
       operaAfterNetting.sort(function(a,b){ return a.index - b.index; });
     })();
 
-    var mergedOperaDuplicates = 0;
-    var liveOperaRows = [];
-    (function(){
-      var groups = {}, order = [];
-      operaAfterNetting.forEach(function(o){
-        var gk = operaGuestKey(o);
-        if (!gk){ liveOperaRows.push(o); return; }
-        var key = [o.room, o.actualRoom || o.room, gk,
-          Math.round(o.amount * 100)].join("|");
-        if (!groups[key]){ groups[key] = []; order.push(key); }
-        groups[key].push(o);
-      });
-      order.forEach(function(key){
-        var rows = groups[key];
-        if (rows.length < 2){ liveOperaRows.push(rows[0]); return; }
-        var sample = rows[0];
-        var corroborated = livePortalRows.filter(function(p){
-          return p.room === sample.room &&
-            Math.abs(p.amount - sample.amount) < 0.005 &&
-            namePairScore(p.guest, sample.guest) >= 2;
-        }).length;
-        var keep = Math.max(1, Math.min(rows.length, corroborated));
-        rows.forEach(function(r, i){
-          if (i < keep) liveOperaRows.push(r);
-          else mergedOperaDuplicates++;
-        });
-      });
-      liveOperaRows.sort(function(a,b){ return a.index - b.index; });
-    })();
+    /* Duplicate OPERA rows stay as written (1225 behaviour restored):
+       no surplus-duplicate merging, so every OPERA row after reversal
+       netting goes into pairing exactly as it did before. */
+    var liveOperaRows = operaAfterNetting;
 
     function group(rows){
       var map = {};
@@ -2998,7 +2976,6 @@
       nettedGroups: nettedGroups,
       nettedRowsAbsorbed: nettedRowsAbsorbed,
       nettedZeroOperaCount: nettedZeroOpera.length,
-      mergedOperaDuplicates: mergedOperaDuplicates,
       deletedCount: deletedZeroRows.length,
       portalKeptCount: keptPortalRows.length,
       operaKeptCount: liveOperaRows.length,
@@ -3154,6 +3131,25 @@
       detail + "</div>";
   }
 
+  /* Totals for the main sheet: sum exactly the rows shown in it
+     (portal TD Fees and OPERA CASHIER_DEBIT), after every pairing /
+     deletion / netting rule — deleted zero rows and netted-to-zero
+     reversals are not in the sheet and add nothing, duplicate OPERA
+     rows are in the sheet and do count. */
+  function sheetTotals(items){
+    var portal = 0, opera = 0;
+    items.forEach(function(it){
+      if (it.portal) portal += isNaN(it.portal.amount) ? 0 : it.portal.amount;
+      if (it.opera) opera += isNaN(it.opera.amount) ? 0 : it.opera.amount;
+    });
+    return { portal: Math.round(portal * 100) / 100,
+             opera: Math.round(opera * 100) / 100 };
+  }
+  function sheetTotalRowValues(items){
+    var t = sheetTotals(items);
+    return ["", "", "Total", t.portal, "", "", "Total", t.opera];
+  }
+
   function sheetHtml(items){
     var rows = items.map(function(it){
       var p = it.portal, o = it.opera;
@@ -3179,6 +3175,14 @@
         '<td class="' + oAmtCls + '"><span class="num money">' + (o ? money(o.amount) : "") + "</span></td>" +
         "</tr>";
     }).join("");
+    var totals = sheetTotals(items);
+    var totalsFoot = '<tfoot><tr class="sheet-total-row">' +
+      '<td colspan="3" class="sheet-total-label">الإجمالي</td>' +
+      '<td class="sheet-total-amount"><span class="num money">' + money(totals.portal) + "</span></td>" +
+      '<td class="spacer" aria-hidden="true"></td>' +
+      '<td colspan="2" class="sheet-total-label">الإجمالي</td>' +
+      '<td class="sheet-total-amount"><span class="num money">' + money(totals.opera) + "</span></td>" +
+      "</tr></tfoot>";
     var body = items.length
       ? '<div class="sheet-scroll"><table class="sheet-table">' +
         "<colgroup>" +
@@ -3190,7 +3194,7 @@
         "<th>Transaction ID</th><th>Room No</th><th>Guest Name</th><th>TD Fees</th>" +
         '<th class="spacer" aria-hidden="true"></th>' +
         "<th>ROOM</th><th>GUEST_FULL_NAME</th><th>CASHIER_DEBIT</th>" +
-        "</tr></thead><tbody>" + rows + "</tbody></table></div>"
+        "</tr></thead><tbody>" + rows + "</tbody>" + totalsFoot + "</table></div>"
       : '<div class="sheet-empty">مفيش صفوف مطابقة للبحث أو التصفية الحالية.</div>';
     return '<section class="sheet-panel" aria-label="النتيجة بنفس شكل الشيت">' +
       '<div class="sheet-legend"><strong>النتيجة بنفس شكل شيتك</strong>' +
@@ -3199,8 +3203,9 @@
       '<span class="legend-item"><span class="swatch green"></span> متطابق</span>' +
       '<span class="legend-item"><span class="swatch violet"></span> غرف 9xxx — مفصولة لوحدها</span>' +
       '<span class="legend-item"><span class="swatch teal"></span> محولة — محطوطة جنب غرفتها الأصلية من REFERENCE</span>' +
-      '<span class="legend-item"><span class="swatch teal"></span> عكسات OPERA اتصفّت — +15 و-15 لنفس النزيل والأوضة بيتحسبوا صافي واحد قبل المقارنة، وصفوف OPERA المكررة تماماً بتتدمج، وصف صفر Change Room على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية</span>' +
+      '<span class="legend-item"><span class="swatch teal"></span> عكسات OPERA اتصفّت — +15 و-15 لنفس النزيل والأوضة بيتحسبوا صافي واحد قبل المقارنة، وصفوف OPERA المكررة بتفضل زي ما هي ومش بتتدمج، وصف صفر Change Room على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية</span>' +
       '<span class="legend-item">خانة ROOM فيها رقم الـ PM بس من غير أي كلام — تفاصيل المحولة و9xxx واختلاف الاسم في القوائم اللي تحت الشيت</span>' +
+      '<span class="legend-item">صف الإجمالي في آخر الشيت بيجمع الصفوف اللي ظاهرة فيه بالظبط — TD Fees قصاد CASHIER_DEBIT</span>' +
       '<span class="legend-item">الترويسة اللي فوق الشيت بنفس شكلها وتاريخها من ملف البورتال' +
       ((state.portal && state.portal.headerImage)
         ? "، وبانر الشعارات منقول من الملف نفسه لملف Excel"
@@ -3251,7 +3256,6 @@
     var cleanupParts = [];
     if (res.nettedGroups) cleanupParts.push(res.nettedGroups + " مجموعة عكسات في OPERA اتصفّت لنفس النزيل والأوضة قبل المقارنة (زي +15 و-15 = 0)" +
       (res.nettedZeroOperaCount ? "، منها " + res.nettedZeroOperaCount + " صافيها صفر ومش في البورتال فمش محسوبة ناقصة" : ""));
-    if (res.mergedOperaDuplicates) cleanupParts.push(res.mergedOperaDuplicates + " صف OPERA مكرر تماماً اتدمج (نفس الأوضة والنزيل والمبلغ، زيادة عن اللي في البورتال)");
     var operaCleanupNote = cleanupParts.length ? " و" + cleanupParts.join("، و") + "." : "";
     var deletedNoteEl = $("deletedNote");
     if (res.deletedCount){
@@ -3284,7 +3288,7 @@
       card("OPERA", res.operaKeptCount + " صف",
         "الإجمالي " + money(res.operaTotal) + (nine.operaCount ? " (منه 9xxx: " + money(nine.operaTotal) + ")" : "") +
         (res.operaKeptCount !== state.opera.rows.length
-          ? " · من أصل " + state.opera.rows.length + " صف في الملف بعد تصفية العكسات ودمج المكرر" : ""), "") +
+          ? " · من أصل " + state.opera.rows.length + " صف في الملف بعد تصفية العكسات" : ""), "") +
       card("متطابق", res.matched.length, "نفس المبلغ ونفس النزيل", "green") +
       card("محتاج مراجعة", res.issueCount, "فرق الإجمالي (بورتال − OPERA): " + money(totalDiff) + " — من غير 9xxx الناقصة", res.issueCount ? "red" : "green") +
       (ninePresent
@@ -3302,11 +3306,9 @@
         ? card("اختلاف الاسم — للمراجعة", res.nameDiffs.length,
             "أسماء مختلفة فعلاً بين النظامين — الترتيب المختلف بس (أحمد عمر / عمر أحمد) بيتحسب مطابق ومش بيظهر هنا", "amber")
         : "") +
-      ((res.nettedGroups || res.mergedOperaDuplicates)
-        ? card("تنضيف OPERA — عكسات ومكرر", res.nettedGroups + res.mergedOperaDuplicates,
-            (res.nettedGroups ? res.nettedGroups + " مجموعة عكسات اتصفّت لنفس النزيل والأوضة قبل المقارنة" : "") +
-            (res.nettedGroups && res.mergedOperaDuplicates ? " · " : "") +
-            (res.mergedOperaDuplicates ? res.mergedOperaDuplicates + " صف مكرر تماماً اتدمج" : "") +
+      (res.nettedGroups
+        ? card("تنضيف OPERA — عكسات", res.nettedGroups,
+            res.nettedGroups + " مجموعة عكسات اتصفّت لنفس النزيل والأوضة قبل المقارنة" +
             " — مش محسوبة فروق ولا ناقصة", "teal")
         : "");
 
@@ -3703,7 +3705,6 @@
       ["OPERA reversal groups netted per room + guest before comparison (e.g. +15 and -15 = 0)", res.nettedGroups, ""],
       ["OPERA rows absorbed by reversal netting", res.nettedRowsAbsorbed, ""],
       ["Netted-to-zero OPERA charges with no portal row (not counted missing)", res.nettedZeroOperaCount, 0],
-      ["Surplus exact OPERA duplicates merged (same room + guest + amount, beyond portal rows)", res.mergedOperaDuplicates, ""],
       ["OPERA", res.operaKeptCount, res.operaTotal],
       ["Matched", res.matched.length, ""],
       ["In portal, not in OPERA", res.missingOpera.length, ""],
@@ -3729,7 +3730,8 @@
        carried by this fallback writer), title row 4, detail row 6,
        column headers row 9, data from row 10. */
     var sheetAoa = exportCleanAoa([[],[],[],[portalHeaderTitle()],[],[h.detailText || ""],[],[], SHEET_HEADERS]
-      .concat(items.map(sheetRowValues)));
+      .concat(items.map(sheetRowValues))
+      .concat([sheetTotalRowValues(items)]));
     var ws = XLSX.utils.aoa_to_sheet(sheetAoa);
     ws["!cols"] = [{wch:18},{wch:12},{wch:30},{wch:12},{wch:3},{wch:12},{wch:30},{wch:16}];
     ws["!merges"] = [
@@ -3850,7 +3852,8 @@
     bandCenter:31, bandMoney:32, paidCell:33, freeCell:34,
     nameMiss:35, stayedCell:36,
     shortMoney:37, excessMoney:38, dueMoney:39, okCell:40,
-    shortCell:41, excessCell:42, dueCell:43 };
+    shortCell:41, excessCell:42, dueCell:43,
+    totalLabel:44, totalMoney:45, totalSpacer:46 };
   var STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>' +
@@ -3893,7 +3896,7 @@
       '<top style="thin"><color rgb="FFD7E0E7"/></top><bottom style="thin"><color rgb="FFD7E0E7"/></bottom>' +
     '</border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="44">' +
+    '<cellXfs count="47">' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
@@ -3939,6 +3942,10 @@
       '<xf numFmtId="0" fontId="11" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="13" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="11" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      /* main-sheet totals row: bold label + bold money on the summary fill */
+      '<xf numFmtId="0" fontId="3" fillId="12" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+      '<xf numFmtId="164" fontId="3" fillId="12" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>' +
       '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
@@ -4122,6 +4129,16 @@
       }) };
     });
 
+    /* Totals row at the bottom of the main sheet: "Total" under each
+       side, summing exactly the data rows above it (TD Fees and
+       CASHIER_DEBIT), so both sides can be checked for balance at a
+       glance. It sits below the autoFilter range. */
+    mainRows[10 + items.length] = { cells: sheetTotalRowValues(items).map(function(v,i){
+      return { col:i, value:v,
+        style: i === 4 ? XF.totalSpacer
+          : (i === 3 || i === 7) ? XF.totalMoney : XF.totalLabel };
+    }) };
+
     var all = resultRowsForExport();
     function aoaSheet(aoa, widths){
       var rows = {};
@@ -4224,7 +4241,8 @@
     var aoa = exportCleanAoa([[portalHeaderTitle()]]
       .concat((h.lines || []).map(function(line){ return [line]; }))
       .concat([[], SHEET_HEADERS])
-      .concat(alignedItems(state.result).map(sheetRowValues)));
+      .concat(alignedItems(state.result).map(sheetRowValues))
+      .concat([sheetTotalRowValues(alignedItems(state.result))]));
     var csv = aoa.map(function(row){
       return row.map(function(cell){
         var s = String(cell == null ? "" : cell);
@@ -4269,11 +4287,11 @@
         res.deletedCheckedOutCount + " Checked Out not in OPERA, " + res.deletedChangeRoomCount +
         " Change Room on the old room, always deleted and never linked to the new room) - excluded from the result.");
     }
-    if (res.nettedGroups || res.mergedOperaDuplicates){
+    if (res.nettedGroups){
       lines.push("OPERA cleaned before comparison: " + res.nettedGroups +
         " reversal group(s) netted per room + guest (e.g. +15 and -15 = 0), " +
-        res.nettedZeroOperaCount + " netted to zero with no portal row (not missing), " +
-        res.mergedOperaDuplicates + " surplus exact duplicate row(s) merged.");
+        res.nettedZeroOperaCount + " netted to zero with no portal row (not missing). " +
+        "Duplicate OPERA rows are kept as written, not merged.");
     }
     if (res.transferred.count || res.transferred.movedAndBackCount){
       lines.push("Transferred and placed with original room: " + res.transferred.count +
@@ -4402,10 +4420,12 @@
          -15 left missing */
       { index:21, room:"621", roomRaw:"621", guest:"DEMO REVERSED GUEST", amount:0, transactionId:"TX-1021", checkIn:"20/12/2026 12:00", checkOut:"", action:"" },
       /* OPERA writes this charge twice (same room/guest/amount) ->
-         surplus duplicate merges, one matched row, nothing missing */
+         duplicates are NOT merged (1225 behaviour): one row matches
+         the portal, the extra duplicate stays visible on its own
+         as missing-in-portal */
       { index:22, room:"622", roomRaw:"622", guest:"DEMO DUPLICATE GUEST", amount:15, transactionId:"TX-1022", checkIn:"22/12/2026 13:00", checkOut:"", action:"" },
       /* neighbouring room, different guest, no OPERA row -> missing in
-         OPERA on its own, never paired with the 622 duplicate */
+         OPERA on its own */
       { index:23, room:"623", roomRaw:"623", guest:"DEMO NEIGHBOUR GUEST", amount:15, transactionId:"TX-1023", checkIn:"22/12/2026 13:30", checkOut:"", action:"" }
     ];
     var opera = [
