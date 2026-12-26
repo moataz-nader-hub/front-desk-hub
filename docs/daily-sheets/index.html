@@ -2404,8 +2404,67 @@
      of the name agrees. Sharing only one word (Ahmed Omar vs Ali Omar,
      e.g. successive guests in the same room) is NOT the same guest. */
   var NAME_TITLES = { mr:1, ms:1, mrs:1, miss:1, dr:1 };
+  /* OPERA can print the reservation's notes/traces under the guest
+     ("Reservation Notes: ... Traces: TBR 26-12-26 ..."), and as one
+     wide text item starting in the name column they used to glue
+     onto the name itself. The name ends where that label starts:
+     everything from "Reservation Notes:" / "Traces:" (and the other
+     OPERA note labels) onward is not part of the guest's name. */
+  var NOTES_LABEL_RE = /\b(?:reservation\s+(?:notes?|traces?)|guest\s+profile\s+notes?|profile\s+notes?|notes?|traces?|comments?|alerts?|specials?|preferences?)\s*:/i;
+  function cleanGuestName(name){
+    var s = String(name == null ? "" : name);
+    var m = s.match(NOTES_LABEL_RE);
+    if (m){
+      /* only a cut name loses its trailing separator: a name that
+         wraps onto the next line ("Hernandez," + "Anthony,Mr.")
+         keeps its comma */
+      s = s.slice(0, m.index).replace(/[\s,;]+$/, "")
+        .replace(/\s+-$/, "");
+    }
+    return s.replace(/\s+([,])/g, "$1").replace(/\s+/g, " ").trim();
+  }
+  /* Names saved by an older version may already carry the notes:
+     clean them where they are restored, so a refresh alone fixes
+     the rows already on screen — no need to drop the files again.
+     Only row name/company fields are touched, never file names. */
+  function cleanRowNames(rows){
+    (rows || []).forEach(function(r){
+      if (!r || typeof r !== "object") return;
+      if (typeof r.name === "string") r.name = cleanGuestName(r.name);
+      if (typeof r.company === "string"){
+        r.company = cleanGuestName(r.company);
+      }
+    });
+  }
+  function cleanSourcesNames(sources){
+    (sources || []).forEach(function(e){
+      if (!e) return;
+      if (Array.isArray(e.data)) cleanRowNames(e.data);
+      else if (e.data && Array.isArray(e.data.rows)){
+        cleanRowNames(e.data.rows);
+      }
+    });
+  }
+  function cleanStateNames(){
+    if (typeof posState !== "undefined" && posState){
+      cleanRowNames(posState.rows);
+      cleanRowNames(posState.logPool);
+      cleanRowNames(posState.sheetPool);
+      cleanRowNames(posState.immigration);
+      cleanSourcesNames(posState.sources);
+    }
+    if (typeof upgState !== "undefined" && upgState){
+      cleanSourcesNames(upgState.sources);
+    }
+    if (typeof moneyState !== "undefined" && moneyState){
+      cleanSourcesNames(moneyState.sources);
+    }
+    if (typeof rtcState !== "undefined" && rtcState){
+      cleanSourcesNames(rtcState.sources);
+    }
+  }
   function nameTokens(name){
-    return String(name == null ? "" : name).toLowerCase()
+    return cleanGuestName(name).toLowerCase()
       .replace(/[.,'\u2019\-_/()]/g, " ")
       .split(/\s+/)
       .filter(function(t){ return t && !NAME_TITLES[t]; })
@@ -5018,13 +5077,24 @@
         })[0];
         var nameText = posZoneText(toks, 0.05, 0.227);
         var isMain = dateToks.length >= 1 && (!!statusTok || !!roomTok || !!nameText);
+        /* Notes/traces printed under the reservation ("Reservation
+           Notes: ... Traces: TBR 26-12-26 ...") are not part of
+           the name or the company: skip the labelled line and any
+           wrapped lines after it, until the next reservation. A
+           real main line (arrival + departure + status) is never
+           skipped — its name is cleaned below instead. */
+        if (NOTES_LABEL_RE.test(text) &&
+            !(dateToks.length >= 2 && statusTok)){
+          if (current) current._notesBlock = true;
+          return;
+        }
         if (isMain){
           var arrTok = dateToks.filter(function(t){ return t.xf < 0.41; })[0];
           var depTok = dateToks.filter(function(t){ return t.xf >= 0.41; })[0];
           current = {
             room: roomTok ? roomTok.str : "",
-            name: nameText,
-            company: posZoneText(toks, 0.227, 0.363),
+            name: cleanGuestName(nameText),
+            company: cleanGuestName(posZoneText(toks, 0.227, 0.363)),
             arrDate: arrTok ? parseDateFlex(arrTok.str) : groupDate,
             depDate: depTok ? parseDateFlex(depTok.str) : "",
             roomType: posZoneFirst(toks, 0.46, 0.52),
@@ -5069,9 +5139,10 @@
           if (nameExtra) current.name = (current.name + " " + nameExtra).trim();
           return;
         }
-        /* wrapped name/company continuation line */
+        /* wrapped name/company continuation line (never a wrapped
+           notes/traces line: those stay out of the name) */
         var onlyTextZones = toks.every(function(t){ return t.xf < 0.363; });
-        if (onlyTextZones && /[A-Za-z]/.test(text)){
+        if (!current._notesBlock && onlyTextZones && /[A-Za-z]/.test(text)){
           var nExtra = posZoneText(toks, 0.04, 0.227);
           var cExtra = posZoneText(toks, 0.227, 0.363);
           if (nExtra && !/^\d+$/.test(nExtra)) current.name = (current.name + " " + nExtra).trim();
@@ -5080,8 +5151,9 @@
       });
     });
     rows.forEach(function(r){
-      r.name = r.name.replace(/\s+([,])/g, "$1").replace(/\s+/g, " ").trim();
-      r.company = r.company.replace(/\s+/g, " ").trim();
+      r.name = cleanGuestName(r.name);
+      r.company = cleanGuestName(r.company);
+      delete r._notesBlock;
     });
     return rows.filter(function(r){ return r.name || r.conf || r.room; });
   }
@@ -5129,7 +5201,7 @@
     });
     var seen = {}, out = [];
     rows.forEach(function(r){
-      r.name = r.name.replace(/\s+/g, " ").trim();
+      r.name = cleanGuestName(r.name);
       r.nationality = r.nationality.replace(/\s+/g, " ").trim();
       if (!r.name && !r.room) return;
       var k = [normalizeRoom(r.room), nameTokens(r.name).join(" "), r.nationality, r.arrDate].join("|");
@@ -5459,6 +5531,11 @@
           return;
         }
         if (!current) return;
+        /* notes/traces under the reservation never join the name */
+        if (NOTES_LABEL_RE.test(text)){
+          current._notesBlock = true;
+          return;
+        }
         var fromTok = dateIn(0.435, 0.49);
         var toTok = dateIn(0.49, 0.54);
         var roomType = posZoneFirst(toks, 0.54, 0.61);
@@ -5482,9 +5559,9 @@
           });
           return;
         }
-        /* wrapped name/company continuation line */
+        /* wrapped name/company continuation line (never notes) */
         var onlyTextZones = toks.every(function(t){ return t.xf < 0.315; });
-        if (onlyTextZones && /[A-Za-z]/.test(text)){
+        if (!current._notesBlock && onlyTextZones && /[A-Za-z]/.test(text)){
           var nExtra = posZoneText(toks, 0.068, 0.185);
           var cExtra = posZoneText(toks, 0.185, 0.315);
           if (nExtra && !/^\d+$/.test(nExtra)){
@@ -5495,8 +5572,9 @@
       });
     });
     rows.forEach(function(r){
-      r.name = r.name.replace(/\s+([,])/g, "$1").replace(/\s+/g, " ").trim();
-      r.company = r.company.replace(/\s+/g, " ").trim();
+      r.name = cleanGuestName(r.name);
+      r.company = cleanGuestName(r.company);
+      delete r._notesBlock;
     });
     return rows.filter(function(r){
       return r.segments.length && (r.conf || r.room || r.name);
@@ -5720,8 +5798,8 @@
       });
     });
     rows.forEach(function(r){
-      r.name = r.name.replace(/\s+([,])/g, "$1").replace(/\s+/g, " ").trim();
-      r.company = r.company.replace(/\s+/g, " ").trim();
+      r.name = cleanGuestName(r.name);
+      r.company = cleanGuestName(r.company);
       refreshBalanceUnread(r);
     });
     return rows.filter(function(r){
@@ -6049,7 +6127,7 @@
     };
     var conf = String(get("conf")).trim().replace(/\.0$/, "");
     var room = String(get("room")).trim().replace(/\.0$/, "");
-    var name = String(get("name")).trim();
+    var name = cleanGuestName(get("name"));
     if (!conf && !room && !name) return null;
     var nights = get("nights");
     return {
@@ -6900,6 +6978,7 @@
       var parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.rows)) return false;
       posState = parsed;
+      cleanStateNames(); /* drop notes/traces glued to saved names */
       posEnsureMineMarks(posState);
       posEnsureMineOverrides(posState);
       if (!Array.isArray(posState.logPool)) posState.logPool = [];
@@ -7721,6 +7800,7 @@
         edits:(parsed.edits && typeof parsed.edits === "object") ? parsed.edits : {},
         demo:!!parsed.demo,
         classOnly:parsed.classOnly !== false };
+      cleanSourcesNames(upgState.sources);
       return upgState.sources.length > 0;
     } catch (e) { return false; }
   }
@@ -9693,6 +9773,7 @@
           typeof parsed.confirmedMoves === "object")
           ? parsed.confirmedMoves : {}
       };
+      cleanSourcesNames(moneyState.sources);
       return moneyState.sources.length > 0;
     } catch (e) { return false; }
   }
@@ -11138,6 +11219,7 @@
         sources:Array.isArray(parsed.sources) ? parsed.sources : [],
         demo:!!parsed.demo
       };
+      cleanSourcesNames(rtcState.sources);
       return rtcState.sources.length > 0;
     } catch (e) { return false; }
   }
@@ -11280,14 +11362,14 @@
         var status = String(arrival.status || "").toUpperCase();
         if (UPG_CANCELLED_STATUS[status] || UPG_NOSHOW_STATUS[status]){
           h.review.push({ hotel:key, conf:conf,
-            room:arrival.room || lastRoom, name:arrival.name || "",
+            room:arrival.room || lastRoom, name:cleanGuestName(arrival.name),
             from:rtc, to:lastTo,
             reason:"اتكنسل أو مسكنش (" + status + ") — مش في الإكسل" });
           return;
         }
         if (status && !RTC_STAYED_STATUS[status]){
           h.review.push({ hotel:key, conf:conf,
-            room:arrival.room || lastRoom, name:arrival.name || "",
+            room:arrival.room || lastRoom, name:cleanGuestName(arrival.name),
             from:rtc, to:lastTo,
             reason:"لسه موصلش (" + status + ") — مش في الإكسل لحد ما يسكن" });
           return;
@@ -11296,7 +11378,7 @@
         if (finalType === rtc){ h.sameType++; return; }
         h.rows.push({ room:normalizeRoom(arrival.room) ||
             normalizeRoom(lastRoom),
-          name:arrival.name || "", from:rtc, to:finalType,
+          name:cleanGuestName(arrival.name), from:rtc, to:finalType,
           rate:rtcCleanCode(arrival.rateCode),
           sheet:h.label, hotel:key, conf:conf, status:status,
           arrDate:arrival.arrDate || "", generated:true,
@@ -11375,7 +11457,7 @@
       var roomNo = normalizeRoom(get(map.room));
       var fromType = rtcCleanCode(get(map.from));
       var toType = rtcCleanCode(get(map.to));
-      var name = String(get(map.name)).trim();
+      var name = cleanGuestName(get(map.name));
       if (!roomNo || !fromType || !toType) continue;
       if (fromType === "RTC" || toType === "ROOMCATEGORYLABEL") continue;
       out.push({ room:roomNo, name:name, from:fromType, to:toType,
@@ -11422,7 +11504,7 @@
         r.from + "|" + r.to;
       var row = byKey[key];
       if (!row){
-        row = byKey[key] = { key:key, room:r.room, name:r.name || "",
+        row = byKey[key] = { key:key, room:r.room, name:cleanGuestName(r.name),
           from:r.from, to:r.to, rates:[], sheets:[], times:0,
           hotels:[], generated:false, conf:"", status:"" };
         rows.push(row);
@@ -11438,7 +11520,7 @@
       if (r.generated) row.generated = true;
       if (!row.conf && r.conf) row.conf = r.conf;
       if (!row.status && r.status) row.status = r.status;
-      if (!row.name && r.name) row.name = r.name;
+      if (!row.name && r.name) row.name = cleanGuestName(r.name);
     });
     rows.sort(function(a, b){
       var na = parseInt(a.room, 10), nb = parseInt(b.room, 10);
@@ -14282,6 +14364,7 @@
       upgState = data.upg || upgState;
       moneyState = data.money || moneyState;
       rtcState = data.rtc || { sources:[], demo:false };
+      cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
       savePos(); saveUpg(); saveMoney(); saveRtc();
@@ -14703,6 +14786,7 @@
       if (data.tdHotel) setTdHotel(data.tdHotel, { noCompare:true });
       posState = data.pos; upgState = data.upg; moneyState = data.money;
       rtcState = data.rtc || { sources:[], demo:false };
+      cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
       savePos(); saveUpg(); saveMoney(); saveRtc();
