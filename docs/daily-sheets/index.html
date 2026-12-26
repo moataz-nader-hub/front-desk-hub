@@ -2122,7 +2122,7 @@
     <section class="panel upg-drop-panel" aria-labelledby="rtcTitle">
       <div class="dropzone" id="rtcDrop" role="button" tabindex="0" aria-label="ارمي الريبرتات هنا أو دوس لاختيارها — User Activity Log وres_detail وfix_charge بكود 1010 لأي فندق من التلاتة، أو ملف الإكسل اليدوي اللي فيه ROOM_NO وFULL_NAME وRTC وROOM_CATEGORY_LABEL وRATE_CODE">
         <div class="dz-title" id="rtcTitle">ارمي الريبرتات هنا — والإكسل هيتعمل لوحده</div>
-        <div class="dz-sub">الإكسل اللي كنت بتعمله مانوال بقى بيتبني من الريبرتات: ارمي <span dir="ltr">User Activity Log</span> (فيه تغييرات <span dir="ltr">ROOM TYPE</span> من إيه لإيه) + <span dir="ltr">res_detail</span> اللي هو <span dir="ltr">Arrivals: Detailed</span> (فيه الأوضة والاسم و<span dir="ltr">Rate Code</span>) — لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span>، أو للتلاتة مع بعض في نفس الرمية، والمنصة هتعرف كل ملف تبع أي فندق من ترويسته. النتيجة: كل أوضة اترقّت من <span dir="ltr">RTC</span> المحجوز للي سكن فيه فعلًا، <strong>مرة واحدة بس</strong> لكل أوضة ونزيل مهما النوع اتغير كذا مرة في اللوج، وتنزّل الإكسل بنفس أعمدة شيتك اليدوي بالظبط. ولو عندك الإكسل اليدوي جاهز أصلًا (<span dir="ltr">ROOM_NO / FULL_NAME / RTC / ROOM_CATEGORY_LABEL / RATE_CODE</span>) ارميه هنا برضه وهيتقرأ زي ما هو. وعشان تعرف <strong>فري ولا بفلوس</strong> ارمي كمان ملف <span dir="ltr">fix_charge</span> اللي هو <span dir="ltr">finjrnlbytrans</span> متفلتر على كود <span dir="ltr">1010 Upselling</span>: الأوضة اللي عليها سطر <span dir="ltr">1010</span> تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span>.</div>
+        <div class="dz-sub">الإكسل اللي كنت بتعمله مانوال بقى بيتبني من الريبرتات: ارمي <span dir="ltr">User Activity Log</span> (فيه تغييرات <span dir="ltr">ROOM TYPE</span> من إيه لإيه) + <span dir="ltr">res_detail</span> اللي هو <span dir="ltr">Arrivals: Detailed</span> (فيه الأوضة والاسم و<span dir="ltr">Rate Code</span>) — لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span>، أو للتلاتة مع بعض في نفس الرمية، والمنصة هتعرف كل ملف تبع أي فندق من ترويسته. النتيجة: كل أوضة اترقّت من <span dir="ltr">RTC</span> المحجوز للي سكن فيه فعلًا، <strong>مرة واحدة بس</strong> لكل أوضة ونزيل مهما النوع اتغير كذا مرة في اللوج، وتنزّل الإكسل بترويسة الفندق فوق وبنفس أعمدة شيتك اليدوي وجنبهم عمود <span dir="ltr">Paid/Free</span> بالمبلغ. ولو عندك الإكسل اليدوي جاهز أصلًا (<span dir="ltr">ROOM_NO / FULL_NAME / RTC / ROOM_CATEGORY_LABEL / RATE_CODE</span>) ارميه هنا برضه وهيتقرأ زي ما هو. وعشان تعرف <strong>فري ولا بفلوس</strong> ارمي كمان ملف <span dir="ltr">fix_charge</span> اللي هو <span dir="ltr">finjrnlbytrans</span> متفلتر على كود <span dir="ltr">1010 Upselling</span>: الأوضة اللي عليها سطر <span dir="ltr">1010</span> تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span>.</div>
         <span class="pick">اختيار ملفات</span>
       </div>
       <div class="upg-status" id="rtcStatus" aria-live="polite"></div>
@@ -2149,7 +2149,7 @@
       <div class="rtc-pairs" id="rtcPayFilter" role="group" aria-label="تصفية حسب فري ولا بفلوس"></div>
       <div class="rtc-pairs" id="rtcPairs" role="group" aria-label="تصفية حسب الترقية من نوع لنوع"></div>
       <div class="upg-export">
-        <button type="button" class="upg-big-download" id="rtcExportExcel" disabled>نزّل الإكسل زي اليدوي بالظبط</button>
+        <button type="button" class="upg-big-download" id="rtcExportExcel" disabled>نزّل الإكسل بالترويسة وPaid/Free</button>
         <button type="button" class="upg-copy" id="rtcCopyTsv" disabled>نسخ للصق</button>
         <button type="button" class="upg-copy" id="rtcExportDetail" disabled>شيت مفصّل</button>
       </div>
@@ -2168,7 +2168,7 @@
       <button type="button" class="pos-more-link" id="rtcDemoBtn">جرّب ببيانات تجريبية</button>
       <button type="button" class="pos-more-link" id="rtcClearBtn">مسح ملف الإكسل اليدوي</button>
     </div>
-    <footer style="margin-top:14px">الإكسل الجاهز بنفس أعمدة شيتك اليدوي بالظبط: <span dir="ltr">ROOM_NO | FULL_NAME | RTC | ROOM_CATEGORY_LABEL | RATE_CODE</span> — شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس. <span dir="ltr">RTC</span> هو أول نوع في اللوج قبل أي تغيير، و<span dir="ltr">ROOM_CATEGORY_LABEL</span> والأوضة والاسم و<span dir="ltr">Rate Code</span> من <span dir="ltr">res_detail</span> نفسه، فلو النوع رجع زي المحجوز في الآخر مش أبجريد وبيتعدّ لوحده فوق. الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار و<span dir="ltr">Paid/Free</span> ومبلغ الـ<span dir="ltr">1010</span>. فري ولا بفلوس بييجي من ملف <span dir="ltr">fix_charge</span> (<span dir="ltr">finjrnlbytrans</span> متفلتر على <span dir="ltr">1010 Upselling</span>): الأوضة اللي عليها سطر <span dir="ltr">1010</span> بنفس الرقم والاسم تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span> — ولو لسه ما رميتش ملف <span dir="ltr">1010</span> للفندق ده الأوضة بتفضل «مش معروف» مش فري بالتخمين، وسطور الـ<span dir="ltr">1010</span> اللي مالقتش أوضة مطابقة بتبان لوحدها للمراجعة. الشيتات كلها إنجليزي من غير أي كلام عربي، والتصدير بياخد الظاهرين في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — واللي اتعمل من الريبرتات بيروح لما تشيل ملفات اللوج و<span dir="ltr">res_detail</span> من قايمة الملفات اللي فوق.</footer>
+    <footer style="margin-top:14px">الإكسل الجاهز بترويسة الفندق فوق (الاسم واللوجو من الريبرت نفسه والتاريخ وملخص <span dir="ltr">Paid/Free</span>) وبنفس أعمدة شيتك اليدوي وجنبهم <span dir="ltr">UPGRADE_TYPE | UPSELLING_AMOUNT</span>: <span dir="ltr">ROOM_NO | FULL_NAME | RTC | ROOM_CATEGORY_LABEL | RATE_CODE</span> — شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس، وفي آخر كل شيت صف إجمالي بعدد الـ<span dir="ltr">Paid</span> والـ<span dir="ltr">Free</span> ومبلغ الأبسيل. <span dir="ltr">RTC</span> هو أول نوع في اللوج قبل أي تغيير، و<span dir="ltr">ROOM_CATEGORY_LABEL</span> والأوضة والاسم و<span dir="ltr">Rate Code</span> من <span dir="ltr">res_detail</span> نفسه، فلو النوع رجع زي المحجوز في الآخر مش أبجريد وبيتعدّ لوحده فوق. الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار. فري ولا بفلوس بييجي من ملف <span dir="ltr">fix_charge</span> (<span dir="ltr">finjrnlbytrans</span> متفلتر على <span dir="ltr">1010 Upselling</span>): الأوضة اللي عليها سطر <span dir="ltr">1010</span> بنفس الرقم والاسم تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span> — ولو لسه ما رميتش ملف <span dir="ltr">1010</span> للفندق ده الأوضة بتفضل «مش معروف» مش فري بالتخمين، وسطور الـ<span dir="ltr">1010</span> اللي مالقتش أوضة مطابقة بتبان لوحدها للمراجعة. الشيتات كلها إنجليزي من غير أي كلام عربي، والتصدير بياخد الظاهرين في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — واللي اتعمل من الريبرتات بيروح لما تشيل ملفات اللوج و<span dir="ltr">res_detail</span> من قايمة الملفات اللي فوق.</footer>
   </section>
 
   <section id="tabMoney" hidden aria-labelledby="moneyTitle">
@@ -11560,14 +11560,186 @@
       hasInputs:(rtcState.sources || []).length > 0 || gen.hasReports ||
         chargeInfo.files > 0 };
   }
-  /* the manual excel itself: exact columns, one sheet per hotel */
+  /* the manual excel itself: his exact columns, plus the
+     Paid/Free verdict and its 1010 amount beside them */
+  var RTC_EXPORT_HEADERS = ["ROOM_NO", "FULL_NAME", "RTC",
+    "ROOM_CATEGORY_LABEL", "RATE_CODE", "UPGRADE_TYPE",
+    "UPSELLING_AMOUNT"];
+  function rtcPayLabel(r){
+    return r.pay === "paid" ? "Paid Upgrade"
+      : (r.pay === "free" ? "Free Upgrade"
+        : "Unknown - no 1010 file");
+  }
   function rtcManualAoa(rows){
-    var aoa = [["ROOM_NO", "FULL_NAME", "RTC",
-      "ROOM_CATEGORY_LABEL", "RATE_CODE"]];
+    var aoa = [RTC_EXPORT_HEADERS.slice()];
     (rows || []).forEach(function(r){
-      aoa.push([r.room, r.name, r.from, r.to, r.rates[0] || ""]);
+      aoa.push([r.room, r.name, r.from, r.to, r.rates[0] || "",
+        rtcPayLabel(r), r.pay === "paid" ? r.payAmount : ""]);
     });
     return exportCleanAoa(aoa);
+  }
+  /* the hotel's full name for the sheet header (الترويسة): from the
+     uploaded report's own header when it names this hotel, else the
+     known Novotel name, else just the brand */
+  function rtcHotelDisplayName(key){
+    var pools = [(typeof posState !== "undefined" && posState.sources) || [],
+      (typeof upgState !== "undefined" && upgState.sources) || []];
+    for (var p = 0; p < pools.length; p++){
+      for (var i = 0; i < pools[p].length; i++){
+        var meta = (pools[p][i] && pools[p][i].meta) || {};
+        if (meta.hotelName && rtcEntryHotel(pools[p][i]) === key){
+          return exportText(meta.hotelName);
+        }
+      }
+    }
+    if (key === "novotel") return "Novotel Dubai Gold District";
+    return key === "unknown" ? "Rooms Upgraded To" : rtcHotelLabel(key);
+  }
+  /* Styled workbook like the Upgrades sheet, one sheet per hotel:
+     header block on top (hotel logo from the uploaded report when
+     it belongs to this hotel, hotel name, title + date, Paid/Free
+     summary), his manual columns + UPGRADE_TYPE + UPSELLING_AMOUNT,
+     banded rows, totals row at the end, landscape fit-to-page. */
+  function buildRtcExportBytes(model, groups, byHotel){
+    var logoImage = excelSafeImage(upgLogoImage);
+    var widths = [10, 34, 10, 22, 12, 16, 18];
+    var lastCol = colLetter(RTC_EXPORT_HEADERS.length - 1);
+    var todayIso = posIso(new Date().getFullYear(), new Date().getMonth(),
+      new Date().getDate());
+    var sheets = groups.map(function(key){
+      var rowsIn = byHotel[key];
+      var paid = rowsIn.filter(function(r){ return r.pay === "paid"; });
+      var free = rowsIn.filter(function(r){ return r.pay === "free"; });
+      var unknown = rowsIn.length - paid.length - free.length;
+      var paidTotal = Math.round(paid.reduce(function(a, r){
+        return a + (r.payAmount || 0);
+      }, 0) * 100) / 100;
+      var gen = model.generated.hotels[key];
+      var dateIso = (gen && gen.date) || todayIso;
+      var summaryText = "Rooms upgraded " + rowsIn.length +
+        " - Paid Upgrade " + paid.length +
+        " - Free Upgrade " + free.length +
+        (unknown ? " - Unknown (no 1010 file) " + unknown : "") +
+        " - Upselling total " + money(paidTotal);
+      var hasLogo = !!logoImage &&
+        (!moneyState.logoBrand || moneyState.logoBrand === key);
+      var rows = {};
+      rows[1] = { height: hasLogo ? 58 : 30, cells:[{ col:0,
+        value:rtcHotelDisplayName(key), style:XF.hotelName }] };
+      rows[2] = { height:24, cells:[{ col:0,
+        value:"Rooms Upgraded To - " + fmtDateMonYY(dateIso),
+        style:XF.sheetTitle }] };
+      rows[3] = { height:22, cells:[{ col:0, value:summaryText,
+        style:XF.summaryLine }] };
+      rows[4] = { height:30, cells: RTC_EXPORT_HEADERS.map(function(h, i){
+        return { col:i, value:h, style:XF.header };
+      }) };
+      var aoa = rtcManualAoa(rowsIn);
+      rowsIn.forEach(function(r, idx){
+        var values = aoa[idx + 1];
+        var band = idx % 2 === 1;
+        rows[5 + idx] = { height:19, cells: values.map(function(v, i){
+          var style;
+          if (i === 5) style = r.pay === "paid" ? XF.paidCell
+            : (r.pay === "free" ? XF.freeCell
+              : (band ? XF.bandCenter : XF.center));
+          else if (i === 6) style = band ? XF.bandMoney : XF.money;
+          else if (i === 1) style = band ? XF.bandLeft : XF.left;
+          else style = band ? XF.bandCenter : XF.center;
+          return { col:i, value:v, style:style };
+        }) };
+      });
+      var totalRow = 5 + rowsIn.length;
+      rows[totalRow] = { height:22, cells:[
+        { col:0, value:"Total - Paid Upgrade " + paid.length +
+            " - Free Upgrade " + free.length +
+            (unknown ? " - Unknown " + unknown : ""),
+          style:XF.totalLabel },
+        { col:6, value:paidTotal, style:XF.totalMoney }
+      ] };
+      var datePart = gen && gen.date
+        ? " " + gen.date.split("-").reverse().join("-") : "";
+      var name = (key === "unknown"
+        ? "Upgraded Rooms" : rtcHotelLabel(key) + datePart).slice(0, 31);
+      return { name:name, hasLogo:hasLogo,
+        xml: sheetXml({ widths:widths, rows:rows,
+          merges:["A1:" + lastCol + "1", "A2:" + lastCol + "2",
+            "A3:" + lastCol + "3", "A" + totalRow + ":F" + totalRow],
+          freezeRow:4, landscape:true, drawing:hasLogo,
+          autoFilter:"A4:" + lastCol + (4 + rowsIn.length) }) };
+    });
+    var logoSheets = sheets.filter(function(sh){ return sh.hasLogo; });
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      (logoSheets.length
+        ? '<Default Extension="' + logoImage.ext + '" ContentType="' + logoImage.mime + '"/>' +
+          logoSheets.map(function(_, i){
+            return '<Override PartName="/xl/drawings/drawing' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+          }).join("")
+        : "") +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map(function(_, i){
+        return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+      }).join("") + '</Types>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+    var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map(function(sh, i){
+        return '<sheet name="' + xmlEsc(sh.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+      }).join("") + '</sheets>' +
+      '<definedNames>' + sheets.map(function(sh, i){
+        return '<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">' +
+          "'" + sh.name.replace(/'/g, "''") + "'!$1:$4</definedName>";
+      }).join("") + '</definedNames></workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map(function(_, i){
+        return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
+      }).join("") +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+    var files = [
+      { name:"[Content_Types].xml", data:contentTypes },
+      { name:"_rels/.rels", data:rootRels },
+      { name:"xl/workbook.xml", data:workbook },
+      { name:"xl/_rels/workbook.xml.rels", data:wbRels },
+      { name:"xl/styles.xml", data:STYLES_XML }
+    ];
+    sheets.forEach(function(sh, i){
+      files.push({ name:"xl/worksheets/sheet" + (i + 1) + ".xml",
+        data:sh.xml });
+    });
+    var drawingNo = 0;
+    sheets.forEach(function(sh, i){
+      if (!sh.hasLogo) return;
+      drawingNo++;
+      files.push(
+        { name:"xl/worksheets/_rels/sheet" + (i + 1) + ".xml.rels", data:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + drawingNo + '.xml"/>' +
+          '</Relationships>' },
+        { name:"xl/drawings/drawing" + drawingNo + ".xml",
+          data:headerDrawingXml(logoImage) },
+        { name:"xl/drawings/_rels/drawing" + drawingNo + ".xml.rels", data:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.' + logoImage.ext + '"/>' +
+          '</Relationships>' }
+      );
+    });
+    if (logoSheets.length){
+      files.push({ name:"xl/media/image1." + logoImage.ext,
+        data:logoImage.bytes });
+    }
+    return zipStore(files);
   }
   function rtcExportAoa(rows){
     var aoa = [["Room", "Guest Name", "Booked Type (RTC)",
@@ -11833,9 +12005,10 @@
     var detailBtn = $("rtcExportDetail");
     if (detailBtn) detailBtn.disabled = !model.visible.length;
   }
-  /* the excel he used to type by hand, exactly: ROOM_NO |
-     FULL_NAME | RTC | ROOM_CATEGORY_LABEL | RATE_CODE, one sheet
-     per hotel in the current filter */
+  /* the excel he used to type by hand: ROOM_NO | FULL_NAME | RTC |
+     ROOM_CATEGORY_LABEL | RATE_CODE, with the hotel header block
+     (الترويسة) on top and UPGRADE_TYPE (Paid/Free) +
+     UPSELLING_AMOUNT beside them, one sheet per hotel */
   function rtcExportExcel(){
     var model = currentRtcModel();
     if (!model.visible.length){
@@ -11848,7 +12021,17 @@
       if (!byHotel[key]){ byHotel[key] = []; groups.push(key); }
       byHotel[key].push(r);
     });
-    if (typeof XLSX === "undefined"){
+    var hotelPart = groups.length === 1 && groups[0] !== "unknown"
+      ? "-" + rtcHotelLabel(groups[0]) : "-3-Hotels";
+    try {
+      var bytes = buildRtcExportBytes(model, groups, byHotel);
+      download(new Blob([bytes],
+        { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+        "Upgraded-Rooms" + hotelPart + "-" + stamp() + ".xlsx");
+      toast("اتنزّل الإكسل بالترويسة وPaid/Free (" +
+        model.visible.length + " صف، كل أوضة مرة واحدة" +
+        (groups.length > 1 ? "، شيت لكل فندق" : "") + ").");
+    } catch (err) {
       var aoa = rtcManualAoa(model.visible);
       var csv = aoa.map(function(row){
         return row.map(function(cell){
@@ -11860,27 +12043,7 @@
         { type:"text/csv;charset=utf-8" }),
         "Upgraded-Rooms-" + stamp() + ".csv");
       toast("اتنزّل CSV بالإكسل اليدوي (" + model.visible.length + " صف).");
-      return;
     }
-    var wb = XLSX.utils.book_new();
-    groups.forEach(function(key){
-      var ws = XLSX.utils.aoa_to_sheet(rtcManualAoa(byHotel[key]));
-      ws["!cols"] = [{wch:10},{wch:34},{wch:10},{wch:22},{wch:12}];
-      var h = model.generated.hotels[key];
-      var datePart = h && h.date
-        ? " " + h.date.split("-").reverse().join("-") : "";
-      var sheetName = (key === "unknown"
-        ? "Upgraded Rooms" : rtcHotelLabel(key) + datePart)
-        .slice(0, 31);
-      XLSX.utils.book_append_sheet(wb, ws, sheetName);
-    });
-    var hotelPart = groups.length === 1 && groups[0] !== "unknown"
-      ? "-" + rtcHotelLabel(groups[0]) : "-3-Hotels";
-    XLSX.writeFile(wb, "Upgraded-Rooms" + hotelPart + "-" +
-      stamp() + ".xlsx");
-    toast("اتنزّل الإكسل زي اليدوي بالظبط (" + model.visible.length +
-      " صف، كل أوضة مرة واحدة" +
-      (groups.length > 1 ? "، شيت لكل فندق" : "") + ").");
   }
   function rtcExportDetailExcel(){
     var model = currentRtcModel();
@@ -14964,7 +15127,8 @@
     "، أو للتلاتة مع بعض في نفس الرمية، والمنصة هتعرف كل ملف تبع أي فندق من ترويسته. النتيجة: كل أوضة اترقّت من": ", or all three in one drop, and the platform tells each file's hotel from its header. The result: every room upgraded from the booked",
     "المحجوز للي سكن فيه فعلًا،": "to what he actually stayed in,",
     "مرة واحدة بس": "one time only",
-    "لكل أوضة ونزيل مهما النوع اتغير كذا مرة في اللوج، وتنزّل الإكسل بنفس أعمدة شيتك اليدوي بالظبط. ولو عندك الإكسل اليدوي جاهز أصلًا": "per room and guest however many times the type changed in the log, and you download the Excel with your manual sheet's exact columns. And if you already have the manual Excel ready",
+    "لكل أوضة ونزيل مهما النوع اتغير كذا مرة في اللوج، وتنزّل الإكسل بترويسة الفندق فوق وبنفس أعمدة شيتك اليدوي وجنبهم عمود": "per room and guest however many times the type changed in the log, and you download the Excel with the hotel header on top, your manual sheet's exact columns and a",
+    "بالمبلغ. ولو عندك الإكسل اليدوي جاهز أصلًا": "column with the amount beside them. And if you already have the manual Excel ready",
     "ارميه هنا برضه وهيتقرأ زي ما هو.": "drop it here too and it is read as it is.",
     "الإكسل من الريبرتات — التلات فنادق": "The Excel from the reports — the 3 hotels",
     "كل فندق محتاج الريبرتين بتوعه: اللوج عشان نعرف النوع اتغير من إيه، و": "Each hotel needs its two reports: the log so we know what the type changed from, and",
@@ -14972,11 +15136,14 @@
     ". اللي ناقصه ريبرت هيبان هنا، ومفيش حاجة بتتخفي: اللي مش باين في": ". A missing report shows here, and nothing is hidden: what is not in",
     "أو اتكنسل أو لسه موصلش بيروح قايمة المراجعة تحت.": "or was cancelled or has not arrived yet goes to the review list below.",
     "دول تغييرات نوع في اللوج ما دخلتش الإكسل — راجعهم بنفسك قبل ما تعتمد الشيت.": "These are type changes in the log that did not enter the Excel — review them yourself before approving the sheet.",
-    "نزّل الإكسل زي اليدوي بالظبط": "Download the Excel exactly like the manual one",
+    "نزّل الإكسل بالترويسة وPaid/Free": "Download the Excel with header and Paid/Free",
     "شيت مفصّل": "Detailed sheet",
     "مسح ملف الإكسل اليدوي": "Clear the manual Excel file",
-    "الإكسل الجاهز بنفس أعمدة شيتك اليدوي بالظبط:": "The ready Excel has your manual sheet's exact columns:",
-    "— شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس.": "— a sheet per hotel in the filter, every room and guest one time only.",
+    "الإكسل الجاهز بترويسة الفندق فوق (الاسم واللوجو من الريبرت نفسه والتاريخ وملخص": "The ready Excel has the hotel header on top (name and logo from the report itself, the date and a",
+    ") وبنفس أعمدة شيتك اليدوي وجنبهم": "summary) with your manual sheet's exact columns plus",
+    "— شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس، وفي آخر كل شيت صف إجمالي بعدد الـ": "— a sheet per hotel in the filter, every room and guest one time only, and a totals row at the end of each sheet with the",
+    "ومبلغ الأبسيل.": "counts and the upselling amount.",
+    "الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار.": "The detailed sheet adds the hotel and repeat count.",
     "هو أول نوع في اللوج قبل أي تغيير، و": "is the first type in the log before any change, and",
     "والأوضة والاسم و": "and the room, name and",
     "من": "from",
@@ -15010,7 +15177,7 @@
     "لسه مفيش ريبرتات — ارمي": "No reports yet — drop the",
     "لأي فندق من التلاتة فوق، والإكسل اللي كنت بتعمله مانوال هيتعمل لوحده: كل أوضة اترقّت لإيه، مرة واحدة بس.": "for any of the 3 hotels above, and the Excel you used to type by hand builds itself: every room upgraded to what, one time only.",
     "اتنزّل CSV بالإكسل اليدوي": "Downloaded a CSV of the manual Excel",
-    "اتنزّل الإكسل زي اليدوي بالظبط": "Downloaded the Excel exactly like the manual one",
+    "اتنزّل الإكسل بالترويسة وPaid/Free": "Downloaded the Excel with header and Paid/Free",
     "، شيت لكل فندق": ", a sheet per hotel",
     "مكتبة Excel ما اتحمّلتش — جرّب النسخ للصق.": "The Excel library did not load — try copy and paste.",
     "اتنزّل الشيت المفصّل": "Downloaded the detailed sheet",
@@ -15057,7 +15224,7 @@
     "ولسه": "and still",
     "مش معروف عشان مفيش ملف 1010 لفندقهم": "unknown because there is no 1010 file for their hotel",
     "سطر 1010 من غير أوضة مطابقة باينين للمراجعة": "1010 lines with no matching room, shown for review",
-    "الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار و": "The detailed sheet adds the hotel, repeat count,",
+    "وبالترويسة فوق": "with the header on top",
     "ومبلغ الـ": "and the",
     "فري ولا بفلوس بييجي من ملف": "Free vs paid comes from the",
     "بنفس الرقم والاسم تبقى": "line with the same number and name is",
