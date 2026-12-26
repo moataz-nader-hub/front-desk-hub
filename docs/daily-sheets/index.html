@@ -1614,6 +1614,37 @@
       .toolbar,.pos-toolbar,.upg-toolbar,.money-toolbar{top:8px}
     }
 
+    /* ---------- Daily Flash tab ---------- */
+    .flash-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+    .flash-date-label{font-weight:700;color:var(--ink)}
+    .flash-date-input{font:inherit;font-weight:700;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+    .flash-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow-sm)}
+    .flash-table{border-collapse:collapse;width:100%;min-width:1080px;font-family:"Times New Roman",Times,serif;font-size:17px;color:#111;background:#fff}
+    .flash-table td{border:1px solid #9db3c4;padding:5px 6px;text-align:center;vertical-align:middle;background:#fff}
+    .flash-table .fc-a{width:19%}.flash-table .fc-b{width:9%}
+    .flash-table .fc-c{width:10%}.flash-table .fc-d{width:10%}
+    .flash-table .fc-e,.flash-table .fc-f,.flash-table .fc-g,
+    .flash-table .fc-h,.flash-table .fc-i,.flash-table .fc-j,
+    .flash-table .fc-k{width:7.4%}
+    .flash-table tr.flash-head td{background:#0070c0;color:#fff;font-weight:700}
+    .flash-table tr.flash-section td{background:#dbe9f5;font-weight:700;text-align:center}
+    .flash-table tr.flash-colhead td{background:#eef4fa;font-weight:700}
+    .flash-table td.flash-label{text-align:center;font-weight:600}
+    .flash-table td.flash-hotel{font-size:21px;font-weight:700;border-color:transparent}
+    .flash-table td.flash-date-cell{background:#ffff00;font-weight:700}
+    .flash-table td.flash-yellow{background:#ffff00;font-weight:700}
+    .flash-table td.flash-lightblue{background:#00b0f0;font-weight:700}
+    .flash-table td.flash-photo{background:#f4f7fa;min-width:44px}
+    .flash-in{width:100%;min-width:52px;border:0;background:transparent;font:inherit;color:#111;text-align:center;padding:3px 2px;border-radius:6px}
+    .flash-in.flash-left{text-align:left}
+    .flash-in:focus{outline:2px solid #0070c0;background:#f2f8fd}
+    textarea.flash-in{resize:vertical;min-height:74px}
+    .flash-add-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+    @media (max-width:640px){
+      .flash-table{font-size:15px;min-width:960px}
+      .flash-toolbar .upg-big-download{flex:1 1 100%}
+    }
+
     /* language toggle: the platform (tabs, headings, buttons, toolbars,
        explanations) flips language and direction with the toggle, but the
        sheets themselves never change direction. The main TD sheet keeps
@@ -1643,6 +1674,7 @@
     <button type="button" class="tab-btn" id="tabBtnUpg" aria-selected="false">الأبجريد<span class="tab-count" id="upgTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnRtc" aria-selected="false">اترقّت لإيه<span class="tab-count" id="rtcTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnMoney" aria-selected="false">مراجعة الفلوس<span class="tab-count" id="moneyTabCount"></span></button>
+    <button type="button" class="tab-btn" id="tabBtnFlash" aria-selected="false">Daily Flash<span class="tab-count" id="flashTabCount"></span></button>
   </nav>
 
 
@@ -1672,10 +1704,10 @@
   <section class="panel multi-panel" aria-labelledby="multiTitle">
     <div class="dropzone" id="multiDrop" role="button" tabindex="0" aria-label="اختيار كذا ملف مرة واحدة أو سحبهم هنا — الصفحة هتتعرف على نوع كل ملف لوحدها">
       <div class="dz-title" id="multiTitle">ارمي كل الملفات هنا</div>
-      <div class="dz-sub">تقدر ترمي كذا ملف مرة واحدة، أو تضيفهم واحد ورا التاني في أي وقت — اللي اتضاف قبل كده مش هيتمسح ولا هيتبدّل. الصفحة هتتعرف على كل ملف لوحده وتودّيه مكانه: وصولات <span dir="ltr">Arrivals: Detailed</span>، و<span dir="ltr">Immigration</span>، والشيت الحالي، واللوج بتاعك <span dir="ltr">User Activity Log</span>، وملف <span dir="ltr">OPERA</span>، وملف البورتال، و<span dir="ltr">finjrnlbytrans</span> بصيغة PDF لتبويب الأبجريد ولتبويب اترقّت لإيه عشان <span dir="ltr">Free/Paid</span> من كود <span dir="ltr">1010</span>، وملف <span dir="ltr">RTC / ROOM_CATEGORY_LABEL</span> لتبويب اترقّت لإيه — واللوج + <span dir="ltr">res_detail</span> لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span> بيبنوا إكسل اترقّت لإيه اليدوي لوحدهم في نفس التبويب، وتقرير <span dir="ltr">Guests INH - By Room</span> وتقرير <span dir="ltr">Credit Limit</span> لتبويب مراجعة الفلوس. ولو فيه ملف مش معروف هيتخطى لوحده وباقي الملفات هتتكمل عادي.</div>
+      <div class="dz-sub">تقدر ترمي كذا ملف مرة واحدة، أو تضيفهم واحد ورا التاني في أي وقت — اللي اتضاف قبل كده مش هيتمسح ولا هيتبدّل. الصفحة هتتعرف على كل ملف لوحده وتودّيه مكانه: وصولات <span dir="ltr">Arrivals: Detailed</span>، و<span dir="ltr">Immigration</span>، والشيت الحالي، واللوج بتاعك <span dir="ltr">User Activity Log</span>، وملف <span dir="ltr">OPERA</span>، وملف البورتال، و<span dir="ltr">finjrnlbytrans</span> بصيغة PDF لتبويب الأبجريد ولتبويب اترقّت لإيه عشان <span dir="ltr">Free/Paid</span> من كود <span dir="ltr">1010</span>، وملف <span dir="ltr">RTC / ROOM_CATEGORY_LABEL</span> لتبويب اترقّت لإيه — واللوج + <span dir="ltr">res_detail</span> لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span> بيبنوا إكسل اترقّت لإيه اليدوي لوحدهم في نفس التبويب، وتقرير <span dir="ltr">Guests INH - By Room</span> وتقرير <span dir="ltr">Credit Limit</span> لتبويب مراجعة الفلوس، و<span dir="ltr">History and Forecast</span> و<span dir="ltr">Manager Report</span> وجدول <span dir="ltr">Front Office Duty Roster</span> — إكسل أو صورة الجدول نفسه — لتبويب <span dir="ltr">Daily Flash</span>. ولو فيه ملف مش معروف هيتخطى لوحده وباقي الملفات هتتكمل عادي.</div>
       <span class="pick">اختيار ملفات</span>
     </div>
-    <input class="sr-only" type="file" id="multiInput" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.xml,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain,text/xml,application/xml">
+    <input class="sr-only" type="file" id="multiInput" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.xml,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain,text/xml,application/xml,image/jpeg,image/png,image/webp">
     <div class="file-status" id="multiStatus" aria-live="polite"></div>
   </section>
 
@@ -2251,6 +2283,44 @@
     </div>
     <footer style="margin-top:14px">الحساب على اللي فاضل في الحجز: المتوقع في الليلة = <span dir="ltr">Rate × 1.225 + 15</span> في <span dir="ltr">Novotel</span>، أو <span dir="ltr">+10</span> في <span dir="ltr">Ibis</span> و<span dir="ltr">Mercure</span>، وبيتقرب لقرشين في الليلة. اللي فاضل = المغادرة ناقص تاريخ التقرير (أو النهاردة بتوقيت دبي)، ومغادرة النهاردة صفر. متوقع اللي فاضل = المتوقع في الليلة × اللي فاضل، وده اللي بيقارن بالديبوزيت: الفرق = المدفوع − متوقع اللي فاضل، و«تمام» لو الفرق في حدود الأكبر من 0.05 أو 0.01 × اللي فاضل، و«ناقص» لو المدفوع أقل، و«زيادة» لو أكتر، والبالانس الموجب «لسه عليه مبلغ». متوقع الإقامة كاملة باين جنبه للمقارنة، ووصول يوم التقرير اللي فاضل له هو كل الليالي فالحسابين زي بعض. الحساب دايماً على تاريخ التقرير اللي جوّه ملف INH نفسه وباين فوق النتيجة — لو التقرير بتاع امبارح، الأحكام بتاعة امبارح. ولو البالانس بتاع صف مش مقروء من التقرير، الصف بيظهر «راجع البالانس» ومش بيتحسب ناقص أبداً. الأعمدة في التصدير: <span dir="ltr">Room | Guest | Arr | Dep | Nights | Remaining Nights | Rate | Expected/Night | Full Stay Expected | Expected Remaining | Balance | Difference vs Remaining | Status | Pay Method | Authorization</span> — الشيت كله إنجليزي من غير أي كلام عربي، والتصدير بياخد الظاهرين في الفلاتر الحالية، ورقم الغرفة من غير صفر في الأول. الملفات بتتقرأ جوّه متصفحك بس، وشغل المراجعة بيتحفظ في متصفح الجهاز ده عشان الريفريش ما يضيّعوش — امسح المراجعة لما تخلص.</footer>
   </section>
+  <section id="tabFlash" hidden aria-labelledby="flashTitle">
+    <div class="upg-steps" aria-label="الخطوات">
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">1</span> ارمي الريبرتات</div>
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">2</span> راجع الشيت وكمّل اليدوي</div>
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">3</span> نزّل الإكسل الجاهز</div>
+    </div>
+
+    <section class="panel upg-drop-panel" aria-labelledby="flashTitle">
+      <div class="dropzone" id="flashDrop" role="button" tabindex="0" aria-label="ارمي ريبرتات الـDaily Flash هنا أو دوس لاختيارها — History and Forecast وManager Report وجدول Front Office Duty Roster إكسل أو صورة">
+        <div class="dz-title" id="flashTitle">ارمي ريبرتات الـDaily Flash هنا — والشيت هيتعمل لوحده</div>
+        <div class="dz-sub">ارمي <span dir="ltr">History and Forecast</span> + <span dir="ltr">Manager Report</span> + جدول <span dir="ltr">Front Office Duty Roster</span> — إكسل لو موجود، أو صورة الجدول نفسه (<span dir="ltr">JPG/PNG</span>) لو الروستر صورة بس، وبرضه تقدر تلزق الصورة بـ<span dir="ltr">Ctrl+V</span> وانت في التبويب ده. الصورة بتتقرأ هنا في متصفحك (أول مرة بس محتاجة نت عشان مكتبة قراءة الصور تتحمّل، وبعد كده بتفضل محفوظة في المتصفح)، والأسماء اللي طلعت منها راجعها في آخر الشيت وعدّل أي اسم غلط بإيدك قبل التنزيل. كذا ملف مرة واحدة وبأي ترتيب، أو ضيفهم واحد ورا التاني. قسم <span dir="ltr">Daily Figures</span> هيتملى لوحده: إشغال ووصول ومغادرة و<span dir="ltr">No Show</span> الليلة اللي فاتت (<span dir="ltr">EOD</span>) وفوركاست الأيام اللي جاية من <span dir="ltr">History and Forecast</span>، و<span dir="ltr">ADR</span> هو <span dir="ltr">Average Rate × 1.1</span> والـ<span dir="ltr">Room revenue</span> كمان <span dir="ltr">× 1.1</span> وبيطلع بالـ<span dir="ltr">K</span> زي شيتك. الـ<span dir="ltr">OOS/OOO</span> والـ<span dir="ltr">Extended stay</span> من <span dir="ltr">Manager Report</span>، وآخر جزء (<span dir="ltr">Crisis Person</span> والـ<span dir="ltr">Duty Manager AM / PM / NM</span>) من جدول الـ<span dir="ltr">Duty Roster</span>: الـ<span dir="ltr">AM</span> هو الـ<span dir="ltr">AFOM</span> شيفت الصبح عندنا (اللي مكتوب جنبه <span dir="ltr">Mercure/Ibis</span> ده الفندق التاني ومش بيتحسب)، والـ<span dir="ltr">NM</span> شيفت الليل، والـ<span dir="ltr">PM</span> السوبرفايزر شيفت العصر. عمود <span dir="ltr">SOD</span> هو فوركاست امبارح لليلة اللي فاتت — المنصة بتفتكره من تشغيلة اليوم اللي قبله وبتحطه لوحده. باقي الشيت (سكورات الجودة والـ<span dir="ltr">Enrollments</span> وأعلى الجنسيات والـ<span dir="ltr">VIP</span> والـ<span dir="ltr">Birthday</span> والـ<span dir="ltr">Major Issues</span>) يدوي: اكتبه في الشيت نفسه وهيتحفظ هنا لليوم اللي بعده، وأي خانة اتملت لوحدها تقدر تعدّلها بإيدك قبل التنزيل. الشيت اللي بينزل إنجليزي وبنفس شكل وترتيب شيت الـ<span dir="ltr">Daily Flash</span> بتاعك.</div>
+        <span class="pick">اختيار ملفات</span>
+      </div>
+      <div class="upg-status" id="flashStatus" aria-live="polite"></div>
+    </section>
+
+    <div class="flash-toolbar">
+      <label class="flash-date-label" for="flashDate">تاريخ الشيت (النهاردة)</label>
+      <input type="date" class="flash-date-input" id="flashDate">
+      <button type="button" class="upg-big-download" id="flashExportExcel">نزّل شيت Daily Flash إكسل</button>
+    </div>
+
+    <div class="flash-scroll" id="flashSheet" dir="ltr"></div>
+
+    <div class="flash-add-row">
+      <button type="button" class="btn" data-flash-add="vipArr">+ صف VIP Arrival</button>
+      <button type="button" class="btn" data-flash-add="vipInh">+ صف VIP In-House</button>
+      <button type="button" class="btn" data-flash-add="birthday">+ صف Birthday Guest</button>
+      <button type="button" class="btn" data-flash-add="birthdayTeam">+ صف Birthday Team</button>
+    </div>
+
+    <div class="upg-more-row">
+      <button type="button" class="pos-more-link" id="flashDemoBtn">جرّب ببيانات تجريبية</button>
+      <button type="button" class="pos-more-link" id="flashClearBtn">مسح الـDaily Flash وابدأ من جديد</button>
+    </div>
+    <footer style="margin-top:14px">الحساب زي ما انت بتعمله بالظبط: <span dir="ltr">ADR = Average Rate × 1.1</span> من <span dir="ltr">History and Forecast</span>، والـ<span dir="ltr">Room revenue × 1.1</span> وبيتقرب لأقرب <span dir="ltr">K</span>. الـ<span dir="ltr">Walk in</span> مش بييجي من <span dir="ltr">Manager Report</span> (بيطلع صفر هناك وانت بتكتب الرقم الحقيقي) فخانته بتفضل فاضية تكتبها انت، ونفس الكلام <span dir="ltr">Same day Pick up</span> وفوركاست الـ<span dir="ltr">OOS/OOO</span> للأيام اللي جاية. اليوم اللي بعد آخر يوم في الريبرت بيبقى فاضي لحد ما ترمي ريبرت أحدث. الملفات بتتقرأ جوّه متصفحك بس، والشيت بيتحفظ في متصفح الجهاز ده — أسماء الـ<span dir="ltr">VIP</span> والـ<span dir="ltr">Birthday</span> والـ<span dir="ltr">Major Issues</span> بتتمسح لوحدها مع يوم جديد أو شيفت جديد، والأرقام وسكورات الجودة بتفضل عشان تكمل عليها.</footer>
+  </section>
+
 </main>
 <div class="toast" id="toast" role="status"></div>
 
@@ -4228,11 +4298,15 @@
     shortMoney:37, excessMoney:38, dueMoney:39, okCell:40,
     shortCell:41, excessCell:42, dueCell:43,
     totalLabel:44, totalMoney:45, totalSpacer:46,
-    longStay:47, longStayCount:48 };
+    longStay:47, longStayCount:48,
+    flashHead:49, flashCell:50, flashLabel:51, flashPct:52,
+    flashDate:53, flashYellow:54, flashLight:55, flashLeft:56,
+    flashTitle:57, flashSection:58, flashHeadDate:59,
+    flashDateCell:60 };
   var STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>' +
-    '<fonts count="14">' +
+    '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="mm-dd-yy"/><numFmt numFmtId="166" formatCode="0.00%"/></numFmts>' +
+    '<fonts count="16">' +
       '<font><sz val="11"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="16"/><color rgb="FF12344D"/><name val="Calibri"/></font>' +
@@ -4249,8 +4323,11 @@
       '<font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FF15803D"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FF9A6206"/><name val="Calibri"/></font>' +
+      /* Daily Flash sheet, as in his workbook: Times New Roman */
+      '<font><sz val="14"/><name val="Times New Roman"/></font>' +
+      '<font><b/><sz val="16"/><name val="Times New Roman"/></font>' +
     '</fonts>' +
-    '<fills count="14">' +
+    '<fills count="17">' +
       '<fill><patternFill patternType="none"/></fill>' +
       '<fill><patternFill patternType="gray125"/></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FF12344D"/></patternFill></fill>' +
@@ -4265,13 +4342,19 @@
       '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FFEEF3F7"/></patternFill></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FFFBF0D3"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF0070C0"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF00B0F0"/></patternFill></fill>' +
     '</fills>' +
-    '<borders count="2"><border/><border>' +
+    '<borders count="3"><border/><border>' +
       '<left style="thin"><color rgb="FFD7E0E7"/></left><right style="thin"><color rgb="FFD7E0E7"/></right>' +
       '<top style="thin"><color rgb="FFD7E0E7"/></top><bottom style="thin"><color rgb="FFD7E0E7"/></bottom>' +
+    '</border><border>' +
+      '<left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right>' +
+      '<top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom>' +
     '</border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="49">' +
+    '<cellXfs count="61">' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
@@ -4324,6 +4407,19 @@
       /* Long stay comment cell + its count at the end of the sheet */
       '<xf numFmtId="0" fontId="5" fillId="10" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="3" fillId="12" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      /* Daily Flash: blue section heads, TNR cells, % and dates */
+      '<xf numFmtId="0" fontId="14" fillId="14" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="14" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="14" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="166" fontId="14" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="165" fontId="14" fillId="15" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="14" fillId="15" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="14" fillId="16" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="14" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="15" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="15" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="165" fontId="14" fillId="14" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="165" fontId="14" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
       '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
@@ -12299,7 +12395,8 @@
       return;
     }
     rtcState = { sources:[], demo:false };
-    rtcQuery = ""; rtcPair = "all"; rtcHotel = "all"; rtcPay = "all";
+    rtcQuery = ""; rtcPair = "all";
+    flashClearGuestData(); rtcHotel = "all"; rtcPay = "all";
     rtcClearArmed = false;
     $("rtcSearch").value = "";
     $("rtcClearBtn").textContent = "مسح ملف الإكسل اليدوي";
@@ -12371,6 +12468,1547 @@
   }
 
   /* =====================================================================
+     Daily Flash tab — the Novotel Daily Flash sheet built from the
+     reports instead of by hand. Sources: OPERA History and Forecast
+     (history_forecast: last night actuals + next-days forecast),
+     Manager - Flash (manager_report: OOS/OOO, walk-in, extended
+     departures for last night) and the Front Office Duty Roster
+     workbook (AFOM/Duty Manager + Supervisor shifts -> Crisis Person
+     and Duty Manager AM/PM/NM). ADR = Average Rate x 1.1 and Room
+     Revenue = Room Revenue x 1.1 (shown in K), exactly as he fills
+     them. Daily Figures + the duty section fill themselves; quality
+     scores, enrollments, nationalities, VIP, birthdays and major
+     issues stay manual (editable in place, carried over in this
+     browser, guest names wiped with a new day / new shift). The SOD
+     column is yesterday's forecast for last night: it is remembered
+     from the previous run's forecast columns. Export is an English
+     Excel sheet in the same layout as his Daily Flash workbook.
+     ===================================================================== */
+  var FLASH_FIG_ROWS = [
+    { key:"occ", label:"Occupancy (FO)" },
+    { key:"adr", label:"ADR (FO)" },
+    { key:"rev", label:"Room revenue (FO)" },
+    { key:"oos", label:"OOS/OOO Rooms (FO)" },
+    { key:"arr", label:"Arrivals Beginning of the Day (FO)" },
+    { key:"walk", label:"Walk in (FO)" },
+    { key:"pickup", label:"Same day Pick up" },
+    { key:"noshow", label:"No Show Rooms (FO)" },
+    { key:"dep", label:"Departure (FO)" },
+    { key:"ext", label:"Extended stay guests (FO)" }
+  ];
+  var FLASH_QUALITY = [
+    { label:"RPS", target:"90" },
+    { label:"Check In Score", target:"88" },
+    { label:"Accomodation", target:"89" },
+    { label:"Cleanliness", target:"90" },
+    { label:"Breakfast", target:"85" },
+    { label:"Check out Score", target:"90" },
+    { label:"Booking.com", target:"8.5" },
+    { label:"Google", target:"4.8" },
+    { label:"Tripadvisor", target:"4.8" }
+  ];
+  function flashBlankFig(){
+    var fig = {};
+    FLASH_FIG_ROWS.forEach(function(r){
+      fig[r.key] = ["","","","","","","","",""];
+    });
+    return fig;
+  }
+  function flashBlankDuty(){
+    return { crisisAm:["","","","","","","",""],
+      crisisNight:["","","","","","","",""],
+      dmAm:["","","","","","","",""], dmPm:["","","","","","","",""],
+      dmNm:["","","","","","","",""] };
+  }
+  function flashVipRow(){
+    return { name:"", status:"", rate:"", room:"", amenities:"",
+      dep:"", source:"", stay:"" };
+  }
+  function flashFreshState(){
+    return {
+      date: dubaiTodayIso(),
+      hotelName: "Novotel Dubai Gold District",
+      figures: flashBlankFig(),
+      quality: FLASH_QUALITY.map(function(q){
+        return { label:q.label, replies:"", mtd:"", ytd:"",
+          target:q.target };
+      }),
+      enroll: { mtd:"", ytd:"", target:"11500" },
+      nationalities: [1,2,3,4].map(function(){
+        return { country:"", rooms:"", source:"" };
+      }),
+      vipArr: [flashVipRow(), flashVipRow()],
+      vipInh: [flashVipRow(), flashVipRow(), flashVipRow()],
+      birthday: [{ name:"", status:"", room:"", amenities:"", dep:"",
+        source:"" }],
+      birthdayTeam: [{ name:"", dept:"", id:"" }],
+      duty: flashBlankDuty(),
+      issues: { major:"", resolved:"", positive:"", negative:"" },
+      forecastByDate: {},
+      figEdits: {}, dutyEdits: {}, editsDate: "",
+      sources: [], demo: false, _savedDay: dubaiTodayIso()
+    };
+  }
+  var flashState = flashFreshState();
+  var flashClearArmed = false;
+
+  function flashIsoAdd(iso, n){
+    var p = String(iso || "").split("-");
+    if (p.length !== 3) return "";
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function flashFmtDot(iso){
+    if (!iso) return "";
+    var p = iso.split("-");
+    return p[2] + "." + p[1] + "." + p[0].slice(2);
+  }
+  function flashFmtSlash(iso){
+    if (!iso) return "";
+    var p = iso.split("-");
+    return p[1] + "-" + p[2] + "-" + p[0].slice(2);
+  }
+  function flashNum(v){
+    var n = parseFloat(String(v == null ? "" : v).replace(/,/g, ""));
+    return isFinite(n) ? n : null;
+  }
+  function saveFlash(){
+    flashState._savedDay = dubaiTodayIso();
+    try {
+      localStorage.setItem("flash-state-v1", JSON.stringify(flashState));
+    } catch (e) { /* storage blocked: session-only work */ }
+  }
+  function loadFlash(){
+    try {
+      var raw = localStorage.getItem("flash-state-v1");
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+      var fresh = flashFreshState();
+      Object.keys(fresh).forEach(function(k){
+        if (parsed[k] != null) fresh[k] = parsed[k];
+      });
+      flashState = fresh;
+    } catch (e) { /* keep the fresh state */ }
+  }
+  /* guest names typed into the flash sheet never survive a new day
+     or a new shift on the shared PC; figures, quality scores and the
+     remembered forecast (tomorrow's SOD) do */
+  function flashClearGuestData(){
+    flashState.vipArr = [flashVipRow(), flashVipRow()];
+    flashState.vipInh = [flashVipRow(), flashVipRow(), flashVipRow()];
+    flashState.birthday = [{ name:"", status:"", room:"",
+      amenities:"", dep:"", source:"" }];
+    flashState.issues = { major:"", resolved:"", positive:"",
+      negative:"" };
+    flashState.sources = [];
+    flashState.demo = false;
+  }
+
+  /* ---------- report parsers ---------- */
+  function flashPdfLines(pages){
+    var lines = [];
+    (pages || []).forEach(function(page){
+      var rows = [];
+      (page.items || []).forEach(function(it){
+        var s = String(it.str || "").trim();
+        if (!s) return;
+        var row = null;
+        for (var i = 0; i < rows.length; i++){
+          if (Math.abs(rows[i].y - it.y) <= 3){ row = rows[i]; break; }
+        }
+        if (!row){ row = { y:it.y, items:[] }; rows.push(row); }
+        row.items.push({ x:it.x, s:s });
+      });
+      rows.sort(function(a, b){ return a.y - b.y; });
+      rows.forEach(function(r){
+        r.items.sort(function(a, b){ return a.x - b.x; });
+        lines.push(r.items.map(function(i){ return i.s; }).join(" "));
+      });
+    });
+    return lines;
+  }
+  function flashHotelFromText(text){
+    var m = String(text || "").match(
+      /(Novotel|Ibis|Mercure)[^\n]{0,60}/i);
+    return m ? m[0].trim().replace(/\s+\d{2}-\d{2}-\d{2}.*$/, "") : "";
+  }
+  function parseHistoryForecastPages(pages){
+    var lines = flashPdfLines(pages);
+    var text = lines.join("\n");
+    var rows = [];
+    lines.forEach(function(line){
+      var m = line.match(
+        /^(\d{2})-(\d{2})-(\d{2})\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(.+)$/i);
+      if (!m) return;
+      var toks = m[5].trim().split(/\s+/);
+      /* totalOcc arr comp house deductIndiv deductGroup occ%
+         roomRevenue averageRate dep dayUse [noShow] ooo adlChl —
+         forecast rows leave No Show blank, so read from both ends */
+      if (toks.length < 13) return;
+      var occTok = toks[6];
+      if (!/%$/.test(occTok)) return;
+      var rest = toks.slice(11);
+      rows.push({
+        date: "20" + m[3] + "-" + m[2] + "-" + m[1],
+        totalOcc: flashNum(toks[0]), arr: flashNum(toks[1]),
+        occ: flashNum(occTok), rev: flashNum(toks[7]),
+        avg: flashNum(toks[8]), dep: flashNum(toks[9]),
+        dayUse: flashNum(toks[10]),
+        noShow: rest.length >= 3 ? flashNum(rest[0]) : null,
+        ooo: flashNum(rest.length >= 3 ? rest[1] : rest[0])
+      });
+    });
+    if (!rows.length) return null;
+    rows.sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+    var print = text.match(/\b(\d{2})-(\d{2})-(\d{2})\b/);
+    var printDate = print
+      ? "20" + print[3] + "-" + print[2] + "-" + print[1] : "";
+    var forecast = rows.filter(function(r){
+      return printDate && r.date >= printDate;
+    });
+    var history = rows.filter(function(r){
+      return !printDate || r.date < printDate;
+    });
+    var lastNight = history.length
+      ? history[history.length - 1].date : "";
+    var sheetDate = forecast.length ? forecast[0].date
+      : (lastNight ? flashIsoAdd(lastNight, 1) : printDate);
+    if (!lastNight && sheetDate) lastNight = flashIsoAdd(sheetDate, -1);
+    return { rows:rows, meta:{
+      reportDate: lastNight, printDate: printDate,
+      sheetDate: sheetDate, lastNight: lastNight,
+      hotelName: flashHotelFromText(text) } };
+  }
+  function parseManagerPages(pages){
+    var lines = flashPdfLines(pages);
+    var text = lines.join("\n");
+    var grab = function(re){
+      for (var i = 0; i < lines.length; i++){
+        var m = lines[i].match(re);
+        if (m) return flashNum(m[1]);
+      }
+      return null;
+    };
+    var vals = {
+      occ: grab(/^% Rooms Occupied\s+([\d,.]+)/),
+      adr: grab(/^ADR\s+([\d,.]+)/),
+      rev: grab(/^Room Revenue\s+([\d,.]+)/),
+      oos: grab(/^Out of Service Rooms\s+([\d,.]+)/),
+      ooo: grab(/^Out of Order Rooms\s+([\d,.]+)/),
+      arr: grab(/^Arrival Rooms\s+([\d,.]+)/),
+      walk: grab(/^Walk-in Rooms\s+([\d,.]+)/),
+      ext: grab(/^Extended Departure Rooms\s+([\d,.]+)/),
+      dep: grab(/^Departure Rooms\s+([\d,.]+)/),
+      noShow: grab(/^No Show Rooms\s+([\d,.]+)/)
+    };
+    if (vals.occ == null && vals.adr == null && vals.rev == null){
+      return null;
+    }
+    var biz = text.match(
+      /Calendar\/Month to Date\s+(\d{2})-(\d{2})-(\d{2})/i);
+    var businessDate = biz
+      ? "20" + biz[3] + "-" + biz[2] + "-" + biz[1] : "";
+    return { rows:[vals], meta:{
+      reportDate: businessDate, businessDate: businessDate,
+      hotelName: flashHotelFromText(text) } };
+  }
+  var FLASH_MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5,
+    jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+  function flashRosterDateKey(v){
+    if (v instanceof Date && !isNaN(v)){
+      return v.getFullYear() + "-" +
+        ("0" + (v.getMonth() + 1)).slice(-2) + "-" +
+        ("0" + v.getDate()).slice(-2);
+    }
+    var s = String(v == null ? "" : v).trim();
+    var m = s.match(/^(\d{1,2})[-\s]([A-Za-z]{3,9})\.?(?:[-\s](\d{2,4}))?$/);
+    if (m && FLASH_MONTHS[m[2].slice(0, 3).toLowerCase()] != null){
+      var mon = FLASH_MONTHS[m[2].slice(0, 3).toLowerCase()] + 1;
+      if (m[3]){
+        var y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+        return y + "-" + ("0" + mon).slice(-2) + "-" +
+          ("0" + (+m[1])).slice(-2);
+      }
+      return "md:" + mon + "-" + (+m[1]);
+    }
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+    if (m){
+      var yy = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+      return yy + "-" + ("0" + (+m[2])).slice(-2) + "-" +
+        ("0" + (+m[1])).slice(-2);
+    }
+    return "";
+  }
+  function flashResolveRosterKey(key, aroundIso){
+    if (!key) return "";
+    if (key.indexOf("md:") !== 0) return key;
+    var p = key.slice(3).split("-");
+    var year = +(aroundIso || dubaiTodayIso()).slice(0, 4);
+    var best = "", bestDiff = Infinity;
+    [year - 1, year, year + 1].forEach(function(y){
+      var iso = y + "-" + ("0" + (+p[0])).slice(-2) + "-" +
+        ("0" + (+p[1])).slice(-2);
+      var diff = Math.abs(
+        Date.parse(iso + "T12:00:00Z") -
+        Date.parse((aroundIso || dubaiTodayIso()) + "T12:00:00Z"));
+      if (diff < bestDiff){ bestDiff = diff; best = iso; }
+    });
+    return best;
+  }
+  /* Front Office Duty Roster workbook (or the Daily Flash workbook
+     itself, which is recognised so it is never misread as another
+     sheet). Returns null when the workbook is neither. */
+  function parseRosterWorkbook(buf){
+    if (typeof XLSX === "undefined") return null;
+    var wb;
+    try { wb = XLSX.read(buf, { type:"array", cellDates:true }); }
+    catch (e) { return null; }
+    var found = null;
+    wb.SheetNames.forEach(function(sheetName){
+      if (found) return;
+      var aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName],
+        { header:1, defval:"", raw:true });
+      var isFlash = aoa.some(function(row){
+        return (row || []).some(function(c){
+          return /^daily figures$/i.test(String(c || "").trim());
+        });
+      });
+      if (isFlash){ found = { flashWorkbook:true }; return; }
+      for (var r = 0; r < Math.min(aoa.length, 12) && !found; r++){
+        var cells = aoa[r] || [];
+        var dateCols = [];
+        cells.forEach(function(c, ci){
+          var key = flashRosterDateKey(c);
+          if (key) dateCols.push({ col:ci, key:key });
+        });
+        if (dateCols.length < 3) continue;
+        var nameCol = Math.max(0, dateCols[0].col - 2);
+        var section = "", persons = [], sawSection = false;
+        for (var i = r + 1; i < aoa.length; i++){
+          var row = aoa[i] || [];
+          var name = String(row[nameCol] || "").trim();
+          var name2 = String(row[nameCol + 1] || "").trim();
+          var label = (name + " " + name2).trim();
+          if (/afom|duty manager/i.test(label) &&
+              !/\d{1,2}:\d{2}/.test(label)){
+            section = "afom"; sawSection = true; continue;
+          }
+          if (/^supervisor/i.test(label)){
+            section = "supervisor"; sawSection = true; continue;
+          }
+          if (/front office team/i.test(label)){
+            section = "team"; continue;
+          }
+          if (/^bellman/i.test(label)){ section = "bellman"; continue; }
+          if (/^forecast/i.test(label) || /^day$/i.test(name)){
+            continue;
+          }
+          if (!name || !section) continue;
+          if (/^(date|name|property)/i.test(name)) continue;
+          var shifts = {}, any = false;
+          dateCols.forEach(function(dc){
+            var v = String(row[dc.col] || "").trim();
+            if (v){ shifts[dc.key] = v; any = true; }
+          });
+          if (any){
+            persons.push({ name:name, section:section,
+              shifts:shifts });
+          }
+        }
+        if (sawSection && persons.length){
+          found = { rows:persons, meta:{
+            dates: dateCols.map(function(dc){ return dc.key; }) } };
+        }
+      }
+    });
+    return found;
+  }
+  function flashShiftInfo(text){
+    var s = String(text || "").trim();
+    if (!s) return null;
+    var times = s.match(/(\d{1,2}):(\d{2})/g) || [];
+    if (!times.length) return { off:true, start:null,
+      other:/mercure|ibis/i.test(s) };
+    return { off:false, start:parseInt(times[0], 10),
+      other:/mercure|ibis/i.test(s) };
+  }
+  /* Who is Duty Manager AM / PM / NM on one roster date: AM is the
+     AFOM on the morning shift at this property (a shift marked
+     Mercure/Ibis is the other hotel, never this sheet), NM the AFOM
+     on the night shift, PM the Supervisor on the afternoon shift
+     (falling back to an AFOM afternoon shift). Crisis Person follows
+     the Duty Manager AM/Night, as in his sheet. */
+  function flashDutyForDate(persons, iso, aroundIso){
+    var pick = function(sections, test){
+      var best = null;
+      (persons || []).forEach(function(p){
+        if (sections.indexOf(p.section) < 0) return;
+        Object.keys(p.shifts || {}).forEach(function(key){
+          if (flashResolveRosterKey(key, aroundIso) !== iso) return;
+          var info = flashShiftInfo(p.shifts[key]);
+          if (!info || info.off || info.other) return;
+          if (!test(info.start)) return;
+          if (!best || info.start < best.start){
+            best = { name:p.name, start:info.start };
+          }
+        });
+      });
+      return best ? best.name : "";
+    };
+    var am = pick(["afom"], function(h){ return h >= 6 && h <= 12; });
+    var nm = pick(["afom"], function(h){ return h < 6 || h >= 22; });
+    var pm = pick(["supervisor"], function(h){
+        return h >= 13 && h <= 17; }) ||
+      pick(["afom"], function(h){ return h >= 13 && h <= 17; });
+    return { am:am || "TBA", pm:pm || "TBA", nm:nm || "TBA" };
+  }
+
+  /* ---------- Duty Roster from a photo (no Excel needed) ----------
+     His roster arrives as a photo/screenshot only. The photo is read
+     in this browser with Tesseract OCR, loaded lazily from CDN the
+     first time a photo is dropped (so that first read needs internet;
+     the browser caches the library after that). Two passes: the whole
+     table upscaled + greyscaled for names and shift times, and each
+     blue header band cropped and inverted on its own — the white date
+     and section text on blue is invisible to a normal pass. Cell fill
+     colour is sampled too: a grey (Mercure) or green (Ibis) cell is
+     the other hotel, a peach/yellow cell is OFF, exactly as the sheet
+     is coloured. The result is the same persons list the Excel roster
+     produces, so duty filling, saving and file removal all behave the
+     same; he reviews the names in the sheet and can edit any of them. */
+  var flashOcrWorkerPromise = null;
+  var flashOcrProgressCb = null;
+  function flashOcrStatus(text){
+    var el = $("flashStatus");
+    if (el){
+      el.textContent = text;
+      el.className = "upg-status show";
+    }
+  }
+  function flashLoadTesseract(){
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return new Promise(function(resolve, reject){
+      var sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      sc.onload = function(){
+        if (window.Tesseract) resolve(window.Tesseract);
+        else reject(new Error("tesseract missing"));
+      };
+      sc.onerror = function(){ reject(new Error("tesseract load failed")); };
+      document.head.appendChild(sc);
+    });
+  }
+  function flashOcrWorker(){
+    if (!flashOcrWorkerPromise){
+      flashOcrWorkerPromise = flashLoadTesseract().then(function(T){
+        return T.createWorker("eng", 1, {
+          workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+          corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+          langPath: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int",
+          gzip: true,
+          logger: function(m){
+            if (flashOcrProgressCb) flashOcrProgressCb(m);
+          }
+        });
+      }).catch(function(err){
+        flashOcrWorkerPromise = null;
+        throw err;
+      });
+    }
+    return flashOcrWorkerPromise;
+  }
+  function flashImageBitmap(file){
+    if (window.createImageBitmap){
+      try {
+        return createImageBitmap(file, { imageOrientation:"from-image" })
+          .catch(function(){ return createImageBitmap(file); });
+      } catch (e) { /* fall through to the img element */ }
+    }
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function(){
+        URL.revokeObjectURL(url);
+        reject(new Error("image decode failed"));
+      };
+      img.src = url;
+    });
+  }
+  /* median light-pixel colour around a word -> what the cell fill
+     means: grey/green = other hotel, peach/yellow = OFF */
+  function flashCellFill(imgData, W, H, w){
+    var pts = [];
+    var x0 = Math.max(0, Math.floor(w.x0) - 14);
+    var x1 = Math.min(W - 1, Math.ceil(w.x1) + 14);
+    var y0 = Math.max(0, Math.floor(w.y0) - 14);
+    var y1 = Math.min(H - 1, Math.ceil(w.y1) + 14);
+    for (var y = y0; y <= y1; y += 4){
+      for (var x = x0; x <= x1; x += 4){
+        var i = (y * W + x) * 4;
+        var r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
+        if (r + g + b > 300) pts.push([r, g, b]);
+      }
+    }
+    if (!pts.length) return "";
+    pts.sort(function(a, b2){
+      return (a[0] + a[1] + a[2]) - (b2[0] + b2[1] + b2[2]);
+    });
+    var med = pts[Math.floor(pts.length / 2)];
+    var r = med[0], g = med[1], b = med[2];
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (r > 232 && g > 232 && b > 232) return "";
+    if (mx - mn < 22 && mx > 140 && mx < 235) return "other";
+    if (g > r + 28 && g > b + 28) return "other";
+    if (r > 215 && g > 200 && b < 140) return "off";
+    if (r > g + 22 && g > b + 8 && r > 195) return "off";
+    return "";
+  }
+  /* blue header bands (date row + section rows) by row scan */
+  function flashBlueBands(imgData, W, H){
+    var bands = [], start = -1;
+    for (var y = 0; y < H; y++){
+      var blue = 0, total = 0;
+      for (var x = 0; x < W; x += 4){
+        var i = (y * W + x) * 4;
+        var r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
+        if (b > 110 && b > r + 35 && b > g + 10) blue++;
+        total++;
+      }
+      var isBand = total && blue / total > 0.25;
+      if (isBand && start < 0) start = y;
+      if (!isBand && start >= 0){
+        if (y - start > 12) bands.push({ y0:start, y1:y });
+        start = -1;
+      }
+    }
+    if (start >= 0 && H - start > 12) bands.push({ y0:start, y1:H });
+    return bands.slice(0, 10);
+  }
+  /* words + bands -> the same persons list parseRosterWorkbook makes */
+  function flashRosterPhotoParse(bodyWords, bands){
+    var dateCols = null, sections = [];
+    (bands || []).forEach(function(band){
+      var cols = [];
+      (band.words || []).forEach(function(w){
+        var t = String(w.t || "").replace(/[|]/g, "").trim();
+        var m = t.match(/^([0-9lIO]{1,2})[-.\s–—]([A-Za-z]{3,9})\.?$/);
+        if (!m) return;
+        var mon = FLASH_MONTHS[m[2].slice(0, 3).toLowerCase()];
+        if (mon == null) return;
+        var day = parseInt(
+          m[1].replace(/[lI]/g, "1").replace(/O/g, "0"), 10);
+        if (!(day >= 1 && day <= 31)) return;
+        cols.push({ key:"md:" + (mon + 1) + "-" + day,
+          cx:(w.x0 + w.x1) / 2, x0:w.x0 });
+      });
+      if (cols.length >= 3 &&
+          (!dateCols || cols.length > dateCols.length)){
+        dateCols = cols.sort(function(a, b){ return a.cx - b.cx; });
+      }
+      var text = (band.words || []).map(function(w){
+        return w.t;
+      }).join(" ");
+      var section = /afom|duty\s*manager/i.test(text) ? "afom"
+        : /supervis|super/i.test(text) ? "supervisor"
+        : /front\s*office\s*team/i.test(text) ? "team"
+        : /bellman|beliman|bell/i.test(text) ? "bellman" : "";
+      if (section){
+        sections.push({ section:section, y0:band.y0, y1:band.y1 });
+      }
+    });
+    if (!dateCols || dateCols.length < 3) return null;
+    if (!sections.some(function(s){ return s.section === "afom"; })){
+      return null;
+    }
+    sections.sort(function(a, b){ return a.y0 - b.y0; });
+    var spacing = dateCols.length > 1
+      ? (dateCols[dateCols.length - 1].cx - dateCols[0].cx) /
+        (dateCols.length - 1)
+      : 150;
+    var nameRight = dateCols[0].x0 - Math.max(40, spacing * 0.35);
+    var stop = /^(day|forecast|departure|arrival|occ|novotel|front|office|duty|roster|date|name|property|availability|mon|tue|wed|thu|fri|sat|sun|off|ph|re|ot|dgd|mercure|ibis|to|in)$/i;
+    var nameWords = (bodyWords || []).filter(function(w){
+      var t = String(w.t || "").replace(/[^A-Za-z'’-]/g, "");
+      return t.length >= 2 && !stop.test(t) &&
+        (w.x0 + w.x1) / 2 < nameRight && (w.c == null || w.c >= 35);
+    }).map(function(w){
+      return { t:String(w.t).replace(/[^A-Za-z'’-]/g, ""),
+        cx:(w.x0 + w.x1) / 2, cy:(w.y0 + w.y1) / 2 };
+    }).sort(function(a, b){ return a.cy - b.cy || a.cx - b.cx; });
+    var rows = [];
+    nameWords.forEach(function(w){
+      var row = null;
+      rows.forEach(function(r){
+        if (Math.abs(r.cy - w.cy) < 22) row = r;
+      });
+      if (!row){ row = { cy:w.cy, words:[] }; rows.push(row); }
+      row.words.push(w);
+      row.cy = row.words.reduce(function(sum, x){
+        return sum + x.cy;
+      }, 0) / row.words.length;
+    });
+    rows.sort(function(a, b){ return a.cy - b.cy; });
+    var persons = [];
+    rows.forEach(function(row){
+      var section = "";
+      sections.forEach(function(s){
+        if (s.y1 <= row.cy + 6) section = s.section;
+      });
+      if (!section) return;
+      var name = row.words.sort(function(a, b){
+        return a.cx - b.cx;
+      }).map(function(w){ return w.t; }).join(" ").trim();
+      if (!name) return;
+      persons.push({ name:name, section:section, cy:row.cy,
+        shifts:{} });
+    });
+    if (!persons.some(function(p){ return p.section === "afom"; })){
+      return null;
+    }
+    var gaps = [];
+    for (var i = 1; i < persons.length; i++){
+      gaps.push(persons[i].cy - persons[i - 1].cy);
+    }
+    gaps.sort(function(a, b){ return a - b; });
+    var rowTol = gaps.length
+      ? Math.min(64, Math.max(34,
+          gaps[Math.floor(gaps.length / 2)] * 0.55))
+      : 52;
+    var cells = {};
+    (bodyWords || []).forEach(function(w){
+      var raw = String(w.t || "").trim();
+      var isTime = /\d{1,2}[:;.]\d{2}/.test(raw) ||
+        /\d{1,2}-:\d{2}/.test(raw);
+      var isOff = /^of{1,2}\b/i.test(raw) || /^0ff/i.test(raw);
+      var isOther = /mercure|ibis/i.test(raw);
+      if (!isTime && !isOff && !isOther) return;
+      var cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2;
+      var col = null, colDist = Infinity;
+      dateCols.forEach(function(c){
+        var d = Math.abs(c.cx - cx);
+        if (d < colDist){ colDist = d; col = c; }
+      });
+      if (!col || colDist > spacing * 0.62) return;
+      var person = null, pDist = Infinity;
+      persons.forEach(function(p){
+        var d = Math.abs(p.cy - cy);
+        if (d < pDist){ pDist = d; person = p; }
+      });
+      if (!person || pDist > rowTol) return;
+      var text = raw.replace(/;/g, ":").replace(/(\d)-:/g, "$1:")
+        .replace(/(\d)\.(\d{2})/g, "$1:$2");
+      if (w.bg === "off" && isTime) text = "OFF";
+      else if (w.bg === "other" && !isOther) text += " Mercure";
+      var key = persons.indexOf(person) + "|" + col.key;
+      (cells[key] = cells[key] || []).push({ x:w.x0, text:text });
+    });
+    Object.keys(cells).forEach(function(key){
+      var parts = key.split("|");
+      persons[+parts[0]].shifts[parts[1]] = cells[key]
+        .sort(function(a, b){ return a.x - b.x; })
+        .map(function(c){ return c.text; }).join(" ");
+    });
+    persons = persons.filter(function(p){
+      return Object.keys(p.shifts).length > 0 ||
+        p.section === "afom" || p.section === "supervisor";
+    });
+    persons.forEach(function(p){ delete p.cy; });
+    if (!persons.some(function(p){
+      return p.section === "afom" && Object.keys(p.shifts).length;
+    })) return null;
+    return { rows:persons,
+      dates:dateCols.map(function(c){ return c.key; }) };
+  }
+  function flashParseRosterPhoto(file){
+    var name = (file && file.name) || "صورة الروستر";
+    flashOcrStatus("بقرأ صورة الروستر… أول مرة ممكن تاخد شوية عشان مكتبة قراءة الصور بتتحمّل.");
+    toast("بقرأ صورة الروستر…");
+    var lastPct = -1;
+    flashOcrProgressCb = function(m){
+      if (m && m.status === "recognizing text"){
+        var pct = Math.round((m.progress || 0) * 100);
+        if (pct !== lastPct){
+          lastPct = pct;
+          flashOcrStatus("بقرأ صورة الروستر… " + pct + "%");
+        }
+      }
+    };
+    var done = function(){
+      flashOcrProgressCb = null;
+    };
+    return flashImageBitmap(file).then(function(bitmap){
+      var srcW = bitmap.width, srcH = bitmap.height;
+      if (!srcW || !srcH) throw new Error("empty image");
+      var workScale = Math.min(1, 2600 / srcW);
+      var W = Math.max(1, Math.round(srcW * workScale));
+      var H = Math.max(1, Math.round(srcH * workScale));
+      var color = document.createElement("canvas");
+      color.width = W; color.height = H;
+      var cctx = color.getContext("2d", { willReadFrequently:true });
+      cctx.drawImage(bitmap, 0, 0, W, H);
+      if (bitmap.close) bitmap.close();
+      var imgData = cctx.getImageData(0, 0, W, H).data;
+      var bands = flashBlueBands(imgData, W, H);
+      /* body pass: upscaled greyscale, as tested on his roster photo */
+      var bodyScale = W < 2200 ? 2 : 1;
+      var body = document.createElement("canvas");
+      body.width = W * bodyScale; body.height = H * bodyScale;
+      var bctx = body.getContext("2d");
+      bctx.filter = "grayscale(1)";
+      /* default smoothing blurs thin red night-shift text away;
+         high-quality scaling keeps it readable (tested on his photo) */
+      bctx.imageSmoothingQuality = "high";
+      bctx.drawImage(color, 0, 0, body.width, body.height);
+      return flashOcrWorker().then(function(worker){
+        return worker.recognize(body).then(function(res){
+          var bodyWords = ((res.data && res.data.words) || [])
+            .map(function(w){
+              var word = { t:w.text, c:w.confidence,
+                x0:w.bbox.x0 / bodyScale, y0:w.bbox.y0 / bodyScale,
+                x1:w.bbox.x1 / bodyScale, y1:w.bbox.y1 / bodyScale };
+              word.bg = flashCellFill(imgData, W, H, word);
+              return word;
+            });
+          /* header bands: crop, invert (white-on-blue -> black-on-
+             light), stretch, read each on its own */
+          var chain = Promise.resolve([]);
+          bands.forEach(function(band){
+            chain = chain.then(function(out){
+              var bc = document.createElement("canvas");
+              bc.width = W * 2;
+              bc.height = Math.max(1, (band.y1 - band.y0) * 3);
+              var bx = bc.getContext("2d");
+              bx.filter = "grayscale(1) invert(1)";
+              bx.imageSmoothingQuality = "high";
+              bx.drawImage(color, 0, band.y0, W, band.y1 - band.y0,
+                0, 0, bc.width, bc.height);
+              return worker.recognize(bc).then(function(r2){
+                out.push({ y0:band.y0, y1:band.y1,
+                  words:((r2.data && r2.data.words) || [])
+                    .map(function(w){
+                      return { t:w.text, x0:w.bbox.x0 / 2,
+                        x1:w.bbox.x1 / 2 };
+                    }) });
+                return out;
+              });
+            });
+          });
+          return chain.then(function(bandWords){
+            var parsed = flashRosterPhotoParse(bodyWords, bandWords);
+            if (!parsed){
+              throw unknownFileError(name,
+                "الصورة دي ما عرفتش أطلع منها جدول Duty Roster — لازم الجدول كله يبقى باين في الصورة: صف التواريخ الأزرق فوق، وقسم AFOM | DUTY MANAGER والسوبرفايزر والأسماء والشيفتات. جرّب صورة أوضح أو سكرين شوت للجدول كله، أو اكتب أسماء الـDuty Manager بإيدك في آخر شيت Daily Flash. الصورة دي اتخطت وباقي الملفات هتتكمل عادي.");
+            }
+            return { kind:"roster", rows:parsed.rows,
+              meta:{ dates:parsed.dates, photo:true } };
+          });
+        });
+      });
+    }).then(function(parsed){
+      done();
+      return parsed;
+    }).catch(function(err){
+      done();
+      if (err && /«/.test(err.message || "")) throw err;
+      throw unknownFileError(name,
+        "مش عارف أقرأ الصورة دي. قراءة صورة الروستر أول مرة محتاجة نت عشان مكتبة قراءة الصور تتحمّل في المتصفح — اتأكد إنك أونلاين وحاول تاني، والصورة تكون JPG أو PNG (سكرين شوت للجدول). ولو النت مش متاح، اكتب أسماء الـDuty Manager بإيدك في آخر شيت Daily Flash. الصورة دي اتخطت وباقي الملفات هتتكمل عادي.");
+    });
+  }
+
+  /* ---------- filling the sheet from the reports ---------- */
+  function flashSetDate(iso){
+    if (!iso || flashState.date === iso) return;
+    flashState.date = iso;
+    flashState.figEdits = {};
+    flashState.dutyEdits = {};
+    flashState.editsDate = iso;
+  }
+  function flashFigFromDay(row){
+    if (!row) return null;
+    return {
+      occ: row.occ != null ? row.occ.toFixed(2) + "%" : "",
+      adr: row.avg != null ? String(Math.round(row.avg * 1.1)) : "",
+      rev: row.rev != null
+        ? Math.round(row.rev * 1.1 / 1000) + "K" : "",
+      arr: row.arr != null ? String(row.arr) : "",
+      dep: row.dep != null ? String(row.dep) : "",
+      noshow: row.noShow != null ? String(row.noShow) : ""
+    };
+  }
+  function flashApplyFigCol(col, values){
+    if (!values) return;
+    Object.keys(values).forEach(function(k){
+      if (flashState.figures[k] && values[k] !== ""){
+        flashState.figures[k][col] = values[k];
+      }
+    });
+  }
+  function flashRememberForecast(){
+    for (var col = 2; col <= 8; col++){
+      var iso = flashIsoAdd(flashState.date, col - 2);
+      var entry = {};
+      ["occ","adr","rev","oos","arr","dep"].forEach(function(k){
+        if (flashState.figures[k][col]) entry[k] =
+          flashState.figures[k][col];
+      });
+      if (Object.keys(entry).length){
+        flashState.forecastByDate[iso] = entry;
+      }
+    }
+    var keepFrom = flashIsoAdd(flashState.date, -2);
+    Object.keys(flashState.forecastByDate).forEach(function(iso){
+      if (iso < keepFrom) delete flashState.forecastByDate[iso];
+    });
+  }
+  function flashApplyHistoryForecast(rows, meta){
+    meta = meta || {};
+    if (meta.hotelName) flashState.hotelName = meta.hotelName;
+    if (meta.sheetDate) flashSetDate(meta.sheetDate);
+    var byDate = {};
+    (rows || []).forEach(function(r){ byDate[r.date] = r; });
+    var lastNight = flashIsoAdd(flashState.date, -1);
+    /* SOD: yesterday's forecast for last night, remembered from the
+       previous run; EOD: last night actuals; then the forecast */
+    flashApplyFigCol(0, flashState.forecastByDate[lastNight]);
+    flashApplyFigCol(1, flashFigFromDay(byDate[lastNight]));
+    for (var col = 2; col <= 8; col++){
+      var iso = flashIsoAdd(flashState.date, col - 2);
+      if (byDate[iso]){
+        flashApplyFigCol(col, flashFigFromDay(byDate[iso]));
+      } else if (flashState.forecastByDate[iso]){
+        flashApplyFigCol(col, flashState.forecastByDate[iso]);
+      }
+    }
+    flashRememberForecast();
+  }
+  function flashApplyManager(vals, meta){
+    meta = meta || {};
+    if (!vals) return;
+    if (meta.hotelName) flashState.hotelName = meta.hotelName;
+    if (meta.businessDate &&
+        !flashState.sources.some(function(e){
+          return e.kind === "histfc";
+        })){
+      flashSetDate(flashIsoAdd(meta.businessDate, 1));
+    }
+    var fig = flashState.figures;
+    if (vals.occ != null) fig.occ[1] = vals.occ.toFixed(2) + "%";
+    if (vals.adr != null) fig.adr[1] = String(Math.round(vals.adr * 1.1));
+    if (vals.rev != null){
+      fig.rev[1] = Math.round(vals.rev * 1.1 / 1000) + "K";
+    }
+    if (vals.oos != null || vals.ooo != null){
+      fig.oos[1] = String((vals.oos || 0) + (vals.ooo || 0));
+    }
+    if (vals.arr != null) fig.arr[1] = String(vals.arr);
+    if (vals.dep != null) fig.dep[1] = String(vals.dep);
+    if (vals.noShow != null) fig.noshow[1] = String(vals.noShow);
+    if (vals.ext != null) fig.ext[1] = String(vals.ext);
+    /* his Walk-in count is not the Manager report's (it reads 0 on
+       a night he filled 7), so only a real count is written and the
+       cell stays his to fill otherwise */
+    if (vals.walk != null && vals.walk > 0){
+      fig.walk[1] = String(vals.walk);
+    }
+  }
+  function flashApplyRoster(persons, meta){
+    var covered = {};
+    ((meta && meta.dates) || []).forEach(function(key){
+      covered[flashResolveRosterKey(key, flashState.date)] = true;
+    });
+    for (var col = 0; col <= 7; col++){
+      var iso = flashIsoAdd(flashState.date, col - 1);
+      if (!covered[iso]) continue;
+      var d = flashDutyForDate(persons, iso, flashState.date);
+      flashState.duty.crisisAm[col] = d.am;
+      flashState.duty.crisisNight[col] = d.nm;
+      flashState.duty.dmAm[col] = d.am;
+      flashState.duty.dmPm[col] = d.pm;
+      flashState.duty.dmNm[col] = d.nm;
+    }
+  }
+  function flashApplyParsed(parsed){
+    if (flashState.demo){
+      var keepForecast = flashState.forecastByDate;
+      flashState = flashFreshState();
+      flashState.forecastByDate = keepForecast;
+    }
+    if (parsed.kind === "histfc"){
+      flashApplyHistoryForecast(parsed.rows, parsed.meta);
+    } else if (parsed.kind === "manager"){
+      flashApplyManager((parsed.rows || [])[0], parsed.meta);
+    } else if (parsed.kind === "roster"){
+      flashApplyRoster(parsed.rows, parsed.meta);
+    }
+    flashApplyEdits();
+    saveFlash();
+    renderFlash();
+  }
+  function flashApplyEdits(){
+    if (flashState.editsDate !== flashState.date) return;
+    Object.keys(flashState.figEdits || {}).forEach(function(path){
+      var p = path.split(".");
+      if (flashState.figures[p[0]]){
+        flashState.figures[p[0]][+p[1]] = flashState.figEdits[path];
+      }
+    });
+    Object.keys(flashState.dutyEdits || {}).forEach(function(path){
+      var p = path.split(".");
+      if (flashState.duty[p[0]]){
+        flashState.duty[p[0]][+p[1]] = flashState.dutyEdits[path];
+      }
+    });
+  }
+  /* removing one report rebuilds the auto-filled cells from the
+     remaining reports; manual sections and his edits stay */
+  function flashRecompute(){
+    var manual = {
+      quality: flashState.quality, enroll: flashState.enroll,
+      nationalities: flashState.nationalities,
+      vipArr: flashState.vipArr, vipInh: flashState.vipInh,
+      birthday: flashState.birthday,
+      birthdayTeam: flashState.birthdayTeam,
+      issues: flashState.issues,
+      forecastByDate: flashState.forecastByDate,
+      figEdits: flashState.figEdits, dutyEdits: flashState.dutyEdits,
+      editsDate: flashState.editsDate, date: flashState.date,
+      hotelName: flashState.hotelName, sources: flashState.sources
+    };
+    var sources = flashState.sources.slice();
+    flashState = flashFreshState();
+    Object.keys(manual).forEach(function(k){ flashState[k] = manual[k]; });
+    flashState.sources = sources;
+    sources.forEach(function(entry){
+      if (entry.kind === "histfc"){
+        flashApplyHistoryForecast(entry.data, entry.meta);
+      } else if (entry.kind === "manager"){
+        flashApplyManager((entry.data || [])[0], entry.meta);
+      } else if (entry.kind === "roster"){
+        flashApplyRoster(entry.data, entry.meta);
+      }
+    });
+    flashApplyEdits();
+    saveFlash();
+    renderFlash();
+  }
+
+  /* ---------- rendering the sheet ---------- */
+  function flashIn(path, value, cls){
+    return '<input class="flash-in ' + (cls || "") +
+      '" data-flash="' + esc(path) + '" value="' +
+      esc(value == null ? "" : value) + '" autocomplete="off">';
+  }
+  function flashVipRowsHtml(rows, path, lastLabel){
+    var head = '<tr class="flash-colhead"><td>Name</td><td>Photo</td>' +
+      '<td>VIP Status</td><td>Room Rate</td><td>Room #</td>' +
+      '<td colspan="2">Amenities</td><td>Departure</td>' +
+      '<td colspan="2">Res: Source</td><td>' + esc(lastLabel) +
+      '</td></tr>';
+    var body = rows.map(function(r, i){
+      var p = path + "." + i + ".";
+      return '<tr><td>' + flashIn(p + "name", r.name, "flash-left") +
+        '</td><td class="flash-photo"></td><td>' +
+        flashIn(p + "status", r.status) + '</td><td>' +
+        flashIn(p + "rate", r.rate) + '</td><td>' +
+        flashIn(p + "room", r.room) + '</td><td colspan="2">' +
+        flashIn(p + "amenities", r.amenities, "flash-left") +
+        '</td><td>' + flashIn(p + "dep", r.dep) +
+        '</td><td colspan="2">' + flashIn(p + "source", r.source) +
+        '</td><td>' + flashIn(p + "stay", r.stay) + '</td></tr>';
+    }).join("");
+    return head + body;
+  }
+  function renderFlash(){
+    var host = $("flashSheet");
+    if (!host) return;
+    var st = flashState;
+    var lastNight = flashIsoAdd(st.date, -1);
+    var figHead = '<tr class="flash-head"><td colspan="2">' +
+      'Daily Figures</td><td>Last Night ( SOD )</td>' +
+      '<td>Last Night ( EOD)</td>' +
+      [0,1,2,3,4,5,6].map(function(n){
+        return '<td>' + flashFmtSlash(flashIsoAdd(st.date, n)) +
+          '</td>';
+      }).join("") + '</tr>';
+    var figRows = FLASH_FIG_ROWS.map(function(r){
+      return '<tr><td colspan="2" class="flash-label">' +
+        esc(r.label) + '</td>' +
+        st.figures[r.key].map(function(v, col){
+          return '<td>' + flashIn("figures." + r.key + "." + col, v) +
+            '</td>';
+        }).join("") + '</tr>';
+    }).join("");
+    var qualityHead = '<tr class="flash-head"><td colspan="5">' +
+      'Guest Satisfaction/Loyalty &amp; Quality</td>' +
+      '<td>MTD No. Replies</td><td>MTD</td><td>YTD</td>' +
+      '<td>Target Yearly</td><td colspan="2"></td></tr>';
+    var qualityRows = st.quality.map(function(q, i){
+      var p = "quality." + i + ".";
+      return '<tr><td colspan="5" class="flash-label">' +
+        esc(q.label) + '</td><td>' + flashIn(p + "replies", q.replies) +
+        '</td><td>' + flashIn(p + "mtd", q.mtd) + '</td><td>' +
+        flashIn(p + "ytd", q.ytd) + '</td><td>' +
+        flashIn(p + "target", q.target) +
+        '</td><td colspan="2"></td></tr>';
+    }).join("");
+    var nb = (flashNum(st.enroll.target) != null &&
+      flashNum(st.enroll.ytd) != null)
+      ? String(flashNum(st.enroll.target) - flashNum(st.enroll.ytd))
+      : "";
+    var enrollRows =
+      '<tr><td colspan="5" class="flash-label">All Enrollments</td>' +
+      '<td></td><td>' + flashIn("enroll.mtd", st.enroll.mtd) +
+      '</td><td>' + flashIn("enroll.ytd", st.enroll.ytd) + '</td><td>' +
+      flashIn("enroll.target", st.enroll.target) +
+      '</td><td colspan="2"></td></tr>' +
+      '<tr><td colspan="5" class="flash-label">' +
+      'NB Of Validated Enrollments</td><td colspan="3"></td>' +
+      '<td id="flashNbValidated">' + esc(nb) +
+      '</td><td colspan="2"></td></tr>';
+    var natHead = '<tr class="flash-head"><td colspan="11">' +
+      'Top 3 nationalities in-house with Sources</td></tr>' +
+      '<tr class="flash-colhead"><td></td><td>Country</td>' +
+      '<td>Rooms</td><td colspan="2">Sources</td>' +
+      '<td colspan="6"></td></tr>';
+    var natRows = st.nationalities.map(function(n, i){
+      var p = "nationalities." + i + ".";
+      return '<tr><td>' + (i + 1) + '</td><td>' +
+        flashIn(p + "country", n.country) + '</td><td>' +
+        flashIn(p + "rooms", n.rooms) + '</td><td colspan="2">' +
+        flashIn(p + "source", n.source) +
+        '</td><td colspan="6"></td></tr>';
+    }).join("");
+    var birthdayHead = '<tr class="flash-section"><td colspan="11">' +
+      'Birthday Celebration- Guest Name</td></tr>' +
+      '<tr class="flash-colhead"><td>Name</td><td>Photo</td>' +
+      '<td>VIP Status</td><td></td><td>Room Number</td>' +
+      '<td colspan="2">Amenities</td><td>Dep.Date</td>' +
+      '<td colspan="2">Res: Source</td><td></td></tr>';
+    var birthdayRows = st.birthday.map(function(b, i){
+      var p = "birthday." + i + ".";
+      return '<tr><td>' + flashIn(p + "name", b.name, "flash-left") +
+        '</td><td class="flash-photo"></td><td>' +
+        flashIn(p + "status", b.status) + '</td><td></td><td>' +
+        flashIn(p + "room", b.room) + '</td><td colspan="2">' +
+        flashIn(p + "amenities", b.amenities, "flash-left") +
+        '</td><td>' + flashIn(p + "dep", b.dep) +
+        '</td><td colspan="2">' + flashIn(p + "source", b.source) +
+        '</td><td></td></tr>';
+    }).join("");
+    var teamHead = '<tr class="flash-section"><td colspan="11">' +
+      'Birthday Celebration- Team Member</td></tr>' +
+      '<tr class="flash-colhead"><td colspan="3">Name</td>' +
+      '<td>Department</td><td colspan="2">ID</td>' +
+      '<td colspan="5"></td></tr>';
+    var teamRows = st.birthdayTeam.map(function(b, i){
+      var p = "birthdayTeam." + i + ".";
+      return '<tr><td colspan="3">' +
+        flashIn(p + "name", b.name, "flash-left") + '</td><td>' +
+        flashIn(p + "dept", b.dept) + '</td><td colspan="2">' +
+        flashIn(p + "id", b.id) + '</td><td colspan="5"></td></tr>';
+    }).join("");
+    var dutyDates = '<tr class="flash-colhead"><td colspan="3"></td>' +
+      [0,1,2,3,4,5,6,7].map(function(n){
+        return '<td>' +
+          flashFmtSlash(flashIsoAdd(lastNight, n)) + '</td>';
+      }).join("") + '</tr>';
+    var dutyRow = function(label, shift, key){
+      return '<tr>' +
+        (label ? '<td colspan="2" class="flash-label">' + esc(label) +
+          '</td>' : '<td colspan="2"></td>') +
+        '<td>' + esc(shift) + '</td>' +
+        st.duty[key].map(function(v, col){
+          return '<td>' + flashIn("duty." + key + "." + col, v) +
+            '</td>';
+        }).join("") + '</tr>';
+    };
+    var issues =
+      '<tr><td class="flash-yellow">Major Issues</td>' +
+      '<td colspan="4" class="flash-yellow">Resolved</td>' +
+      '<td colspan="3" class="flash-lightblue">Positive</td>' +
+      '<td colspan="3" class="flash-lightblue">Negetive</td></tr>' +
+      '<tr class="flash-issues-row"><td>' +
+      '<textarea class="flash-in flash-left" data-flash="issues.major" rows="4">' +
+      esc(st.issues.major) + '</textarea></td>' +
+      '<td colspan="4"><textarea class="flash-in flash-left" data-flash="issues.resolved" rows="4">' +
+      esc(st.issues.resolved) + '</textarea></td>' +
+      '<td colspan="3"><textarea class="flash-in flash-left" data-flash="issues.positive" rows="4">' +
+      esc(st.issues.positive) + '</textarea></td>' +
+      '<td colspan="3"><textarea class="flash-in flash-left" data-flash="issues.negative" rows="4">' +
+      esc(st.issues.negative) + '</textarea></td></tr>';
+    host.innerHTML =
+      '<table class="flash-table" dir="ltr"><colgroup>' +
+      '<col class="fc-a"><col class="fc-b"><col class="fc-c">' +
+      '<col class="fc-d"><col class="fc-e"><col class="fc-f">' +
+      '<col class="fc-g"><col class="fc-h"><col class="fc-i">' +
+      '<col class="fc-j"><col class="fc-k"></colgroup>' +
+      '<tr class="flash-title-row"><td colspan="4" class="flash-hotel">' +
+      esc(st.hotelName) + '</td><td class="flash-date-cell">' +
+      flashFmtSlash(st.date) + '</td><td colspan="6"></td></tr>' +
+      figHead + figRows + qualityHead + qualityRows + enrollRows +
+      natHead + natRows +
+      '<tr class="flash-section"><td colspan="11">' +
+      'VIP Guests Arrival (FO)</td></tr>' +
+      flashVipRowsHtml(st.vipArr, "vipArr", "Stayed") +
+      '<tr class="flash-section"><td colspan="11">' +
+      'VIP Guests In-House (FO)</td></tr>' +
+      flashVipRowsHtml(st.vipInh, "vipInh", "Arr. Time") +
+      birthdayHead + birthdayRows + teamHead + teamRows +
+      dutyDates +
+      dutyRow("Crisis Person on Duty", "AM", "crisisAm") +
+      dutyRow("", "NIGHT", "crisisNight") +
+      dutyRow("Duty Manager (FO)", "AM", "dmAm") +
+      dutyRow("", "PM", "dmPm") +
+      dutyRow("", "NM", "dmNm") +
+      issues + '</table>';
+    var dateInput = $("flashDate");
+    if (dateInput && dateInput.value !== st.date){
+      dateInput.value = st.date;
+    }
+    var count = $("flashTabCount");
+    if (count) count.textContent = flashFmtDot(lastNight);
+    var status = $("flashStatus");
+    if (status){
+      var names = st.sources.map(function(e){
+        return (KIND_LABELS[e.kind] || e.kind) + ": " + e.name;
+      });
+      status.innerHTML = st.demo
+        ? "دي بيانات تجريبية وهمية — ارمي الريبرتات الحقيقية وهتتشال لوحدها."
+        : (names.length
+          ? "<strong>اتملت من:</strong> " + esc(names.join(" · ")) +
+            " — شيت ليلة <span dir=\"ltr\">" + flashFmtDot(lastNight) +
+            "</span>. أي خانة تقدر تعدّلها بإيدك قبل التنزيل."
+          : "لسه مفيش ريبرتات — ارمي History and Forecast وManager Report وجدول الـDuty Roster (إكسل أو صورة) وهيتملى الشيت لوحده. الخانات اليدوية (الجودة والـVIP والجنسيات) اكتبها هنا وهتفضل محفوظة لليوم اللي بعده.");
+      status.className = "upg-status show" + (st.demo ? "" : " ok");
+    }
+    var dl = $("flashExportExcel");
+    if (dl) dl.disabled = false;
+  }
+  function flashSetPath(path, value){
+    var parts = path.split(".");
+    var obj = flashState;
+    for (var i = 0; i < parts.length - 1; i++){
+      obj = obj[parts[i]];
+      if (obj == null) return;
+    }
+    obj[parts[parts.length - 1]] = value;
+    if (parts[0] === "figures"){
+      if (flashState.editsDate !== flashState.date){
+        flashState.figEdits = {}; flashState.dutyEdits = {};
+        flashState.editsDate = flashState.date;
+      }
+      flashState.figEdits[parts[1] + "." + parts[2]] = value;
+    }
+    if (parts[0] === "duty"){
+      if (flashState.editsDate !== flashState.date){
+        flashState.figEdits = {}; flashState.dutyEdits = {};
+        flashState.editsDate = flashState.date;
+      }
+      flashState.dutyEdits[parts[1] + "." + parts[2]] = value;
+    }
+    if (parts[0] === "enroll"){
+      var nb = $("flashNbValidated");
+      if (nb){
+        var t = flashNum(flashState.enroll.target);
+        var y = flashNum(flashState.enroll.ytd);
+        nb.textContent = (t != null && y != null) ? String(t - y) : "";
+      }
+    }
+    saveFlash();
+  }
+
+  /* ---------- Excel export, same layout as his workbook ---------- */
+  function flashExportExcel(){
+    var st = flashState;
+    var lastNight = flashIsoAdd(st.date, -1);
+    var rows = {}, merges = [], r = 0;
+    var put = function(cells, height, noPad){
+      r++;
+      if (!noPad){
+        var have = {};
+        cells.forEach(function(c){ have[c.col] = true; });
+        for (var col = 0; col <= 10; col++){
+          if (!have[col]){
+            cells.push({ col:col, value:"", style:XF.flashCell });
+          }
+        }
+      }
+      rows[r] = { height:height || 26, cells:cells };
+      return r;
+    };
+    var cell = function(col, value, style){
+      return { col:col, value:value, style:style };
+    };
+    var numOrText = function(v){
+      var s = String(v == null ? "" : v).trim();
+      if (!s) return "";
+      var n = flashNum(s);
+      return (n != null && /^-?[\d,.]+$/.test(s)) ? n : s;
+    };
+    var figCell = function(key, v){
+      var s = String(v == null ? "" : v).trim();
+      if (key === "occ" && /%$/.test(s)){
+        var n = flashNum(s);
+        if (n != null) return { value:n / 100, style:XF.flashPct };
+      }
+      return { value:numOrText(s), style:XF.flashCell };
+    };
+    var dateSerial = function(iso){
+      var p = iso.split("-");
+      return Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) -
+        Date.UTC(1899, 11, 30)) / 86400000);
+    };
+    /* row 1: hotel + sheet date (yellow, as in his workbook) */
+    put([cell(0, st.hotelName, XF.flashTitle),
+      cell(4, dateSerial(st.date), XF.flashDate)], 34);
+    merges.push("A1:D1", "F1:K1");
+    var headCells = [cell(0, "Daily Figures", XF.flashHead),
+      cell(2, "Last Night ( SOD )", XF.flashHead),
+      cell(3, "Last Night ( EOD)", XF.flashHead)];
+    for (var n = 0; n < 7; n++){
+      headCells.push(cell(4 + n,
+        dateSerial(flashIsoAdd(st.date, n)), XF.flashHeadDate));
+    }
+    var headRow = put(headCells, 30);
+    merges.push("A" + headRow + ":B" + headRow);
+    FLASH_FIG_ROWS.forEach(function(fr){
+      var cells = [cell(0, fr.label, XF.flashLabel)];
+      st.figures[fr.key].forEach(function(v, col){
+        var fc = figCell(fr.key, v);
+        cells.push(cell(2 + col, fc.value, fc.style));
+      });
+      var rr = put(cells);
+      merges.push("A" + rr + ":B" + rr);
+    });
+    var qHead = put([cell(0, "Guest Satisfaction/Loyalty & Quality",
+        XF.flashHead),
+      cell(5, "MTD No. Replies", XF.flashCell),
+      cell(6, "MTD", XF.flashCell), cell(7, "YTD", XF.flashCell),
+      cell(8, "Target Yearly", XF.flashCell)], 30);
+    merges.push("A" + qHead + ":E" + qHead);
+    st.quality.forEach(function(q){
+      var rr = put([cell(0, q.label, XF.flashLabel),
+        cell(5, numOrText(q.replies), XF.flashCell),
+        cell(6, numOrText(q.mtd), XF.flashCell),
+        cell(7, numOrText(q.ytd), XF.flashCell),
+        cell(8, numOrText(q.target), XF.flashCell)]);
+      merges.push("A" + rr + ":E" + rr);
+    });
+    var enr = put([cell(0, "All Enrollments", XF.flashLabel),
+      cell(6, numOrText(st.enroll.mtd), XF.flashCell),
+      cell(7, numOrText(st.enroll.ytd), XF.flashCell),
+      cell(8, numOrText(st.enroll.target), XF.flashCell)]);
+    merges.push("A" + enr + ":E" + enr);
+    var nbVal = (flashNum(st.enroll.target) != null &&
+      flashNum(st.enroll.ytd) != null)
+      ? flashNum(st.enroll.target) - flashNum(st.enroll.ytd) : "";
+    var nbRow = put([cell(0, "NB Of Validated Enrollments",
+        XF.flashLabel),
+      cell(8, nbVal, XF.flashCell)]);
+    merges.push("A" + nbRow + ":E" + nbRow);
+    put([], 14, true);
+    var natHead = put([cell(0,
+      "Top 3 nationalities in-house with Sources", XF.flashHead),
+      cell(1, "Country", XF.flashHead),
+      cell(2, "Rooms", XF.flashHead),
+      cell(3, "Sources", XF.flashHead)], 30);
+    merges.push("D" + natHead + ":E" + natHead);
+    st.nationalities.forEach(function(nat, i){
+      var rr = put([cell(0, i + 1, XF.flashCell),
+        cell(1, nat.country, XF.flashCell),
+        cell(2, numOrText(nat.rooms), XF.flashCell),
+        cell(3, nat.source, XF.flashCell)]);
+      merges.push("D" + rr + ":E" + rr);
+    });
+    var vipSection = function(title, list, lastLabel){
+      var sec = put([cell(0, title, XF.flashSection)], 30);
+      merges.push("A" + sec + ":K" + sec);
+      var hr = put([cell(0, "Name", XF.flashCell),
+        cell(1, "Photo", XF.flashCell),
+        cell(2, "VIP Status", XF.flashCell),
+        cell(3, "Room Rate", XF.flashCell),
+        cell(4, "Room #", XF.flashCell),
+        cell(5, "Amenities", XF.flashCell),
+        cell(7, "Departure", XF.flashCell),
+        cell(8, "Res: Source", XF.flashCell),
+        cell(10, lastLabel, XF.flashCell)]);
+      merges.push("F" + hr + ":G" + hr, "I" + hr + ":J" + hr);
+      list.forEach(function(v){
+        var rr = put([cell(0, v.name, XF.flashLeft),
+          cell(1, "", XF.flashCell),
+          cell(2, v.status, XF.flashCell),
+          cell(3, numOrText(v.rate), XF.flashCell),
+          cell(4, numOrText(v.room), XF.flashCell),
+          cell(5, v.amenities, XF.flashLeft),
+          cell(7, v.dep, XF.flashCell),
+          cell(8, v.source, XF.flashCell),
+          cell(10, v.stay, XF.flashCell)], 44);
+        merges.push("F" + rr + ":G" + rr, "I" + rr + ":J" + rr);
+      });
+    };
+    vipSection("VIP Guests Arrival (FO)", st.vipArr, "Stayed");
+    vipSection("VIP Guests In-House (FO)", st.vipInh, "Arr. Time");
+    var bSec = put([cell(0, "Birthday Celebration- Guest Name",
+      XF.flashSection)], 30);
+    merges.push("A" + bSec + ":K" + bSec);
+    var bHead = put([cell(0, "Name", XF.flashCell),
+      cell(1, "Photo", XF.flashCell),
+      cell(2, "VIP Status", XF.flashCell),
+      cell(4, "Room Number", XF.flashCell),
+      cell(5, "Amenities", XF.flashCell),
+      cell(7, "Dep.Date", XF.flashCell),
+      cell(8, "Res: Source", XF.flashCell)]);
+    merges.push("F" + bHead + ":G" + bHead, "I" + bHead + ":J" + bHead);
+    st.birthday.forEach(function(b){
+      var rr = put([cell(0, b.name, XF.flashLeft),
+        cell(2, b.status, XF.flashCell),
+        cell(4, numOrText(b.room), XF.flashCell),
+        cell(5, b.amenities, XF.flashLeft),
+        cell(7, b.dep, XF.flashCell),
+        cell(8, b.source, XF.flashCell)], 40);
+      merges.push("F" + rr + ":G" + rr, "I" + rr + ":J" + rr);
+    });
+    var tSec = put([cell(0, "Birthday Celebration- Team Member",
+      XF.flashSection)], 30);
+    merges.push("A" + tSec + ":K" + tSec);
+    var tHead = put([cell(0, "Name", XF.flashCell),
+      cell(3, "Department", XF.flashCell),
+      cell(4, "ID", XF.flashCell)]);
+    merges.push("A" + tHead + ":C" + tHead, "E" + tHead + ":F" + tHead);
+    st.birthdayTeam.forEach(function(b){
+      var rr = put([cell(0, b.name, XF.flashLeft),
+        cell(3, b.dept, XF.flashCell),
+        cell(4, numOrText(b.id), XF.flashCell)]);
+      merges.push("A" + rr + ":C" + rr, "E" + rr + ":F" + rr);
+    });
+    var dutyDateCells = [];
+    for (var dn = 0; dn < 8; dn++){
+      dutyDateCells.push(cell(3 + dn,
+        dateSerial(flashIsoAdd(lastNight, dn)), XF.flashDateCell));
+    }
+    put(dutyDateCells);
+    var dutyPut = function(label, shift, key){
+      var cells = [];
+      if (label) cells.push(cell(0, label, XF.flashLabel));
+      cells.push(cell(2, shift, XF.flashCell));
+      st.duty[key].forEach(function(v, col){
+        cells.push(cell(3 + col, v, XF.flashCell));
+      });
+      var rr = put(cells);
+      merges.push("A" + rr + ":B" + rr);
+    };
+    dutyPut("Crisis Person on Duty", "AM", "crisisAm");
+    dutyPut("", "NIGHT", "crisisNight");
+    dutyPut("Duty Manager (FO)", "AM", "dmAm");
+    dutyPut("", "PM", "dmPm");
+    dutyPut("", "NM", "dmNm");
+    var issHead = put([cell(0, "Major Issues", XF.flashYellow),
+      cell(1, "Resolved", XF.flashYellow),
+      cell(5, "Positive", XF.flashLight),
+      cell(8, "Negetive", XF.flashLight)], 30);
+    merges.push("B" + issHead + ":E" + issHead,
+      "F" + issHead + ":H" + issHead, "I" + issHead + ":K" + issHead);
+    var issRow = put([cell(0, st.issues.major, XF.flashLeft),
+      cell(1, st.issues.resolved, XF.flashLeft),
+      cell(5, st.issues.positive, XF.flashLeft),
+      cell(8, st.issues.negative, XF.flashLeft)], 90);
+    merges.push("B" + issRow + ":E" + issRow,
+      "F" + issRow + ":H" + issRow, "I" + issRow + ":K" + issRow);
+
+    var sheet = { name: flashFmtDot(lastNight),
+      xml: sheetXml({
+        widths:[30,16,17,15,15,15,14,15,14,14,14],
+        rows:rows, merges:merges, landscape:true }) };
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '</Types>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+    var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      '<sheet name="' + xmlEsc(sheet.name) + '" sheetId="1" r:id="rId1"/>' +
+      '</sheets></workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+    var bytes = zipStore([
+      { name:"[Content_Types].xml", data:contentTypes },
+      { name:"_rels/.rels", data:rootRels },
+      { name:"xl/workbook.xml", data:workbook },
+      { name:"xl/_rels/workbook.xml.rels", data:wbRels },
+      { name:"xl/styles.xml", data:STYLES_XML },
+      { name:"xl/worksheets/sheet1.xml", data:sheet.xml }
+    ]);
+    download(new Blob([bytes],
+      { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+      "Daily_Flash_Novotel-" + flashFmtDot(lastNight) + ".xlsx");
+    toast("اتنزّل شيت Daily Flash ليلة " + flashFmtDot(lastNight) +
+      " بنفس شكل شيتك — ADR والـRoom revenue مضروبين في 1.1.");
+  }
+
+  function loadFlashDemo(){
+    var keepForecast = flashState.forecastByDate;
+    flashState = flashFreshState();
+    flashState.forecastByDate = keepForecast;
+    flashState.demo = true;
+    var demoFig = {
+      occ:["82.41%","87.93%","81.72%","71.03%","56.90%","60.00%",
+        "68.97%","68.97%",""],
+      adr:["365","379","362","385","529","555","710","717",""],
+      rev:["87K","97K","86K","79K","87K","97K","142K","143K",""],
+      oos:["12","14","13","","","","","",""],
+      arr:["54","65","55","36","28","42","50","29",""],
+      walk:["","7","","","","","","",""],
+      pickup:["","","","","","","","",""],
+      noshow:["","1","","","","","","",""],
+      dep:["67","62","73","67","69","33","24","29",""],
+      ext:["","3","","","","","","",""]
+    };
+    FLASH_FIG_ROWS.forEach(function(fr){
+      flashState.figures[fr.key] = demoFig[fr.key].slice();
+    });
+    flashState.quality[0].replies = "275";
+    flashState.quality[0].mtd = "89.27";
+    flashState.quality[0].ytd = "89.63";
+    flashState.enroll = { mtd:"595", ytd:"7727", target:"11500" };
+    flashState.nationalities = [
+      { country:"China", rooms:"18", source:"" },
+      { country:"India", rooms:"29", source:"" },
+      { country:"Tanzania", rooms:"17", source:"" },
+      { country:"Senegal", rooms:"15", source:"" }
+    ];
+    flashState.duty = {
+      crisisAm:["Demo AM","Demo AM","TBA","TBA","TBA","TBA","TBA","TBA"],
+      crisisNight:["Demo Night","Demo Night","TBA","TBA","TBA","TBA",
+        "TBA","TBA"],
+      dmAm:["Demo AM","Demo AM","TBA","TBA","TBA","TBA","TBA","TBA"],
+      dmPm:["Demo PM","Demo PM","TBA","TBA","TBA","TBA","TBA","TBA"],
+      dmNm:["Demo Night","Demo Night","TBA","TBA","TBA","TBA","TBA",
+        "TBA"]
+    };
+    saveFlash();
+    renderFlash();
+    toast("بيانات تجريبية وهمية للـDaily Flash — ارمي الريبرتات الحقيقية وهتتشال لوحدها.");
+  }
+  function clearFlash(){
+    if (!flashClearArmed){
+      flashClearArmed = true;
+      var btn = $("flashClearBtn");
+      if (btn) btn.textContent = "متأكد؟ دوس تاني لمسح الـDaily Flash";
+      setTimeout(function(){
+        flashClearArmed = false;
+        var b = $("flashClearBtn");
+        if (b) b.textContent = "مسح الـDaily Flash وابدأ من جديد";
+      }, 4000);
+      return;
+    }
+    flashClearArmed = false;
+    safetySnapshot("مسح Daily Flash");
+    var keepForecast = flashState.forecastByDate;
+    var keepQuality = flashState.quality;
+    var keepEnroll = flashState.enroll;
+    flashState = flashFreshState();
+    flashState.forecastByDate = keepForecast;
+    flashState.quality = keepQuality;
+    flashState.enroll = keepEnroll;
+    var btn2 = $("flashClearBtn");
+    if (btn2) btn2.textContent = "مسح الـDaily Flash وابدأ من جديد";
+    saveFlash();
+    renderFlash();
+    renderFileList();
+    toast("اتمسح الـDaily Flash — ارمي الريبرتات عشان يتبني من جديد. سكورات الجودة والفوركاست المحفوظ فضلوا زي ما هما.");
+  }
+  function initFlash(){
+    var drop = $("flashDrop");
+    if (drop){
+      drop.addEventListener("click", function(){
+        $("multiInput").click();
+      });
+      drop.addEventListener("keydown", function(e){
+        if (e.key === "Enter" || e.key === " "){
+          e.preventDefault(); $("multiInput").click();
+        }
+      });
+      ["dragenter","dragover"].forEach(function(ev){
+        drop.addEventListener(ev, function(e){
+          e.preventDefault(); drop.classList.add("drag");
+        });
+      });
+      ["dragleave","drop"].forEach(function(ev){
+        drop.addEventListener(ev, function(e){
+          e.preventDefault(); drop.classList.remove("drag");
+        });
+      });
+      drop.addEventListener("drop", function(e){
+        var files = e.dataTransfer && e.dataTransfer.files
+          ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+        if (files.length) processFiles(files, "flash");
+      });
+    }
+    document.addEventListener("paste", function(e){
+      var tab = $("tabFlash");
+      if (!tab || tab.hidden) return;
+      var items = (e.clipboardData && e.clipboardData.files) || [];
+      var imgs = Array.prototype.slice.call(items).filter(function(f){
+        return /^image\//.test(f.type || "");
+      });
+      if (imgs.length){
+        e.preventDefault();
+        processFiles(imgs, "flash");
+      }
+    });
+    $("tabBtnFlash").addEventListener("click", function(){
+      switchTab("flash");
+    });
+    $("flashExportExcel").addEventListener("click", flashExportExcel);
+    $("flashDemoBtn").addEventListener("click", loadFlashDemo);
+    $("flashClearBtn").addEventListener("click", clearFlash);
+    $("flashDate").addEventListener("change", function(e){
+      if (!e.target.value) return;
+      flashSetDate(e.target.value);
+      var lastNight = flashIsoAdd(flashState.date, -1);
+      flashApplyFigCol(0, flashState.forecastByDate[lastNight]);
+      flashRecompute();
+    });
+    var sheet = $("flashSheet");
+    sheet.addEventListener("input", function(e){
+      var path = e.target.getAttribute &&
+        e.target.getAttribute("data-flash");
+      if (path) flashSetPath(path, e.target.value);
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-flash-add]"), function(btn){
+        btn.addEventListener("click", function(){
+          var kind = btn.getAttribute("data-flash-add");
+          if (kind === "vipArr" || kind === "vipInh"){
+            flashState[kind].push(flashVipRow());
+          } else if (kind === "birthday"){
+            flashState.birthday.push({ name:"", status:"", room:"",
+              amenities:"", dep:"", source:"" });
+          } else if (kind === "birthdayTeam"){
+            flashState.birthdayTeam.push({ name:"", dept:"", id:"" });
+          }
+          saveFlash();
+          renderFlash();
+        });
+      });
+    loadFlash();
+    renderFlash();
+  }
+
+  /* =====================================================================
      Multi-file engine — add more than one file, in any order, without
      replacing what was added before. Every file is auto-detected by
      content (Arrivals PDF / Immigration PDF / existing sheet / OPERA
@@ -12391,13 +14029,17 @@
     upgreport:"تقرير الأبجريد — Room Class Upgrades",
     inh:"Guests INH — مراجعة الفلوس",
     credit:"Credit Limit — مراجعة الفلوس",
-    rtc:"اترقّت لإيه — RTC"
+    rtc:"اترقّت لإيه — RTC",
+    histfc:"History and Forecast — Daily Flash",
+    manager:"Manager Report — Daily Flash",
+    roster:"Duty Roster — Daily Flash"
   };
   var POS_KINDS = { arrivals:1, immigration:1, sheet:1, log:1 };
   var TD_KINDS = { opera:1, portal:1 };
   var UPG_KINDS = { log:1, arrivals:1, upsell:1, upgreport:1 };
   var MONEY_KINDS = { inh:1, credit:1, log:1, arrivals:1 };
   var RTC_KINDS = { rtc:1, log:1, arrivals:1, upsell:1 };
+  var FLASH_KINDS = { histfc:1, manager:1, roster:1 };
   var fileSeq = 0;
 
   function newBatchCtx(){
@@ -12410,7 +14052,7 @@
     return new Error("«" + name + "» " + (detail ||
       "مش معروف — ما عرفتش أحدد نوعه من محتواه. الأنواع اللي بتتقبل: " +
       "وصولات Arrivals وImmigration واللوج User Activity Log وتقرير Reservations with Room Class Upgrades وتقرير Guests INH - By Room وتقرير Credit Limit وfinjrnlbytrans بصيغة PDF، الشيت الحالي Excel أو CSV، " +
-      "ملف OPERA ‏(.xml أو .txt)، وملف البورتال Excel، وملف اترقّت لإيه اللي فيه RTC وROOM_CATEGORY_LABEL. " +
+      "ملف OPERA ‏(.xml أو .txt)، وملف البورتال Excel، وملف اترقّت لإيه اللي فيه RTC وROOM_CATEGORY_LABEL، وHistory and Forecast وManager Report وجدول Duty Roster (إكسل أو صورة) للـDaily Flash. " +
       "الملف ده اتخطى وباقي الملفات هتتكمل عادي."));
   }
 
@@ -12658,6 +14300,23 @@
     var immMarker = /immigration\s*report|immigration_report/i.test(text);
     var logMarker = /user\s*activity\s*log/i.test(text) ||
       (/action\s*type/i.test(text) && /action\s*description/i.test(text));
+    if (/history\s+and\s+forecast|history_forecast/i.test(text)){
+      var hf = parseHistoryForecastPages(pages);
+      if (hf){
+        return { kind:"histfc", rows:hf.rows, meta:hf.meta };
+      }
+      throw unknownFileError(name,
+        "شكله تقرير History and Forecast بس ما لقيتش فيه صفوف أيام. اتأكد إن التقرير فيه History وForecast وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
+    }
+    if (/manager\s*-\s*flash|manager_report/i.test(text)){
+      var mg = parseManagerPages(pages);
+      if (mg){
+        return { kind:"manager", rows:mg.rows, meta:mg.meta,
+          rowCount:1 };
+      }
+      throw unknownFileError(name,
+        "شكله Manager Report بس ما لقيتش فيه أرقام اليوم. اتأكد إن التقرير كامل وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
+    }
     if (isCreditReportText(text) && !logMarker){
       var creditRows = parseCreditPages(pages);
       if (creditRows.length){
@@ -12811,6 +14470,16 @@
       hasHeader:hasHeader, countries:countries };
   }
   function classifyWorkbook(buf, name, hint){
+    var roster = null;
+    try { roster = parseRosterWorkbook(buf); } catch (e) { roster = null; }
+    if (roster && roster.flashWorkbook){
+      throw unknownFileError(name,
+        "ده ملف الـDaily Flash نفسه — المنصة بتبنيه من الريبرتات: ارمي History and Forecast وManager Report وجدول الـDuty Roster (إكسل أو صورة)، والخانات اليدوية اكتبها في تبويب Daily Flash وهتتحفظ لليوم اللي بعده. الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
+    }
+    if (roster && roster.rows){
+      return { kind:"roster", rows:roster.rows,
+        meta:{ dates:roster.meta.dates } };
+    }
     var rtc = null;
     try { rtc = parseRtcWorkbook(buf); } catch (e) { rtc = null; }
     if (rtc){
@@ -12897,6 +14566,13 @@
       throw unknownFileError(name,
         "مش عارف أفتحه أو أقراه. جرّب تختاره تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
     };
+    var isImage = /^image\//.test((file && file.type) || "") ||
+      /^(jpg|jpeg|png|webp|gif|bmp|heic|heif)$/.test(ext);
+    if (isImage){
+      return flashParseRosterPhoto(file).then(function(parsed){
+        return finish(parsed);
+      });
+    }
     if (ext === "pdf"){
       return extractPdfPages(file).then(function(pages){
         var parsed = classifyPdfPages(pages, name, hint);
@@ -12964,6 +14640,11 @@
         return !e.demo;
       });
       rtcState.demo = false;
+    }
+    if (FLASH_KINDS[kind] && flashState.demo){
+      var keepForecast = flashState.forecastByDate;
+      flashState = flashFreshState();
+      flashState.forecastByDate = keepForecast;
     }
     if (MONEY_KINDS[kind] && moneyState.demo){
       moneyState.sources = moneyState.sources.filter(function(e){
@@ -13130,6 +14811,39 @@
           ? "، و" + rtcOne.notUpgrade + " مش أبجريد اتشال"
           : "") +
         " — شوفهم في تبويب اترقّت لإيه";
+    } else if (parsed.kind === "histfc" ||
+        parsed.kind === "manager" || parsed.kind === "roster"){
+      flashState.sources.push(entry);
+      flashApplyParsed(parsed);
+      if (parsed.kind === "histfc"){
+        var hfMeta = parsed.meta || {};
+        summaryText = "أرقام Daily Figures اتملت: ليلة " +
+          flashFmtDot(hfMeta.lastNight || "") +
+          " (EOD) وفوركاست الأيام اللي بعدها، وADR والـRoom revenue مضروبين في 1.1 — شوفهم في تبويب Daily Flash";
+      } else if (parsed.kind === "manager"){
+        var mgVals = (parsed.rows || [])[0] || {};
+        summaryText = "أرقام ليلة " +
+          flashFmtDot((parsed.meta || {}).businessDate || "") +
+          " اتأكدت في Daily Flash" +
+          (mgVals.oos != null
+            ? "، والـOOS/OOO بقى " +
+              ((mgVals.oos || 0) + (mgVals.ooo || 0))
+            : "") +
+          (mgVals.ext != null
+            ? " والـExtended stay " + mgVals.ext : "") +
+          " — والـWalk in خانته فاضية تكتبها انت";
+      } else {
+        summaryText = parsed.rows.length +
+          " اسم في جدول الـDuty Roster — جزء الـCrisis Person والـDuty Manager اتملى في Daily Flash من شيفتات الـAFOM والسوبرفايزر";
+        if ((parsed.meta || {}).photo){
+          var dutyToday = flashDutyForDate(parsed.rows,
+            flashState.date, flashState.date);
+          summaryText += ". اتقرأ من صورة — النهاردة AM: " +
+            dutyToday.am + " · PM: " + dutyToday.pm + " · NM: " +
+            dutyToday.nm +
+            ". راجع الأسماء في آخر الشيت وعدّل أي اسم غلط بإيدك قبل التنزيل";
+        }
+      }
     } else if (parsed.kind === "opera"){
       var operaDupBefore = state.opera ? state.opera.duplicatesRemoved : 0;
       state.tdSources.push(entry);
@@ -13186,6 +14900,8 @@
     var hasMoney = !!ctx.kinds.inh || !!ctx.kinds.credit ||
       ctx.hint === "money";
     var hasRtc = !!ctx.kinds.rtc || ctx.hint === "rtc";
+    var hasFlash = !!ctx.kinds.histfc || !!ctx.kinds.manager ||
+      !!ctx.kinds.roster || ctx.hint === "flash";
     var touchesMoney = Object.keys(ctx.kinds).some(function(k){
       return MONEY_KINDS[k];
     });
@@ -13201,6 +14917,7 @@
     if (touchesUpg){ saveUpg(); renderUpg(); }
     if (touchesMoney){ moneyAutoScope(); saveMoney(); renderMoney(); }
     if (ctx.kinds.rtc){ saveRtc(); renderRtc(); }
+    if (hasFlash){ saveFlash(); renderFlash(); }
     /* log + res_detail also feed the Upgraded To excel, and a
        1010 fix_charge file decides Paid/Free there */
     if (ctx.kinds.log || ctx.kinds.arrivals || ctx.kinds.upsell){
@@ -13282,13 +14999,16 @@
       }
     });
     setMultiStatusResults(results, errors);
-    if (hasMoney) switchTab("money");
+    if (hasFlash && !hasMoney && !hasRtc && !hasUpg && !hasPos &&
+        !hasTd) switchTab("flash");
+    else if (hasMoney) switchTab("money");
     else if (hasRtc) switchTab("rtc");
     else if (hasUpg) switchTab("upg");
     else if (hasPos && !hasTd) switchTab("pos");
     else if (hasTd && !hasPos) switchTab("td");
     if (hasTd && state.opera && state.portal){
-      maybeCompare(!hasPos && !hasUpg && !hasMoney && !hasRtc);
+      maybeCompare(!hasPos && !hasUpg && !hasMoney && !hasRtc &&
+        !hasFlash);
     }
     var parts = [];
     if (results.length) parts.push("اتضاف " + results.length + " ملف");
@@ -13307,7 +15027,9 @@
       var moneyTab = document.getElementById("tabMoney");
       var upgTab = document.getElementById("tabUpg");
       var rtcTab = document.getElementById("tabRtc");
-      if (rtcTab && !rtcTab.hidden) hint = "rtc";
+      var flashTab = document.getElementById("tabFlash");
+      if (flashTab && !flashTab.hidden) hint = "flash";
+      else if (rtcTab && !rtcTab.hidden) hint = "rtc";
       else if (moneyTab && !moneyTab.hidden) hint = "money";
       else if (upgTab && !upgTab.hidden) hint = "upg";
     }
@@ -13346,6 +15068,9 @@
       }))
       .concat((rtcState.sources || []).map(function(e){
         return { scope:"rtc", entry:e };
+      }))
+      .concat((flashState.sources || []).map(function(e){
+        return { scope:"flash", entry:e };
       }));
     return out.sort(function(a,b){ return (a.entry.seq || 0) - (b.entry.seq || 0); });
   }
@@ -13449,7 +15174,10 @@
         : (e.kind === "upgreport" ? "حجز أبجريد"
         : (e.kind === "inh" ? "نزيل INH"
         : (e.kind === "credit" ? "نزيل Credit Limit"
-        : (e.kind === "rtc" ? "صف RTC" : "صف"))))));
+        : (e.kind === "rtc" ? "صف RTC"
+        : (e.kind === "histfc" ? "يوم History/Forecast"
+        : (e.kind === "manager" ? "يوم Manager"
+        : (e.kind === "roster" ? "اسم في الروستر" : "صف")))))))));
       var when = e.addedAt
         ? "اتضاف " + posTimeLabel(e.addedAt) +
           (e.addedAt.slice(0,10) ? " · " + fmtDateMonYY(e.addedAt.slice(0,10)) : "")
@@ -13659,6 +15387,25 @@
       toast("اتشال «" + rtcEntry.name + "» واتعاد حساب اترقّت لإيه.");
       return;
     }
+    if (scope === "flash"){
+      var flashEntry = (flashState.sources || []).filter(function(e){
+        return e.id === id;
+      })[0];
+      if (!flashEntry) return;
+      flashState.sources = flashState.sources.filter(function(e){
+        return e.id !== id;
+      });
+      flashRecompute();
+      renderFileList();
+      if (el){
+        el.innerHTML = "<strong>اتشال ملف «" + esc(flashEntry.name) +
+          "»</strong>" +
+          '<span class="meta">اتعاد بناء الـDaily Flash من باقي الريبرتات، والخانات اليدوية وتعديلاتك محفوظة زي ما هي.</span>';
+        el.className = "file-status show";
+      }
+      toast("اتشال «" + flashEntry.name + "» واتعاد بناء الـDaily Flash.");
+      return;
+    }
     var tdEntry = state.tdSources.filter(function(e){ return e.id === id; })[0];
     if (!tdEntry) return;
     state.tdSources = state.tdSources.filter(function(e){ return e.id !== id; });
@@ -13852,17 +15599,20 @@
     var isUpg = which === "upg";
     var isRtc = which === "rtc";
     var isMoney = which === "money";
-    $("tabTd").hidden = isPos || isUpg || isRtc || isMoney;
+    var isFlash = which === "flash";
+    $("tabTd").hidden = isPos || isUpg || isRtc || isMoney || isFlash;
     $("tabPos").hidden = !isPos;
     $("tabUpg").hidden = !isUpg;
     $("tabRtc").hidden = !isRtc;
     $("tabMoney").hidden = !isMoney;
+    $("tabFlash").hidden = !isFlash;
     $("tabBtnTd").setAttribute("aria-selected",
-      String(!isPos && !isUpg && !isRtc && !isMoney));
+      String(!isPos && !isUpg && !isRtc && !isMoney && !isFlash));
     $("tabBtnPos").setAttribute("aria-selected", String(isPos));
     $("tabBtnUpg").setAttribute("aria-selected", String(isUpg));
     $("tabBtnRtc").setAttribute("aria-selected", String(isRtc));
     $("tabBtnMoney").setAttribute("aria-selected", String(isMoney));
+    $("tabBtnFlash").setAttribute("aria-selected", String(isFlash));
     document.body.classList.toggle("pos-simple-active", isPos && !posAdvancedOpen);
     document.body.classList.toggle("upg-active", isUpg);
     document.body.classList.toggle("rtc-active", isRtc);
@@ -13871,6 +15621,7 @@
     if (isUpg) renderUpg();
     if (isRtc) renderRtc();
     if (isMoney) renderMoney();
+    if (isFlash) renderFlash();
   }
   function initPos(){
     wireFileDrop("arrDrop", "arrInput", "arrivals");
@@ -14275,6 +16026,16 @@
             hierarchySet:!!settings.hierarchySet,
             myUserKey:settings.myUserKey || "", edits:{},
             demo:false, classOnly:true, _savedDay:dubaiTodayIso() }));
+        } else if (keep === "flash"){
+          /* figures, quality and the remembered forecast survive;
+             guest names typed into the sheet do not */
+          parsed.vipArr = []; parsed.vipInh = [];
+          parsed.birthday = [];
+          parsed.issues = { major:"", resolved:"", positive:"",
+            negative:"" };
+          parsed.sources = []; parsed.demo = false;
+          parsed._savedDay = dubaiTodayIso();
+          localStorage.setItem(key, JSON.stringify(parsed));
         } else if (keep === "money"){
           if (parsed.hotel) settings.hotel = parsed.hotel;
           localStorage.setItem(key, JSON.stringify({
@@ -14304,6 +16065,7 @@
       check("upg-state-v1", "upg");
       check("money-state-v1", "money");
       check("rtc-state-v1", "rtc");
+      check("flash-state-v1", "flash");
       if (expiredDays.length){
         localStorage.setItem("opera-settings-v1",
           JSON.stringify(settings));
@@ -14357,7 +16119,8 @@
       safetyUndoStack.push({ label:label || "تعديل", at:now,
         data:safetySerialize({
           tdSources:state.tdSources, tdHotel:state.tdHotel, pos:posState,
-          upg:upgState, money:moneyState, rtc:rtcState }) });
+          upg:upgState, money:moneyState, rtc:rtcState,
+          flash:flashState }) });
       if (safetyUndoStack.length > 20) safetyUndoStack.shift();
       safetyLastSnapAt = now; safetyLastSnapLabel = label || "";
     } catch (e) { /* too large to snapshot: work continues */ }
@@ -14372,7 +16135,8 @@
     }
     posAutoScope();
     renderPos(); updatePosStatuses();
-    renderUpg(); renderMoney(); renderRtc(); renderFileList();
+    renderUpg(); renderMoney(); renderRtc(); renderFlash();
+    renderFileList();
     safetyUpdateChrome();
   }
   function safetyUndo(){
@@ -14386,10 +16150,11 @@
       upgState = data.upg || upgState;
       moneyState = data.money || moneyState;
       rtcState = data.rtc || { sources:[], demo:false };
+      if (data.flash) flashState = data.flash;
       cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
-      savePos(); saveUpg(); saveMoney(); saveRtc();
+      savePos(); saveUpg(); saveMoney(); saveRtc(); saveFlash();
       safetySuppressSnapshot = false;
       safetyRerenderAll();
       toast("اترجعنا قبل: " + snap.label + " — دوس تراجع تاني لو عايز ترجع خطوة كمان.");
@@ -14722,7 +16487,7 @@
       function(id){ var el = $(id); if (el) el.value = ""; });
     var fs = $("filterSelect"); if (fs) fs.value = "all";
     safetySuppressSnapshot = true;
-    saveUpg(); saveMoney(); saveRtc();
+    saveUpg(); saveMoney(); saveRtc(); saveFlash();
     safetySuppressSnapshot = false;
     clearStatus("opera"); clearStatus("portal");
     clearMultiStatus();
@@ -14788,7 +16553,7 @@
       exportedAt:new Date().toISOString(), day:dubaiTodayIso(),
       tdSources:state.tdSources, tdHotel:state.tdHotel, pos:posState,
       upg:upgState, money:moneyState, rtc:rtcState,
-      settings:safetySettings() };
+      flash:flashState, settings:safetySettings() };
     download(new Blob([safetySerialize(payload)],
       { type:"application/json" }),
       "opera-backup-" + dubaiTodayIso() + ".json");
@@ -14808,10 +16573,11 @@
       if (data.tdHotel) setTdHotel(data.tdHotel, { noCompare:true });
       posState = data.pos; upgState = data.upg; moneyState = data.money;
       rtcState = data.rtc || { sources:[], demo:false };
+      if (data.flash) flashState = data.flash;
       cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
-      savePos(); saveUpg(); saveMoney(); saveRtc();
+      savePos(); saveUpg(); saveMoney(); saveRtc(); saveFlash();
       safetySuppressSnapshot = false;
       safetyRerenderAll(); updatePosStatuses();
       toast("استرجعت النسخة الاحتياطية بتاعة " +
@@ -15121,6 +16887,7 @@
     initUpg();
     initRtc();
     initMoney();
+    initFlash();
     renderFileList();
     safetyWire();
   }
@@ -15168,6 +16935,11 @@
       exportText: exportText,
       exportCleanAoa: exportCleanAoa,
       classifyWorkbook: classifyWorkbook,
+      parseHistoryForecastPages: parseHistoryForecastPages,
+      parseManagerPages: parseManagerPages,
+      parseRosterWorkbook: parseRosterWorkbook,
+      flashDutyForDate: flashDutyForDate,
+      flashState: function(){ return flashState; },
       classifyTextContent: classifyTextContent,
       state: state
     };
@@ -15421,6 +17193,45 @@
     "QEB ↔ TWB أو نزول في الترتيب — مش في الشيت": "QEB ↔ TWB or moving down the order — not in the sheet",
     "مش أبجريد اتشال": "not an upgrade, removed",
     "نفس النوع فمش أبجريد، و701 QEB → TWB في نفس المستوى فاتشال، بينما 812 و702 طلعوا في الترتيب فأبجريد.": "is the same type so not an upgrade, 701 QEB → TWB is the same level so it was removed, while 812 and 702 moved up the order so they are upgrades."
+  });
+  Object.assign(DICT, {
+    "راجع الشيت وكمّل اليدوي": "Review the sheet and fill the manual parts",
+    "ارمي ريبرتات الـDaily Flash هنا — والشيت هيتعمل لوحده": "Drop the Daily Flash reports here — the sheet builds itself",
+    "ارمي ريبرتات الـDaily Flash هنا أو دوس لاختيارها — History and Forecast وManager Report وجدول Front Office Duty Roster": "Drop the Daily Flash reports here or tap to choose them — History and Forecast, Manager Report and the Front Office Duty Roster",
+    "تاريخ الشيت (النهاردة)": "Sheet date (today)",
+    "نزّل شيت Daily Flash إكسل": "Download the Daily Flash Excel sheet",
+    "+ صف VIP Arrival": "+ VIP Arrival row",
+    "+ صف VIP In-House": "+ VIP In-House row",
+    "+ صف Birthday Guest": "+ Birthday Guest row",
+    "+ صف Birthday Team": "+ Birthday Team row",
+    "مسح الـDaily Flash وابدأ من جديد": "Clear the Daily Flash and start again",
+    "متأكد؟ دوس تاني لمسح الـDaily Flash": "Sure? Tap again to clear the Daily Flash",
+    "دي بيانات تجريبية وهمية — ارمي الريبرتات الحقيقية وهتتشال لوحدها.": "This is synthetic demo data — drop the real reports and it removes itself.",
+    "اتملت من:": "Filled from:",
+    "شيت ليلة": "sheet for the night of",
+    "أي خانة تقدر تعدّلها بإيدك قبل التنزيل.": "Any cell can be edited by hand before downloading.",
+    "لسه مفيش ريبرتات — ارمي": "No reports yet — drop",
+    "وجدول الـDuty Roster وهيتملى الشيت لوحده. الخانات اليدوية (الجودة والـVIP والجنسيات) اكتبها هنا وهتفضل محفوظة لليوم اللي بعده.": "and the Duty Roster and the sheet fills itself. The manual cells (quality, VIP, nationalities) are typed here and stay saved for the next day.",
+    "اتنزّل شيت Daily Flash ليلة": "Downloaded the Daily Flash sheet for the night of",
+    "بنفس شكل شيتك — ADR والـRoom revenue مضروبين في 1.1.": "in the same layout as your sheet — ADR and Room revenue multiplied by 1.1.",
+    "بيانات تجريبية وهمية للـDaily Flash — ارمي الريبرتات الحقيقية وهتتشال لوحدها.": "Synthetic Daily Flash demo data — drop the real reports and it removes itself.",
+    "اتمسح الـDaily Flash — ارمي الريبرتات عشان يتبني من جديد. سكورات الجودة والفوركاست المحفوظ فضلوا زي ما هما.": "Cleared the Daily Flash — drop the reports to rebuild it. Quality scores and the remembered forecast stayed as they were.",
+    "أرقام Daily Figures اتملت: ليلة": "Daily Figures filled: night of",
+    "(EOD) وفوركاست الأيام اللي بعدها، وADR والـRoom revenue مضروبين في 1.1 — شوفهم في تبويب Daily Flash": "(EOD) and the following days' forecast, with ADR and Room revenue multiplied by 1.1 — see them in the Daily Flash tab",
+    "أرقام ليلة": "Figures for the night of",
+    "اتأكدت في Daily Flash": "confirmed in the Daily Flash",
+    "، والـOOS/OOO بقى": ", OOS/OOO is now",
+    "والـExtended stay": "and Extended stay",
+    " — والـWalk in خانته فاضية تكتبها انت": " — and the Walk-in cell stays empty for you to fill",
+    "اسم في جدول الـDuty Roster — جزء الـCrisis Person والـDuty Manager اتملى في Daily Flash من شيفتات الـAFOM والسوبرفايزر": "names in the Duty Roster — the Crisis Person and Duty Manager section filled in the Daily Flash from the AFOM and Supervisor shifts",
+    "اتعاد بناء الـDaily Flash من باقي الريبرتات، والخانات اليدوية وتعديلاتك محفوظة زي ما هي.": "The Daily Flash was rebuilt from the remaining reports; manual cells and your edits stayed as they were.",
+    "واتعاد بناء الـDaily Flash.": "and the Daily Flash was rebuilt.",
+    "يوم History/Forecast": "History/Forecast day",
+    "يوم Manager": "Manager day",
+    "اسم في الروستر": "roster name",
+    "ده ملف الـDaily Flash نفسه — المنصة بتبنيه من الريبرتات: ارمي History and Forecast وManager Report وجدول الـDuty Roster، والخانات اليدوية اكتبها في تبويب Daily Flash وهتتحفظ لليوم اللي بعده. الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "this is the Daily Flash workbook itself — the platform builds it from the reports: drop History and Forecast, Manager Report and the Duty Roster, and type the manual cells in the Daily Flash tab; they stay saved for the next day. This file was skipped and the rest of the batch continues as normal.",
+    "شكله تقرير History and Forecast بس ما لقيتش فيه صفوف أيام. اتأكد إن التقرير فيه History وForecast وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "looks like a History and Forecast report but no day rows were found in it. Check the report has History and Forecast rows and try again — this file was skipped and the rest of the batch continues as normal.",
+    "شكله Manager Report بس ما لقيتش فيه أرقام اليوم. اتأكد إن التقرير كامل وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "looks like a Manager Report but the day figures were not found in it. Check the report is complete and try again — this file was skipped and the rest of the batch continues as normal."
   });
   var KEYS = Object.keys(DICT).sort(function(a,b){return b.length-a.length;});
   var AR = /[\u0600-\u06FF]/;
