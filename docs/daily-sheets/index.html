@@ -2143,7 +2143,7 @@
 
     <div class="upg-toolbar" id="rtcToolbar">
       <div class="upg-search">
-        <input type="search" id="rtcSearch" placeholder="ابحث برقم الغرفة أو الاسم أو النوع…" aria-label="ابحث برقم الغرفة أو الاسم أو النوع">
+        <input type="search" id="rtcSearch" placeholder="ابحث برقم الغرفة أو الاسم أو الشركة أو النوع…" aria-label="ابحث برقم الغرفة أو الاسم أو الشركة أو النوع">
       </div>
       <div class="rtc-pairs" id="rtcHotels" role="group" aria-label="تصفية حسب الفندق"></div>
       <div class="rtc-pairs" id="rtcPayFilter" role="group" aria-label="تصفية حسب فري ولا بفلوس"></div>
@@ -2168,7 +2168,7 @@
       <button type="button" class="pos-more-link" id="rtcDemoBtn">جرّب ببيانات تجريبية</button>
       <button type="button" class="pos-more-link" id="rtcClearBtn">مسح ملف الإكسل اليدوي</button>
     </div>
-    <footer style="margin-top:14px">الإكسل الجاهز بترويسة الفندق فوق (الاسم واللوجو من الريبرت نفسه والتاريخ وملخص <span dir="ltr">Paid/Free</span>) وبنفس أعمدة شيتك اليدوي وجنبهم <span dir="ltr">UPGRADE_TYPE | UPSELLING_AMOUNT</span>: <span dir="ltr">ROOM_NO | FULL_NAME | RTC | ROOM_CATEGORY_LABEL | RATE_CODE</span> — شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس، وفي آخر كل شيت صف إجمالي بعدد الـ<span dir="ltr">Paid</span> والـ<span dir="ltr">Free</span> ومبلغ الأبسيل. <span dir="ltr">RTC</span> هو أول نوع في اللوج قبل أي تغيير، و<span dir="ltr">ROOM_CATEGORY_LABEL</span> والأوضة والاسم و<span dir="ltr">Rate Code</span> من <span dir="ltr">res_detail</span> نفسه، فلو النوع رجع زي المحجوز في الآخر، أو كان QEB ↔ TWB، أو نزل في ترتيب Mercure/Ibis اللي هو QEB/TWB ثم TWA ثم QEA، مش أبجريد وبيتشال من الشيت وبيتعدّ لوحده فوق؛ الأبجريد هناك لما يطلع في الترتيب ده زي QEB → QEA وTWB → TWA وTWA → QEA. الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار. فري ولا بفلوس بييجي من ملف <span dir="ltr">fix_charge</span> (<span dir="ltr">finjrnlbytrans</span> متفلتر على <span dir="ltr">1010 Upselling</span>): الأوضة اللي عليها سطر <span dir="ltr">1010</span> بنفس الرقم والاسم تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span> — ولو لسه ما رميتش ملف <span dir="ltr">1010</span> للفندق ده الأوضة بتفضل «مش معروف» مش فري بالتخمين، وسطور الـ<span dir="ltr">1010</span> اللي مالقتش أوضة مطابقة بتبان لوحدها للمراجعة. الشيتات كلها إنجليزي من غير أي كلام عربي، والتصدير بياخد الظاهرين في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — واللي اتعمل من الريبرتات بيروح لما تشيل ملفات اللوج و<span dir="ltr">res_detail</span> من قايمة الملفات اللي فوق.</footer>
+    <footer style="margin-top:14px">الإكسل الجاهز بترويسة الفندق فوق (الاسم واللوجو من الريبرت نفسه والتاريخ وملخص <span dir="ltr">Paid/Free</span>) وبنفس أعمدة شيتك اليدوي وجنبهم <span dir="ltr">COMPANY | UPGRADE_TYPE | UPSELLING_AMOUNT</span>: <span dir="ltr">ROOM_NO | FULL_NAME | RTC | ROOM_CATEGORY_LABEL | RATE_CODE</span> — واسم الشركة (<span dir="ltr">COMPANY</span>) بييجي من <span dir="ltr">res_detail</span> نفسه، ولو الإكسل اليدوي اللي رميته فيه عمود شركة بيتنقل زي ما هو — شيت لكل فندق ظاهر في الفلتر، وكل أوضة ونزيل مرة واحدة بس، وفي آخر كل شيت صف إجمالي بعدد الـ<span dir="ltr">Paid</span> والـ<span dir="ltr">Free</span> ومبلغ الأبسيل. <span dir="ltr">RTC</span> هو أول نوع في اللوج قبل أي تغيير، و<span dir="ltr">ROOM_CATEGORY_LABEL</span> والأوضة والاسم و<span dir="ltr">Rate Code</span> من <span dir="ltr">res_detail</span> نفسه، فلو النوع رجع زي المحجوز في الآخر، أو كان QEB ↔ TWB، أو نزل في ترتيب Mercure/Ibis اللي هو QEB/TWB ثم TWA ثم QEA، مش أبجريد وبيتشال من الشيت وبيتعدّ لوحده فوق؛ الأبجريد هناك لما يطلع في الترتيب ده زي QEB → QEA وTWB → TWA وTWA → QEA. الشيت المفصّل فيه زيادة الفندق وعدد مرات التكرار. فري ولا بفلوس بييجي من ملف <span dir="ltr">fix_charge</span> (<span dir="ltr">finjrnlbytrans</span> متفلتر على <span dir="ltr">1010 Upselling</span>): الأوضة اللي عليها سطر <span dir="ltr">1010</span> بنفس الرقم والاسم تبقى <span dir="ltr">Paid</span> بالمبلغ، والباقي <span dir="ltr">Free</span> — ولو لسه ما رميتش ملف <span dir="ltr">1010</span> للفندق ده الأوضة بتفضل «مش معروف» مش فري بالتخمين، وسطور الـ<span dir="ltr">1010</span> اللي مالقتش أوضة مطابقة بتبان لوحدها للمراجعة. الشيتات كلها إنجليزي من غير أي كلام عربي، والتصدير بياخد الظاهرين في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — واللي اتعمل من الريبرتات بيروح لما تشيل ملفات اللوج و<span dir="ltr">res_detail</span> من قايمة الملفات اللي فوق.</footer>
   </section>
 
   <section id="tabMoney" hidden aria-labelledby="moneyTitle">
@@ -2433,6 +2433,9 @@
       if (typeof r.name === "string") r.name = cleanGuestName(r.name);
       if (typeof r.company === "string"){
         r.company = cleanGuestName(r.company);
+      }
+      if (typeof r.bookingSource === "string"){
+        r.bookingSource = cleanGuestName(r.bookingSource);
       }
     });
   }
@@ -6894,13 +6897,13 @@
         fmtDateMonYY(r.arrDate || pos.arrivalDate),
         r.room || "",
         r.conf || "",
-        r.name || "",
+        cleanGuestName(r.name || ""),
         r.purpose || "",
         nights,
         r.nationality || "",
         r.origin || "",
         r.email || "",
-        r.bookingSource || "",
+        cleanGuestName(r.bookingSource || ""),
         r.hear || "",
         remainingNights(r.depDate, dubaiTodayIso())
       ];
@@ -11378,7 +11381,9 @@
         if (finalType === rtc){ h.sameType++; return; }
         h.rows.push({ room:normalizeRoom(arrival.room) ||
             normalizeRoom(lastRoom),
-          name:cleanGuestName(arrival.name), from:rtc, to:finalType,
+          name:cleanGuestName(arrival.name),
+          company:cleanGuestName(arrival.company),
+          from:rtc, to:finalType,
           rate:rtcCleanCode(arrival.rateCode),
           sheet:h.label, hotel:key, conf:conf, status:status,
           arrDate:arrival.arrDate || "", generated:true,
@@ -11443,6 +11448,8 @@
       if (room < 0 || from < 0 || to < 0) continue;
       map = { room:room, from:from, to:to,
         name:find(["fullname", "guestname", "name"]),
+        company:find(["company", "companyname",
+          "companyagentsource", "travelagent", "agent", "source"]),
         rate:find(["ratecode", "rate"]) };
       headerIdx = r;
       break;
@@ -11460,7 +11467,9 @@
       var name = cleanGuestName(get(map.name));
       if (!roomNo || !fromType || !toType) continue;
       if (fromType === "RTC" || toType === "ROOMCATEGORYLABEL") continue;
-      out.push({ room:roomNo, name:name, from:fromType, to:toType,
+      out.push({ room:roomNo, name:name,
+        company:cleanGuestName(get(map.company)),
+        from:fromType, to:toType,
         rate:rtcCleanCode(get(map.rate)), sheet:sheetName || "" });
     }
     return out;
@@ -11505,7 +11514,7 @@
       var row = byKey[key];
       if (!row){
         row = byKey[key] = { key:key, room:r.room, name:cleanGuestName(r.name),
-          from:r.from, to:r.to, rates:[], sheets:[], times:0,
+          company:"", from:r.from, to:r.to, rates:[], sheets:[], times:0,
           hotels:[], generated:false, conf:"", status:"" };
         rows.push(row);
       }
@@ -11521,6 +11530,9 @@
       if (!row.conf && r.conf) row.conf = r.conf;
       if (!row.status && r.status) row.status = r.status;
       if (!row.name && r.name) row.name = cleanGuestName(r.name);
+      if (!row.company && r.company){
+        row.company = cleanGuestName(r.company);
+      }
     });
     rows.sort(function(a, b){
       var na = parseInt(a.room, 10), nb = parseInt(b.room, 10);
@@ -11674,7 +11686,8 @@
       }
       if (rtcPay !== "all" && r.pay !== rtcPay) return false;
       if (!q) return true;
-      return (r.room + " " + r.name + " " + r.from + " " + r.to +
+      return (r.room + " " + r.name + " " + (r.company || "") + " " +
+        r.from + " " + r.to +
         " " + r.rates.join(" ") + " " + (r.conf || "") + " " +
         r.pay + " " + (r.pay === "paid" ? money(r.payAmount) : "") +
         " " + r.hotels.map(rtcHotelLabel).join(" "))
@@ -11698,7 +11711,7 @@
   /* the manual excel itself: his exact columns, plus the
      Paid/Free verdict and its 1010 amount beside them */
   var RTC_EXPORT_HEADERS = ["ROOM_NO", "FULL_NAME", "RTC",
-    "ROOM_CATEGORY_LABEL", "RATE_CODE", "UPGRADE_TYPE",
+    "ROOM_CATEGORY_LABEL", "RATE_CODE", "COMPANY", "UPGRADE_TYPE",
     "UPSELLING_AMOUNT"];
   function rtcPayLabel(r){
     return r.pay === "paid" ? "Paid Upgrade"
@@ -11708,7 +11721,8 @@
   function rtcManualAoa(rows){
     var aoa = [RTC_EXPORT_HEADERS.slice()];
     (rows || []).forEach(function(r){
-      aoa.push([r.room, r.name, r.from, r.to, r.rates[0] || "",
+      aoa.push([r.room, cleanGuestName(r.name), r.from, r.to,
+        r.rates[0] || "", cleanGuestName(r.company || ""),
         rtcPayLabel(r), r.pay === "paid" ? r.payAmount : ""]);
     });
     return exportCleanAoa(aoa);
@@ -11737,7 +11751,7 @@
      banded rows, totals row at the end, landscape fit-to-page. */
   function buildRtcExportBytes(model, groups, byHotel){
     var logoImage = excelSafeImage(upgLogoImage);
-    var widths = [10, 34, 10, 22, 12, 16, 18];
+    var widths = [10, 34, 10, 22, 12, 24, 16, 18];
     var lastCol = colLetter(RTC_EXPORT_HEADERS.length - 1);
     var todayIso = posIso(new Date().getFullYear(), new Date().getMonth(),
       new Date().getDate());
@@ -11775,11 +11789,13 @@
         var band = idx % 2 === 1;
         rows[5 + idx] = { height:19, cells: values.map(function(v, i){
           var style;
-          if (i === 5) style = r.pay === "paid" ? XF.paidCell
+          if (i === 6) style = r.pay === "paid" ? XF.paidCell
             : (r.pay === "free" ? XF.freeCell
               : (band ? XF.bandCenter : XF.center));
-          else if (i === 6) style = band ? XF.bandMoney : XF.money;
-          else if (i === 1) style = band ? XF.bandLeft : XF.left;
+          else if (i === 7) style = band ? XF.bandMoney : XF.money;
+          else if (i === 1 || i === 5){
+            style = band ? XF.bandLeft : XF.left;
+          }
           else style = band ? XF.bandCenter : XF.center;
           return { col:i, value:v, style:style };
         }) };
@@ -11790,7 +11806,7 @@
             " - Free Upgrade " + free.length +
             (unknown ? " - Unknown " + unknown : ""),
           style:XF.totalLabel },
-        { col:6, value:paidTotal, style:XF.totalMoney }
+        { col:7, value:paidTotal, style:XF.totalMoney }
       ] };
       var datePart = gen && gen.date
         ? " " + gen.date.split("-").reverse().join("-") : "";
@@ -11799,7 +11815,7 @@
       return { name:name, hasLogo:hasLogo,
         xml: sheetXml({ widths:widths, rows:rows,
           merges:["A1:" + lastCol + "1", "A2:" + lastCol + "2",
-            "A3:" + lastCol + "3", "A" + totalRow + ":F" + totalRow],
+            "A3:" + lastCol + "3", "A" + totalRow + ":G" + totalRow],
           freezeRow:4, landscape:true, drawing:hasLogo,
           autoFilter:"A4:" + lastCol + (4 + rowsIn.length) }) };
     });
@@ -11877,11 +11893,13 @@
     return zipStore(files);
   }
   function rtcExportAoa(rows){
-    var aoa = [["Room", "Guest Name", "Booked Type (RTC)",
+    var aoa = [["Room", "Guest Name", "Company", "Booked Type (RTC)",
       "Upgraded To", "Rate Code", "Upgrade Type",
       "Upselling Amount (1010)", "Times in File", "Sheet", "Hotel"]];
     (rows || []).forEach(function(r){
-      aoa.push([r.room, r.name, r.from, r.to, r.rates.join(" / "),
+      aoa.push([r.room, cleanGuestName(r.name),
+        cleanGuestName(r.company || ""), r.from, r.to,
+        r.rates.join(" / "),
         r.pay === "paid" ? "Paid Upgrade"
           : (r.pay === "free" ? "Free Upgrade" : "Unknown - no 1010 file"),
         r.pay === "paid" ? r.payAmount : "",
@@ -12108,6 +12126,10 @@
                 ? '<span class="badge free" dir="ltr">Free</span>'
                 : '<span class="badge unmatched-charge">فري ولا بفلوس؟ ارمي fix_charge</span>')) +
             '<span class="upg-meta">' +
+              (r.company
+                ? '<span dir="ltr">Company: ' + esc(r.company) +
+                  "</span> · "
+                : "") +
               (r.rates.length
                 ? '<span dir="ltr">Rate Code: ' +
                   esc(r.rates.join(" / ")) + "</span>"
@@ -12204,8 +12226,8 @@
     }
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [{wch:10},{wch:34},{wch:18},{wch:14},{wch:16},
-      {wch:16},{wch:20},{wch:14},{wch:18},{wch:14}];
+    ws["!cols"] = [{wch:10},{wch:34},{wch:24},{wch:18},{wch:14},
+      {wch:16},{wch:16},{wch:20},{wch:14},{wch:18},{wch:14}];
     XLSX.utils.book_append_sheet(wb, ws, "Upgraded To");
     XLSX.writeFile(wb, "Rooms-Upgraded-To-" + stamp() + ".xlsx");
     toast("اتنزّل الشيت المفصّل (" + model.visible.length +
@@ -12247,11 +12269,11 @@
       { room:"506", name:"Demo, Ahmed,Mr.", from:"KGB", to:"KGAOS", rate:"FLRB1", sheet:"Demo" },
       { room:"506", name:"Demo, Ahmed,Mr.", from:"KGB", to:"KGAOS", rate:"FLRB1", sheet:"Demo" },
       { room:"506", name:"Demo, Ahmed,Mr.", from:"KGB", to:"KGAOS", rate:"FLRB1", sheet:"Demo" },
-      { room:"812", name:"Sample, Sara,Ms.", from:"TWB", to:"TWA", rate:"RA1", sheet:"Demo" },
+      { room:"812", name:"Sample, Sara,Ms.", company:"BOOKING.COM", from:"TWB", to:"TWA", rate:"RA1", sheet:"Demo" },
       { room:"701", name:"Demo, Karim,Mr.", from:"QEB", to:"TWB", rate:"RA1", sheet:"Demo" },
       { room:"702", name:"Demo, Nour,Ms.", from:"QEB", to:"QEA", rate:"RA1", sheet:"Demo" },
-      { room:"305", name:"Example, Omar,Mr.", from:"KGB", to:"DBAPV", rate:"FLRA1", sheet:"Demo" },
-      { room:"305", name:"Example, Omar,Mr.", from:"KGB", to:"DBAPV", rate:"FLRA1", sheet:"Demo" },
+      { room:"305", name:"Example, Omar,Mr.", company:"T- DEMO TRAVEL", from:"KGB", to:"DBAPV", rate:"FLRA1", sheet:"Demo" },
+      { room:"305", name:"Example, Omar,Mr.", company:"T- DEMO TRAVEL", from:"KGB", to:"DBAPV", rate:"FLRA1", sheet:"Demo" },
       { room:"640", name:"Test, Laila,Mrs.", from:"KGB", to:"KGB", rate:"RA1", sheet:"Demo" }
     ];
     var ctx = newBatchCtx();
