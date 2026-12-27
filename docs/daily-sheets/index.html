@@ -1664,15 +1664,53 @@
     .myup-entries,.myup-day-head{direction:rtl}
     #sheetResult .sheet-doc{direction:ltr;text-align:left}
     #sections th,#sections td{text-align:right}
+
+    /* ---------- organized top tabs + upgrade/upsell sections ----------
+       Top bar: short labels in three groups (TD + arrivals |
+       upgrades/upselling + upgraded-to | money + Daily Flash).
+       Inside the upgrades tab, two big section buttons switch between
+       the daily upgrade sheet and Momo's personal monthly upselling,
+       so neither interrupts the other. */
+    .tab-sep{width:1px;align-self:stretch;margin:7px 5px;background:var(--line);border-radius:1px;flex:0 0 auto}
+    .upg-sections{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+    .upg-section-btn{
+      display:grid;gap:3px;align-content:start;text-align:start;min-height:96px;
+      border:2px solid var(--line);border-radius:18px;background:var(--surface);
+      color:var(--ink);padding:15px 18px;box-shadow:var(--shadow);
+      transition:border-color .15s,background .15s;
+    }
+    .upg-section-btn:hover{border-color:var(--teal)}
+    .upg-section-name{font-size:22px;font-weight:700;color:var(--navy);line-height:1.3}
+    .upg-section-sub{color:var(--muted);font-size:14.5px;line-height:1.6}
+    .upg-section-count{font-weight:700;font-size:15px;color:var(--teal);min-height:22px}
+    .upg-section-count:empty{min-height:0}
+    #upgSectionBtnUpgrade[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft)}
+    #upgSectionBtnUpsell:hover{border-color:var(--gold)}
+    #upgSectionBtnUpsell[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-soft)}
+    #upgSectionBtnUpsell .upg-section-count{color:var(--gold)}
+    .upg-section-btn[aria-pressed="true"] .upg-section-name::after{content:" ✓"}
+    body.print-view .upg-sections{display:none!important}
+    @media print{.upg-sections{display:none!important}}
+    @media (max-width:640px){
+      .tabs{grid-template-columns:repeat(3,1fr)}
+      .tab-sep{display:none}
+      .upg-sections{gap:8px}
+      .upg-section-btn{min-height:88px;padding:12px 13px;border-radius:15px}
+      .upg-section-name{font-size:18px}
+      .upg-section-sub{font-size:13px}
+      .upg-section-count{font-size:13.5px}
+    }
   </style>
 </head>
 <body>
 <main class="wrap">
   <nav class="tabs" aria-label="الأدوات">
-    <button type="button" class="tab-btn" id="tabBtnTd" aria-selected="true">مقارنة رسوم TD — OPERA والبورتال</button>
-    <button type="button" class="tab-btn" id="tabBtnPos" aria-selected="false">الوصولات — Purpose of Stay<span class="tab-count" id="posTabCount"></span></button>
-    <button type="button" class="tab-btn" id="tabBtnUpg" aria-selected="false">الأبجريد<span class="tab-count" id="upgTabCount"></span></button>
+    <button type="button" class="tab-btn" id="tabBtnTd" aria-selected="true">مقارنة رسوم TD</button>
+    <button type="button" class="tab-btn" id="tabBtnPos" aria-selected="false">الوصولات<span class="tab-count" id="posTabCount"></span></button>
+    <span class="tab-sep" aria-hidden="true"></span>
+    <button type="button" class="tab-btn" id="tabBtnUpg" aria-selected="false">الأبجريد والأبسيل<span class="tab-count" id="upgTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnRtc" aria-selected="false">اترقّت لإيه<span class="tab-count" id="rtcTabCount"></span></button>
+    <span class="tab-sep" aria-hidden="true"></span>
     <button type="button" class="tab-btn" id="tabBtnMoney" aria-selected="false">مراجعة الفلوس<span class="tab-count" id="moneyTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnFlash" aria-selected="false">Daily Flash<span class="tab-count" id="flashTabCount"></span></button>
   </nav>
@@ -2016,6 +2054,20 @@
   </section>
 
   <section id="tabUpg" hidden aria-labelledby="upgTitle">
+    <div class="upg-sections" role="group" aria-label="الأبجريد والأبسيل في مكان واحد — اختار القسم">
+      <button type="button" class="upg-section-btn" id="upgSectionBtnUpgrade" aria-pressed="true">
+        <span class="upg-section-name">قسم الأبجريد</span>
+        <span class="upg-section-sub">شيت أبجريد اليوم — مين اترقّى، ومين عملها، وفري ولا بفلوس</span>
+        <span class="upg-section-count num" id="upgSectionUpgradeCount"></span>
+      </button>
+      <button type="button" class="upg-section-btn" id="upgSectionBtnUpsell" aria-pressed="false">
+        <span class="upg-section-name">قسم الأبسيل بتاعي</span>
+        <span class="upg-section-sub">أب سيل الشهر بتاعي — اللي بتضيفه بنفسك مانوال عشان آخر الشهر</span>
+        <span class="upg-section-count num" id="upgSectionUpsellCount"></span>
+      </button>
+    </div>
+
+    <div id="upgSectionUpgrade">
     <div class="upg-steps" aria-label="الخطوات">
       <div class="pos-simple-step"><span class="step-num" aria-hidden="true">1</span> ارمي الملفات</div>
       <div class="pos-simple-step"><span class="step-num" aria-hidden="true">2</span> شوف مين عمل إيه</div>
@@ -2032,53 +2084,6 @@
     </section>
 
     <div class="upg-counters" id="upgCounters"></div>
-
-    <section class="panel myup-panel" aria-labelledby="myUpTitle">
-      <div class="myup-head">
-        <div>
-          <h2 id="myUpTitle">أب سيل الشهر بتاعي</h2>
-          <p class="myup-sub">خاص بيك انت عشان آخر الشهر: انت اللي بتضيف الأب سيل بتاعك هنا بنفسك مانوال — الغرفة ورقم الكنفرميشن والمبلغ بالضرايب والتاريخ — والصفحة تخصم الضرايب وتطلّع الصافي، والإجمالي فوق على الصافي. بيتحفظ عبر الأيام (من غير أسماء نزلاء)، وبيفضل محفوظ بعد مسح الشيفت واليوم الجديد. مفيش حاجة بتتضاف لوحدها من ملفات الأبجريد.</p>
-        </div>
-        <label class="myup-month-label" for="myUpMonth">الشهر
-          <select id="myUpMonth" aria-label="اختار شهر الأب سيل بتاعك"></select>
-        </label>
-      </div>
-      <div class="myup-total-row">
-        <div class="myup-total">
-          <span class="myup-total-label">إجمالي صافي أب سيل الشهر بتاعي (بعد خصم الضرايب)</span>
-          <span class="myup-total-big num" id="myUpTotal">0.00</span>
-        </div>
-        <div class="myup-count">
-          <span class="myup-total-label">عدد الأب سيل</span>
-          <span class="myup-count-big num" id="myUpCount">0</span>
-        </div>
-      </div>
-      <form class="myup-form" id="myUpForm" novalidate>
-        <p class="myup-form-title">ضيف أب سيل بنفسك</p>
-        <div class="myup-form-grid">
-          <label class="myup-field" for="myUpRoom">الغرفة
-            <input id="myUpRoom" name="room" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 812" aria-label="رقم الغرفة">
-          </label>
-          <label class="myup-field" for="myUpConf">رقم الكنفرميشن
-            <input id="myUpConf" name="confirmation" type="text" inputmode="numeric" autocomplete="off" placeholder="Confirmation No." aria-label="رقم الكنفرميشن">
-          </label>
-          <label class="myup-field" for="myUpAmount">المبلغ بالضرايب
-            <input id="myUpAmount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="مبلغ الأب سيل بالضرايب">
-          </label>
-          <label class="myup-field" for="myUpDate">التاريخ
-            <input id="myUpDate" name="date" type="date" aria-label="تاريخ الأب سيل">
-          </label>
-          <button type="submit" class="btn primary myup-add-btn" id="myUpAdd">ضيف الأب سيل</button>
-        </div>
-        <p class="myup-net-preview" id="myUpNetPreview" aria-live="polite"></p>
-        <p class="myup-form-msg" id="myUpFormMsg" aria-live="polite"></p>
-      </form>
-      <div id="myUpBody"></div>
-      <div class="myup-actions">
-        <button type="button" class="upg-big-download" id="myUpExport" disabled>نزّل شيت الشهر بتاعي</button>
-        <button type="button" class="btn danger" id="myUpClear" disabled>مسح الشهر ده</button>
-      </div>
-    </section>
 
     <details class="panel upg-hierarchy" id="upgHierarchyPanel">
       <summary>ترتيب أنواع الغرف — من الأقل للأعلى</summary>
@@ -2141,6 +2146,56 @@
       <button type="button" class="pos-more-link" id="upgClearBtn">مسح الأبجريد وابدأ من جديد</button>
     </div>
     <footer style="margin-top:14px">الأعمدة في التصدير: <span dir="ltr">Room | Guest Name | Confirmation | From Type | To Type | From Class | To Class | Rate Code | Rate Amount | Done By | Date | Time | Upgrade Type | Amount | Cashier | Arrival | Departure | Nights | Remaining Nights | Status</span> — سطر <span dir="ltr">Upselling 1010</span> يعني <span dir="ltr">Paid Upgrade</span>، وتغيير الكلاس من غير أبسيل يعني <span dir="ltr">Free Upgrade</span>، و<span dir="ltr">Cashier</span> بييجي من سطر الـ<span dir="ltr">1010</span> نفسه مختصر. الشيت كله إنجليزي من غير أي كلام عربي. والتصدير بياخد اللي سكنوا والظاهرين في الفلتر الحالي، والافتراضي «الكلاس اللي اتغير بس» فتغييرات نفس الكلاس مش بتتصدّر إلا لو بدّلت المفتاح لـ«الكل»، ورقم الغرفة أول عمود وبيطلع من غير صفر في الأول. اللي اتكنسل أو مسكنش بيبان تحت في قايمة «اتشال عشان اتكنسل/مسكنش» ومش بيتصدّر. سطر <span dir="ltr">Upselling</span> اللي مالوش مقابل بيظهر لوحده تحت «<span dir="ltr">Upselling</span> من غير تغيير نوع» وبيروح شيت تاني في Excel. وتقدر تعدّل أي صف يدوياً من «تعديل» — الاسم، فري ولا بفلوس والمبلغ، وأبجريد ولا تغيير تاني — وتعديلك بيتحفظ ويفضل بعد رفع ملفات أحدث والريفريش.</footer>
+    </div>
+
+    <div id="upgSectionUpsell" hidden>
+    <section class="panel myup-panel" aria-labelledby="myUpTitle">
+      <div class="myup-head">
+        <div>
+          <h2 id="myUpTitle">أب سيل الشهر بتاعي</h2>
+          <p class="myup-sub">خاص بيك انت عشان آخر الشهر: انت اللي بتضيف الأب سيل بتاعك هنا بنفسك مانوال — الغرفة ورقم الكنفرميشن والمبلغ بالضرايب والتاريخ — والصفحة تخصم الضرايب وتطلّع الصافي، والإجمالي فوق على الصافي. بيتحفظ عبر الأيام (من غير أسماء نزلاء)، وبيفضل محفوظ بعد مسح الشيفت واليوم الجديد. مفيش حاجة بتتضاف لوحدها من ملفات الأبجريد.</p>
+        </div>
+        <label class="myup-month-label" for="myUpMonth">الشهر
+          <select id="myUpMonth" aria-label="اختار شهر الأب سيل بتاعك"></select>
+        </label>
+      </div>
+      <div class="myup-total-row">
+        <div class="myup-total">
+          <span class="myup-total-label">إجمالي صافي أب سيل الشهر بتاعي (بعد خصم الضرايب)</span>
+          <span class="myup-total-big num" id="myUpTotal">0.00</span>
+        </div>
+        <div class="myup-count">
+          <span class="myup-total-label">عدد الأب سيل</span>
+          <span class="myup-count-big num" id="myUpCount">0</span>
+        </div>
+      </div>
+      <form class="myup-form" id="myUpForm" novalidate>
+        <p class="myup-form-title">ضيف أب سيل بنفسك</p>
+        <div class="myup-form-grid">
+          <label class="myup-field" for="myUpRoom">الغرفة
+            <input id="myUpRoom" name="room" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 812" aria-label="رقم الغرفة">
+          </label>
+          <label class="myup-field" for="myUpConf">رقم الكنفرميشن
+            <input id="myUpConf" name="confirmation" type="text" inputmode="numeric" autocomplete="off" placeholder="Confirmation No." aria-label="رقم الكنفرميشن">
+          </label>
+          <label class="myup-field" for="myUpAmount">المبلغ بالضرايب
+            <input id="myUpAmount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="مبلغ الأب سيل بالضرايب">
+          </label>
+          <label class="myup-field" for="myUpDate">التاريخ
+            <input id="myUpDate" name="date" type="date" aria-label="تاريخ الأب سيل">
+          </label>
+          <button type="submit" class="btn primary myup-add-btn" id="myUpAdd">ضيف الأب سيل</button>
+        </div>
+        <p class="myup-net-preview" id="myUpNetPreview" aria-live="polite"></p>
+        <p class="myup-form-msg" id="myUpFormMsg" aria-live="polite"></p>
+      </form>
+      <div id="myUpBody"></div>
+      <div class="myup-actions">
+        <button type="button" class="upg-big-download" id="myUpExport" disabled>نزّل شيت الشهر بتاعي</button>
+        <button type="button" class="btn danger" id="myUpClear" disabled>مسح الشهر ده</button>
+      </div>
+    </section>
+    </div>
   </section>
 
 
@@ -8519,6 +8574,9 @@
     myUpSync(); /* manual-only panel: refresh, never auto-add */
     var tabCount = $("upgTabCount");
     if (tabCount) tabCount.textContent = s.total ? String(s.upgrades) : "";
+    var sectionCount = $("upgSectionUpgradeCount");
+    if (sectionCount) sectionCount.textContent = s.total
+      ? s.upgrades + " أبجريد من اللي سكنوا" : "";
     $("upgCounters").innerHTML = model.hasInputs ? [
       card("سكنوا", s.stayed + s.unverified,
         (s.classOnlyActive ? "الكلاس اللي اتغير بس · " : "") +
@@ -9307,6 +9365,9 @@
     $("myUpTotal").textContent = money(myUpRound2(total));
     myUpPreview();
     $("myUpCount").textContent = String(entries.length);
+    var upsellSectionCount = $("upgSectionUpsellCount");
+    if (upsellSectionCount) upsellSectionCount.textContent = entries.length
+      ? entries.length + " أب سيل · صافي " + money(myUpRound2(total)) : "";
     $("myUpExport").disabled = !entries.length;
     $("myUpClear").disabled = !entries.length;
     if (!entries.length){
@@ -9673,6 +9734,18 @@
       });
     }
     $("tabBtnUpg").addEventListener("click", function(){ switchTab("upg"); });
+    $("upgSectionBtnUpgrade").addEventListener("click", function(){
+      setUpgSection("upgrade"); renderUpg();
+    });
+    $("upgSectionBtnUpsell").addEventListener("click", function(){
+      setUpgSection("upsell");
+    });
+    try {
+      var savedSettings = JSON.parse(
+        localStorage.getItem("opera-settings-v1") || "{}");
+      if (savedSettings && savedSettings.upgSection === "upsell")
+        setUpgSection("upsell", false);
+    } catch (e) { /* default: upgrade section */ }
     Array.prototype.forEach.call(
       document.querySelectorAll("[data-upg-class]"), function(btn){
         btn.addEventListener("click", function(){
@@ -15003,7 +15076,7 @@
         !hasTd) switchTab("flash");
     else if (hasMoney) switchTab("money");
     else if (hasRtc) switchTab("rtc");
-    else if (hasUpg) switchTab("upg");
+    else if (hasUpg) switchTab("upg", "upgrade");
     else if (hasPos && !hasTd) switchTab("pos");
     else if (hasTd && !hasPos) switchTab("td");
     if (hasTd && state.opera && state.portal){
@@ -15594,7 +15667,29 @@
     toast("اتمسح اليوم — ابدأ برفع وصولات اليوم الجديد.");
   }
 
-  function switchTab(which){
+  /* الأبجريد والأبسيل في مكان واحد، قسمين مختلفين: the daily upgrade
+     sheet and Momo's personal monthly upselling live in one tab with
+     a big section switcher; the last section he opened is remembered. */
+  var upgSection = "upgrade";
+  function setUpgSection(which, persist){
+    upgSection = which === "upsell" ? "upsell" : "upgrade";
+    var up = $("upgSectionUpgrade"), sell = $("upgSectionUpsell");
+    if (up) up.hidden = upgSection !== "upgrade";
+    if (sell) sell.hidden = upgSection !== "upsell";
+    var bUp = $("upgSectionBtnUpgrade"), bSell = $("upgSectionBtnUpsell");
+    if (bUp) bUp.setAttribute("aria-pressed", String(upgSection === "upgrade"));
+    if (bSell) bSell.setAttribute("aria-pressed", String(upgSection === "upsell"));
+    if (persist !== false){
+      try {
+        var rawS = localStorage.getItem("opera-settings-v1");
+        var settings = rawS ? (JSON.parse(rawS) || {}) : {};
+        settings.upgSection = upgSection;
+        localStorage.setItem("opera-settings-v1", JSON.stringify(settings));
+      } catch (e) { /* section choice stays in memory */ }
+    }
+    if (upgSection === "upsell") myUpSync();
+  }
+  function switchTab(which, upgSectionWanted){
     var isPos = which === "pos";
     var isUpg = which === "upg";
     var isRtc = which === "rtc";
@@ -15618,7 +15713,10 @@
     document.body.classList.toggle("rtc-active", isRtc);
     document.body.classList.toggle("money-active", isMoney);
     if (isPos) renderPos();
-    if (isUpg) renderUpg();
+    if (isUpg){
+      if (upgSectionWanted) setUpgSection(upgSectionWanted);
+      renderUpg();
+    }
     if (isRtc) renderRtc();
     if (isMoney) renderMoney();
     if (isFlash) renderFlash();
@@ -16661,6 +16759,7 @@
           el.hasAttribute("data-pos-leave") ||
         el.hasAttribute("data-rtc-pair") ||
           el.classList.contains("pos-scope-btn") ||
+          el.classList.contains("upg-section-btn") ||
           el.classList.contains("chip")) return;
       safetySnapshot(el.textContent.trim().slice(0, 40) || "تعديل");
     }, true);
@@ -17232,6 +17331,18 @@
     "ده ملف الـDaily Flash نفسه — المنصة بتبنيه من الريبرتات: ارمي History and Forecast وManager Report وجدول الـDuty Roster، والخانات اليدوية اكتبها في تبويب Daily Flash وهتتحفظ لليوم اللي بعده. الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "this is the Daily Flash workbook itself — the platform builds it from the reports: drop History and Forecast, Manager Report and the Duty Roster, and type the manual cells in the Daily Flash tab; they stay saved for the next day. This file was skipped and the rest of the batch continues as normal.",
     "شكله تقرير History and Forecast بس ما لقيتش فيه صفوف أيام. اتأكد إن التقرير فيه History وForecast وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "looks like a History and Forecast report but no day rows were found in it. Check the report has History and Forecast rows and try again — this file was skipped and the rest of the batch continues as normal.",
     "شكله Manager Report بس ما لقيتش فيه أرقام اليوم. اتأكد إن التقرير كامل وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.": "looks like a Manager Report but the day figures were not found in it. Check the report is complete and try again — this file was skipped and the rest of the batch continues as normal."
+  });
+  Object.assign(DICT, {
+    "الأبجريد والأبسيل في مكان واحد — اختار القسم": "Upgrades and upselling in one place — choose the section",
+    "الأبجريد والأبسيل": "Upgrades & Upselling",
+    "قسم الأبجريد": "Upgrades section",
+    "قسم الأبسيل بتاعي": "My upselling section",
+    "شيت أبجريد اليوم — مين اترقّى، ومين عملها، وفري ولا بفلوس": "Today's upgrade sheet — who was upgraded, who did it, free or paid",
+    "أب سيل الشهر بتاعي — اللي بتضيفه بنفسك مانوال عشان آخر الشهر": "My monthly upselling — what you add yourself manually for month-end",
+    "أبجريد من اللي سكنوا": "upgrades among those who stayed",
+    "أب سيل · صافي": "upsells · net",
+    "مقارنة رسوم TD": "TD Fees Comparison",
+    "الوصولات": "Arrivals"
   });
   var KEYS = Object.keys(DICT).sort(function(a,b){return b.length-a.length;});
   var AR = /[\u0600-\u06FF]/;
