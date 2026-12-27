@@ -1608,9 +1608,9 @@
       }
     }
     @media (max-width:640px){
-      /* five tabs: 3 + 2, and the bar no longer sticks so the
+      /* seven tabs: 4 + 3, and the bar no longer sticks so the
          toolbars can stick cleanly under nothing */
-      .tabs{display:grid;grid-template-columns:repeat(3,1fr);position:static}
+      .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:static}
       .toolbar,.pos-toolbar,.upg-toolbar,.money-toolbar{top:8px}
     }
 
@@ -1645,6 +1645,43 @@
       .flash-toolbar .upg-big-download{flex:1 1 100%}
     }
 
+    /* ---------- Guest Count tab (عدد الأفراد OPERA / VICAS) ---------- */
+    body.count-active .multi-panel{display:none!important}
+    .badge.kind-vicas{background:var(--violet-soft);color:var(--violet);border-color:var(--violet)}
+    .count-hotels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .count-hotel{border:1px solid var(--line);border-radius:14px;background:var(--surface2);padding:12px 14px;text-align:start;color:var(--ink);font:inherit;width:100%}
+    .count-hotel.ready{border-color:var(--green);background:var(--green-soft)}
+    .count-hotel.diff{border-color:var(--amber);background:var(--amber-soft)}
+    .count-hotel[aria-pressed="true"]{outline:3px solid var(--teal);outline-offset:2px}
+    .count-hotel .hotel-name{font-weight:700;font-size:18px;color:var(--navy)}
+    .count-hotel .feed-line{font-size:14px;font-weight:600;margin-top:3px}
+    .count-hotel .feed-line .ok{color:var(--green)}
+    .count-hotel .feed-line .missing{color:var(--amber)}
+    .count-hotel .feed-line .bad{color:var(--red)}
+    .count-assign{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-weight:700}
+    .count-list{display:grid;gap:12px}
+    .count-hotel-head{font-size:21px;font-weight:700;color:var(--navy);margin:10px 0 0}
+    .count-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px}
+    .count-row.is-diff{border-color:var(--amber)}
+    .count-row.is-match{opacity:.88}
+    .count-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+    .count-room{font-size:26px;font-weight:700;color:var(--navy)}
+    .count-vs{font-weight:700;font-size:17px}
+    .count-vs .num{font-size:20px}
+    .badge.count-vicas-extra{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);font-size:13px;padding:2px 12px}
+    .badge.count-opera-extra{background:var(--violet-soft);color:var(--violet);border-color:var(--violet);font-size:13px;padding:2px 12px}
+    .badge.count-match{background:var(--green-soft);color:var(--green);border-color:var(--green);font-size:13px;padding:2px 12px}
+    .badge.count-visitor{background:var(--surface2);color:var(--muted);border-color:var(--muted);font-size:13px;padding:2px 12px}
+    .count-names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .count-names .side{border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:10px 12px}
+    .count-names .side-title{font-weight:700;color:var(--navy);margin-bottom:4px}
+    .count-names ul{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+    .count-meta{color:var(--muted);font-size:14px;font-weight:600;margin-top:8px}
+    @media (max-width:640px){
+      .count-hotels{grid-template-columns:1fr}
+      .count-names{grid-template-columns:1fr}
+    }
+
     /* language toggle: the platform (tabs, headings, buttons, toolbars,
        explanations) flips language and direction with the toggle, but the
        sheets themselves never change direction. The main TD sheet keeps
@@ -1660,7 +1697,7 @@
     html[dir="ltr"] table.sheet-table td.sheet-total-label,html[dir="ltr"] table.sheet-table td.sheet-total-amount{text-align:right}
     #sheetResult,#sections,#posList,
     #upgSheetHead,#upgList,#upgOther,#upgRemoved,#upgUnmatched,
-    #moneySheetHead,#moneyList,#rtcSheetHead,#rtcList,
+    #moneySheetHead,#moneyList,#rtcSheetHead,#rtcList,#countList,#countHotels,
     .myup-entries,.myup-day-head{direction:rtl}
     #sheetResult .sheet-doc{direction:ltr;text-align:left}
     #sections th,#sections td{text-align:right}
@@ -1692,7 +1729,7 @@
     body.print-view .upg-sections{display:none!important}
     @media print{.upg-sections{display:none!important}}
     @media (max-width:640px){
-      .tabs{grid-template-columns:repeat(3,1fr)}
+      .tabs{grid-template-columns:repeat(4,1fr)}
       .tab-sep{display:none}
       .upg-sections{gap:8px}
       .upg-section-btn{min-height:88px;padding:12px 13px;border-radius:15px}
@@ -1706,8 +1743,9 @@
 <main class="wrap">
   <nav class="tabs" aria-label="الأدوات">
     <button type="button" class="tab-btn" id="tabBtnTd" aria-selected="true">مقارنة رسوم TD</button>
-    <button type="button" class="tab-btn" id="tabBtnPos" aria-selected="false">الوصولات<span class="tab-count" id="posTabCount"></span></button>
+    <button type="button" class="tab-btn" id="tabBtnCount" aria-selected="false">عدد الأفراد<span class="tab-count" id="countTabCount"></span></button>
     <span class="tab-sep" aria-hidden="true"></span>
+    <button type="button" class="tab-btn" id="tabBtnPos" aria-selected="false">الوصولات<span class="tab-count" id="posTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnUpg" aria-selected="false">الأبجريد والأبسيل<span class="tab-count" id="upgTabCount"></span></button>
     <button type="button" class="tab-btn" id="tabBtnRtc" aria-selected="false">اترقّت لإيه<span class="tab-count" id="rtcTabCount"></span></button>
     <span class="tab-sep" aria-hidden="true"></span>
@@ -1742,7 +1780,7 @@
   <section class="panel multi-panel" aria-labelledby="multiTitle">
     <div class="dropzone" id="multiDrop" role="button" tabindex="0" aria-label="اختيار كذا ملف مرة واحدة أو سحبهم هنا — الصفحة هتتعرف على نوع كل ملف لوحدها">
       <div class="dz-title" id="multiTitle">ارمي كل الملفات هنا</div>
-      <div class="dz-sub">تقدر ترمي كذا ملف مرة واحدة، أو تضيفهم واحد ورا التاني في أي وقت — اللي اتضاف قبل كده مش هيتمسح ولا هيتبدّل. الصفحة هتتعرف على كل ملف لوحده وتودّيه مكانه: وصولات <span dir="ltr">Arrivals: Detailed</span>، و<span dir="ltr">Immigration</span>، والشيت الحالي، واللوج بتاعك <span dir="ltr">User Activity Log</span>، وملف <span dir="ltr">OPERA</span>، وملف البورتال، و<span dir="ltr">finjrnlbytrans</span> بصيغة PDF لتبويب الأبجريد ولتبويب اترقّت لإيه عشان <span dir="ltr">Free/Paid</span> من كود <span dir="ltr">1010</span>، وملف <span dir="ltr">RTC / ROOM_CATEGORY_LABEL</span> لتبويب اترقّت لإيه — واللوج + <span dir="ltr">res_detail</span> لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span> بيبنوا إكسل اترقّت لإيه اليدوي لوحدهم في نفس التبويب، وتقرير <span dir="ltr">Guests INH - By Room</span> وتقرير <span dir="ltr">Credit Limit</span> لتبويب مراجعة الفلوس، و<span dir="ltr">History and Forecast</span> و<span dir="ltr">Manager Report</span> وجدول <span dir="ltr">Front Office Duty Roster</span> — إكسل أو صورة الجدول نفسه — لتبويب <span dir="ltr">Daily Flash</span>. ولو فيه ملف مش معروف هيتخطى لوحده وباقي الملفات هتتكمل عادي.</div>
+      <div class="dz-sub">تقدر ترمي كذا ملف مرة واحدة، أو تضيفهم واحد ورا التاني في أي وقت — اللي اتضاف قبل كده مش هيتمسح ولا هيتبدّل. الصفحة هتتعرف على كل ملف لوحده وتودّيه مكانه: وصولات <span dir="ltr">Arrivals: Detailed</span>، و<span dir="ltr">Immigration</span>، والشيت الحالي، واللوج بتاعك <span dir="ltr">User Activity Log</span>، وملف <span dir="ltr">OPERA</span>، وملف البورتال، و<span dir="ltr">finjrnlbytrans</span> بصيغة PDF لتبويب الأبجريد ولتبويب اترقّت لإيه عشان <span dir="ltr">Free/Paid</span> من كود <span dir="ltr">1010</span>، وملف <span dir="ltr">RTC / ROOM_CATEGORY_LABEL</span> لتبويب اترقّت لإيه — واللوج + <span dir="ltr">res_detail</span> لأي فندق من التلاتة <span dir="ltr">Novotel / Ibis / Mercure</span> بيبنوا إكسل اترقّت لإيه اليدوي لوحدهم في نفس التبويب، وتقرير <span dir="ltr">Guests INH - By Room</span> وتقرير <span dir="ltr">Credit Limit</span> لتبويب مراجعة الفلوس، ونفس تقرير <span dir="ltr">INH</span> مع تقرير <span dir="ltr">VICAS In-House Guest Count</span> لتبويب عدد الأفراد للتلات فنادق، و<span dir="ltr">History and Forecast</span> و<span dir="ltr">Manager Report</span> وجدول <span dir="ltr">Front Office Duty Roster</span> — إكسل أو صورة الجدول نفسه — لتبويب <span dir="ltr">Daily Flash</span>. ولو فيه ملف مش معروف هيتخطى لوحده وباقي الملفات هتتكمل عادي.</div>
       <span class="pick">اختيار ملفات</span>
     </div>
     <input class="sr-only" type="file" id="multiInput" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.xml,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain,text/xml,application/xml,image/jpeg,image/png,image/webp">
@@ -1860,6 +1898,56 @@
   </section>
 
   <footer>المقارنة برقم الغرفة والاسم والمبلغ، والاسم بيتقارن من غير ترتيب: «أحمد عمر» و«عمر أحمد» و«Omar,Ahmed,Mr.» كلهم نفس الاسم وصح، وبيتعلم عليه «الاسم مطابق»، والاسم الأوسط الزيادة في ناحية واحدة (زي «أحمد محمد عمر» قصاد «عمر، أحمد») برضه نفس النزيل، وكمان الكلمة الملزوقة في ناحية ومفصولة كلمتين في التانية (زي «Alnasser» قصاد «Al Nasser») واختلاف إملائي بسيط في كلمة واحدة وباقي الاسم مطابق، كلهم نفس النزيل وبيتعلم عليهم «الاسم مطابق». الاسم المختلف فعلاً (كلمات مختلفة) مع نفس المبلغ بيظهر في قايمة «اختلاف الاسم» عشان تراجعه بعينك، من غير ما يتحسب غلطة مبلغ أو ناقص. أما لو نفس الأوضة فيها اسمين مختلفين فعلاً والمبلغين كمان مختلفين — نزيل خرج ونزيل دخل بعده — فالصفين مش بيتربطوا ببعض: كل صف بيظهر ناقص في ناحيته، وبكده صف الصفر Checked Out بتاع النزيل اللي خرج بيتحذف بدل ما يظهر فرق مبلغ وهمي قصاد النزيل الجديد، ومعاملة النزيل الجديد بتفضل ظاهرة في «في OPERA ومش في البورتال» لو مش موجودة في ملف البورتال. غرف 9xxx بتفضل في المقارنة والشيت، بس مظللة بالبنفسجي ومفصولة في عدّها وقايمتها، ومش بتتحسب في الناقص العادي من البورتال. المعاملة المحولة بتتعرف من أرقام الغرف اللي بعد # في REFERENCE: أول رقم هو الغرفة الأصلية، فبتتحط جنبها في المكان الصح مع إظهار غرفة OPERA الفعلية وعلامة «محولة» — ولو طابقت غرفتها الأصلية مش بتتحسب ناقصة ولا ضمن 9xxx الناقصة. وصف البورتال اللي مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه Checked Out بيتحذف من الشيت والقوائم والملخص وExcel، وبيفضل بس تنبيه صغير بعدد اللي اتحذف وقايمة مطوية للمراجعة — وده محتاج ملف البورتال الأصلي اللي فيه عمود Action؛ النسخة المعدّلة (4 أعمدة) مفيهاش Action فمش بيتحذف منها حاجة. والـChange Room معناه النزيل نقل لأوضة تانية، فصف الصفر على الأوضة القديمة بيتحذف دايماً ومش بيتربط بأي أوضة تانية أبداً — لا فرق ولا ناقص — لأن الرسوم موجودة على معاملة الأوضة الجديدة أصلاً: وهي بتيجي بنفس Transaction ID بتاع صف الأوضة القديمة، والصفين بيتحسبوا الاتنين ومفيش واحد فيهم بيتحذف كمكرر، ومعاملة الأوضة الجديدة بتتطابق مع OPERA لوحدها، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية قبل أي ربط تاني. وصف الصفر اللي جنبه Canceled بيتحذف دايماً هو كمان ومش بيتربط بأي حاجة أبداً — الحجز اتلغى والنزيل ما سكنش، فمفيش رسوم تتقارن، ولو OPERA فيها مبلغ لنفس النزيل والأوضة هيظهر لوحده في «في OPERA ومش في البورتال» عشان تراجعه. ولو رسوم الأوضة الجديدة موجودة في OPERA ولسه ما ظهرتش في البورتال، هتظهر لوحدها في «في OPERA ومش في البورتال» عشان تراجعها، من غير ما تتلزق في صف الصفر القديم. ومعاملات OPERA بتفضل زي ما هي في الملف بالظبط ومش بتتجمع ولا بتتصفّى: لو الرسوم اتسجلت وبعدين اتعكست (+15 و-15 في Novotel أو +10 و-10 في Mercure وIbis لنفس النزيل والأوضة) الصفين بيظهروا الاتنين زي ما هما — الموجب قصاد صف البورتال ولو البورتال صفر بيطلع فرق مبلغ، والسالب بيظهر لوحده في «في OPERA ومش في البورتال». وصفوف OPERA المكررة كمان بتفضل زي ما هي ومش بتتدمج ولا بتتحذف — أي صف زيادة بيظهر في النتيجة زي ما كان بيظهر قبل كده عشان تراجعه بعينك. الصفر Checked Out اللي اتربط بصف في OPERA (نفس النزيل، أو نفس المبلغ) بيبقى، والصفر اللي مش في OPERA وAction بتاعه فاضي أو حاجة تانية بيبقى ناقص زي ما هو. ترويسة البورتال بتتاخد من ملفك زي ما هي: بانر الشعارات في صف 2 لو الصورة مدمجة في الملف (وبتتنقل لملف Excel الرئيسي)، والعنوان في صف 4، وبيانات الفندق والتسجيل وFrom / To في صف 6، وعناوين الأعمدة في صف 9 والبيانات من صف 10 — والتاريخ دايماً تاريخ الملف نفسه، مش تاريخ النهاردة. لو الملف مفيهوش صورة شعار مدمجة، الترويسة بتطلع نص بس من غير ما نخترع شعارات رسمية، ولو النسخة المعدّلة ناقصها جزء من الترويسة بيطلع اللي موجود فيها بس.</footer>
+  </section>
+
+  <section id="tabCount" hidden aria-labelledby="countTitle">
+    <div class="upg-steps" aria-label="الخطوات">
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">1</span> ارمي INH وVICAS</div>
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">2</span> شوف الاختلاف برقم الأوضة</div>
+      <div class="pos-simple-step"><span class="step-num" aria-hidden="true">3</span> نزّل الإكسل الجاهز</div>
+    </div>
+
+    <section class="panel upg-drop-panel" aria-labelledby="countTitle">
+      <div class="dropzone" id="countDrop" role="button" tabindex="0" aria-label="ارمي تقارير عدد الأفراد هنا أو دوس لاختيارها — Guests INH من OPERA وIn-House Guest Count من VICAS لأي فندق من التلاتة">
+        <div class="dz-title" id="countTitle">ارمي INH وVICAS هنا — والاختلاف هيطلع برقم الأوضة</div>
+        <div class="dz-sub">نفس الطريقة القديمة: عدد الأفراد في <span dir="ltr">OPERA</span> من تقرير <span dir="ltr">Guests INH - By Room</span> (البالغين + الأطفال <span dir="ltr">Adl + Chl</span> في كل أوضة) قصاد عدد الضيوف المسجلين في <span dir="ltr">VICAS</span> من تقرير <span dir="ltr">In-House Guest Count Report</span>، أوضة أوضة. اللي مختلف هيطلع هنا برقم الأوضة والزيادة كام فرد وفين بالظبط — في <span dir="ltr">VICAS</span> أكتر ولا في <span dir="ltr">OPERA</span> أكتر — ومعاه أسماء الناحيتين عشان تعرف مين الزيادة. للتلات فنادق <span dir="ltr">Novotel / Ibis / Mercure</span>: ارمي الست ملفات مرة واحدة أو كل فندق لوحده، والمنصة هتعرف كل ملف تبع أي فندق من ترويسته وكل فندق هيتقارن لوحده. الزوار <span dir="ltr">Visitors</span> في <span dir="ltr">VICAS</span> مش بيتحسبوا في المقارنة (مش في إشغال <span dir="ltr">OPERA</span>) وبيبانوا لوحدهم جنب الأوضة، ولو عايز تحسبهم فيه زرار تحت. أحدث ملف لكل فندق وناحية هو اللي بيتحسب. تاريخ الميلاد وبيانات الجواز اللي في تقرير <span dir="ltr">VICAS</span> مش بتتقرأ ولا بتتحفظ ولا بتظهر.</div>
+        <span class="pick">اختيار ملفات</span>
+      </div>
+      <div class="upg-status" id="countStatus" aria-live="polite"></div>
+    </section>
+
+    <section class="panel rtc-gen-panel" id="countHotelsPanel" aria-labelledby="countHotelsTitle">
+      <h2 id="countHotelsTitle">التلات فنادق — كل فندق لوحده</h2>
+      <p class="hint">كل فندق محتاج الريبرتين بتوعه: <span dir="ltr">INH</span> من <span dir="ltr">OPERA</span> و<span dir="ltr">VICAS</span>. دوس على كارت فندق عشان تشوف اختلافاته هو بس، ودوس تاني عشان ترجع للتلاتة.</p>
+      <div class="count-hotels" id="countHotels"></div>
+      <div id="countAssign"></div>
+    </section>
+
+    <div class="upg-counters" id="countCounters"></div>
+
+    <div class="upg-toolbar" id="countToolbar">
+      <div class="upg-search">
+        <input type="search" id="countSearch" placeholder="ابحث برقم الغرفة أو الاسم…" aria-label="ابحث برقم الغرفة أو الاسم">
+      </div>
+      <div class="rtc-pairs" id="countHotelFilter" role="group" aria-label="تصفية حسب الفندق"></div>
+      <div class="rtc-pairs" id="countFilter" role="group" aria-label="تصفية حسب الاختلاف"></div>
+      <div class="rtc-pairs" role="group" aria-label="احتساب الزوار">
+        <button type="button" class="rtc-pair-btn" id="countVisitorsBtn" aria-pressed="false">احتسب الزوار Visitors في VICAS</button>
+      </div>
+      <div class="upg-export">
+        <button type="button" class="upg-big-download" id="countExportExcel" disabled>نزّل إكسل عدد الأفراد</button>
+        <button type="button" class="upg-copy" id="countCopyTsv" disabled>نسخ للصق</button>
+      </div>
+    </div>
+
+    <p class="upg-stay-summary" id="countSummary" aria-live="polite"></p>
+    <div class="count-list" id="countList"></div>
+
+    <div class="upg-more-row">
+      <button type="button" class="pos-more-link" id="countDemoBtn">جرّب ببيانات تجريبية</button>
+      <button type="button" class="pos-more-link" id="countClearBtn">مسح ملفات VICAS وابدأ من جديد</button>
+    </div>
+    <footer style="margin-top:14px">الحساب زي ما كنت بتعمله: <span dir="ltr">OPERA</span> هو <span dir="ltr">Adl + Chl</span> من <span dir="ltr">Guests INH - By Room</span>، و<span dir="ltr">VICAS</span> هو عدد الضيوف المسجلين في الأوضة من <span dir="ltr">In-House Guest Count Report</span> من غير الزوار — الزوار بيبانوا لوحدهم، وزرار «احتسب الزوار» بيضمهم لعدد <span dir="ltr">VICAS</span> لو عايز. رقم الأوضة بيتمطابق من غير الصفر اللي في الأول (0304 في <span dir="ltr">OPERA</span> هي 304 في <span dir="ltr">VICAS</span>). أحدث ملف <span dir="ltr">INH</span> وأحدث ملف <span dir="ltr">VICAS</span> لكل فندق هما اللي بيتحسبوا، ولو اسم الفندق مش باين في ترويسة ملف هتلاقي أزرار فوق تحطه على فندقه بإيدك. الإجماليات المطبوعة في الريبرتين نفسهم بتتقارن باللي اتقرأ، ولو فيه فرق هيبان تحذير على كارت الفندق. الشيت اللي بينزل إنجليزي، شيت لكل فندق ظاهر في الفلتر، وبياخد الصفوف الظاهرة في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — وملفات <span dir="ltr">INH</span> هي نفسها بتاعة مراجعة الفلوس، فشيلها من قايمة الملفات اللي فوق بيروح بيها من التبويبين.</footer>
   </section>
 
   <section id="tabPos" hidden aria-labelledby="posTitle">
@@ -2589,6 +2677,9 @@
     }
     if (typeof rtcState !== "undefined" && rtcState){
       cleanSourcesNames(rtcState.sources);
+    }
+    if (typeof countState !== "undefined" && countState){
+      cleanSourcesNames(countState.sources);
     }
   }
   function nameTokens(name){
@@ -11214,7 +11305,7 @@
     $("moneySearch").value = "";
     moneyClearArmed = false;
     $("moneyClearBtn").textContent = "مسح مراجعة الفلوس وابدأ من جديد";
-    saveMoney(); renderMoney(); renderFileList();
+    saveMoney(); renderMoney(); renderCount(); renderFileList();
     toast("اتمسحت مراجعة الفلوس — اختيار الفندق لسه محفوظ. ملفات اللوج والوصولات بتتشال من قايمة الملفات اللي فوق.");
   }
   function jumpToMoneyRow(key){
@@ -12538,6 +12629,881 @@
     $("rtcClearBtn").addEventListener("click", clearRtc);
     loadRtc();
     renderRtc();
+  }
+
+  /* =====================================================================
+     Guest Count tab — عدد الأفراد OPERA / VICAS, the 3 hotels.
+     The old manual way, automated: persons per room in OPERA
+     (Guests INH - By Room, Adl + Chl) against registered guests
+     per room in VICAS (In-House Guest Count Report), room by
+     room. Differences come out with the room number, how many
+     extra persons, and where (VICAS more / OPERA more), with the
+     names on both sides. Visitors in VICAS are not in OPERA
+     occupancy, so they never count by default; they show beside
+     the room and a toggle can include them. Each hotel compares
+     on its own: the hotel comes from each report's own header
+     (Novotel / Ibis / Mercure), the newest INH and newest VICAS
+     per hotel are the ones counted, and a file whose header
+     shows no hotel can be put on its hotel by hand. INH files are
+     the same sources the Money review tab uses; VICAS files live
+     here. Birth dates and passport issue/expiry printed in the
+     VICAS report are never read, stored or shown — only room,
+     name, primary flag, nationality and arrival date zones are
+     taken, by position.
+     ===================================================================== */
+  function isVicasReportText(text){
+    return /in[-\s]?house\s+guest\s+count\s+report/i.test(text) ||
+      (/guest\s+count/i.test(text) && /visitor\s+count/i.test(text) &&
+       /primary\s+guest/i.test(text) && /family\s+name/i.test(text));
+  }
+  function parseVicasReport(pages){
+    var rows = [], section = "guest", meta = {};
+    (pages || []).forEach(function(page, pageIdx){
+      var lines = posGroupLines(page);
+      if (pageIdx === 0){
+        lines.forEach(function(line){
+          if (line.yf < 0.07 && !meta.hotelName){
+            var head = line.tokens.filter(function(t){
+              return t.xf < 0.55;
+            }).map(function(t){ return t.str; }).join(" ")
+              .replace(/\s+/g, " ").trim();
+            var brand = head.match(/\b(novotel|ibis|mercure)\b/i);
+            if (brand){
+              meta.brand = brand[1].toLowerCase();
+              meta.hotelName = head;
+            }
+          }
+          if (!meta.reportDate && /as\s+on/i.test(line.text)){
+            var dm = line.text.match(
+              /(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/);
+            if (dm) meta.reportDate = parseDateFlex(dm[1]);
+            var tm = line.text.match(/(\d{1,2}:\d{2}(?::\d{2})?\s*[ap]m)/i);
+            if (tm) meta.reportTime = tm[1].toUpperCase();
+          }
+        });
+        /* printed Guest / Visitor / Total counts under their labels */
+        for (var li = 0; li < lines.length; li++){
+          if (!(/guest\s+count/i.test(lines[li].text) &&
+                /visitor\s+count/i.test(lines[li].text))) continue;
+          for (var lj = li + 1; lj < Math.min(li + 4, lines.length); lj++){
+            var nums = lines[lj].tokens.filter(function(t){
+              return /^\d+$/.test(t.str) && t.xf < 0.45;
+            });
+            if (nums.length >= 3){
+              meta.printedGuests = +nums[0].str;
+              meta.printedVisitors = +nums[1].str;
+              meta.printedTotal = +nums[2].str;
+              break;
+            }
+          }
+          break;
+        }
+      }
+      lines.forEach(function(line){
+        var text = line.text.trim();
+        if (/^guests$/i.test(text)){ section = "guest"; return; }
+        if (/^visitors$/i.test(text)){ section = "visitor"; return; }
+        var toks = line.tokens;
+        var roomTok = toks.filter(function(t){
+          return t.xf >= 0.05 && t.xf < 0.105 &&
+            /^[0-9][0-9A-Za-z-]*$/.test(t.str);
+        })[0];
+        var flagTok = toks.filter(function(t){
+          return t.xf >= 0.49 && t.xf < 0.545 &&
+            /^[PEV]$/.test(t.str);
+        })[0];
+        if (!roomTok || !flagTok) return;
+        /* allowed zones only: name (family + given), nationality,
+           arrival date. The birth-date zone (~0.41-0.49) and the
+           passport issue/expiry zones (~0.85+) match no field. */
+        var name = posZoneText(toks, 0.105, 0.41);
+        var nationality = posZoneText(toks, 0.56, 0.72);
+        var arrDate = "";
+        toks.forEach(function(t){
+          if (arrDate || t.xf < 0.74 || t.xf >= 0.82) return;
+          var m = String(t.str).match(
+            /^(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/);
+          if (m) arrDate = parseDateFlex(m[1]);
+        });
+        rows.push({
+          room: roomTok.str,
+          name: cleanGuestName(name),
+          flag: flagTok.str,
+          visitor: flagTok.str === "V" || section === "visitor",
+          nationality: nationality,
+          arrDate: arrDate
+        });
+      });
+    });
+    meta.guestCount = rows.filter(function(r){ return !r.visitor; }).length;
+    meta.visitorCount = rows.filter(function(r){ return r.visitor; }).length;
+    if (meta.reportDate) meta.businessDate = meta.reportDate;
+    return { rows:rows, meta:meta };
+  }
+  /* printed totals on the INH report itself ("Total Rooms 213
+     Total 372 78"), so the tab can warn if what was read does
+     not add up to what OPERA printed */
+  function inhPrintedTotals(pages){
+    var found = null;
+    (pages || []).forEach(function(page){
+      if (found) return;
+      posGroupLines(page).forEach(function(line){
+        if (found || !/total\s+rooms/i.test(line.text)) return;
+        var nums = line.tokens.filter(function(t){
+          return /^\d+$/.test(t.str);
+        }).map(function(t){ return +t.str; });
+        if (nums.length >= 3){
+          found = { rooms:nums[0], adl:nums[1], chl:nums[2] };
+        }
+      });
+    });
+    return found;
+  }
+
+  var countState = { sources:[], demo:false, demoData:null,
+    includeVisitors:false, hotelOverrides:{} };
+  var countHotelFilter = "all";
+  var countFilter = "diff";
+  var countQuery = "";
+  var countClearArmed = false;
+  function saveCount(){
+    try { localStorage.setItem("count-state-v1", JSON.stringify(countState)); }
+    catch (e) { /* storage full/blocked: work continues in memory */ }
+  }
+  function loadCount(){
+    try {
+      var raw = localStorage.getItem("count-state-v1");
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return false;
+      countState = {
+        sources:Array.isArray(parsed.sources) ? parsed.sources : [],
+        demo:!!parsed.demo,
+        demoData:parsed.demoData || null,
+        includeVisitors:!!parsed.includeVisitors,
+        hotelOverrides:(parsed.hotelOverrides &&
+          typeof parsed.hotelOverrides === "object")
+          ? parsed.hotelOverrides : {}
+      };
+      cleanSourcesNames(countState.sources);
+      return countState.sources.length > 0;
+    } catch (e) { return false; }
+  }
+  function countEntryHotel(entry){
+    var over = countState.hotelOverrides &&
+      countState.hotelOverrides[entry.id];
+    if (over) return over;
+    return rtcEntryHotel(entry);
+  }
+  function countInt(v){
+    var n = parseInt(v, 10);
+    return isNaN(n) ? 0 : n;
+  }
+  function currentCountModel(){
+    var hotels = {}, order = [];
+    var hotelOf = function(key){
+      if (!hotels[key]){
+        hotels[key] = { key:key, label:rtcHotelLabel(key),
+          inhEntry:null, vicasEntry:null, inhOld:0, vicasOld:0,
+          rows:[], operaRooms:0, operaAdl:0, operaChl:0,
+          operaTotal:0, vicasGuests:0, vicasVisitors:0,
+          vicasTotal:0, diffRooms:0, matchRooms:0,
+          vicasExtra:0, operaExtra:0, compared:false,
+          printedWarn:"" };
+        order.push(key);
+      }
+      return hotels[key];
+    };
+    RTC_HOTELS.forEach(function(h){ hotelOf(h.key); });
+    var inhEntries = [], vicasEntries = [];
+    if (countState.demo && countState.demoData){
+      inhEntries = countState.demoData.inh || [];
+      vicasEntries = countState.demoData.vicas || [];
+    } else {
+      inhEntries = (moneyState.sources || []).filter(function(e){
+        return e && e.kind === "inh" && !e.demo;
+      });
+      vicasEntries = (countState.sources || []).filter(function(e){
+        return e && e.kind === "vicas" && !e.demo;
+      });
+    }
+    var latest = function(entries, slot, oldSlot){
+      entries.slice().sort(function(a, b){
+        return (a.seq || 0) - (b.seq || 0);
+      }).forEach(function(entry){
+        var h = hotelOf(countEntryHotel(entry));
+        if (h[slot]) h[oldSlot]++;
+        h[slot] = entry;
+      });
+    };
+    latest(inhEntries, "inhEntry", "inhOld");
+    latest(vicasEntries, "vicasEntry", "vicasOld");
+    order.forEach(function(key){
+      var h = hotels[key];
+      var operaByRoom = {}, vicasByRoom = {};
+      if (h.inhEntry){
+        (h.inhEntry.data || []).forEach(function(r){
+          var room = normalizeRoom(r.room);
+          if (!room) return;
+          var o = operaByRoom[room] || (operaByRoom[room] = {
+            room:room, adl:0, chl:0, names:[], types:[],
+            arrDate:"", depDate:"" });
+          o.adl += countInt(r.adl);
+          o.chl += countInt(r.chl);
+          if (r.name) o.names.push(cleanGuestName(r.name));
+          if (r.roomType && o.types.indexOf(r.roomType) < 0){
+            o.types.push(r.roomType);
+          }
+          if (!o.arrDate) o.arrDate = r.arrDate || "";
+          if (!o.depDate) o.depDate = r.depDate || "";
+        });
+      }
+      if (h.vicasEntry){
+        (h.vicasEntry.data || []).forEach(function(r){
+          var room = normalizeRoom(r.room);
+          if (!room) return;
+          var v = vicasByRoom[room] || (vicasByRoom[room] = {
+            room:room, guests:[], visitors:[] });
+          (r.visitor ? v.visitors : v.guests).push(r);
+        });
+      }
+      Object.keys(operaByRoom).forEach(function(room){
+        var o = operaByRoom[room];
+        h.operaRooms++;
+        h.operaAdl += o.adl;
+        h.operaChl += o.chl;
+      });
+      h.operaTotal = h.operaAdl + h.operaChl;
+      Object.keys(vicasByRoom).forEach(function(room){
+        h.vicasGuests += vicasByRoom[room].guests.length;
+        h.vicasVisitors += vicasByRoom[room].visitors.length;
+      });
+      h.vicasTotal = h.vicasGuests +
+        (countState.includeVisitors ? h.vicasVisitors : 0);
+      h.compared = !!(h.inhEntry && h.vicasEntry);
+      if (h.compared){
+        var rooms = {};
+        Object.keys(operaByRoom).forEach(function(r){ rooms[r] = 1; });
+        Object.keys(vicasByRoom).forEach(function(r){ rooms[r] = 1; });
+        h.rows = Object.keys(rooms).map(function(room){
+          var o = operaByRoom[room] || null;
+          var v = vicasByRoom[room] || { guests:[], visitors:[] };
+          var operaTotal = o ? o.adl + o.chl : 0;
+          var vicasTotal = v.guests.length +
+            (countState.includeVisitors ? v.visitors.length : 0);
+          var diff = vicasTotal - operaTotal;
+          return { hotel:key, room:room, opera:o,
+            guests:v.guests, visitors:v.visitors,
+            operaTotal:operaTotal, vicasTotal:vicasTotal,
+            diff:diff,
+            status: diff > 0 ? "vicas" : (diff < 0 ? "opera" : "match"),
+            onlyVicas:!o, onlyOpera:!v.guests.length && !v.visitors.length };
+        }).sort(function(a, b){
+          return roomSortKey(a.room) - roomSortKey(b.room) ||
+            String(a.room).localeCompare(String(b.room));
+        });
+        h.rows.forEach(function(r){
+          if (r.diff === 0) h.matchRooms++;
+          else {
+            h.diffRooms++;
+            if (r.diff > 0) h.vicasExtra += r.diff;
+            else h.operaExtra += -r.diff;
+          }
+        });
+      }
+      /* printed totals vs what was read */
+      var warns = [];
+      var inhMeta = (h.inhEntry && h.inhEntry.meta) || {};
+      if (inhMeta.printedTotals){
+        var pt = inhMeta.printedTotals;
+        if (pt.rooms !== h.operaRooms || pt.adl !== h.operaAdl ||
+            pt.chl !== h.operaChl){
+          warns.push("OPERA مطبوع في الريبرت: " + pt.rooms +
+            " أوضة · " + pt.adl + " بالغ · " + pt.chl +
+            " طفل — واللي اتقرأ: " + h.operaRooms + " أوضة · " +
+            h.operaAdl + " بالغ · " + h.operaChl + " طفل");
+        }
+      }
+      var vicMeta = (h.vicasEntry && h.vicasEntry.meta) || {};
+      if (vicMeta.printedGuests != null &&
+          (vicMeta.printedGuests !== h.vicasGuests ||
+           vicMeta.printedVisitors !== h.vicasVisitors)){
+        warns.push("VICAS مطبوع في الريبرت: " +
+          vicMeta.printedGuests + " ضيف · " +
+          vicMeta.printedVisitors + " زائر — واللي اتقرأ: " +
+          h.vicasGuests + " ضيف · " + h.vicasVisitors + " زائر");
+      }
+      h.printedWarn = warns.join(" — ");
+    });
+    var allRows = [];
+    order.forEach(function(key){ allRows = allRows.concat(hotels[key].rows); });
+    var visible = allRows.filter(function(r){
+      if (countHotelFilter !== "all" && r.hotel !== countHotelFilter){
+        return false;
+      }
+      if (countFilter === "diff" && r.diff === 0) return false;
+      if (countFilter === "vicas" && r.diff <= 0) return false;
+      if (countFilter === "opera" && r.diff >= 0) return false;
+      if (countFilter === "match" && r.diff !== 0) return false;
+      if (countQuery){
+        var hay = (r.room + " " +
+          (r.opera ? r.opera.names.join(" ") : "") + " " +
+          r.guests.map(function(g){ return g.name; }).join(" ") + " " +
+          r.visitors.map(function(g){ return g.name; }).join(" "))
+          .toLowerCase();
+        if (hay.indexOf(countQuery) < 0) return false;
+      }
+      return true;
+    });
+    var comparedHotels = order.filter(function(k){
+      return hotels[k].compared;
+    });
+    return { hotels:hotels, order:order, rows:allRows,
+      visible:visible, comparedHotels:comparedHotels,
+      hasInputs: inhEntries.length > 0 || vicasEntries.length > 0,
+      diffRooms: allRows.filter(function(r){ return r.diff !== 0; }).length,
+      matchRooms: allRows.filter(function(r){ return r.diff === 0; }).length,
+      vicasExtra: comparedHotels.reduce(function(a, k){
+        return a + hotels[k].vicasExtra; }, 0),
+      operaExtra: comparedHotels.reduce(function(a, k){
+        return a + hotels[k].operaExtra; }, 0) };
+  }
+  function countDiffBadge(r){
+    if (r.diff > 0){
+      return '<span class="badge count-vicas-extra">زيادة <span class="num">' +
+        r.diff + '</span> في <span dir="ltr">VICAS</span>' +
+        (r.onlyVicas ? " — الأوضة مش في OPERA" : "") + "</span>";
+    }
+    if (r.diff < 0){
+      return '<span class="badge count-opera-extra">زيادة <span class="num">' +
+        (-r.diff) + '</span> في <span dir="ltr">OPERA</span>' +
+        (r.onlyOpera ? " — الأوضة مش في VICAS" : "") + "</span>";
+    }
+    return '<span class="badge count-match">مطابق</span>';
+  }
+  function renderCount(){
+    var list = $("countList");
+    if (!list) return;
+    var model = currentCountModel();
+    var tabCount = $("countTabCount");
+    if (tabCount){
+      tabCount.textContent = model.diffRooms
+        ? String(model.diffRooms) : "";
+    }
+    var visitorsBtn = $("countVisitorsBtn");
+    if (visitorsBtn){
+      visitorsBtn.setAttribute("aria-pressed",
+        String(!!countState.includeVisitors));
+    }
+    /* per-hotel cards: the 3 hotels always, unknown only if used */
+    var keys = RTC_HOTELS.map(function(h){ return h.key; })
+      .concat(model.hotels.unknown &&
+        (model.hotels.unknown.inhEntry ||
+         model.hotels.unknown.vicasEntry) ? ["unknown"] : []);
+    $("countHotels").innerHTML = keys.map(function(key){
+      var h = model.hotels[key];
+      var feed = function(entry, label, detail){
+        return '<div class="feed-line"><span dir="ltr">' + label +
+          "</span> " + (entry
+            ? '<span class="ok">✓ موجود</span> ' + detail
+            : '<span class="missing">— ناقص، ارميه</span>') + "</div>";
+      };
+      var inhMeta = (h.inhEntry && h.inhEntry.meta) || {};
+      var vicMeta = (h.vicasEntry && h.vicasEntry.meta) || {};
+      var verdict = "";
+      if (h.compared){
+        verdict = '<div class="feed-line">' +
+          (h.diffRooms
+            ? '<span class="missing">الاختلاف في <span class="num">' +
+              h.diffRooms + "</span> أوضة</span> · زيادة VICAS " +
+              '<span class="num">' + h.vicasExtra +
+              '</span> فرد · زيادة OPERA <span class="num">' +
+              h.operaExtra + "</span> فرد · مطابق " +
+              '<span class="num">' + h.matchRooms + "</span> أوضة"
+            : '<span class="ok">كله مطابق — مفيش اختلاف</span>') +
+          "</div>";
+      }
+      return '<button type="button" class="count-hotel' +
+        (h.compared ? (h.diffRooms ? " diff" : " ready") : "") +
+        '" data-count-hotel-card="' + key + '" aria-pressed="' +
+        String(countHotelFilter === key) + '">' +
+        '<div class="hotel-name" dir="ltr">' + esc(h.label) + "</div>" +
+        feed(h.inhEntry, "OPERA · INH",
+          '<span class="num">' + h.operaRooms + "</span> أوضة · " +
+          '<span class="num">' + h.operaTotal + "</span> فرد (" +
+          '<span class="num">' + h.operaAdl + "</span> بالغ + " +
+          '<span class="num">' + h.operaChl + "</span> طفل)" +
+          (inhMeta.reportDate
+            ? ' · <span class="num" dir="ltr">' +
+              esc(fmtDateMonYY(inhMeta.reportDate)) + "</span>" : "") +
+          (h.inhOld ? " · أحدث ملف هو اللي اتحسب" : "")) +
+        feed(h.vicasEntry, "VICAS",
+          '<span class="num">' + h.vicasGuests + "</span> ضيف" +
+          (h.vicasVisitors
+            ? ' · <span class="num">' + h.vicasVisitors +
+              "</span> زائر لوحدهم" : "") +
+          (vicMeta.reportDate
+            ? ' · <span class="num" dir="ltr">' +
+              esc(fmtDateMonYY(vicMeta.reportDate)) + "</span>" +
+              (vicMeta.reportTime
+                ? ' <span class="num" dir="ltr">' +
+                  esc(vicMeta.reportTime) + "</span>" : "")
+            : "") +
+          (h.vicasOld ? " · أحدث ملف هو اللي اتحسب" : "")) +
+        verdict +
+        (h.printedWarn
+          ? '<div class="feed-line"><span class="bad">خد بالك: ' +
+            esc(h.printedWarn) + "</span></div>"
+          : "") +
+        "</button>";
+    }).join("");
+    /* files whose hotel is not in the header: put them by hand */
+    var assignEl = $("countAssign");
+    if (assignEl){
+      var unknown = model.hotels.unknown;
+      var unknownEntries = [];
+      if (unknown && unknown.inhEntry) unknownEntries.push(unknown.inhEntry);
+      if (unknown && unknown.vicasEntry){
+        unknownEntries.push(unknown.vicasEntry);
+      }
+      assignEl.innerHTML = unknownEntries.map(function(entry){
+        return '<div class="count-assign"><span>ملف «' +
+          esc(entry.name) + '» الفندق مش باين في ترويسته — حطه على:</span>' +
+          RTC_HOTELS.map(function(h){
+            return '<button type="button" class="rtc-pair-btn" dir="ltr" ' +
+              'data-count-assign="' + esc(entry.id) +
+              '" data-count-assign-hotel="' + h.key + '">' +
+              h.label + "</button>";
+          }).join("") + "</div>";
+      }).join("");
+    }
+    $("countCounters").innerHTML = model.comparedHotels.length ? [
+      card("أوض فيها اختلاف", model.diffRooms,
+        "في التلات فنادق اللي اتقارنوا",
+        model.diffRooms ? "red" : "green"),
+      card("زيادة في VICAS", model.vicasExtra,
+        "أفراد مسجلين في VICAS أكتر من OPERA",
+        model.vicasExtra ? "gold" : ""),
+      card("زيادة في OPERA", model.operaExtra,
+        "أفراد في OPERA أكتر من المسجلين في VICAS",
+        model.operaExtra ? "gold" : ""),
+      card("أوض مطابقة", model.matchRooms,
+        "نفس العدد في الناحيتين", "teal")
+    ].join("") : "";
+    var hotelFilterEl = $("countHotelFilter");
+    if (hotelFilterEl){
+      hotelFilterEl.innerHTML = model.comparedHotels.length
+        ? '<button type="button" class="rtc-pair-btn" data-count-hotel="all" aria-pressed="' +
+            String(countHotelFilter === "all") + '">التلات فنادق<span class="num">' +
+            model.rows.length + "</span></button>" +
+          model.order.filter(function(k){
+            return model.hotels[k].compared;
+          }).map(function(k){
+            return '<button type="button" class="rtc-pair-btn" dir="ltr" data-count-hotel="' +
+              k + '" aria-pressed="' +
+              String(countHotelFilter === k) + '">' +
+              esc(model.hotels[k].label) + '<span class="num">' +
+              model.hotels[k].rows.length + "</span></button>";
+          }).join("")
+        : "";
+    }
+    var filterEl = $("countFilter");
+    if (filterEl){
+      var fBtn = function(key, label, count){
+        return '<button type="button" class="rtc-pair-btn" data-count-filter="' +
+          key + '" aria-pressed="' + String(countFilter === key) + '">' +
+          label + '<span class="num">' + count + "</span></button>";
+      };
+      filterEl.innerHTML = model.comparedHotels.length
+        ? fBtn("diff", "الاختلافات بس", model.diffRooms) +
+          fBtn("vicas", "زيادة VICAS",
+            model.rows.filter(function(r){ return r.diff > 0; }).length) +
+          fBtn("opera", "زيادة OPERA",
+            model.rows.filter(function(r){ return r.diff < 0; }).length) +
+          fBtn("match", "المطابق بس", model.matchRooms) +
+          fBtn("all", "الكل", model.rows.length)
+        : "";
+    }
+    $("countSummary").innerHTML = model.comparedHotels.length
+      ? "ظاهر <span class=\"num\">" + model.visible.length +
+        "</span> من <span class=\"num\">" + model.rows.length +
+        "</span> أوضة اتقارنت" +
+        (countState.includeVisitors
+          ? " · الزوار محسوبين في عدد VICAS"
+          : " · الزوار مش محسوبين في عدد VICAS")
+      : "";
+    if (!model.hasInputs){
+      list.innerHTML = '<div class="money-empty">لسه مفيش ريبرتات — ارمي ' +
+        '<span dir="ltr">Guests INH - By Room</span> من <span dir="ltr">OPERA</span> ' +
+        'و<span dir="ltr">In-House Guest Count Report</span> من <span dir="ltr">VICAS</span> ' +
+        'لأي فندق من التلاتة فوق، والاختلاف هيطلع برقم الأوضة والزيادة كام فرد وفين.</div>';
+    } else if (!model.comparedHotels.length){
+      list.innerHTML = '<div class="money-empty">لسه ناقص ناحية — كل فندق ' +
+        'محتاج <span dir="ltr">INH</span> و<span dir="ltr">VICAS</span> بتوعه ' +
+        'عشان المقارنة تشتغل، وشوف كروت الفنادق فوق إيه الناقص فين.</div>';
+    } else if (!model.visible.length){
+      list.innerHTML = countFilter === "diff" && !countQuery &&
+          countHotelFilter === "all"
+        ? '<div class="money-empty">كله مطابق — مفيش اختلاف في عدد ' +
+          'الأفراد في الفنادق اللي اتقارنت.</div>'
+        : '<div class="money-empty">مفيش نتيجة بالبحث أو الفلتر الحالي — ' +
+          'صفّرهم عشان تشوف الكل.</div>';
+    } else {
+      var lastHotel = "";
+      list.innerHTML = model.visible.map(function(r){
+        var head = "";
+        if (r.hotel !== lastHotel){
+          lastHotel = r.hotel;
+          var hh = model.hotels[r.hotel];
+          head = '<h3 class="count-hotel-head"><span dir="ltr">' +
+            esc(hh.label) + "</span> — <span dir=\"ltr\">OPERA</span> " +
+            '<span class="num">' + hh.operaTotal +
+            '</span> فرد · <span dir="ltr">VICAS</span> ' +
+            '<span class="num">' + hh.vicasTotal + "</span> فرد" +
+            (hh.vicasVisitors && !countState.includeVisitors
+              ? ' · <span class="num">' + hh.vicasVisitors +
+                "</span> زائر لوحدهم" : "") +
+            "</h3>";
+        }
+        var operaNames = r.opera && r.opera.names.length
+          ? r.opera.names.map(function(n){
+              return "<li>" + esc(n) + "</li>";
+            }).join("")
+          : "<li>—</li>";
+        var vicasNames = r.guests.length
+          ? r.guests.map(function(g){
+              return "<li>" + esc(g.name || "—") +
+                (g.flag === "P"
+                  ? ' <span class="badge count-match">أساسي</span>'
+                  : "") +
+                (g.nationality
+                  ? ' · <span dir="ltr">' + esc(g.nationality) +
+                    "</span>" : "") + "</li>";
+            }).join("")
+          : "<li>—</li>";
+        return head + '<article class="count-row ' +
+          (r.diff ? "is-diff" : "is-match") + '">' +
+          '<div class="count-head">' +
+            '<span class="count-room num" dir="ltr">' + esc(r.room) +
+              "</span>" +
+            '<span class="count-vs"><span dir="ltr">OPERA</span> ' +
+              '<span class="num">' + r.operaTotal + "</span>" +
+              (r.opera
+                ? ' <span class="count-meta">(' +
+                  '<span class="num">' + r.opera.adl + "</span> بالغ + " +
+                  '<span class="num">' + r.opera.chl + "</span> طفل)</span>"
+                : "") +
+              ' قصاد <span dir="ltr">VICAS</span> ' +
+              '<span class="num">' + r.vicasTotal + "</span></span>" +
+            countDiffBadge(r) +
+            (r.visitors.length
+              ? '<span class="badge count-visitor"><span class="num">' +
+                r.visitors.length + "</span> زائر في VICAS" +
+                (countState.includeVisitors ? " — محسوبين" : "") +
+                "</span>"
+              : "") +
+          "</div>" +
+          '<div class="count-names">' +
+            '<div class="side"><div class="side-title" dir="ltr">' +
+              "OPERA · INH</div><ul>" + operaNames + "</ul></div>" +
+            '<div class="side"><div class="side-title" dir="ltr">' +
+              "VICAS</div><ul>" + vicasNames +
+              (r.visitors.length
+                ? r.visitors.map(function(g){
+                    return "<li>" + esc(g.name || "—") +
+                      ' <span class="badge count-visitor">زائر</span>' +
+                      (g.nationality
+                        ? ' · <span dir="ltr">' + esc(g.nationality) +
+                          "</span>" : "") + "</li>";
+                  }).join("")
+                : "") +
+              "</ul></div>" +
+          "</div>" +
+          (r.opera && (r.opera.types.length || r.opera.arrDate)
+            ? '<div class="count-meta">' +
+              (r.opera.types.length
+                ? '<span dir="ltr">' + esc(r.opera.types.join(" / ")) +
+                  "</span>" : "") +
+              (r.opera.arrDate
+                ? ' · دخول <span class="num" dir="ltr">' +
+                  esc(fmtDateMonYY(r.opera.arrDate)) + "</span>" : "") +
+              (r.opera.depDate
+                ? ' · خروج <span class="num" dir="ltr">' +
+                  esc(fmtDateMonYY(r.opera.depDate)) + "</span>" : "") +
+              "</div>"
+            : "") +
+          "</article>";
+      }).join("");
+    }
+    $("countExportExcel").disabled = !model.visible.length;
+    $("countCopyTsv").disabled = !model.visible.length;
+  }
+  /* English-only sheet, one per hotel in the filter */
+  function countExportAoa(hotel, rows){
+    var aoa = [
+      [hotel.label + " - Guest Count OPERA vs VICAS"],
+      ["OPERA: Guests INH - By Room (Adults + Children)"],
+      ["VICAS: In-House Guest Count Report (" +
+        (countState.includeVisitors
+          ? "guests + visitors" : "guests only, visitors separate") +
+        ")"],
+      [],
+      ["Room", "OPERA Adults", "OPERA Children", "OPERA Total",
+       "VICAS Guests", "VICAS Visitors", "Difference (VICAS - OPERA)",
+       "Extra In", "OPERA Guest", "VICAS Names"]
+    ];
+    rows.forEach(function(r){
+      aoa.push([r.room,
+        r.opera ? r.opera.adl : 0,
+        r.opera ? r.opera.chl : 0,
+        r.operaTotal,
+        r.guests.length,
+        r.visitors.length,
+        r.diff,
+        r.diff > 0 ? "VICAS" : (r.diff < 0 ? "OPERA" : "Match"),
+        r.opera ? r.opera.names.join(" / ") : "",
+        r.guests.map(function(g){ return g.name; }).join(" / ") +
+          (r.visitors.length
+            ? " | Visitors: " + r.visitors.map(function(g){
+                return g.name; }).join(" / ")
+            : "")]);
+    });
+    aoa.push(["Total", "", "",
+      rows.reduce(function(a, r){ return a + r.operaTotal; }, 0),
+      rows.reduce(function(a, r){ return a + r.guests.length; }, 0),
+      rows.reduce(function(a, r){ return a + r.visitors.length; }, 0),
+      rows.reduce(function(a, r){ return a + r.diff; }, 0),
+      "", "", ""]);
+    return exportCleanAoa(aoa);
+  }
+  function countExportExcel(){
+    var model = currentCountModel();
+    if (!model.visible.length){ toast("مفيش صفوف ظاهرة تنزل."); return; }
+    var keys = model.order.filter(function(k){
+      return model.visible.some(function(r){ return r.hotel === k; });
+    });
+    if (typeof XLSX === "undefined"){
+      var csv = keys.map(function(k){
+        return countExportAoa(model.hotels[k],
+          model.visible.filter(function(r){ return r.hotel === k; }))
+          .map(function(row){
+            return row.map(function(cell){
+              var s = String(cell == null ? "" : cell);
+              return /[",\n]/.test(s)
+                ? '"' + s.replace(/"/g, '""') + '"' : s;
+            }).join(",");
+          }).join("\r\n");
+      }).join("\r\n\r\n");
+      download(new Blob(["\uFEFF" + csv],
+        { type:"text/csv;charset=utf-8" }),
+        "Guest-Count-OPERA-VICAS-" + stamp() + ".csv");
+      toast("اتنزّل CSV بعدد الأفراد.");
+      return;
+    }
+    var wb = XLSX.utils.book_new();
+    keys.forEach(function(k){
+      var aoa = countExportAoa(model.hotels[k],
+        model.visible.filter(function(r){ return r.hotel === k; }));
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{wch:10},{wch:13},{wch:15},{wch:12},{wch:13},
+        {wch:14},{wch:24},{wch:10},{wch:30},{wch:44}];
+      XLSX.utils.book_append_sheet(wb, ws,
+        model.hotels[k].label.slice(0, 31));
+    });
+    XLSX.writeFile(wb, "Guest-Count-OPERA-VICAS-" + stamp() + ".xlsx");
+    toast("اتنزّل إكسل عدد الأفراد — شيت لكل فندق ظاهر.");
+  }
+  function countCopyTsv(){
+    var model = currentCountModel();
+    if (!model.visible.length){ toast("مفيش صفوف ظاهرة تتنسخ."); return; }
+    var lines = [["Hotel", "Room", "OPERA Total", "VICAS Guests",
+      "VICAS Visitors", "Difference", "Extra In"].join("\t")];
+    model.visible.forEach(function(r){
+      lines.push([model.hotels[r.hotel].label, r.room, r.operaTotal,
+        r.guests.length, r.visitors.length, r.diff,
+        r.diff > 0 ? "VICAS" : (r.diff < 0 ? "OPERA" : "Match")]
+        .join("\t"));
+    });
+    var text = lines.join("\n");
+    function done(){
+      toast("اتنسخ " + model.visible.length + " أوضة — الصقهم في الشيت.");
+    }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { toast("النسخ ما اشتغلش هنا — جرّب تنزيل Excel."); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  }
+  /* synthetic demo only — no real guest data */
+  function loadCountDemo(){
+    var inhRow = function(room, name, type, adl, chl){
+      return { room:room, name:name, roomType:type,
+        adl:String(adl), chl:String(chl),
+        arrDate:dubaiTodayIso(), depDate:"" };
+    };
+    var vicRow = function(room, name, flag, nat){
+      return { room:room, name:name, flag:flag,
+        visitor:flag === "V", nationality:nat, arrDate:dubaiTodayIso() };
+    };
+    var demoEntry = function(id, kind, hotel, rows){
+      return { id:id, seq:0, kind:kind, demo:true,
+        name:"بيانات تجريبية", addedAt:new Date().toISOString(),
+        rowCount:rows.length, data:rows,
+        meta:{ brand:hotel, reportDate:dubaiTodayIso() } };
+    };
+    countState.demo = true;
+    countState.demoData = {
+      inh:[
+        demoEntry("demo-count-inh-novotel", "inh", "novotel", [
+          inhRow("0506", "Demo, Ahmed,Mr.", "KGB", 2, 0),
+          inhRow("0812", "Sample, Sara,Ms.", "TWB", 2, 1),
+          inhRow("0305", "Example, Omar,Mr.", "KGB", 1, 0),
+          inhRow("0640", "Test, Laila,Mrs.", "SKA", 2, 2)
+        ]),
+        demoEntry("demo-count-inh-ibis", "inh", "ibis", [
+          inhRow("0701", "Demo, Karim,Mr.", "QEB", 2, 0),
+          inhRow("0702", "Demo, Nour,Ms.", "TWB", 1, 0)
+        ])
+      ],
+      vicas:[
+        demoEntry("demo-count-vicas-novotel", "vicas", "novotel", [
+          vicRow("506", "Ahmed Demo", "P", "Egypt"),
+          vicRow("506", "Mona Demo", "E", "Egypt"),
+          vicRow("812", "Sara Sample", "P", "Jordan"),
+          vicRow("812", "Omar Sample", "E", "Jordan"),
+          vicRow("305", "Omar Example", "P", "Egypt"),
+          vicRow("305", "Hana Example", "E", "Egypt"),
+          vicRow("640", "Laila Test", "P", "Egypt"),
+          vicRow("640", "Karim Test", "E", "Egypt"),
+          vicRow("640", "Nour Test", "E", "Egypt"),
+          vicRow("640", "Ziad Test", "E", "Egypt"),
+          vicRow("640", "Visitor Demo", "V", "Egypt"),
+          vicRow("911", "House Demo", "P", "Egypt")
+        ]),
+        demoEntry("demo-count-vicas-ibis", "vicas", "ibis", [
+          vicRow("701", "Karim Demo", "P", "Egypt"),
+          vicRow("701", "Sara Demo", "E", "Egypt"),
+          vicRow("702", "Nour Demo", "P", "Egypt")
+        ])
+      ]
+    };
+    countHotelFilter = "all"; countFilter = "diff"; countQuery = "";
+    $("countSearch").value = "";
+    saveCount(); renderCount(); renderFileList();
+    var status = $("countStatus");
+    if (status){
+      status.textContent = "بيانات تجريبية وهمية: في Novotel أوضة 812 زيادة فرد في OPERA (2 بالغ + طفل قصاد 2 مسجلين)، و305 زيادة فرد في VICAS، و911 في VICAS بس، وزائر في 640 مش محسوب. Ibis كله مطابق. أول ما ترمي INH وVICAS حقيقيين البيانات التجريبية هتتشال لوحدها.";
+      status.className = "upg-status show ok";
+    }
+    toast("دي بيانات تجريبية وهمية للتجربة بس.");
+  }
+  function clearCount(){
+    if (!countClearArmed){
+      countClearArmed = true;
+      $("countClearBtn").textContent =
+        "متأكد؟ دوس تاني لمسح ملفات VICAS";
+      setTimeout(function(){
+        countClearArmed = false;
+        $("countClearBtn").textContent =
+          "مسح ملفات VICAS وابدأ من جديد";
+      }, 4000);
+      return;
+    }
+    countState.sources = [];
+    countState.demo = false;
+    countState.demoData = null;
+    countState.hotelOverrides = {};
+    countHotelFilter = "all"; countFilter = "diff"; countQuery = "";
+    countClearArmed = false;
+    $("countSearch").value = "";
+    $("countClearBtn").textContent = "مسح ملفات VICAS وابدأ من جديد";
+    saveCount(); renderCount(); renderFileList();
+    toast("اتمسحت ملفات VICAS — ملفات INH لسه موجودة في مراجعة الفلوس، وتتشال من قايمة الملفات اللي فوق.");
+  }
+  function initCount(){
+    var drop = $("countDrop");
+    if (drop){
+      drop.addEventListener("click", function(){
+        $("multiInput").click();
+      });
+      drop.addEventListener("keydown", function(e){
+        if (e.key === "Enter" || e.key === " "){
+          e.preventDefault(); $("multiInput").click();
+        }
+      });
+      ["dragenter","dragover"].forEach(function(ev){
+        drop.addEventListener(ev, function(e){
+          e.preventDefault(); drop.classList.add("drag");
+        });
+      });
+      ["dragleave","drop"].forEach(function(ev){
+        drop.addEventListener(ev, function(e){
+          e.preventDefault(); drop.classList.remove("drag");
+        });
+      });
+      drop.addEventListener("drop", function(e){
+        var files = e.dataTransfer && e.dataTransfer.files
+          ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+        if (files.length) processFiles(files, "count");
+      });
+    }
+    $("tabBtnCount").addEventListener("click", function(){
+      switchTab("count");
+    });
+    $("countSearch").addEventListener("input", function(e){
+      countQuery = e.target.value.trim().toLowerCase();
+      renderCount();
+    });
+    $("countHotels").addEventListener("click", function(e){
+      var btn = e.target.closest
+        ? e.target.closest("[data-count-hotel-card]") : null;
+      if (!btn) return;
+      var key = btn.getAttribute("data-count-hotel-card");
+      countHotelFilter = countHotelFilter === key ? "all" : key;
+      renderCount();
+    });
+    $("countAssign").addEventListener("click", function(e){
+      var btn = e.target.closest
+        ? e.target.closest("[data-count-assign]") : null;
+      if (!btn) return;
+      countState.hotelOverrides[btn.getAttribute("data-count-assign")] =
+        btn.getAttribute("data-count-assign-hotel");
+      saveCount(); renderCount();
+      toast("اتحط الملف على فندقه — المقارنة اتعادت.");
+    });
+    $("countHotelFilter").addEventListener("click", function(e){
+      var btn = e.target.closest
+        ? e.target.closest("[data-count-hotel]") : null;
+      if (!btn) return;
+      countHotelFilter = btn.getAttribute("data-count-hotel");
+      renderCount();
+    });
+    $("countFilter").addEventListener("click", function(e){
+      var btn = e.target.closest
+        ? e.target.closest("[data-count-filter]") : null;
+      if (!btn) return;
+      countFilter = btn.getAttribute("data-count-filter");
+      renderCount();
+    });
+    $("countVisitorsBtn").addEventListener("click", function(){
+      countState.includeVisitors = !countState.includeVisitors;
+      saveCount(); renderCount();
+      toast(countState.includeVisitors
+        ? "الزوار بقوا محسوبين في عدد VICAS."
+        : "الزوار رجعوا بره المقارنة وبيبانوا لوحدهم.");
+    });
+    $("countExportExcel").addEventListener("click", countExportExcel);
+    $("countCopyTsv").addEventListener("click", countCopyTsv);
+    $("countDemoBtn").addEventListener("click", loadCountDemo);
+    $("countClearBtn").addEventListener("click", clearCount);
+    loadCount();
+    renderCount();
   }
 
   /* =====================================================================
@@ -14100,7 +15066,8 @@
     opera:"OPERA — TD", portal:"البورتال — TD",
     upsell:"OPERA — Upselling 1010",
     upgreport:"تقرير الأبجريد — Room Class Upgrades",
-    inh:"Guests INH — مراجعة الفلوس",
+    inh:"Guests INH — مراجعة الفلوس وعدد الأفراد",
+    vicas:"VICAS — عدد الأفراد",
     credit:"Credit Limit — مراجعة الفلوس",
     rtc:"اترقّت لإيه — RTC",
     histfc:"History and Forecast — Daily Flash",
@@ -14113,6 +15080,7 @@
   var MONEY_KINDS = { inh:1, credit:1, log:1, arrivals:1 };
   var RTC_KINDS = { rtc:1, log:1, arrivals:1, upsell:1 };
   var FLASH_KINDS = { histfc:1, manager:1, roster:1 };
+  var COUNT_KINDS = { vicas:1, inh:1 };
   var fileSeq = 0;
 
   function newBatchCtx(){
@@ -14124,7 +15092,7 @@
   function unknownFileError(name, detail){
     return new Error("«" + name + "» " + (detail ||
       "مش معروف — ما عرفتش أحدد نوعه من محتواه. الأنواع اللي بتتقبل: " +
-      "وصولات Arrivals وImmigration واللوج User Activity Log وتقرير Reservations with Room Class Upgrades وتقرير Guests INH - By Room وتقرير Credit Limit وfinjrnlbytrans بصيغة PDF، الشيت الحالي Excel أو CSV، " +
+      "وصولات Arrivals وImmigration واللوج User Activity Log وتقرير Reservations with Room Class Upgrades وتقرير Guests INH - By Room وتقرير VICAS In-House Guest Count وتقرير Credit Limit وfinjrnlbytrans بصيغة PDF، الشيت الحالي Excel أو CSV، " +
       "ملف OPERA ‏(.xml أو .txt)، وملف البورتال Excel، وملف اترقّت لإيه اللي فيه RTC وROOM_CATEGORY_LABEL، وHistory and Forecast وManager Report وجدول Duty Roster (إكسل أو صورة) للـDaily Flash. " +
       "الملف ده اتخطى وباقي الملفات هتتكمل عادي."));
   }
@@ -14390,6 +15358,14 @@
       throw unknownFileError(name,
         "شكله Manager Report بس ما لقيتش فيه أرقام اليوم. اتأكد إن التقرير كامل وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
     }
+    if (isVicasReportText(text) && !logMarker){
+      var vicas = parseVicasReport(pages);
+      if (vicas.rows.length){
+        return { kind:"vicas", rows:vicas.rows, meta:vicas.meta };
+      }
+      throw unknownFileError(name,
+        "شكله تقرير VICAS In-House Guest Count بس ما لقيتش فيه أفراد. اتأكد إن التقرير فيه صفوف وحاول تاني — الملف ده اتخطى وباقي الملفات هتتكمل عادي.");
+    }
     if (isCreditReportText(text) && !logMarker){
       var creditRows = parseCreditPages(pages);
       if (creditRows.length){
@@ -14405,6 +15381,8 @@
       if (inhRows.length){
         var inhMeta = pdfReportMeta(pages);
         inhMeta.guestCount = inhRows.length;
+        var printed = inhPrintedTotals(pages);
+        if (printed) inhMeta.printedTotals = printed;
         return { kind:"inh", rows:inhRows, meta:inhMeta };
       }
       throw unknownFileError(name,
@@ -14725,13 +15703,19 @@
       });
       moneyState.demo = false;
     }
+    if (COUNT_KINDS[kind] && countState.demo){
+      countState.demo = false;
+      countState.demoData = null;
+    }
   }
   function applyParsedFile(parsed, ctx){
     if (parsed.meta && parsed.meta.logo){
       setUpgLogo(parsed.meta.logo);
       delete parsed.meta.logo;
     }
-    if (parsed.meta && parsed.meta.brand){
+    if (parsed.meta && parsed.meta.brand &&
+        parsed.kind !== "vicas" && parsed.kind !== "histfc" &&
+        parsed.kind !== "manager" && parsed.kind !== "roster"){
       moneyState.logoBrand = parsed.meta.brand;
       if (parsed.meta.hotelName) moneyState.hotelName = parsed.meta.hotelName;
     }
@@ -14868,6 +15852,22 @@
         (isCredit
           ? ". البلانس من Credit Limit بيكسب لو هو الأحدث أو نفس تاريخ INH، وبيتدمج مع INH بالغرفة. أرقام الكروت والانتهاء وأكواد الموافقة مش بتتقرأ ولا بتتحفظ."
           : ". أحدث تقرير INH هو اللي بيتحسب، ولو رميت Credit Limit أحدث أو نفس التاريخ البلانس هييجي منه. اللوج هيعلّم بتوعك بالغرفة والاسم");
+    } else if (parsed.kind === "vicas"){
+      countState.sources.push(entry);
+      if (!parsed.demo) countState.demo = false;
+      var vicBrand = (parsed.meta || {}).brand;
+      var vicHotel = vicBrand ? rtcHotelLabel(vicBrand)
+        : "فندق مش باين في الترويسة";
+      var vicDate = (parsed.meta || {}).reportDate || "";
+      summaryText = ((parsed.meta || {}).guestCount || 0) +
+        " ضيف و" + ((parsed.meta || {}).visitorCount || 0) +
+        " زائر في VICAS — " + vicHotel +
+        (vicDate
+          ? " بتاريخ " + fmtDateMonYY(vicDate) +
+            ((parsed.meta || {}).reportTime
+              ? " " + parsed.meta.reportTime : "")
+          : "") +
+        ". الزوار مش بيتحسبوا في مقارنة عدد الأفراد وبيبانوا لوحدهم. تاريخ الميلاد وبيانات الجواز مش اتقرت ولا اتحفظت";
     } else if (parsed.kind === "rtc"){
       rtcState.sources.push(entry);
       if (!parsed.demo) rtcState.demo = false;
@@ -14975,6 +15975,7 @@
     var hasRtc = !!ctx.kinds.rtc || ctx.hint === "rtc";
     var hasFlash = !!ctx.kinds.histfc || !!ctx.kinds.manager ||
       !!ctx.kinds.roster || ctx.hint === "flash";
+    var hasCount = !!ctx.kinds.vicas || ctx.hint === "count";
     var touchesMoney = Object.keys(ctx.kinds).some(function(k){
       return MONEY_KINDS[k];
     });
@@ -14991,6 +15992,7 @@
     if (touchesMoney){ moneyAutoScope(); saveMoney(); renderMoney(); }
     if (ctx.kinds.rtc){ saveRtc(); renderRtc(); }
     if (hasFlash){ saveFlash(); renderFlash(); }
+    if (ctx.kinds.vicas || ctx.kinds.inh){ saveCount(); renderCount(); }
     /* log + res_detail also feed the Upgraded To excel, and a
        1010 fix_charge file decides Paid/Free there */
     if (ctx.kinds.log || ctx.kinds.arrivals || ctx.kinds.upsell){
@@ -15053,6 +16055,20 @@
               : "");
         }
       }
+      if (r.kind === "vicas" || r.kind === "inh"){
+        var countModel = currentCountModel();
+        var entryHotel = countEntryHotel(r.entry);
+        var ch = countModel.hotels[entryHotel];
+        if (ch && ch.compared){
+          r.summaryText += " — وفي تبويب عدد الأفراد " + ch.label +
+            ": OPERA " + ch.operaTotal + " فرد قصاد VICAS " +
+            ch.vicasTotal + " فرد، والاختلاف في " + ch.diffRooms +
+            " أوضة (زيادة VICAS " + ch.vicasExtra +
+            " · زيادة OPERA " + ch.operaExtra + ")";
+        } else if (r.kind === "vicas"){
+          r.summaryText += " — ارمي INH بتاع نفس الفندق عشان مقارنة عدد الأفراد تشتغل";
+        }
+      }
       if ((r.kind === "log" || r.kind === "arrivals") &&
           (ctx.kinds.log || ctx.kinds.arrivals)){
         var rtcModel = currentRtcModel();
@@ -15072,7 +16088,11 @@
       }
     });
     setMultiStatusResults(results, errors);
-    if (hasFlash && !hasMoney && !hasRtc && !hasUpg && !hasPos &&
+    if (ctx.kinds.vicas ||
+        (ctx.hint === "count" && (ctx.kinds.inh || ctx.kinds.vicas))){
+      switchTab("count");
+    }
+    else if (hasFlash && !hasMoney && !hasRtc && !hasUpg && !hasPos &&
         !hasTd) switchTab("flash");
     else if (hasMoney) switchTab("money");
     else if (hasRtc) switchTab("rtc");
@@ -15081,7 +16101,7 @@
     else if (hasTd && !hasPos) switchTab("td");
     if (hasTd && state.opera && state.portal){
       maybeCompare(!hasPos && !hasUpg && !hasMoney && !hasRtc &&
-        !hasFlash);
+        !hasFlash && !hasCount);
     }
     var parts = [];
     if (results.length) parts.push("اتضاف " + results.length + " ملف");
@@ -15101,7 +16121,9 @@
       var upgTab = document.getElementById("tabUpg");
       var rtcTab = document.getElementById("tabRtc");
       var flashTab = document.getElementById("tabFlash");
-      if (flashTab && !flashTab.hidden) hint = "flash";
+      var countTab = document.getElementById("tabCount");
+      if (countTab && !countTab.hidden) hint = "count";
+      else if (flashTab && !flashTab.hidden) hint = "flash";
       else if (rtcTab && !rtcTab.hidden) hint = "rtc";
       else if (moneyTab && !moneyTab.hidden) hint = "money";
       else if (upgTab && !upgTab.hidden) hint = "upg";
@@ -15144,6 +16166,9 @@
       }))
       .concat((flashState.sources || []).map(function(e){
         return { scope:"flash", entry:e };
+      }))
+      .concat((countState.sources || []).map(function(e){
+        return { scope:"count", entry:e };
       }));
     return out.sort(function(a,b){ return (a.entry.seq || 0) - (b.entry.seq || 0); });
   }
@@ -15158,6 +16183,8 @@
     if (money){ money.textContent = ""; money.className = "money-status"; }
     var rtc = $("rtcStatus");
     if (rtc){ rtc.textContent = ""; rtc.className = "upg-status"; }
+    var count = $("countStatus");
+    if (count){ count.textContent = ""; count.className = "upg-status"; }
   }
   function setMultiStatusResults(results, errors){
     var el = $("multiStatus");
@@ -15232,6 +16259,21 @@
         rtc.className = "upg-status";
       }
     }
+    var count = $("countStatus");
+    if (count){
+      if (errors.length){
+        count.textContent = "اتخطى " + errors.length + " ملف: " +
+          errors.map(function(e){ return e.name; }).join("، ") +
+          (results.length ? " — وباقي الملفات اتضافت عادي." : "");
+        count.className = "upg-status show bad";
+      } else if (results.length){
+        count.textContent = "اتضاف " + results.length + " ملف ✓";
+        count.className = "upg-status show ok";
+      } else {
+        count.textContent = "";
+        count.className = "upg-status";
+      }
+    }
   }
   function renderFileList(){
     var panel = $("fileListPanel"), list = $("fileList");
@@ -15245,12 +16287,13 @@
         : (e.kind === "log" ? "حركة"
         : (e.kind === "upsell" ? "سطر Upselling"
         : (e.kind === "upgreport" ? "حجز أبجريد"
+        : (e.kind === "vicas" ? "فرد VICAS"
         : (e.kind === "inh" ? "نزيل INH"
         : (e.kind === "credit" ? "نزيل Credit Limit"
         : (e.kind === "rtc" ? "صف RTC"
         : (e.kind === "histfc" ? "يوم History/Forecast"
         : (e.kind === "manager" ? "يوم Manager"
-        : (e.kind === "roster" ? "اسم في الروستر" : "صف")))))))));
+        : (e.kind === "roster" ? "اسم في الروستر" : "صف"))))))))));
       var when = e.addedAt
         ? "اتضاف " + posTimeLabel(e.addedAt) +
           (e.addedAt.slice(0,10) ? " · " + fmtDateMonYY(e.addedAt.slice(0,10)) : "")
@@ -15431,7 +16474,8 @@
       if (!moneyState.sources.some(function(e){ return e.demo; })){
         moneyState.demo = false;
       }
-      moneyAutoScope(); saveMoney(); renderMoney(); renderFileList();
+      moneyAutoScope(); saveMoney(); renderMoney(); renderCount();
+      renderFileList();
       if (el){
         el.innerHTML = "<strong>اتشال ملف «" + esc(moneyEntry.name) + "»</strong>" +
           '<span class="meta">اتعاد حساب مراجعة الفلوس من باقي الملفات، واختيار الفندق محفوظ زي ما هو.</span>';
@@ -15458,6 +16502,27 @@
         el.className = "file-status show";
       }
       toast("اتشال «" + rtcEntry.name + "» واتعاد حساب اترقّت لإيه.");
+      return;
+    }
+    if (scope === "count"){
+      var countEntry = (countState.sources || []).filter(function(e){
+        return e.id === id;
+      })[0];
+      if (!countEntry) return;
+      countState.sources = countState.sources.filter(function(e){
+        return e.id !== id;
+      });
+      if (countState.hotelOverrides){
+        delete countState.hotelOverrides[id];
+      }
+      saveCount(); renderCount(); renderFileList();
+      if (el){
+        el.innerHTML = "<strong>اتشال ملف «" + esc(countEntry.name) +
+          "»</strong>" +
+          '<span class="meta">اتعادت مقارنة عدد الأفراد من باقي الملفات.</span>';
+        el.className = "file-status show";
+      }
+      toast("اتشال «" + countEntry.name + "» واتعادت مقارنة عدد الأفراد.");
       return;
     }
     if (scope === "flash"){
@@ -15690,28 +16755,33 @@
     if (upgSection === "upsell") myUpSync();
   }
   function switchTab(which, upgSectionWanted){
+    var isCount = which === "count";
     var isPos = which === "pos";
     var isUpg = which === "upg";
     var isRtc = which === "rtc";
     var isMoney = which === "money";
     var isFlash = which === "flash";
-    $("tabTd").hidden = isPos || isUpg || isRtc || isMoney || isFlash;
+    $("tabTd").hidden = isCount || isPos || isUpg || isRtc || isMoney || isFlash;
+    $("tabCount").hidden = !isCount;
     $("tabPos").hidden = !isPos;
     $("tabUpg").hidden = !isUpg;
     $("tabRtc").hidden = !isRtc;
     $("tabMoney").hidden = !isMoney;
     $("tabFlash").hidden = !isFlash;
     $("tabBtnTd").setAttribute("aria-selected",
-      String(!isPos && !isUpg && !isRtc && !isMoney && !isFlash));
+      String(!isCount && !isPos && !isUpg && !isRtc && !isMoney && !isFlash));
+    $("tabBtnCount").setAttribute("aria-selected", String(isCount));
     $("tabBtnPos").setAttribute("aria-selected", String(isPos));
     $("tabBtnUpg").setAttribute("aria-selected", String(isUpg));
     $("tabBtnRtc").setAttribute("aria-selected", String(isRtc));
     $("tabBtnMoney").setAttribute("aria-selected", String(isMoney));
     $("tabBtnFlash").setAttribute("aria-selected", String(isFlash));
     document.body.classList.toggle("pos-simple-active", isPos && !posAdvancedOpen);
+    document.body.classList.toggle("count-active", isCount);
     document.body.classList.toggle("upg-active", isUpg);
     document.body.classList.toggle("rtc-active", isRtc);
     document.body.classList.toggle("money-active", isMoney);
+    if (isCount) renderCount();
     if (isPos) renderPos();
     if (isUpg){
       if (upgSectionWanted) setUpgSection(upgSectionWanted);
@@ -16164,6 +17234,7 @@
       check("money-state-v1", "money");
       check("rtc-state-v1", "rtc");
       check("flash-state-v1", "flash");
+      check("count-state-v1", "count");
       if (expiredDays.length){
         localStorage.setItem("opera-settings-v1",
           JSON.stringify(settings));
@@ -16218,7 +17289,7 @@
         data:safetySerialize({
           tdSources:state.tdSources, tdHotel:state.tdHotel, pos:posState,
           upg:upgState, money:moneyState, rtc:rtcState,
-          flash:flashState }) });
+          flash:flashState, count:countState }) });
       if (safetyUndoStack.length > 20) safetyUndoStack.shift();
       safetyLastSnapAt = now; safetyLastSnapLabel = label || "";
     } catch (e) { /* too large to snapshot: work continues */ }
@@ -16233,6 +17304,7 @@
     }
     posAutoScope();
     renderPos(); updatePosStatuses();
+    renderCount();
     renderUpg(); renderMoney(); renderRtc(); renderFlash();
     renderFileList();
     safetyUpdateChrome();
@@ -16249,10 +17321,12 @@
       moneyState = data.money || moneyState;
       rtcState = data.rtc || { sources:[], demo:false };
       if (data.flash) flashState = data.flash;
+      if (data.count) countState = data.count;
       cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
       savePos(); saveUpg(); saveMoney(); saveRtc(); saveFlash();
+      saveCount();
       safetySuppressSnapshot = false;
       safetyRerenderAll();
       toast("اترجعنا قبل: " + snap.label + " — دوس تراجع تاني لو عايز ترجع خطوة كمان.");
@@ -16413,6 +17487,11 @@
       safetySetHidden("rtcHiddenNote", "rtcList",
         rm.rows.length, rm.visible.length);
     } catch (e) {}
+    try {
+      var cm = currentCountModel();
+      safetySetHidden("countHiddenNote", "countList",
+        cm.rows.length, cm.visible.length);
+    } catch (e) {}
   }
   function safetyResetFilters(){
     var si = $("searchInput"); if (si) si.value = "";
@@ -16437,6 +17516,9 @@
     rtcQuery = ""; rtcPair = "all";
     var rs = $("rtcSearch"); if (rs) rs.value = "";
     renderRtc();
+    countHotelFilter = "all"; countFilter = "all"; countQuery = "";
+    var cs = $("countSearch"); if (cs) cs.value = "";
+    renderCount();
     safetyUpdateHidden();
     toast("اتصفّرت كل الفلاتر — كل الصفوف ظاهرة في كل التبويبات.");
   }
@@ -16581,11 +17663,15 @@
     moneyFilter = "all"; moneyLeaveFilter = "all"; moneyQuery = "";
     rtcState = { sources:[], demo:false };
     rtcQuery = ""; rtcPair = "all";
-    ["searchInput","posSearch","upgSearch","moneySearch","rtcSearch"].forEach(
+    countState = { sources:[], demo:false, demoData:null,
+      includeVisitors:false, hotelOverrides:{} };
+    countHotelFilter = "all"; countFilter = "diff"; countQuery = "";
+    ["searchInput","posSearch","upgSearch","moneySearch","rtcSearch",
+     "countSearch"].forEach(
       function(id){ var el = $(id); if (el) el.value = ""; });
     var fs = $("filterSelect"); if (fs) fs.value = "all";
     safetySuppressSnapshot = true;
-    saveUpg(); saveMoney(); saveRtc(); saveFlash();
+    saveUpg(); saveMoney(); saveRtc(); saveFlash(); saveCount();
     safetySuppressSnapshot = false;
     clearStatus("opera"); clearStatus("portal");
     clearMultiStatus();
@@ -16651,7 +17737,7 @@
       exportedAt:new Date().toISOString(), day:dubaiTodayIso(),
       tdSources:state.tdSources, tdHotel:state.tdHotel, pos:posState,
       upg:upgState, money:moneyState, rtc:rtcState,
-      flash:flashState, settings:safetySettings() };
+      flash:flashState, count:countState, settings:safetySettings() };
     download(new Blob([safetySerialize(payload)],
       { type:"application/json" }),
       "opera-backup-" + dubaiTodayIso() + ".json");
@@ -16672,10 +17758,12 @@
       posState = data.pos; upgState = data.upg; moneyState = data.money;
       rtcState = data.rtc || { sources:[], demo:false };
       if (data.flash) flashState = data.flash;
+      if (data.count) countState = data.count;
       cleanStateNames();
       if (!moneyState.confirmedMoves) moneyState.confirmedMoves = {};
       safetySuppressSnapshot = true;
       savePos(); saveUpg(); saveMoney(); saveRtc(); saveFlash();
+      saveCount();
       safetySuppressSnapshot = false;
       safetyRerenderAll(); updatePosStatuses();
       toast("استرجعت النسخة الاحتياطية بتاعة " +
@@ -16758,6 +17846,9 @@
           el.hasAttribute("data-td-hotel") ||
           el.hasAttribute("data-pos-leave") ||
         el.hasAttribute("data-rtc-pair") ||
+          el.hasAttribute("data-count-hotel") ||
+          el.hasAttribute("data-count-hotel-card") ||
+          el.hasAttribute("data-count-filter") ||
           el.classList.contains("pos-scope-btn") ||
           el.classList.contains("upg-section-btn") ||
           el.classList.contains("chip")) return;
@@ -16815,6 +17906,13 @@
     rtcState._savedDay = dubaiTodayIso();
     safetySavedDay = rtcState._savedDay;
     safetyOrigSaveRtc();
+    safetyUpdateChrome();
+  };
+  var safetyOrigSaveCount = saveCount;
+  saveCount = function(){
+    countState._savedDay = dubaiTodayIso();
+    safetySavedDay = countState._savedDay;
+    safetyOrigSaveCount();
     safetyUpdateChrome();
   };
   var safetyOrigRemove = removeAddedFile;
@@ -16894,7 +17992,7 @@
             }
           });
           safetySuppressSnapshot = true;
-          savePos(); saveUpg(); saveMoney(); saveRtc();
+          savePos(); saveUpg(); saveMoney(); saveRtc(); saveCount();
           safetySuppressSnapshot = false;
           renderFileList();
           safetyUpdateChrome(); safetyUpdateHidden();
@@ -16927,6 +18025,11 @@
   var safetyOrigRenderRtc = renderRtc;
   renderRtc = function(){
     safetyOrigRenderRtc();
+    safetyUpdateHidden();
+  };
+  var safetyOrigRenderCount = renderCount;
+  renderCount = function(){
+    safetyOrigRenderCount();
     safetyUpdateHidden();
   };
   var safetyOrigRenderFileList = renderFileList;
@@ -16982,6 +18085,7 @@
       document.addEventListener(ev, function(e){ e.preventDefault(); });
     });
     updateActions();
+    initCount();
     initPos();
     initUpg();
     initRtc();
@@ -17144,6 +18248,14 @@
       rtcExportAoa: rtcExportAoa,
       rtcCharges: rtcCharges,
       getState: function(){ return rtcState; }
+    };
+    window.GuestCount = {
+      parseVicasReport: parseVicasReport,
+      isVicasReportText: isVicasReportText,
+      inhPrintedTotals: inhPrintedTotals,
+      currentCountModel: currentCountModel,
+      countExportAoa: countExportAoa,
+      getState: function(){ return countState; }
     };
     window.MultiFiles = {
       processFiles: processFiles,
@@ -17343,6 +18455,95 @@
     "أب سيل · صافي": "upsells · net",
     "مقارنة رسوم TD": "TD Fees Comparison",
     "الوصولات": "Arrivals"
+  });
+  Object.assign(DICT, {
+    "عدد الأفراد": "Guest Count",
+    "ارمي INH وVICAS": "Drop INH and VICAS",
+    "شوف الاختلاف برقم الأوضة": "See the difference by room number",
+    "ارمي INH وVICAS هنا — والاختلاف هيطلع برقم الأوضة": "Drop INH and VICAS here — differences come out by room number",
+    "نفس الطريقة القديمة: عدد الأفراد في": "The same old way: persons in",
+    "من تقرير": "from the",
+    "(البالغين + الأطفال": "(adults + children",
+    "في كل أوضة) قصاد عدد الضيوف المسجلين في": "in each room) against registered guests in",
+    "أوضة أوضة. اللي مختلف هيطلع هنا برقم الأوضة والزيادة كام فرد وفين بالظبط — في": "room by room. Differences come out here with the room number, how many extra persons and exactly where — in",
+    "أكتر ولا في": "more or in",
+    "أكتر — ومعاه أسماء الناحيتين عشان تعرف مين الزيادة. للتلات فنادق": "more — with the names on both sides so you know who the extra is. For the 3 hotels",
+    ": ارمي الست ملفات مرة واحدة أو كل فندق لوحده، والمنصة هتعرف كل ملف تبع أي فندق من ترويسته وكل فندق هيتقارن لوحده. الزوار": ": drop all six files at once or each hotel alone, and the platform tells each file's hotel from its header and compares each hotel on its own. Visitors",
+    "مش بيتحسبوا في المقارنة (مش في إشغال": "do not count in the comparison (not in",
+    ") وبيبانوا لوحدهم جنب الأوضة، ولو عايز تحسبهم فيه زرار تحت. أحدث ملف لكل فندق وناحية هو اللي بيتحسب. تاريخ الميلاد وبيانات الجواز اللي في تقرير": "occupancy) and show separately beside the room; a button below can include them. The newest file per hotel and side is the one counted. Birth dates and passport details in the",
+    "مش بتتقرأ ولا بتتحفظ ولا بتظهر.": "report are never read, stored or shown.",
+    "التلات فنادق — كل فندق لوحده": "The 3 hotels — each on its own",
+    "كل فندق محتاج الريبرتين بتوعه:": "Each hotel needs its two reports:",
+    "دوس على كارت فندق عشان تشوف اختلافاته هو بس، ودوس تاني عشان ترجع للتلاتة.": "Tap a hotel card to see only its differences, tap again to go back to all three.",
+    "احتسب الزوار Visitors في VICAS": "Include Visitors in VICAS",
+    "نزّل إكسل عدد الأفراد": "Download the Guest Count Excel",
+    "مسح ملفات VICAS وابدأ من جديد": "Clear the VICAS files and start again",
+    "الحساب زي ما كنت بتعمله:": "Counted the way you used to:",
+    "هو": "is",
+    "وعدد الضيوف المسجلين في الأوضة من": "and registered guests in the room from",
+    "من غير الزوار — الزوار بيبانوا لوحدهم، وزرار «احتسب الزوار» بيضمهم لعدد": "without visitors — visitors show separately, and the Include Visitors button adds them to the",
+    "لو عايز. رقم الأوضة بيتمطابق من غير الصفر اللي في الأول (0304 في": "count if you want. Room numbers match without the leading zero (0304 in",
+    "هي 304 في": "is 304 in",
+    "). أحدث ملف": "). The newest",
+    "وأحدث ملف": "and newest",
+    "لكل فندق هما اللي بيتحسبوا، ولو اسم الفندق مش باين في ترويسة ملف هتلاقي أزرار فوق تحطه على فندقه بإيدك. الإجماليات المطبوعة في الريبرتين نفسهم بتتقارن باللي اتقرأ، ولو فيه فرق هيبان تحذير على كارت الفندق. الشيت اللي بينزل إنجليزي، شيت لكل فندق ظاهر في الفلتر، وبياخد الصفوف الظاهرة في البحث والفلاتر الحالية. الملفات بتتقرأ جوّه متصفحك بس، وشغل التبويب ده بيتحفظ في متصفح الجهاز ده لليوم ده وبيتمسح لوحده مع يوم جديد أو شيفت جديد — وملفات": "per hotel are the ones counted, and if a file's header shows no hotel, buttons above put it on its hotel by hand. The printed totals in both reports are checked against what was read, and any gap warns on the hotel card. The downloaded sheet is English, one sheet per hotel in the filter, taking the rows visible in the current search and filters. Files are read only in your browser, and this tab's work is saved in this device's browser for today and wiped by itself on a new day or new shift — and the",
+    "هي نفسها بتاعة مراجعة الفلوس، فشيلها من قايمة الملفات اللي فوق بيروح بيها من التبويبين.": "files are the same ones as Money review, so removing them from the file list above removes them from both tabs.",
+    "أوض فيها اختلاف": "Rooms with a difference",
+    "في التلات فنادق اللي اتقارنوا": "across the compared hotels",
+    "زيادة في VICAS": "Extra in VICAS",
+    "أفراد مسجلين في VICAS أكتر من OPERA": "persons registered in VICAS more than OPERA",
+    "زيادة في OPERA": "Extra in OPERA",
+    "أفراد في OPERA أكتر من المسجلين في VICAS": "persons in OPERA more than registered in VICAS",
+    "أوض مطابقة": "Matching rooms",
+    "نفس العدد في الناحيتين": "same count on both sides",
+    "الاختلافات بس": "Differences only",
+    "المطابق بس": "Matching only",
+    "أوضة اتقارنت": "rooms compared",
+    "الزوار محسوبين في عدد VICAS": "visitors included in the VICAS count",
+    "الزوار مش محسوبين في عدد VICAS": "visitors not included in the VICAS count",
+    "لسه ناقص ناحية — كل فندق محتاج": "A side is still missing — each hotel needs its",
+    "بتوعه عشان المقارنة تشتغل، وشوف كروت الفنادق فوق إيه الناقص فين.": "for the comparison to run; see the hotel cards above for what is missing where.",
+    "كله مطابق — مفيش اختلاف في عدد الأفراد في الفنادق اللي اتقارنت.": "All matching — no guest-count difference in the compared hotels.",
+    "الاختلاف في": "Difference in",
+    "أوضة": "rooms",
+    "فرد": "persons",
+    "بالغ": "adults",
+    "طفل": "children",
+    "ضيف": "guests",
+    "زائر لوحدهم": "visitors separately",
+    "زائر في VICAS": "visitors in VICAS",
+    "زائر": "Visitor",
+    "أساسي": "Primary",
+    "مطابق": "Match",
+    "قصاد": "vs",
+    "الأوضة مش في OPERA": "room not in OPERA",
+    "الأوضة مش في VICAS": "room not in VICAS",
+    "أحدث ملف هو اللي اتحسب": "newest file counted",
+    "خد بالك:": "Careful:",
+    "مطبوع في الريبرت:": "printed in the report:",
+    "واللي اتقرأ:": "and what was read:",
+    "الفندق مش باين في ترويسته — حطه على:": "hotel not shown in its header — put it on:",
+    "فندق مش باين في الترويسة": "Hotel not shown in the header",
+    "الزوار مش بيتحسبوا في مقارنة عدد الأفراد وبيبانوا لوحدهم. تاريخ الميلاد وبيانات الجواز مش اتقرت ولا اتحفظت": "Visitors do not count in the guest-count comparison and show separately. Birth dates and passport details were not read or stored",
+    "وفي تبويب عدد الأفراد": "And in the Guest Count tab",
+    "ارمي INH بتاع نفس الفندق عشان مقارنة عدد الأفراد تشتغل": "drop the same hotel's INH so the guest-count comparison runs",
+    "اتحط الملف على فندقه — المقارنة اتعادت.": "File put on its hotel — comparison rerun.",
+    "الزوار بقوا محسوبين في عدد VICAS.": "Visitors are now included in the VICAS count.",
+    "الزوار رجعوا بره المقارنة وبيبانوا لوحدهم.": "Visitors are back out of the comparison and show separately.",
+    "مفيش صفوف ظاهرة تنزل.": "No visible rows to download.",
+    "اتنزّل CSV بعدد الأفراد.": "Downloaded a Guest Count CSV.",
+    "اتنزّل إكسل عدد الأفراد — شيت لكل فندق ظاهر.": "Downloaded the Guest Count Excel — a sheet per visible hotel.",
+    "مفيش صفوف ظاهرة تتنسخ.": "No visible rows to copy.",
+    "أوضة — الصقهم في الشيت.": "rooms — paste them into the sheet.",
+    "متأكد؟ دوس تاني لمسح ملفات VICAS": "Sure? Tap again to clear the VICAS files",
+    "اتمسحت ملفات VICAS — ملفات INH لسه موجودة في مراجعة الفلوس، وتتشال من قايمة الملفات اللي فوق.": "Cleared the VICAS files — INH files are still in Money review and are removed from the file list above.",
+    "اتعادت مقارنة عدد الأفراد من باقي الملفات.": "Guest-count comparison rerun from the remaining files.",
+    "واتعادت مقارنة عدد الأفراد.": "and the guest-count comparison rerun.",
+    "فرد VICAS": "VICAS persons",
+    "VICAS — عدد الأفراد": "VICAS — Guest Count",
+    "Guests INH — مراجعة الفلوس وعدد الأفراد": "Guests INH — Money review and Guest Count",
+    "ونفس تقرير": "and the same",
+    "لتبويب عدد الأفراد للتلات فنادق،": "for the Guest Count tab for the 3 hotels,"
   });
   var KEYS = Object.keys(DICT).sort(function(a,b){return b.length-a.length;});
   var AR = /[\u0600-\u06FF]/;
