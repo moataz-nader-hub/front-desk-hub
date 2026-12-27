@@ -15059,7 +15059,8 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       return Promise.resolve(null);
     }
     if (pdfjsLib.GlobalWorkerOptions){
-      pdfjsLib.GlobalWorkerOptions.workerSrc = window.__PDF_WORKER_SRC__;
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        window.__PDF_WORKER_SRC__;
     }
     return file.arrayBuffer().then(function(buf){
       return pdfjsLib.getDocument({ data:buf }).promise;
@@ -15121,7 +15122,8 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         return Promise.reject(new Error("pdf library missing"));
       }
       if (pdfjsLib.GlobalWorkerOptions){
-        pdfjsLib.GlobalWorkerOptions.workerSrc = window.__PDF_WORKER_SRC__;
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          window.__PDF_WORKER_SRC__;
       }
       return file.arrayBuffer().then(function(buf){
         return pdfjsLib.getDocument({ data:buf }).promise;
@@ -18845,7 +18847,10 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     var attrs = ' r="' + ref + '"' +
       (style ? ' s="' + style + '"' : "");
     if (edit && edit.formula != null){
-      if (edit.keepT) attrs += ' t="' + edit.keepT + '"';
+      /* no t attribute and no cached <v>: keeping the old
+         t="str"/"b" with the cached value dropped made Excel
+         offer to repair the workbook; with fullCalcOnLoad set
+         Excel recalculates and types the result itself */
       return "<" + tag + attrs + "><" +
         (tag.indexOf(":") >= 0 ? tag.split(":")[0] + ":f" : "f") +
         ">" + xmlEsc(edit.formula) + "</" +
@@ -18877,7 +18882,9 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     var m = xml.match(rowRe);
     if (m){
       if (m[3] == null){
-        return xml.replace(rowRe, "<$1 $2>" + cellXml + "</$1>");
+        return xml.slice(0, m.index) + "<" + m[1] + " " +
+          m[2] + ">" + cellXml + "</" + m[1] + ">" +
+          xml.slice(m.index + m[0].length);
       }
       var inner = m[3], pos = inner.length;
       var cre = /<((?:\w+:)?c)\s+([^>]*?)(?:\/>|>[\s\S]*?<\/\1>)/g, cm;
@@ -18903,10 +18910,12 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     }
     if (/<(?:\w+:)?sheetData\s*\/>/.test(xml)){
       return xml.replace(/<((?:\w+:)?sheetData)\s*\/>/,
-        "<$1>" + newRow + "</$1>");
+        function(m, tag){
+          return "<" + tag + ">" + newRow + "</" + tag + ">";
+        });
     }
     return xml.replace(/<\/(?:\w+:)?sheetData>/,
-      newRow + "</sheetData>");
+      function(){ return newRow + "</sheetData>"; });
   }
   /* one-pass cell edits (Calc has ~35k cells) + a few inserts */
   function pfApplyCellEdits(xml, parsed, edits, inserts){
@@ -18915,11 +18924,9 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       var edit = edits[cell.ref];
       if (!edit) return;
       out.push(xml.slice(last, cell.index));
-      var keepT = edit.formula != null &&
-        (cell.t === "str" || cell.t === "b") ? cell.t : "";
       out.push(pfCellXml(cell.ref, cell.s,
         { formula:edit.formula, serial:edit.serial,
-          text:edit.text, keepT:keepT }, cell.tag));
+          text:edit.text }, cell.tag));
       last = cell.index + cell.len;
     });
     out.push(xml.slice(last));
@@ -18928,6 +18935,72 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       result = pfInsertCell(result, insert);
     });
     return result;
+  }
+  /* Excel is strict about the child-element order of
+     <worksheet> and <workbook>: an <autoFilter> dropped right
+     after </sheetData> but before <sheetProtection> (a day
+     sheet that had protection and no filter yet) made Excel
+     offer to repair the whole workbook. Insert new elements
+     at their schema position instead of at a fixed anchor. */
+  var PF_WORKSHEET_ORDER = ["sheetPr", "dimension",
+    "sheetViews", "sheetFormatPr", "cols", "sheetData",
+    "sheetCalcPr", "sheetProtection", "protectedRanges",
+    "scenarios", "autoFilter", "sortState", "dataConsolidate",
+    "customSheetViews", "mergeCells", "phoneticPr",
+    "conditionalFormatting", "dataValidations", "hyperlinks",
+    "printOptions", "pageMargins", "pageSetup", "headerFooter",
+    "rowBreaks", "colBreaks", "customSheetProperties",
+    "cellWatches", "ignoredErrors", "smartTags", "drawing",
+    "legacyDrawing", "legacyDrawingHF", "picture",
+    "oleObjects", "controls", "webPublishItems", "tableParts",
+    "extLst"];
+  var PF_WORKBOOK_ORDER = ["fileVersion", "fileSharing",
+    "workbookPr", "workbookProtection", "bookViews", "sheets",
+    "externalReferences", "definedNames", "calcPr", "oleSize",
+    "customWorkbookViews", "pivotCaches", "smartTagPr",
+    "smartTagTypes", "webPublishing", "fileRecoveryPr",
+    "webPublishObjects", "extLst"];
+  function pfInsertOrdered(xml, elementXml, tagName, order,
+      searchFrom, rootClose){
+    var target = order.indexOf(tagName);
+    var later = order.slice(target + 1);
+    /* AlternateContent wraps late elements (drawing etc.), so
+       never insert inside or after it */
+    var re = new RegExp("<((?:[A-Za-z_][\\w.-]*:)?(" +
+      later.concat(["AlternateContent"]).join("|") +
+      "))(?:\\s[^>]*)?/?>", "g");
+    re.lastIndex = searchFrom || 0;
+    var m = re.exec(xml);
+    if (m){
+      return xml.slice(0, m.index) + elementXml +
+        xml.slice(m.index);
+    }
+    var close = xml.lastIndexOf(rootClose);
+    if (close < 0){
+      var rootName = rootClose.replace(/[<>\/]/g, "");
+      var cm = xml.match(new RegExp(
+        "<\\/(?:\\w+:)?" + rootName + ">\\s*$"));
+      if (cm) close = cm.index;
+    }
+    if (close >= 0){
+      return xml.slice(0, close) + elementXml +
+        xml.slice(close);
+    }
+    return xml + elementXml;
+  }
+  function pfInsertWorksheetElement(xml, elementXml, tagName){
+    var sdEnd = xml.search(/<\/(?:\w+:)?sheetData>/);
+    var from = sdEnd >= 0 ? sdEnd : 0;
+    if (sdEnd < 0){
+      var sdSelf = xml.search(/<(?:\w+:)?sheetData\s*\/>/);
+      if (sdSelf >= 0) from = sdSelf;
+    }
+    return pfInsertOrdered(xml, elementXml, tagName,
+      PF_WORKSHEET_ORDER, from, "</worksheet>");
+  }
+  function pfInsertWorkbookElement(xml, elementXml, tagName){
+    return pfInsertOrdered(xml, elementXml, tagName,
+      PF_WORKBOOK_ORDER, 0, "</workbook>");
   }
   function pfMapSegments(formula, fn){
     var parts = String(formula || "").split(/("(?:[^"]|"")*")/);
@@ -19545,9 +19618,14 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       var fixed = pfFixFormulaRanges(dn.text, "", extents,
         report, dn.name);
       if (fixed.changed){
+        var dnTag = dn.tag.replace(
+          />([\s\S]*?)<\/definedName>/,
+          function(){
+            return ">" + xmlEsc(fixed.formula) +
+              "</definedName>";
+          });
         workbookXml = workbookXml.replace(dn.tag,
-          dn.tag.replace(/>([\s\S]*?)<\/definedName>/,
-            ">" + xmlEsc(fixed.formula) + "</definedName>"));
+          function(){ return dnTag; });
         dn.text = fixed.formula;
         workbookDirty = true;
         report.rangesFixed += fixed.changed;
@@ -19806,35 +19884,47 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         sh.edits, sh.inserts);
       if (sh.appendXml){
         xml = xml.replace(/<\/(?:\w+:)?sheetData>/,
-          sh.appendXml + "</sheetData>");
-        xml = xml.replace(
-          /(<(?:\w+:)?dimension\s+ref="[^":]+:)([A-Z]+)(\d+)(")/,
-          function(m, pre, col, row, post){
-            return pre + col +
-              Math.max(+row, calcLastRow) + post;
-          });
+          function(){ return sh.appendXml + "</sheetData>"; });
       }
+      /* dimension must cover every cell now in the sheet
+         (inserts/appended Calc rows can pass the old end) */
+      var needRow = 0, needCol = 0;
+      sh.parsed.list.forEach(function(c){
+        if (c.row > needRow) needRow = c.row;
+        if (c.col > needCol) needCol = c.col;
+      });
+      (sh.inserts || []).forEach(function(ins){
+        if (ins.row > needRow) needRow = ins.row;
+        if (ins.col > needCol) needCol = ins.col;
+      });
+      if (sh.appendXml && calcLastRow > needRow){
+        needRow = calcLastRow;
+      }
+      xml = xml.replace(
+        /(<(?:\w+:)?dimension\s+ref=")([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?(")/,
+        function(m, pre, c1, r1, c2, r2, post){
+          var endCol = Math.max(
+            pfColNum(c2 || c1), needCol);
+          var endRow = Math.max(+(r2 || r1), needRow);
+          return pre + c1 + r1 + ":" +
+            colLetter(endCol - 1) + endRow + post;
+        });
       if (sh.isDay){
         if (sh.dvOld){
-          xml = xml.replace(sh.dvOld, sh.dvXml);
-        } else if (/<(?:\w+:)?pageMargins\b/.test(xml)){
-          xml = xml.replace(/<((?:\w+:)?pageMargins\b)/,
-            sh.dvXml + "<$1");
-        } else if (/<(?:\w+:)?drawing\b/.test(xml)){
-          xml = xml.replace(/<((?:\w+:)?drawing\b)/,
-            sh.dvXml + "<$1");
+          xml = xml.replace(sh.dvOld,
+            function(){ return sh.dvXml; });
         } else {
-          xml = xml.replace(/<\/(?:\w+:)?worksheet>/,
-            sh.dvXml + "</worksheet>");
+          xml = pfInsertWorksheetElement(xml, sh.dvXml,
+            "dataValidations");
         }
         if (/<(?:\w+:)?autoFilter\b[^>]*\bref="[^"]*"/.test(xml)){
           xml = xml.replace(
             /(<(?:\w+:)?autoFilter\b[^>]*\bref=")[^"]*(")/,
             "$1" + sh.filterRef + "$2");
         } else {
-          xml = xml.replace(/<\/(?:\w+:)?sheetData>/,
-            '</sheetData><autoFilter ref="' + sh.filterRef +
-            '"/>');
+          xml = pfInsertWorksheetElement(xml,
+            '<autoFilter ref="' + sh.filterRef + '"/>',
+            "autoFilter");
         }
       }
       parts[sh.path] = enc.encode(xml);
@@ -19850,9 +19940,13 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       })[0];
       if (existing){
         if (existing.text !== want){
+          var newTag = existing.tag.replace(
+            />([\s\S]*?)<\/definedName>/,
+            function(){
+              return ">" + xmlEsc(want) + "</definedName>";
+            });
           workbookXml = workbookXml.replace(existing.tag,
-            existing.tag.replace(/>([\s\S]*?)<\/definedName>/,
-              ">" + xmlEsc(want) + "</definedName>"));
+            function(){ return newTag; });
           workbookDirty = true;
         }
       } else {
@@ -19861,11 +19955,12 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
           xmlEsc(want) + "</definedName>";
         if (/<\/definedNames>/.test(workbookXml)){
           workbookXml = workbookXml.replace(
-            "</definedNames>", tag + "</definedNames>");
+            "</definedNames>",
+            function(){ return tag + "</definedNames>"; });
         } else {
-          workbookXml = workbookXml.replace("</sheets>",
-            "</sheets><definedNames>" + tag +
-            "</definedNames>");
+          workbookXml = pfInsertWorkbookElement(workbookXml,
+            "<definedNames>" + tag + "</definedNames>",
+            "definedNames");
         }
         workbookDirty = true;
       }
@@ -19905,8 +20000,8 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
           }).join(" ") + ">";
         });
     } else {
-      workbookXml = workbookXml.replace("</workbook>",
-        '<calcPr fullCalcOnLoad="1"/></workbook>');
+      workbookXml = pfInsertWorkbookElement(workbookXml,
+        '<calcPr fullCalcOnLoad="1"/>', "calcPr");
     }
     workbookDirty = true;
     if (parts["xl/calcChain.xml"]){
@@ -19929,6 +20024,71 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     report.dominantMonth = dominantMonth;
     return report;
   }
+  /* last line of defence before download: the two defects
+     that made Excel offer to repair Momo's fixed sheet —
+     worksheet elements out of schema order, and formula
+     cells typed t="str"/"b"/"e" with no cached value — must
+     never reach him again; fail loudly instead */
+  function pfAssertExcelSafe(parts){
+    var dec = new TextDecoder("utf-8");
+    var bad = [];
+    var orderAfterData = ["sheetProtection",
+      "protectedRanges", "scenarios", "autoFilter",
+      "dataConsolidate", "customSheetViews", "mergeCells",
+      "phoneticPr", "conditionalFormatting",
+      "dataValidations", "hyperlinks", "printOptions",
+      "pageMargins", "pageSetup", "headerFooter",
+      "rowBreaks", "colBreaks", "drawing", "legacyDrawing",
+      "picture", "oleObjects", "controls", "tableParts"];
+    Object.keys(parts).forEach(function(path){
+      if (!/^xl\/worksheets\/[^/]+\.xml$/.test(path)) return;
+      var xml = dec.decode(parts[path]);
+      if (/<(?:\w+:)?c\b[^>]*\bt="(?:str|b|e)"[^>]*>\s*<(?:\w+:)?f(?:\s[^>]*)?>[\s\S]*?<\/(?:\w+:)?f>\s*<\/(?:\w+:)?c>/
+          .test(xml)){
+        bad.push(path + ": formula cell typed str/b/e " +
+          "with no cached value");
+      }
+      var extAt = xml.search(/<(?:\w+:)?extLst(?:\s|>)/);
+      var body = extAt >= 0 ? xml.slice(0, extAt) : xml;
+      var dataEnd = body.search(/<\/(?:\w+:)?sheetData>/);
+      var tail = dataEnd >= 0 ? body.slice(dataEnd) : body;
+      var lastPos = -1, lastName = "";
+      orderAfterData.forEach(function(name){
+        var m = tail.match(new RegExp(
+          "<(?:\\w+:)?" + name + "(?:\\s|>|/>)"));
+        if (!m) return;
+        if (m.index < lastPos){
+          bad.push(path + ": <" + name + "> before <" +
+            lastName + ">");
+        } else {
+          lastPos = m.index;
+          lastName = name;
+        }
+      });
+    });
+    if (parts["xl/workbook.xml"]){
+      var wb = dec.decode(parts["xl/workbook.xml"]);
+      var wbOrder = ["sheets", "externalReferences",
+        "definedNames", "calcPr", "extLst"];
+      var lastPos = -1, lastName = "";
+      wbOrder.forEach(function(name){
+        var m = wb.match(new RegExp(
+          "<(?:\\w+:)?" + name + "(?:\\s|>|/>)"));
+        if (!m) return;
+        if (m.index < lastPos){
+          bad.push("xl/workbook.xml: <" + name +
+            "> before <" + lastName + ">");
+        } else {
+          lastPos = m.index;
+          lastName = name;
+        }
+      });
+    }
+    if (bad.length){
+      throw new Error("الملف المتصلّح طلع فيه مشكلة في تركيبه (" +
+        bad[0] + ") فما نزلتوش عشان Excel ما يطلبش إصلاح — ابعتلي الشيت الأصلي وأنا أظبطها.");
+    }
+  }
   function posFixWorkbookBytes(arrayBuffer, fileName){
     var entries;
     try { entries = zipEntries(arrayBuffer); }
@@ -19947,6 +20107,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     });
     return chain.then(function(){
       var report = pfFixWorkbookParts(parts, fileName);
+      pfAssertExcelSafe(parts);
       var files = Object.keys(parts).map(function(name){
         return { name:name, data:parts[name] };
       });
