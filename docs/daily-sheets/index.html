@@ -1666,8 +1666,11 @@
     .count-row.is-match{opacity:.88}
     .count-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
     .count-room{font-size:26px;font-weight:700;color:var(--navy)}
-    .count-vs{font-weight:700;font-size:17px}
+    .count-vs{display:inline-flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-weight:700;font-size:17px}
     .count-vs .num{font-size:20px}
+    .count-side,.count-equation{white-space:nowrap}
+    .count-term{display:inline-block;unicode-bidi:isolate}
+    .count-sep{color:var(--muted);font-weight:400}
     .badge.count-vicas-extra{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);font-size:13px;padding:2px 12px}
     .badge.count-opera-extra{background:var(--violet-soft);color:var(--violet);border-color:var(--violet);font-size:13px;padding:2px 12px}
     .badge.count-match{background:var(--green-soft);color:var(--green);border-color:var(--green);font-size:13px;padding:2px 12px}
@@ -12968,6 +12971,17 @@
       operaExtra: comparedHotels.reduce(function(a, k){
         return a + hotels[k].operaExtra; }, 0) };
   }
+  /* Adults/children breakdown as one left-to-right equation, so the
+     numbers stay attached to their labels in Arabic and English alike:
+     "2 adults + 0 children = 2", never a reversed fragment. */
+  function countBreakdown(adl, chl, total){
+    return '<span class="count-equation" dir="ltr">' +
+      '<span class="count-term"><span class="num">' + adl +
+      "</span> بالغ</span> + " +
+      '<span class="count-term"><span class="num">' + chl +
+      "</span> طفل</span> = " +
+      '<span class="num">' + total + "</span></span>";
+  }
   function countDiffBadge(r){
     if (r.diff > 0){
       return '<span class="badge count-vicas-extra">زيادة <span class="num">' +
@@ -13025,9 +13039,7 @@
         '<div class="hotel-name" dir="ltr">' + esc(h.label) + "</div>" +
         feed(h.inhEntry, "OPERA · INH",
           '<span class="num">' + h.operaRooms + "</span> أوضة · " +
-          '<span class="num">' + h.operaTotal + "</span> فرد (" +
-          '<span class="num">' + h.operaAdl + "</span> بالغ + " +
-          '<span class="num">' + h.operaChl + "</span> طفل)" +
+          countBreakdown(h.operaAdl, h.operaChl, h.operaTotal) +
           (inhMeta.reportDate
             ? ' · <span class="num" dir="ltr">' +
               esc(fmtDateMonYY(inhMeta.reportDate)) + "</span>" : "") +
@@ -13172,15 +13184,15 @@
           '<div class="count-head">' +
             '<span class="count-room num" dir="ltr">' + esc(r.room) +
               "</span>" +
-            '<span class="count-vs"><span dir="ltr">OPERA</span> ' +
-              '<span class="num">' + r.operaTotal + "</span>" +
-              (r.opera
-                ? ' <span class="count-meta">(' +
-                  '<span class="num">' + r.opera.adl + "</span> بالغ + " +
-                  '<span class="num">' + r.opera.chl + "</span> طفل)</span>"
-                : "") +
-              ' قصاد <span dir="ltr">VICAS</span> ' +
-              '<span class="num">' + r.vicasTotal + "</span></span>" +
+            '<span class="count-vs" dir="ltr">' +
+              '<span class="count-side">OPERA: ' +
+                countBreakdown(r.opera ? r.opera.adl : 0,
+                  r.opera ? r.opera.chl : 0, r.operaTotal) +
+              "</span>" +
+              '<span class="count-sep" aria-hidden="true">|</span>' +
+              '<span class="count-side">VICAS: ' +
+                '<span class="num">' + r.vicasTotal + "</span></span>" +
+            "</span>" +
             countDiffBadge(r) +
           "</div>" +
           '<div class="count-names">' +
