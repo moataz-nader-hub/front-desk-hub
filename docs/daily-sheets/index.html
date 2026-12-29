@@ -27566,7 +27566,7 @@ function readPage(doc) {
             "</span>" +
           (shift ? '<span class="dash-pill">الشيفت ' +
             ({ open:"شغال", paused:"واقف مؤقتاً", closed:"خلص" }[shift.state] ||
-              shift.state) +
+              "غير معروف") +
             (shift.startedAt ?
               " من " + esc(String(shift.startedAt).slice(11, 16)) : "") +
             "</span>" : "") +
