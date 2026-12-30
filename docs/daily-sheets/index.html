@@ -208,6 +208,7 @@
     table.sheet-table td.sheet-total-label{text-align:right}
     table.sheet-table td.sheet-total-amount{text-align:right;white-space:nowrap}
     table.sheet-table td.long-stay-comment{background:var(--teal-soft);color:var(--teal);font-weight:800;text-align:center;white-space:nowrap}
+  table.sheet-table td.room-move-comment{background:var(--teal-soft);color:var(--teal);font-weight:800;text-align:center;white-space:nowrap}
     table.sheet-table td.sheet-longstay-label{text-align:right}
     table.sheet-table td.sheet-longstay-count{text-align:center;white-space:nowrap}
     table.sheet-table .badge{font-size:11px;line-height:1.4;margin:4px 0 0;white-space:normal}
@@ -2262,7 +2263,7 @@
   <div class="hero">
     <div>
       <h1>قارن رسوم TD بين OPERA والبورتال</h1>
-      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف. وصف الصفر اللي جنبه <span dir="ltr">Change Room</span> بيتحذف دايماً ومش بيتربط بأي أوضة تانية — النزيل نقل، والرسوم على معاملة الأوضة الجديدة نفسها، وهي بتيجي بنفس <span dir="ltr">Transaction ID</span> بتاع صف الأوضة القديمة والصفين بيتحسبوا الاتنين، فصف الأوضة الجديدة مش بيتحذف كمكرر وبيتطابق مع OPERA لوحده، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية دايماً. وصف الصفر اللي جنبه Canceled بيتحذف دايماً هو كمان ومش بيتربط بأي حاجة — الحجز اتلغى والنزيل ما سكنش أصلاً، فمفيش رسوم تتقارن، ولو OPERA فيها مبلغ لنفس النزيل والأوضة هيظهر لوحده عشان تراجعه. والتلات فنادق منفصلين عن بعض: كل ملف بيروح لفندقه وكل فندق له مقارنته وشيته وتوتاله لوحده — رسوم TD ‏15 درهم في Novotel و10 درهم في Mercure وIbis، وقاعدة Long stay بتشتغل بمبلغ كل فندق. ومعاملات OPERA بتفضل زي ما هي من غير تصفية: +15 و-15 (أو +10 و-10 في Mercure وIbis) لنفس الأوضة والنزيل بيظهروا صفين زي الملف بالظبط، وصفوف OPERA المكررة بتفضل زي ما هي مكتوبة في الملف ومش بتتدمج — الصف الزيادة بيظهر زي ما كان بيظهر قبل كده. وفي آخر الشيت الرئيسي صف إجمالي تحت عمود TD Fees وعمود CASHIER_DEBIT بيجمع الصفوف اللي ظاهرة في الشيت بالظبط، عشان تشوف على طول الناحيتين متوازنين ولا لا، وبيطلع كمان في ملف Excel المنزّل. وأي غرفة مبلغها 0 في البورتال و0 في OPERA ونفس الاسم ونفس رقم الغرفة بيتكتب جنبها في عمود Comment تعليق Long stay، ونفس الفكرة لو البورتال 0 وOPERA فيها 15 و-15 في Novotel أو 10 و-10 في Mercure وIbis لنفس النزيل والأوضة — التعليق بيظهر جنب الصفين، وفي آخر الشيت تحت صف الإجمالي مكتوب عدد الـ Long stay كام، وبيطلع التعليق والعدد في Excel وCSV كمان. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
+      <p class="lead">حط ملفات OPERA والبورتال — كذا ملف مرة واحدة من المنطقة اللي فوق أو من هنا، أو ضيفهم واحد ورا التاني وهيتدمجوا من غير ما اللي قبلهم يتمسح — والنتيجة هتطلع على طول: إيه الناقص هنا، وإيه الناقص هناك، وأي غرفة مبلغها مختلف. ولو فيه معاملة محولة من غرفة لغرفة أو لـ 9xxx، هتتاخد من عمود REFERENCE وتتحط جنب غرفتها الأصلية في المكان الصح. ولو الاسم مكتوب «أحمد عمر» في ناحية و«عمر أحمد» في التانية، فده نفس الاسم وصح — ترتيب الكلمات مش بيفرق، والاسم الأوسط الزيادة في ناحية واحدة برضه نفس النزيل. ولو النزيل عمل Room Move فالبورتال لسه على الأوضة القديمة وOPERA على الأوضة الجديدة، نفس الاسم ونفس المبلغ بيطابقوا بعض عبر الأوضتين وبيتكتب جنبهم في عمود Comment ‏Room move برقم الأوضة القديمة والجديدة، ومش بيظهر ناقص هنا ولا هنا ولا بيتربط بنزيل تاني في الأوضة الجديدة. والربط بيبقى بالأوضة والاسم مع بعض: لو نفس الأوضة فيها نزيل خرج ونزيل تاني دخل بعده، والاسمين والمبلغين مختلفين، مش هيتربطوا ببعض كأنهم فرق مبلغ — كل صف هيظهر في ناحيته. وأي صف في البورتال مبلغه 0 ومش موجود لنفس النزيل في OPERA وجنبه <span dir="ltr">Checked Out</span> بيتحذف من النتيجة خالص، وبيظهر بس عدد اللي اتحذف. وصف الصفر اللي جنبه <span dir="ltr">Change Room</span> بيتحذف دايماً ومش بيتربط بأي أوضة تانية — النزيل نقل، والرسوم على معاملة الأوضة الجديدة نفسها، وهي بتيجي بنفس <span dir="ltr">Transaction ID</span> بتاع صف الأوضة القديمة والصفين بيتحسبوا الاتنين، فصف الأوضة الجديدة مش بيتحذف كمكرر وبيتطابق مع OPERA لوحده، والتطابق التام (نفس الأوضة والاسم والمبلغ) ليه الأولوية دايماً. وصف الصفر اللي جنبه Canceled بيتحذف دايماً هو كمان ومش بيتربط بأي حاجة — الحجز اتلغى والنزيل ما سكنش أصلاً، فمفيش رسوم تتقارن، ولو OPERA فيها مبلغ لنفس النزيل والأوضة هيظهر لوحده عشان تراجعه. والتلات فنادق منفصلين عن بعض: كل ملف بيروح لفندقه وكل فندق له مقارنته وشيته وتوتاله لوحده — رسوم TD ‏15 درهم في Novotel و10 درهم في Mercure وIbis، وقاعدة Long stay بتشتغل بمبلغ كل فندق. ومعاملات OPERA بتفضل زي ما هي من غير تصفية: +15 و-15 (أو +10 و-10 في Mercure وIbis) لنفس الأوضة والنزيل بيظهروا صفين زي الملف بالظبط، وصفوف OPERA المكررة بتفضل زي ما هي مكتوبة في الملف ومش بتتدمج — الصف الزيادة بيظهر زي ما كان بيظهر قبل كده. وفي آخر الشيت الرئيسي صف إجمالي تحت عمود TD Fees وعمود CASHIER_DEBIT بيجمع الصفوف اللي ظاهرة في الشيت بالظبط، عشان تشوف على طول الناحيتين متوازنين ولا لا، وبيطلع كمان في ملف Excel المنزّل. وأي غرفة مبلغها 0 في البورتال و0 في OPERA ونفس الاسم ونفس رقم الغرفة بيتكتب جنبها في عمود Comment تعليق Long stay، ونفس الفكرة لو البورتال 0 وOPERA فيها 15 و-15 في Novotel أو 10 و-10 في Mercure وIbis لنفس النزيل والأوضة — التعليق بيظهر جنب الصفين، وفي آخر الشيت تحت صف الإجمالي مكتوب عدد الـ Long stay كام، وبيطلع التعليق والعدد في Excel وCSV كمان. وترويسة تقرير البورتال اللي فوق — الشعارات و<span dir="ltr">Transaction Report</span> واسم الفندق والتسجيل وتاريخ <span dir="ltr">From / To</span> اللي في الملف نفسه — هتظهر في الشكل النهائي وفي ملف Excel المنزّل بنفس أماكنها.</p>
     </div>
     <div class="privacy">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -7971,70 +7972,131 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     Object.keys(oByRoom).forEach(function(k){ rooms[k]=1; });
 
     var matched = [], diffs = [], missingOpera = [], missingPortal = [];
+    var usedP = [], usedO = [];
 
-    Object.keys(rooms).forEach(function(room){
-      var ps = (pByRoom[room] || []).slice();
-      var os = (oByRoom[room] || []).slice();
-      var usedP = {}, usedO = {};
-
-      /* Pairing within the room is by room AND guest, not room alone, so
-         duplicate-room rows line up with the right person:
-         1) exact amount first, strongest name match first — an exact
-            same-room/same-guest/same-amount match always takes priority
-            over every looser pairing ("Ahmed Omar" pairs with
-            "Omar,Ahmed,Mr.", an extra middle name still counts).
-            Same amount with a genuinely different name still pairs and
-            is flagged in the name-difference list, as before.
-         2) the rest pair as amount diffs ONLY when the names can be the
-            same guest (namePairScore > 0). Two different guests in the
-            same room with different amounts — the guest who checked out
-            and the next guest who checked in — are never paired into a
-            fake amount difference: each side stays missing on its own
-            side, which also lets the zero Checked Out deletion below
-            apply to the departed guest's portal row. (Zero Change Room
-            rows never reach pairing at all — deleted up front.) */
-      function pairUp(p, o, list, diff){
-        list.push({ room:room, portal:p, opera:o, diff:diff,
-          name:nameStatus(p.guest, o.guest) });
-      }
-      function pairCandidates(exactAmountOnly){
-        var candidates = [];
-        ps.forEach(function(p, pi){
-          if (usedP[pi]) return;
-          os.forEach(function(o, oi){
-            if (usedO[oi]) return;
+    /* Pairing is by guest AND room, in this order:
+       1) same room + same amount + same guest (namePairScore >= 2):
+          the exact match always wins first, so nothing can steal it.
+       2) ROOM MOVE: different room + same amount + same guest. The
+          portal still shows the fee on the room the guest moved FROM
+          while OPERA already carries it on the room he moved TO
+          (portal 813 / OPERA 822, same name, same 15) — that is one
+          matched fee, not a missing row on each side, and it must be
+          claimed before step 3 lets a different guest in the new
+          room take the OPERA row as a name difference. Only a real
+          fee moves this way: zero rows keep their own rulings above
+          (zero Change Room / Canceled are already deleted and never
+          reach pairing; zero Checked Out and Long stay stay
+          same-room rules), 9xxx stays separate, and a transferred
+          OPERA row already sits with its original room from
+          REFERENCE, so it is never re-moved.
+       3) same room + same amount, any name: pairs and is flagged in
+          the name-difference list, as before.
+       4) same room, amount differs, ONLY when the names can be the
+          same guest (namePairScore > 0). Two different guests in the
+          same room with different amounts — the guest who checked
+          out and the next guest who checked in — are never paired
+          into a fake amount difference: each side stays missing on
+          its own side, which also lets the zero Checked Out
+          deletion below apply to the departed guest's portal row. */
+    function pairUp(p, o, list, diff, roomMove){
+      usedP.push(p); usedO.push(o);
+      list.push({ room:p.room, portal:p, opera:o, diff:diff,
+        name:nameStatus(p.guest, o.guest), roomMove:!!roomMove });
+    }
+    function sameRoomCandidates(exactAmount, minScore, maxScore){
+      var candidates = [];
+      Object.keys(rooms).forEach(function(room){
+        (pByRoom[room] || []).forEach(function(p){
+          if (usedP.indexOf(p) >= 0) return;
+          (oByRoom[room] || []).forEach(function(o){
+            if (usedO.indexOf(o) >= 0) return;
             var exact = Math.abs(p.amount - o.amount) < 0.005;
-            if (exactAmountOnly !== exact) return;
+            if (exactAmount !== exact) return;
             var score = namePairScore(p.guest, o.guest);
-            if (!exactAmountOnly && score === 0) return;
-            candidates.push({ pi:pi, oi:oi, score:score,
+            if (score < minScore || score > maxScore) return;
+            candidates.push({ p:p, o:o, score:score,
               gap:Math.abs(p.amount - o.amount) });
           });
         });
-        candidates.sort(function(a, b){
-          if (b.score !== a.score) return b.score - a.score;
-          if (a.gap !== b.gap) return a.gap - b.gap;
-          if (a.pi !== b.pi) return a.pi - b.pi;
-          return a.oi - b.oi;
+      });
+      candidates.sort(function(a, b){
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.gap !== b.gap) return a.gap - b.gap;
+        if (a.p.index !== b.p.index) return a.p.index - b.p.index;
+        return a.o.index - b.o.index;
+      });
+      return candidates;
+    }
+    function runCandidates(candidates, list, roomMove){
+      candidates.forEach(function(c){
+        if (usedP.indexOf(c.p) >= 0 || usedO.indexOf(c.o) >= 0) return;
+        pairUp(c.p, c.o, list,
+          list === matched ? 0 : c.p.amount - c.o.amount, roomMove);
+      });
+    }
+    /* 1) exact same-room/same-guest/same-amount */
+    runCandidates(sameRoomCandidates(true, 2, 3), matched, false);
+
+    /* 2) room move: same guest, same non-zero amount, different room.
+       Candidates come from a name-token index over the still-unpaired
+       OPERA rows (tokens plus joined token pairs, so "Alnasser" finds
+       "Al Nasser"), never from comparing every row with every row. */
+    function nameKeys(guest){
+      var tokens = nameTokens(guest), keys = {}, i, j;
+      tokens.forEach(function(t){ if (t.length >= 2) keys[t] = 1; });
+      for (i = 0; i < tokens.length; i++)
+        for (j = 0; j < tokens.length; j++)
+          if (i !== j) keys[tokens[i] + tokens[j]] = 1;
+      return Object.keys(keys);
+    }
+    var operaByNameKey = {};
+    liveOperaRows.forEach(function(o){
+      if (usedO.indexOf(o) >= 0 || o.transferred) return;
+      if (Math.abs(o.amount) < 0.005 || isNineRoom(o.room)) return;
+      nameKeys(o.guest).forEach(function(k){
+        if (!operaByNameKey[k]) operaByNameKey[k] = [];
+        operaByNameKey[k].push(o);
+      });
+    });
+    var roomMoveCandidates = [];
+    livePortalRows.forEach(function(p){
+      if (usedP.indexOf(p) >= 0) return;
+      if (Math.abs(p.amount) < 0.005 || isNineRoom(p.room)) return;
+      var seen = [];
+      nameKeys(p.guest).forEach(function(k){
+        (operaByNameKey[k] || []).forEach(function(o){
+          if (seen.indexOf(o) >= 0) return;
+          seen.push(o);
+          if (o.room === p.room) return;
+          if (Math.abs(p.amount - o.amount) >= 0.005) return;
+          var score = namePairScore(p.guest, o.guest);
+          if (score < 2) return;
+          roomMoveCandidates.push({ p:p, o:o, score:score,
+            gap:Math.abs(roomSortKey(p.room) - roomSortKey(o.room)) });
         });
-        return candidates;
-      }
-      pairCandidates(true).forEach(function(c){
-        if (usedP[c.pi] || usedO[c.oi]) return;
-        usedP[c.pi] = 1; usedO[c.oi] = 1;
-        pairUp(ps[c.pi], os[c.oi], matched, 0);
       });
-      pairCandidates(false).forEach(function(c){
-        if (usedP[c.pi] || usedO[c.oi]) return;
-        usedP[c.pi] = 1; usedO[c.oi] = 1;
-        pairUp(ps[c.pi], os[c.oi], diffs, ps[c.pi].amount - os[c.oi].amount);
-      });
-      ps.forEach(function(p, pi){
-        if (!usedP[pi]) missingOpera.push({ room:room, portal:p, opera:null, diff:null, name:"" });
-      });
-      os.forEach(function(o, oi){
-        if (!usedO[oi]) missingPortal.push({ room:room, portal:null, opera:o, diff:null, name:"" });
-      });
+    });
+    roomMoveCandidates.sort(function(a, b){
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.gap !== b.gap) return a.gap - b.gap;
+      if (a.p.index !== b.p.index) return a.p.index - b.p.index;
+      return a.o.index - b.o.index;
+    });
+    runCandidates(roomMoveCandidates, matched, true);
+
+    /* 3) same room + same amount, name may differ (flagged) */
+    runCandidates(sameRoomCandidates(true, 0, 1), matched, false);
+    /* 4) same room, amount differs, same guest only */
+    runCandidates(sameRoomCandidates(false, 1, 3), diffs, false);
+
+    livePortalRows.forEach(function(p){
+      if (usedP.indexOf(p) < 0)
+        missingOpera.push({ room:p.room, portal:p, opera:null, diff:null, name:"" });
+    });
+    liveOperaRows.forEach(function(o){
+      if (usedO.indexOf(o) < 0)
+        missingPortal.push({ room:o.room, portal:null, opera:o, diff:null, name:"" });
     });
 
     function byRoom(a,b){
@@ -8155,6 +8217,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
 
     return {
       matched: matched, diffs: diffs,
+      roomMoveCount: matched.filter(function(it){ return it.roomMove; }).length,
       nameDiffs: nameDiffs, nameReorderedCount: nameReorderedCount,
       longStayCount: longStayCount,
       transferred: {
@@ -8219,6 +8282,20 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
   function longStayBadge(it){
     return it && it.longStay ? '<span class="badge long-stay">Long stay</span>' : "";
   }
+  /* Room move: the portal fee sits on the old room, OPERA's on the new
+     room, same guest and amount — matched, with the move written out
+     so the two different room numbers never look like a mistake. */
+  function roomMoveComment(it){
+    if (!it || !it.roomMove || !it.portal || !it.opera) return "";
+    return "Room move " + it.portal.room + " -> " + it.opera.room;
+  }
+  function roomMoveBadge(it){
+    var note = roomMoveComment(it);
+    return note ? '<span class="badge transfer" dir="ltr">' + esc(note) + "</span>" : "";
+  }
+  function sheetComment(it){
+    return it.longStay ? "Long stay" : roomMoveComment(it);
+  }
   function roomCell(room){
     var badge = isNineRoom(room) ? '<span class="badge nine">9xxx · مفصولة</span>' : "";
     return '<span class="num">' + esc(room || "—") + "</span>" + badge;
@@ -8279,14 +8356,15 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         (item.opera.actualRoom || "") + " " + (item.opera.originalRoom || "") + " " +
         (item.opera.transferred ? "محولة transferred" : "") + (item.opera.movedAndBack ? "اتحولت ورجعت" : "") : "",
       item.name === "diff" ? "الاسم مختلف name different" : (item.name === "reordered" ? "الاسم مطابق name match" : ""),
-      item.longStay ? "long stay لونج" : ""
+      item.longStay ? "long stay لونج" : "",
+      item.roomMove ? "room move نقل غرفة " + (item.opera ? item.opera.room : "") : ""
     ].join(" ").toLowerCase();
     return hay.indexOf(q) >= 0;
   }
 
   function alignedItems(res){
     var items = [];
-    res.matched.forEach(function(it){ items.push({ status:"matched", room:it.room, portal:it.portal, opera:it.opera, diff:0, name:it.name, nine:isNineRoom(it.room), longStay:!!it.longStay, longStayGroup:it.longStayGroup || 0 }); });
+    res.matched.forEach(function(it){ items.push({ status:"matched", room:it.room, portal:it.portal, opera:it.opera, diff:0, name:it.name, nine:isNineRoom(it.room), longStay:!!it.longStay, longStayGroup:it.longStayGroup || 0, roomMove:!!it.roomMove }); });
     res.diffs.forEach(function(it){ items.push({ status:"diff", room:it.room, portal:it.portal, opera:it.opera, diff:it.diff, name:it.name, nine:isNineRoom(it.room), longStay:!!it.longStay, longStayGroup:it.longStayGroup || 0 }); });
     res.missingOpera.forEach(function(it){ items.push({ status:"missingOpera", room:it.room, portal:it.portal, opera:null, diff:null, name:"", nine:isNineRoom(it.room), longStay:!!it.longStay, longStayGroup:it.longStayGroup || 0 }); });
     res.missingPortal.forEach(function(it){ items.push({ status:"missingPortal", room:it.room, portal:null, opera:it.opera, diff:null, name:"", nine:isNineRoom(it.room), longStay:!!it.longStay, longStayGroup:it.longStayGroup || 0 }); });
@@ -8378,7 +8456,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         '<td class="' + oCls + ' room"><span class="num">' + esc(o ? (o.actualRoomRaw || o.roomRaw || o.room) : "") + "</span></td>" +
         '<td class="' + oCls + '">' + esc(o ? o.guest : "") + "</td>" +
         '<td class="' + oAmtCls + '"><span class="num money">' + (o ? money(o.amount) : "") + "</span></td>" +
-        '<td class="' + (it.longStay ? "long-stay-comment" : "") + '">' + (it.longStay ? "Long stay" : "") + "</td>" +
+        '<td class="' + (it.longStay ? "long-stay-comment" : (it.roomMove ? "room-move-comment" : "")) + '">' + esc(sheetComment(it)) + "</td>" +
         "</tr>";
     }).join("");
     var totals = sheetTotals(items);
@@ -8416,6 +8494,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       '<span class="legend-item">خانة ROOM فيها رقم الـ PM بس من غير أي كلام — تفاصيل المحولة و9xxx واختلاف الاسم في القوائم اللي تحت الشيت</span>' +
       '<span class="legend-item">صف الإجمالي في آخر الشيت بيجمع الصفوف اللي ظاهرة فيه بالظبط — TD Fees قصاد CASHIER_DEBIT</span>' +
       '<span class="legend-item">تعليق Long stay في عمود Comment جنب أي غرفة 0 هنا و0 هنا بنفس الاسم ورقم الغرفة، أو بورتال 0 وOPERA فيها " + tdFee() + " و-" + tdFee() + " لنفس النزيل والأوضة — وعدد الـ Long stay مكتوب في آخر الشيت تحت الإجمالي</span>' +
+      '<span class="legend-item">لو النزيل عمل Room Move والبورتال لسه على الأوضة القديمة وOPERA على الأوضة الجديدة، نفس الاسم ونفس المبلغ بيطابقوا بعض وبيتكتب في Comment ‏Room move ورقم الأوضة القديمة والجديدة — مش ناقص هنا ولا هنا</span>' +
       '<span class="legend-item">الترويسة اللي فوق الشيت بنفس شكلها وتاريخها من ملف البورتال' +
       ((state.portal && state.portal.headerImage)
         ? "، وبانر الشعارات منقول من الملف نفسه لملف Excel"
@@ -8450,6 +8529,9 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         " طابقت غرفتها، ومش محسوبة ناقصة ولا ضمن 9xxx الناقصة)" +
         (tr.movedAndBackCount ? "، و" + tr.movedAndBackCount + " اتحولت ورجعت لغرفتها" : "") + "."
       : "";
+    var roomMoveNote = res.roomMoveCount
+      ? " وفيه " + res.roomMoveCount + " Room Move: نفس النزيل ونفس المبلغ بس البورتال على الأوضة القديمة وOPERA على الأوضة الجديدة، فاتطابقوا واتكتب جنبهم في الشيت Room move برقم الأوضتين."
+      : "";
     var nameNote = (res.nameDiffs.length || res.nameReorderedCount)
       ? " وبالنسبة للأسماء: " +
         (res.nameReorderedCount ? res.nameReorderedCount + " اسم مكتوب بترتيب أو صيغة مختلفة بس هو نفس الاسم وصح (زي أحمد عمر / عمر أحمد)" : "") +
@@ -8476,16 +8558,16 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     var verdictHotel = tdHotelInfo().label + " — ";
     if (res.issueCount === 0 && !ninePresent){
       verdict.className = "verdict ok";
-      verdict.innerHTML = "<h2>" + verdictHotel + "كله متطابق ✓</h2><p>كل صفوف بورتال " + tdHotelInfo().label + " موجودة في OPERA بتاعه بنفس المبالغ، ومفيش حاجة ناقصة في أي ناحية." + transferNote + nameNote + deletedNoteText + "</p>";
+      verdict.innerHTML = "<h2>" + verdictHotel + "كله متطابق ✓</h2><p>كل صفوف بورتال " + tdHotelInfo().label + " موجودة في OPERA بتاعه بنفس المبالغ، ومفيش حاجة ناقصة في أي ناحية." + transferNote + roomMoveNote + nameNote + deletedNoteText + "</p>";
     } else if (res.issueCount === 0){
       verdict.className = "verdict nine";
-      verdict.innerHTML = "<h2>" + verdictHotel + "مفيش مشاكل عادية — بس فيه غرف 9xxx مفصولة</h2><p>كل الصفوف العادية متطابقة." + nineNote + transferNote + nameNote + deletedNoteText + "</p>";
+      verdict.innerHTML = "<h2>" + verdictHotel + "مفيش مشاكل عادية — بس فيه غرف 9xxx مفصولة</h2><p>كل الصفوف العادية متطابقة." + nineNote + transferNote + roomMoveNote + nameNote + deletedNoteText + "</p>";
     } else {
       verdict.className = "verdict issues";
       verdict.innerHTML = "<h2>" + verdictHotel + "فيه " + res.issueCount + " حاجة محتاجة مراجعة</h2><p>" +
         res.missingOpera.length + " في البورتال ومش في OPERA · " +
         res.missingPortalOrdinary.length + " في OPERA ومش في البورتال (من غير 9xxx) · " +
-        res.diffs.length + " فرق مبلغ." + nineNote + transferNote + nameNote + deletedNoteText + " التفاصيل تحت.</p>";
+        res.diffs.length + " فرق مبلغ." + nineNote + transferNote + roomMoveNote + nameNote + deletedNoteText + " التفاصيل تحت.</p>";
     }
 
     var totalDiff = res.portalTotal - res.operaTotal;
@@ -8511,6 +8593,10 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       (res.nameDiffs.length
         ? card("اختلاف الاسم — للمراجعة", res.nameDiffs.length,
             "أسماء مختلفة فعلاً بين النظامين — الترتيب المختلف بس (أحمد عمر / عمر أحمد) بيتحسب مطابق ومش بيظهر هنا", "amber")
+        : "") +
+      (res.roomMoveCount
+        ? card("Room Move — نقل غرفة", res.roomMoveCount,
+            "نفس النزيل ونفس المبلغ، البورتال على الأوضة القديمة وOPERA على الأوضة الجديدة — متطابقين ومكتوب جنبهم في عمود Comment ‏Room move برقم الأوضتين", "teal")
         : "") +
       (res.longStayCount
         ? card("Long stay", res.longStayCount,
@@ -8700,7 +8786,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
               return '<tr' + (isNineRoom(it.room) ? ' class="nine-row"' : "") + ">" +
                 td("الغرفة", '<span class="room">' + roomCell(it.room) + "</span><br>" + tdArrivalBadges(it) + transferBadge(it.opera)) +
                 td("الاسم (البورتال)", esc(it.portal.guest || "—")) +
-                td("الاسم (OPERA)", esc(it.opera.guest || "—") + nameBadge(it) + longStayBadge(it)) +
+                td("الاسم (OPERA)", esc(it.opera.guest || "—") + nameBadge(it) + longStayBadge(it) + roomMoveBadge(it)) +
                 td("المبلغ", '<span class="num money">' + money(it.portal.amount) + "</span>") +
                 td("TRX_CODE / الوقت", operaWhen(it.opera)) +
                 "</tr>";
@@ -8708,7 +8794,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         : '<div class="empty">' + (q ? "مفيش نتائج مطابقة للبحث هنا." : "مفيش صفوف متطابقة.") + "</div>";
       html += '<details class="section" data-section="matched"' + (filter === "matched" || q ? " open" : "") + ">" +
         '<summary><span class="dot green"></span><h3>المتطابق</h3>' +
-        '<span class="small">نفس المبلغ ونفس النزيل — الاسم المكتوب بترتيب مختلف (أحمد عمر / عمر أحمد) بيتحسب مطابق وبيتعلم عليه «الاسم مطابق»</span>' +
+        '<span class="small">نفس المبلغ ونفس النزيل — الاسم المكتوب بترتيب مختلف (أحمد عمر / عمر أحمد) بيتحسب مطابق وبيتعلم عليه «الاسم مطابق»، ولو النزيل نقل أوضة والبورتال على القديمة وOPERA على الجديدة بيطابقوا برضه وبيتعلم عليهم Room move برقم الأوضتين</span>' +
         '<span class="count">' + res.matched.length + '</span>' +
         '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
         mBody + "</details>";
@@ -8850,7 +8936,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         checkIn:it.portal.checkIn || "", checkOut:it.portal.checkOut || "", action:it.portal.action || "",
         operaActualRoom:it.opera.actualRoom || it.opera.roomRaw || "", originalRoom:it.opera.originalRoom || "",
         transferred:exportTransferNoteText(it.opera), reference:it.opera.reference || "", name:exportNameLabel(it.name),
-        comment:it.longStay ? "Long stay" : "" });
+        comment:sheetComment(it) });
     });
     return out;
   }
@@ -8893,7 +8979,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       o ? (o.actualRoomRaw || o.roomRaw || o.room) : "",
       o ? o.guest : "",
       o ? o.amount : "",
-      it.longStay ? "Long stay" : ""
+      sheetComment(it)
     ];
   }
   function summaryAoa(){
@@ -8917,6 +9003,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       ["Auto-deleted - zero Canceled, always deleted, never paired (excluded from result)", res.deletedCanceledCount, 0],
       ["OPERA", res.operaKeptCount, res.operaTotal],
       ["Matched", res.matched.length, ""],
+      ["Room move - same guest and amount, portal on old room, OPERA on new room (matched)", res.roomMoveCount || 0, ""],
       ["Long stay", res.longStayCount || 0, ""],
       ["In portal, not in OPERA", res.missingOpera.length, ""],
       ["In OPERA, not in portal (ordinary, excluding 9xxx)", res.missingPortalOrdinary.length, ""],
@@ -9467,7 +9554,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       var values = sheetRowValues(it);
       mainRows[10 + idx] = { cells: values.map(function(v,i){
         var style;
-        if (i === 8) style = it.longStay ? XF.longStay
+        if (i === 8) style = (it.longStay || it.roomMove) ? XF.longStay
           : isNineRoom(it.room) ? XF.nineLeft
           : (it.opera && (it.opera.transferred || it.opera.movedAndBack)) ? XF.transferLeft
           : XF.left;
@@ -9660,6 +9747,12 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     lines.push("Portal: " + res.portalKeptCount + " rows, total " + money(res.portalTotal));
     lines.push("OPERA: " + res.operaKeptCount + " rows, total " + money(res.operaTotal));
     lines.push("Matched: " + res.matched.length);
+    if (res.roomMoveCount){
+      lines.push("Room move (same guest and amount, portal on old room, OPERA on new room): " + res.roomMoveCount);
+      res.matched.filter(function(it){ return it.roomMove; }).forEach(function(it){
+        lines.push("- " + roomMoveComment(it) + " - " + (it.portal.guest || "") + " - " + money(it.portal.amount));
+      });
+    }
     lines.push("Long stay: " + (res.longStayCount || 0));
     if (res.deletedCount){
       lines.push("Deleted " + res.deletedCount + " zero rows (" +
@@ -9814,7 +9907,17 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
          shows on its own as missing-in-portal for review */
       { index:25, room:"625", roomRaw:"625", guest:"DEMO CANCELED CHARGED", amount:0, transactionId:"TX-1025", checkIn:"22/12/2026 15:00", checkOut:"22/12/2026 15:30", action:"Canceled" },
       /* Canceled with a non-zero fee -> NOT deleted; pairs normally */
-      { index:26, room:"626", roomRaw:"626", guest:"DEMO CANCELED PAID", amount:F, transactionId:"TX-1026", checkIn:"22/12/2026 16:00", checkOut:"22/12/2026 16:30", action:"Canceled" }
+      { index:26, room:"626", roomRaw:"626", guest:"DEMO CANCELED PAID", amount:F, transactionId:"TX-1026", checkIn:"22/12/2026 16:00", checkOut:"22/12/2026 16:30", action:"Canceled" },
+      /* Room move: the fee guest moved 630 -> 631. The portal still
+         shows him on the OLD room 630 (beside the guest who stayed
+         there) while OPERA carries him on the NEW room 631, where
+         the portal shows a different guest. Same name + same amount
+         across the two rooms matches as Room move 630 -> 631; the
+         stayed guest matches 630, and the different guest on 631
+         stays missing-in-OPERA instead of stealing the OPERA row */
+      { index:27, room:"630", roomRaw:"630", guest:"DEMO ROOM MOVE", amount:F, transactionId:"TX-1027", checkIn:"22/12/2026 17:00", checkOut:"", action:"" },
+      { index:28, room:"630", roomRaw:"630", guest:"DEMO ROOM STAY", amount:F, transactionId:"TX-1028", checkIn:"22/12/2026 17:05", checkOut:"", action:"" },
+      { index:29, room:"631", roomRaw:"631", guest:"DEMO ROOM NEXT", amount:F, transactionId:"TX-1029", checkIn:"22/12/2026 17:10", checkOut:"", action:"" }
     ];
     var opera = [
       { index:0, room:"1204", roomRaw:"1204", guest:"Samy, Ahmed", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"09:14", reference:"", remark:"" },
@@ -9840,7 +9943,9 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       { index:20, room:"622", roomRaw:"622", guest:"Guest, Demo Duplicate", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:10", reference:"", remark:"" },
       { index:21, room:"622", roomRaw:"622", guest:"Guest, Demo Duplicate", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:11", reference:"", remark:"" },
       { index:22, room:"625", roomRaw:"625", guest:"Guest, Demo Canceled Charged", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:15", reference:"", remark:"" },
-      { index:23, room:"626", roomRaw:"626", guest:"Guest, Demo Canceled Paid", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:20", reference:"", remark:"" }
+      { index:23, room:"626", roomRaw:"626", guest:"Guest, Demo Canceled Paid", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:20", reference:"", remark:"" },
+      { index:24, room:"630", roomRaw:"630", guest:"Stay, Demo Room", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:25", reference:"", remark:"" },
+      { index:25, room:"631", roomRaw:"631", guest:"Move, Demo Room", amount:F, debit:F, credit:0, trxCode:"TD01", trxDesc:"", date:"", time:"14:30", reference:"", remark:"" }
     ];
     var demoDetail = "Name: DEMO HOTEL  Classification:Demo Stars\n" +
       "Registration ID:DEMO123 DED Lic No:000000\nFrom: 1/1/2026\nTo:1/1/2026";
@@ -20869,8 +20974,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
       return Promise.resolve(null);
     }
     if (pdfjsLib.GlobalWorkerOptions){
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        window.__PDF_WORKER_SRC__;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = window.__PDF_WORKER_SRC__;
     }
     return file.arrayBuffer().then(function(buf){
       return pdfjsLib.getDocument({ data:buf }).promise;
@@ -20932,8 +21036,7 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
         return Promise.reject(new Error("pdf library missing"));
       }
       if (pdfjsLib.GlobalWorkerOptions){
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          window.__PDF_WORKER_SRC__;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = window.__PDF_WORKER_SRC__;
       }
       return file.arrayBuffer().then(function(buf){
         return pdfjsLib.getDocument({ data:buf }).promise;
@@ -33271,6 +33374,14 @@ window.__PDF_WORKER_SRC__="data:application/javascript;base64,LyoqCiAqIEBsaWNzdG
     "، وشرحها في تبويب ": ", explained in the ",
     ")، والـ": " tab), and the ",
     "الـAmenities اتملت بكل مزايا Tier كل نزيل كاملة — راجعها والـSource قبل التنزيل وعدّل أي خانة بإيدك": "Amenities is filled with all the benefits of each guest's tier in full — review it and the Source before downloading, and edit any cell by hand"
+  });
+  Object.assign(DICT, {
+    "ولو النزيل عمل Room Move فالبورتال لسه على الأوضة القديمة وOPERA على الأوضة الجديدة، نفس الاسم ونفس المبلغ بيطابقوا بعض عبر الأوضتين وبيتكتب جنبهم في عمود Comment \u200fRoom move برقم الأوضة القديمة والجديدة، ومش بيظهر ناقص هنا ولا هنا ولا بيتربط بنزيل تاني في الأوضة الجديدة.": "If the guest made a Room Move and the portal still shows the old room while OPERA shows the new room, the same name and same amount match across the two rooms, with Room move and both room numbers written beside them in the Comment column - not missing on either side, and never linked to a different guest in the new room.",
+    "لو النزيل عمل Room Move والبورتال لسه على الأوضة القديمة وOPERA على الأوضة الجديدة، نفس الاسم ونفس المبلغ بيطابقوا بعض وبيتكتب في Comment \u200fRoom move ورقم الأوضة القديمة والجديدة — مش ناقص هنا ولا هنا": "If the guest made a Room Move and the portal still shows the old room while OPERA shows the new room, the same name and same amount match each other, with Room move and the old and new room numbers in Comment - not missing on either side",
+    "Room Move: نفس النزيل ونفس المبلغ بس البورتال على الأوضة القديمة وOPERA على الأوضة الجديدة، فاتطابقوا واتكتب جنبهم في الشيت Room move برقم الأوضتين.": "Room Move: same guest and same amount, but the portal is on the old room and OPERA on the new room, so they matched with Room move and both room numbers written beside them in the sheet.",
+    "Room Move — نقل غرفة": "Room Move",
+    "نفس النزيل ونفس المبلغ، البورتال على الأوضة القديمة وOPERA على الأوضة الجديدة — متطابقين ومكتوب جنبهم في عمود Comment \u200fRoom move برقم الأوضتين": "Same guest and same amount, portal on the old room and OPERA on the new room - matched, with Room move and both room numbers in the Comment column",
+    "، ولو النزيل نقل أوضة والبورتال على القديمة وOPERA على الجديدة بيطابقوا برضه وبيتعلم عليهم Room move برقم الأوضتين": ", and if the guest moved rooms with the portal on the old room and OPERA on the new one they still match, marked Room move with both room numbers"
   });
   var KEYS = Object.keys(DICT).sort(function(a,b){return b.length-a.length;});
   var AR = /[\u0600-\u06FF]/;
